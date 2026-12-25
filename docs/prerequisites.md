@@ -7,8 +7,7 @@ check-only scope (owner decision, 2026-10-05). The declaration is
 [#494](https://github.com/tedeuxx/mhw/issues/494)), run as the last section of `./mhw check`.
 
 ```sh
-./mhw check                  # installed targets, then prerequisites
-./mhw check --prerequisites  # the prerequisites section only
+./mhw check   # installed targets, then prerequisites
 ```
 
 ## What the declaration holds
@@ -44,7 +43,7 @@ refused as an invalid declaration.
 - **Tools:** `command -v`, then the one invocation `COMMANDS` in `prerequisites.js` allows for that
   command: its version query (`--version`, or `version` for Terraform), or for `xcode-select` alone its
   path query `-p`. The command name and its arguments are taken from that constant table, never from
-  the declaration's strings. The agent harnesses (`claude`, `codex`, `kiro-cli`) are run with
+  the declaration's strings. An agent harness such as `claude` is run with
   `--version` only, so no check can send a prompt to a model (`claude -p` is refused as invalid).
 - **No side effects from a probe:** every child runs with `TFENV_AUTO_INSTALL=false`,
   `CHECKPOINT_DISABLE=1`, `GH_NO_UPDATE_NOTIFIER=1` and `HOMEBREW_NO_AUTO_UPDATE=1`. A tfenv `terraform`
@@ -97,8 +96,8 @@ ignored and named in a `PREREQ` line.
 ## Evidence level
 
 *Written and tested.* ~~The suite `global/prerequisites_test.py`~~ Since #494 the suite
-`test/check/prerequisites.test.js` runs `mhw check
---prerequisites` with fake tool shims on a `PATH` holding nothing else, a throwaway `HOME`, a stub `gh`
+`test/check/prerequisites.test.js` runs the
+prerequisites section with fake tool shims on a `PATH` holding nothing else, a throwaway `HOME`, a stub `gh`
 that never contacts GitHub, and a loopback HTTP server standing in for SonarCloud and HCP Terraform:
 present, missing (required, optional, lane-activated), version drift, unauthenticated, settings drift,
 valid and rejected tokens, unreachable service, an offline `gh`, a shim that installs unless the probe
@@ -129,6 +128,6 @@ command outside the probe set; the overlay declares no items, so it is not affec
 
 ## Not covered
 
-Whether a subscription is active and paid is not observable from a CLI being on `PATH`; the Claude,
-ChatGPT and Kiro lines report the client only, and their sign-in is not probed. AWS, the domain, GA4,
+Whether a subscription is active and paid is not observable from a CLI being on `PATH`; the Claude
+line reports the client only, and its sign-in is not probed. AWS, the domain, GA4,
 LinkedIn, X and YouTube are `MANUAL`. Applying any setting to a real account is out of this scope.

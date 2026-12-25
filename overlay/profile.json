@@ -16,5 +16,5 @@
   },
   "session_start": { "priority": "balanced" },
   "desktop": { "notifications": "essential" },
-  "surfaces": ["claude-code", "codex", "kiro-cli", "claude-desktop"]
+  "surfaces": ["claude-code", "claude-desktop"]
 }

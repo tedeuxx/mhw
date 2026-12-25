@@ -1,53 +1,70 @@
 # The working method: single source
 
 This directory is the **only place the owner's working method is edited**: the agents, skills and
-commands every project uses. It was moved here from the `tadeumendonca-skills` plugin by
-[#61](https://github.com/tedeuxx/mhw/issues/61). The
-decision and the carrier map are in
-[ADR-0032](../docs/adr/0032-this-repository-is-the-single-source-of-the-working-method.md).
+commands every project uses.
+The decision and the carrier map are in `docs/adr/`.
 
 | Directory | Holds | Rendered to |
 | --- | --- | --- |
-| `agents/<name>.md` | one agent: `name`, `description`, `purpose`, `tools` (an explicit `[]` for none), optional `disallowed-tools` (`mcp__<server>__<tool>` of a granted server), `skills` (preloads), then its brief | Claude Code `~/.claude/agents/`, Codex `~/.codex/agents/<name>.toml`, Kiro `~/.kiro/agents/<name>.json` |
-| `skills/<name>/SKILL.md` | one skill: `name`, `description`, `purpose`, then its body | `~/.claude/skills/`, `~/.agents/skills/` (Codex), `~/.kiro/skills/` |
-| `commands/<name>.md` | one owner-typed command: `name`, `description`, `purpose`, `argument-hint`, `example` (a one-line example for the first-run tour, #432; written into no carrier), then its body; any other front-matter field stops the render (~~`deprecated-aliases`~~, removed at #524) | `~/.claude/commands/`; a Codex skill with implicit invocation off; a Kiro skill |
+| `agents/<name>.md` | one agent: `name`, `description`, `purpose`, `tools` (an explicit `[]` for none), optional `disallowed-tools` (`mcp__<server>__<tool>` of a granted server), optional `model` (`opus` or `sonnet`) and `effort` (`medium` or `high`), `skills` (preloads), then its brief. Any other front-matter field stops the render | `~/.claude/agents/` |
+| `skills/<name>/SKILL.md` | one skill: `name`, `description`, `user-invocable` (`true` or `false`, always declared), `purpose`, then its body. A skill the owner types may also carry `argument-hint` and `example` (a one-line example for the first-run tour; not rendered). Any other front-matter field stops the render | `~/.claude/skills/` |
 
-**The sprint rites are skills, not commands** (owner, 2026-10-26: *"para mim sao skills"*):
-`sprint-planning`, `sprint-review` and `sprint-retrospective` live in
-`skills/<name>/SKILL.md`. The owner still invokes each by name (Claude Code `/<name>`, Codex `$<name>`,
-Kiro `/<name>`), typing the iteration or period after it; a skill has no `argument-hint`, so its
-description says what it takes. Unlike a command, a skill may also be loaded by the model on its own.
+**Every skill declares who invokes it.** `user-invocable: true` means the owner types `/<name>`, with its
+arguments after it; these are the owner's commands. `user-invocable: false` means the name is not in his
+slash menu and typing it does nothing; the model loads the skill when the task matches its description,
+and an agent may preload it. A new skill declares `false` unless the owner asked for a command. The field
+defaults to true in Claude Code, so the render and the structural check refuse a skill that omits it.
 
-**The content lane is project-level (mhw#577).** `content-writer`, `content-reviewer`, `published-voice`,
-`content-publishing`, `positioning-sync` and `funnel-review` are not shipped by the method. A project that
-carries the lane renders them from its own `.mhw/method/` with `mhw install --project=<dir>`. **A project
-carries the content lane when its own `.mhw/method/` carries these files**; a user-level copy still `HELD`
-from an older install does not count. Where the project carries no content lane, none of them exists: do
-not dispatch or load one, and say so.
+**An agent loads a skill it does not preload only when its `tools` name `Skill`**; every agent here does. The
+grant covers every skill, the owner's commands included. `model` is an alias, never a model ID, so each
+family's new version arrives on its own; an agent that omits `model` or `effort` runs with the session's.
 
-The owner's ruling that `positioning-sync` and `funnel-review` go with the lane is recorded on mhw#577
-(*"Vão junto"*); see ADR-0066.
+**There is no `commands/` directory.** A command is a skill that declares `user-invocable: true`; a file in
+`commands/` stops the render. An install removes a command file an earlier version rendered.
 
-**Installing it is opt-in until the plugin cutover (#63, #64):** `./mhw install --method`
-renders it through `mhw install-user` (~~`global/install.sh`~~ until #503; ~~on Windows `mhw install-windows --method`, `global/install.ps1 -Method` until #497~~; on Windows the same `mhw install --method` under WSL or Git Bash since #606), which runs
-~~`global/method/method_render.py`~~ `src/render/method.js` (Node since #489) as its own step.
-`./mhw check`, `status` and `uninstall` cover it the same way. Every rendered file carries the
-provenance stamp (ADR-0029). No script is installed: the rites run `mhw` commands, and a script an
-earlier version installed is reported `STALE` by `check` and removed by the next install.
+**The sprint rites declare `false`:** `sprint-planning`, `sprint-review` and `sprint-retrospective`. The
+owner asks for one in his own words, naming the iteration or the period, or `/autonomy` reaches it.
 
-**The first-run tour, `/welcome` (#432), is generated.** `method/commands/welcome.md` ends with a
-block that `node src/render/welcome.js` writes from every command's `purpose` and `example` and from
-the tables of `glossary.md`; `--check` and `test/render/method-welcome.test.js` fail while it is stale.
+**The content lane is project-level.** `content-writer`, `content-reviewer`, `published-voice`, `content-publishing`,
+`positioning-sync` and `funnel-review` are not shipped by the method. A project that carries the lane keeps them in
+its own `.claude/agents/` and `.claude/skills/`. **A project carries the content lane when those directories hold
+these files.** Where the project carries no content lane, none of them exists: do not dispatch or load one, and say
+so.
+
+**Every `mhw install` renders it**, through `src/render/method.js`, on Windows under WSL or Git Bash. `mhw check`,
+`status` and `uninstall` cover it the same way. Every rendered file carries the provenance stamp.
+
+**A script reaches a home only when a brief or a skill names it.** `scripts/<name>.mjs`, named as
+`{{method-scripts}}/<name>.mjs`, is copied alone and not executable to
+`~/.local/share/personal-multi-harness-workstation-configuration/method/scripts/` (or under `XDG_DATA_HOME`), so it
+imports `node:` modules only. Today that is `scripts/hold-2.mjs`, which `quality-assurance` runs to detect a harness
+change with no lens marker. The other files in `scripts/` are run from a checkout or the npm package and are not
+installed. A script no text names any more is reported `STALE` by `check` and removed by the next install.
+
+**The first-run tour, `/welcome`, is generated.** `method/skills/welcome/SKILL.md` ends with a
+block that `node src/render/welcome.js` writes from the `purpose` and `example` of every skill that
+declares `user-invocable: true` and from the tables of `glossary.md`; `--check` and `test/render/method-welcome.test.js` fail while it is stale.
 After adding or changing a command or a glossary row, run the generator and commit the result.
 
-**CI checks this source structurally on every pull request (#553).** The `skills-structural-check`
+**CI checks this source structurally on every pull request.** The `skills-structural-check`
 job runs `node .github/scripts/skills-structural-check.js`, and a finding turns `delivery-ci` red (the
 ruleset that would require `delivery-ci` for a merge is written, not applied). It checks that every
-skill, command and agent loads through the renderer's parser, every relative link names a file inside
-the repository and every backticked `/name` names a method skill or command (or is declared, with its
+skill and agent loads through the renderer's parser, every skill declares `user-invocable`, every
+relative link names a file inside the repository and every backticked `/name` names a method skill (or is declared, with its
 reason, in `.github/skills-structural-allowance.json`), and the in-memory render carries each source's
-body into every carrier (a command's with its harness token substituted per carrier). It is structural only: it does not show that a skill triggers or helps. A new
+body unchanged. It is structural only: it does not show that a skill triggers or helps. A new
 link or `/name` that does not resolve fails it; fix the reference, or declare it there with a reason.
+The `native-validation` job also runs the latest Claude Code's own validation over these files.
+
+**`test/method/harness-text.test.js` holds the wording** of every Markdown file here and under `global/`, and of the root `AGENTS.md`, from the record
+`test/method/harness-text.json`: no history and no citation, a size ceiling whose named exceptions only shrink, no pointer to a skill, agent or heading
+that does not exist, no name of a native command or agent, and every sentence listed as a protection still in its file, as live text and under its own
+heading. What an agent never does, in its brief's table, is always one. To raise a ceiling, or to remove, reword or move a protection, change the record in the
+same pull request: the check then shows the change, and it needs the owner's go. It refuses the Markdown it does not
+read: a heading not written as `#` at the start of its line, an HTML element, and a comment that the record does not list. It catches drift, not somebody
+determined to get round it: a rule still written and contradicted elsewhere passes.
+
+**The behaviour evals are `test/evals`**, run by the `skills-eval` workflow from the default branch's copy, once the owner has made the environment `skills-eval` and stored its token there. Until then they do not run.
 
 The method carries **no hooks**. Edit the source here, never a rendered file; the next install
 overwrites a rendered file and `check` reports the difference as `DRIFT`.

@@ -1,6 +1,6 @@
 # ADR-0033: Paste cleaning: the wrapper cleans first, the prompt hook is the safety net
 
-- **Status:** ~~proposed~~ accepted, **superseded** (the term part by [ADR-0047](0047-third-party-terms-judged-by-the-model.md), #589, whose own term mechanism is in turn superseded by [ADR-0072](0072-listed-terms-matched-locally-the-model-judge-retired.md), #733, proposed; the wrapper part by its 2026-11-24 amendment, #590; see the last two amendments below) (accepted 2026-11-17, the owner's ratification recorded on [Issue #24](https://github.com/tedeuxx/mhw/issues/24#issuecomment-6962031588); see the amendment "2026-11-17: accepted" below). The requirement is the owner's (accepted, carried from ADR-0011); the choice
+- **Status:** ~~proposed~~ accepted, **superseded** (the term part by [ADR-0047](0047-third-party-terms-judged-by-the-model.md), #589, whose own term mechanism is in turn superseded by [ADR-0072](0072-listed-terms-matched-locally-the-model-judge-retired.md), #733, ~~proposed~~ accepted; the wrapper part by its 2026-11-24 amendment, #590; see the last two amendments below) (accepted 2026-11-17, the owner's ratification recorded on [Issue #24](https://github.com/tedeuxx/mhw/issues/24#issuecomment-6962031588); see the amendment "2026-11-17: accepted" below). The requirement is the owner's (accepted, carried from ADR-0011); the choice
   of the wrapper as primary and the hook as safety net is his decision on #58 (2026-10-05). ~~The
   mechanism details below await ratification.~~
 - **Date:** 2026-10-05
@@ -194,11 +194,11 @@ untrusted workspace opens no session; see the amendment "the Kiro canary results
 | engines and surfaces | the V3 engine reads it | the 2.x engine (`--v2`) and Kiro IDE: hypothesis, they do not (scenario H) |
 
 **The measurement** is the owner's canary, after the install, in a fresh session, trusted and untrusted
-workspace: [docs/runbooks/kiro-v3-prompt-hook-canary.md](../runbooks/kiro-v3-prompt-hook-canary.md).
+workspace: [docs/runbooks/kiro-v3-prompt-hook-canary.md](https://github.com/tedeuxx/mhw/blob/14a04b8b4dd5b877cade61fb107e01999bcdf407/docs/runbooks/kiro-v3-prompt-hook-canary.md).
 
 ## Amendment 2026-11-08: the Kiro canary results (Issues #455 and #462)
 
-The owner ran [the canary runbook](../runbooks/kiro-v3-prompt-hook-canary.md) after installing v10.1.0
+The owner ran [the canary runbook](https://github.com/tedeuxx/mhw/blob/14a04b8b4dd5b877cade61fb107e01999bcdf407/docs/runbooks/kiro-v3-prompt-hook-canary.md) after installing v10.1.0
 (RC #461), on `kiro-cli` 3.1.0 with kas 2.35.2, synthetic payload only (#455). An agent then probed the
 installed hook command directly (#462). Each result at its evidence level:
 
@@ -496,7 +496,7 @@ dated residual on that node moves there and stays open for the owner.
 - ADR-0011 (superseded; the history). ADR-0005 (no log). ADR-0008 (no persistence). ADR-0025 (admin
   layer). ADR-0028 (OS privilege only). Requirements document, sections 4 and 4a.
 
-## Amendment 2026-12-20: listed terms return, plain and local ([#733](https://github.com/tedeuxx/mhw/issues/733), proposed)
+## Amendment 2026-12-20: listed terms return, plain and local ([#733](https://github.com/tedeuxx/mhw/issues/733), ~~proposed~~ accepted 2026-12-21)
 
 The term part this record carried, the hashed lists and `add-term`, stays removed (ADR-0047). ADR-0047's
 model judge is retired by [ADR-0072](0072-listed-terms-matched-locally-the-model-judge-retired.md): the

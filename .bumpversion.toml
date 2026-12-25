@@ -1,5 +1,5 @@
 [tool.bumpversion]
-current_version = "11.4.0"
+current_version = "12.0.0"
 parse           = "(?P<major>\\d+)\\.(?P<minor>\\d+)\\.(?P<patch>\\d+)"
 serialize       = ["{major}.{minor}.{patch}"]
 commit          = true
@@ -14,3 +14,15 @@ allow_dirty     = false
 filename = "package.json"
 search   = "\"version\": \"{current_version}\""
 replace  = "\"version\": \"{new_version}\""
+
+# Its lockfile carries it twice: the header and the root package. Each search spans the name line, so a
+# dependency that happens to be at the same version is never touched.
+[[tool.bumpversion.files]]
+filename = "npm-shrinkwrap.json"
+search   = "  \"name\": \"mhw\",\n  \"version\": \"{current_version}\""
+replace  = "  \"name\": \"mhw\",\n  \"version\": \"{new_version}\""
+
+[[tool.bumpversion.files]]
+filename = "npm-shrinkwrap.json"
+search   = "      \"name\": \"mhw\",\n      \"version\": \"{current_version}\""
+replace  = "      \"name\": \"mhw\",\n      \"version\": \"{new_version}\""

@@ -5,8 +5,9 @@
 //
 //   mhw mcp launch [--keychain PATH] [--secret NAME=SOURCE]... -- <server command> [server args...]
 //
-// the MCP renderer (src/render/mcp.js, #484) installs a copy of this file beside its other managed files and renders
-// `<node> <that copy> --secret ... -- <command>`, so the file must run on its own: node: modules only.
+// Every `mhw install` puts a copy of this file at <data dir>/mcp-launch.mjs (src/render/mcp.js, #749), and a
+// declaration outside mhw (a project's .mcp.json) starts it as `node <that copy> --secret ... -- <command>`. So the
+// file must run on its own: node: modules only.
 //
 // --keychain PATH names one keychain FILE that every keychain: read uses instead of the default search
 // list. The renderer never writes it, so in use the launcher reads the login Keychain. It exists for the
@@ -17,11 +18,16 @@
 //   keychain:<service>   macOS login Keychain, generic password with that service name, read with
 //                        /usr/bin/security at launch. The value travels on that tool's stdout into this
 //                        process, never through any process's argv.
-//   env:<VAR>            the value of VAR in this process's own environment (indirection: the harness must
-//                        forward VAR; Codex does it through env_vars, which the renderer writes).
+//   env:<VAR>            the value of VAR in this process's own environment (indirection: the app must
+//                        forward VAR).
+//   env:<VAR>,keychain:<service>
+//                        one declaration for every target (#749): VAR when it is set and not empty (a cloud
+//                        environment), else the Keychain item (macOS). One line on stderr says which kind was used.
 //
 // Each value is put into the server's environment as NAME. A missing or empty secret stops the launch,
-// before the server starts, with a message naming NAME and its source, never the value. So does a set
+// before the server starts, with a message naming NAME and the kind of source (env:, keychain:), never what
+// follows it: a value typed there by mistake would reach the harness's logs. A malformed declaration, and any
+// argument the launcher does not take, is refused without being shown. So does a set
 // NODE_DEBUG, which would make node print the server's environment (see plan).
 //
 // Node cannot exec in place, so this process stays as the server's parent. The server inherits stdin,
@@ -39,6 +45,7 @@ import { pathToFileURL } from 'node:url';
 export const SECURITY = '/usr/bin/security';
 const USAGE = 'mhw mcp launch [--secret NAME=SOURCE]... -- command [args...]';
 const NAME_RE = /^[A-Za-z_]\w*$/;
+const CHAIN_RE = /^env:([A-Za-z_]\w*),keychain:(.+)$/s;
 // Under exec the server owned the harness's pid and received every signal sent to it. These are the
 // catchable ones a sender uses; they are forwarded (SIGUSR1 too, by its own listener below). Not forwarded,
 // declared in test/golden/S12/expected-differences.json: the job-control signals (SIGTSTP, SIGTTIN, SIGTTOU
@@ -106,15 +113,15 @@ function executable(path) {
  * @param {Record<string, string | undefined>} env @param {string} security
  */
 function readKeychain(name, service, keychain, env, security) {
-  if (!executable(security)) die('secret ' + name + ': keychain: needs macOS (' + SECURITY + ' not found)');
+  if (!executable(security)) die('secret ' + name + ': its keychain: source needs macOS (' + SECURITY + ' not found)');
   const kc = keychain ? [keychain] : [];
-  const absent = 'secret ' + name + ": no readable Keychain item for service '" + service + "' (absent, or the Keychain is locked)";
+  const absent = 'secret ' + name + ': no readable Keychain item for its keychain: source (absent, or the Keychain is locked)';
   // `-w` prints a non-printable value as hex, byte-identical to a printable value that happens to be hex
   // (measured), so the form is read first with -g, which marks the hex case "0x" on stderr.
   const form = spawnSync(security, ['find-generic-password', '-s', service, '-g', ...kc], { env, stdio: ['ignore', 'ignore', 'pipe'] });
   if (form.status !== 0) die(absent, 3);
   if (String(form.stderr).includes('password: 0x')) {
-    die('secret ' + name + ": the Keychain value for '" + service + "' is not printable text, and security would hand it over hex-encoded; store it as text", 3);
+    die('secret ' + name + ': the value of its keychain: source is not printable text, and security would hand it over hex-encoded; store it as text', 3);
   }
   const value = spawnSync(security, ['find-generic-password', '-s', service, '-w', ...kc], { env, stdio: ['ignore', 'pipe', 'ignore'] });
   if (value.status !== 0) die(absent, 3);
@@ -122,11 +129,32 @@ function readKeychain(name, service, keychain, env, security) {
 }
 
 /**
+ * One env:<VAR>,keychain:<service> source: the variable when it holds a value, else the Keychain item.
+ * @param {string} name @param {string} variable @param {Record<string, string | undefined>} childEnv
+ * @param {() => string} keychain reads the item @param {(message: string) => void} note
+ */
+function readChain(name, variable, childEnv, keychain, note) {
+  const found = Object.hasOwn(childEnv, variable) ? chompAll(childEnv[variable] || '') : '';
+  let value = found;
+  if (!found) {
+    try {
+      value = keychain();
+    } catch (e) {
+      if (!(e instanceof Refusal)) throw e;
+      die('secret ' + name + ': its env: source is not set or is empty, and then: ' + e.message, 3);
+    }
+  }
+  if (value) note('secret ' + name + ': from its ' + (found ? 'env:' : 'keychain:') + ' source');
+  return value;
+}
+
+/**
  * The server's environment and command line, or a Refusal. Nothing is started here but security.
  * @param {string[]} argv @param {Record<string, string | undefined>} env @param {string} security
+ * @param {(message: string) => void} note says which source of a chain was used, never the value
  * @returns {{ childEnv: Record<string, string | undefined>, command: string[] }}
  */
-export function plan(argv, env, security = SECURITY) {
+export function plan(argv, env, security = SECURITY, note = say) {
   // No prototype: a NAME or VAR from the contract may be any variable name, constructor and __proto__
   // included, and must read and write an own entry, never Object.prototype (PR #516 QA B1).
   /** @type {Record<string, string | undefined>} */
@@ -140,7 +168,7 @@ export function plan(argv, env, security = SECURITY) {
       if (i + 1 >= argv.length) die('--keychain needs an absolute path');
       if (seenSecret) die('--keychain must come before every --secret');
       const p = argv[i + 1];
-      if (!(p.startsWith('/') && p.length > 1)) die("--keychain '" + p + "' is not an absolute path");
+      if (!(p.startsWith('/') && p.length > 1)) die('--keychain is not an absolute path (not shown)');
       keychain = p;
       i += 2;
     } else if (arg === '--secret') {
@@ -154,31 +182,35 @@ export function plan(argv, env, security = SECURITY) {
       const spec = argv[i + 1];
       i += 2;
       const eq = spec.indexOf('=');
-      if (eq < 0) die("--secret '" + spec + "' is not NAME=SOURCE");
       const name = spec.slice(0, eq);
       const src = spec.slice(eq + 1);
-      if (!NAME_RE.test(name)) die("secret name '" + name + "' is not a valid environment variable name");
+      // Nothing after the "=" but another "=": a base64 value typed alone, so even its "name" is not shown.
+      if (eq < 0 || src === '' || src === '=') die('--secret is not NAME=SOURCE (not shown)');
+      if (!NAME_RE.test(name)) die('a --secret name is not a valid environment variable name (not shown)');
       let value;
-      if (src.startsWith('keychain:') && src.length > 'keychain:'.length) {
+      const chain = CHAIN_RE.exec(src);
+      if (chain) {
+        value = readChain(name, chain[1], childEnv, () => readKeychain(name, chain[2], keychain, env, security), note);
+      } else if (src.startsWith('keychain:') && src.length > 'keychain:'.length) {
         // security gets the launcher's own environment, without any value read so far.
         value = readKeychain(name, src.slice('keychain:'.length), keychain, env, security);
       } else if (src.startsWith('env:') && src.length > 'env:'.length) {
         const v = src.slice('env:'.length);
-        if (!NAME_RE.test(v)) die('secret ' + name + ": '" + v + "' is not a valid environment variable name");
+        if (!NAME_RE.test(v)) die('secret ' + name + ': its env: source does not name a variable (not shown)');
         // An earlier --secret is already in this environment, as the shell's export put it there.
         const found = Object.hasOwn(childEnv, v) ? childEnv[v] : undefined;
-        if (found === undefined) die('secret ' + name + ': environment variable ' + v + " is not set in the launcher's environment", 3);
+        if (found === undefined) die('secret ' + name + ": the variable its env: source names is not set in the launcher's environment", 3);
         value = chompAll(found);
       } else {
-        die('secret ' + name + ": unknown source '" + src + "' (use keychain:<service> or env:<VAR>)");
+        die('secret ' + name + ': unknown source (not shown; use env:<VAR>, keychain:<service>, or env:<VAR>,keychain:<service>)');
       }
-      if (!value) die('secret ' + name + ': the source ' + src + ' is empty', 3);
+      if (!value) die('secret ' + name + ': its ' + (src.startsWith('env:') ? 'env:' : 'keychain:') + ' source is empty', 3);
       childEnv[name] = value;
     } else if (arg === '--') {
       i += 1;
       break;
     } else {
-      die("unexpected argument '" + arg + "' (usage: " + USAGE + ')');
+      die('unexpected argument (not shown; usage: ' + USAGE + ')');
     }
   }
   const command = argv.slice(i);
@@ -283,7 +315,7 @@ export function main(argv, env, opts = {}) {
   return 0;
 }
 
-/** True when this file is the program node was started with (also as the renderer's installed copy). */
+/** True when this file is the program node was started with (also as the installed copy). */
 function isProgram() {
   const meta = /** @type {{ main?: boolean, url: string }} */ (import.meta);
   if (typeof meta.main === 'boolean') return meta.main;

@@ -217,8 +217,9 @@ is declared in their `expected-differences.json`, with its reason.
    install, with no `active_set` opt-in: the Claude Code `deniedMcpServers` entry, Codex
    `enabled = false` and Kiro `"disabled": true` where a file names it, apply whether or not a set is
    declared. The opt-in limit above is struck.
-2. `computer-use` stays on. It leaves `BROWSER_WITHDRAWN` and the table above; under a declared set it is
-   an ordinary server, kept on when the set names it. ADR-0041's exemption list is not widened by this.
+2. `computer-use` stays on. It leaves `BROWSER_WITHDRAWN` and the table above; ~~under a declared set it is
+   an ordinary server, kept on when the set names it. ADR-0041's exemption list is not widened by this.~~
+   *(Struck 2026-12-24: it is exempt; see the amendment of that date.)*
 3. Whether the Claude desktop app and Cowork have a native setting that turns Claude in Chrome off is
    **to be verified**. This record does not claim one exists; until it is checked they stay report-only.
 
@@ -241,3 +242,24 @@ is declared in their `expected-differences.json`, with its reason.
 
 **Evidence level.** *Written* (this text). The implementation is slice #701: nothing here is tested,
 installed, loaded or enforced until it merges and the owner installs it, in a fresh session (ADR-0022).
+
+## Amendment 2026-12-24: the 2026-12-19 amendment is built, and `computer-use` is exempt ([#701](https://github.com/tedeuxx/mhw/issues/701), accepted)
+
+- **Status of this amendment:** accepted, on the owner's [authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547).
+
+`mhw install` now writes the `deniedMcpServers` entry for `claude-in-chrome` with no local definition, with an
+undeclared set and with a declared one. A definition that is refused (invalid, or in a place that could be
+committed) still exits 2, and the entry is written all the same; what an earlier run turned off stays off.
+"Every install" means macOS and Linux, Windows through WSL included: under Git Bash the step is skipped,
+because Windows is out of support for it. Uninstall takes the entry out, and the key too when mhw added it.
+
+Item 2 of the 2026-12-19 amendment said `computer-use` is an ordinary server under a declared set, kept on
+when the set names it, and that the exemption list is not widened. Issue #701 asks for more: it stays on under
+a declared set that does not name it. So `computer-use` joins the exemption list of ADR-0041, and a deny an
+earlier install wrote for it is taken back. The rest of that item stands.
+
+Item 3 (a native switch in the Claude desktop app and Cowork) is dropped: the desktop chat and Cowork receive
+nothing from mhw. In a cloud session with no display `chrome-devtools` runs its own headless Chrome
+([ADR-0017, 2026-12-24 amendment](0017-single-source-mcp-with-secret-indirection.md), item 6).
+
+*Written and tested* in throwaway homes; not installed, and the deny is not probed in a signed-in session.

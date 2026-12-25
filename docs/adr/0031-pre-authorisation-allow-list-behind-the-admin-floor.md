@@ -305,6 +305,41 @@ the rule does not match. `NODE_OPTIONS=… node …` is an environment prefix, w
 either. The matching is checked by `test/render/allow-list.test.js` against a word-prefix model of
 Claude Code's `:*` rule, not against Claude Code. Evidence level: *written and tested*; not installed.
 
+## Amendment 2026-12-23: the installed `hold-2.mjs` ([#757](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8011578662))
+
+**The entry is the owner's decision of 2026-12-23; the mechanism is ~~proposed, for his ratification~~ accepted 2026-12-24
+([ratification](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8037483309)).** Asked whether the
+script that `quality-assurance` runs before every merge may run without asking him, the owner chose «Liberar só esse
+script» ("allow only this script"), over the whole folder and over asking each time.
+
+- **A new kind, `script`, is a closed set of one**, `hold-2.mjs`, in the wide tier only. `overlay/allow-list.conf` carries it.
+- **The installer renders the exact path**, `Bash(node "<installed folder>/hold-2.mjs":*)`, for Claude Code. The folder comes
+  from the same function that installs the script, `XDG_DATA_HOME` included. When it is not a plain absolute path, no rule is
+  written and a line says so.
+- **The quotes are part of the rule.** Measured on Claude Code 2.1.357, in a throwaway home with a mock model: a rule without
+  them does not match the command that the `github` skill writes, and one with them does. The same runs refused another script
+  in the folder, a longer file name, an option of `node` before the path, an environment prefix, a path with `..`, a chained
+  command, a command substitution, and a redirect outside the working folder.
+- **An agent's edit of that file is denied**, as for the other files that decide what runs without a prompt.
+  This is the agents' addition.
+- **The script turns off the programs that the clone's configuration can name**: hooks, `remote.origin.uploadpack`,
+  `core.fsmonitor`, `core.alternateRefsCommand`, `core.sshCommand`, `core.gitProxy`, `core.askPass`, the credential helpers,
+  and a remote helper, `ext::` included. The ssh command, the askpass program and the credential helpers come from the user's
+  own environment and configuration, which is every scope but the clone's `local` and `worktree`, so a scope that a vendor's git
+  names `unknown` counts as the user's (tested with a changed scope name, not on a Mac). The fetch serves `https`, `ssh` and local remotes only, so with an `http://` or `git://`
+  remote, or one that needs a remote helper, the hold applies unless the newest lens marker names the head.
+- **It fetches no missing object in a partial clone** (`GIT_NO_LAZY_FETCH=1`, and no protocol allowed outside its own fetch).
+  A clone without its blobs is judged as usual. One without its trees gives "cannot tell", and the hold applies unless the newest lens marker names the head.
+- **These stay open.** The programs that the user's own configuration and `ssh` configuration name still run. The clone still
+  chooses the address and network settings of the fetch, such as `remote.origin.url` and `http.proxy`; they name no program.
+  The hooks that a newer git reads from the configuration (`hook.<name>.command`) were not tested: the git used here, 2.43.0,
+  has none. The configuration was reviewed by hand, so a setting that nobody thought of is not ruled out.
+
+**What it costs**, as he was shown: a change made to that file any other way, such as by a shell command, runs with no
+warning. Not in what he was shown: whatever the script itself runs, which is `git` and `gh`, also runs without a prompt.
+
+Evidence level: *written and tested*; not installed.
+
 ## Links
 
 

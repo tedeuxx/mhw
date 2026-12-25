@@ -19,7 +19,7 @@ const NAME = 'personal-multi-harness-workstation-configuration';
 /** The digest --apply checks (the algorithm both installers implement): name, length and bytes per file. @param {string} dir */
 export function stageDigest(dir) {
   const names = ['clipboard.conf', 'hook/package.json',
-    'hook/src/lib/clean.js', 'hook/src/lib/clean-unicode.js', 'hook/src/hooks/pattern-check.js', '../claude.json', '../requirements.toml', '../kiro.json'];
+    'hook/src/lib/clean.js', 'hook/src/lib/clean-unicode.js', 'hook/src/hooks/pattern-check.js', '../claude.json'];
   const h = crypto.createHash('sha256');
   for (const n of names) {
     const data = fs.readFileSync(path.normalize(path.join(dir, 'bin', n)));
@@ -48,13 +48,13 @@ const restamp = (s) => s.replace(/; commit: [^;"]*;/, '; commit: ' + OTHER + ';'
 
 /** The staged files a changed byte must invalidate. */
 const STAGED = ['bin/hook/src/hooks/pattern-check.js', 'bin/hook/src/lib/clean.js', 'bin/hook/package.json', 'bin/clipboard.conf',
-  'claude.json', 'requirements.toml', 'kiro.json'];
+  'claude.json'];
 
 /** @type {Scenario[]} */
 export const SCENARIOS = [
   {
     // The whole life of the admin layer: render, check, a wrong hash, apply, check, a restamp, apply again,
-    // drift in a conf, the drop-in and the Kiro copy, a Kiro copy Kiro would reject, uninstall, remove.
+    // drift in a conf and the drop-in, uninstall, remove.
     name: 'lifecycle',
     runs: [
       { args: ['R'] },
@@ -62,27 +62,19 @@ export const SCENARIOS = [
       { args: ['--apply=STAGE', '--sha256=0000', 'R'], label: 'apply a wrong hash' },
       { args: ['--apply=STAGE', '--sha256=SHA', 'R'] },
       { args: ['--check', 'R'] },
-      { args: ['--check', 'R'], label: 'check three restamped documents', before: (p) => { for (const f of [p.t.codex, p.t.claude, p.t.kiro]) edit(f, restamp); } },
+      { args: ['--check', 'R'], label: 'check three restamped documents', before: (p) => edit(p.t.claude, restamp) },
       { args: ['--apply=STAGE', '--sha256=SHA', 'R'], label: 'apply restores the stamp' },
       { args: ['--check', 'R'], label: 'check a drifted conf', before: (p) => fs.appendFileSync(p.t.bin + '/clipboard.conf', '\n') },
       { args: ['--check', 'R'], label: 'check a floor rule removed from the drop-in',
         before: (p) => edit(p.t.claude, (s) => s.replace('      "Bash(sudo:*)",\n', '')) },
-      { args: ['--check', 'R'], label: 'check a floor pattern removed from the Kiro copy',
-        before: (p) => edit(p.t.kiro, (s) => s.replace('        "sudo *",\n', '')) },
-      { args: ['--check', 'R'], label: 'check a Kiro copy over the condition ceiling',
-        before: (p) => edit(p.t.kiro, (s) => {
-          const d = JSON.parse(s);
-          d.rules[0].exclude = Array.from({ length: 40 }, (_, i) => 'x' + i);
-          return JSON.stringify(d, null, 2) + '\n';
-        }) },
       { args: ['--uninstall', 'R'] },
       { args: ['--remove', 'R'] },
       { args: ['--check', 'R'], label: 'check after remove' },
     ],
   },
   {
-    // The hash binds every staged file: a changed byte in any of them installs nothing. A Kiro rule over the
-    // condition ceiling is refused even with a matching hash. The untouched stage still applies.
+    // The hash binds every staged file: a changed byte in any of them installs nothing. The untouched
+    // stage still applies.
     name: 'tampered-stage',
     runs: [
       { args: ['R'] },
@@ -93,18 +85,6 @@ export const SCENARIOS = [
           fs.appendFileSync(path.join(p.stage, f), '\n');
         },
       })),
-      { args: ['--apply=STAGE', '--sha256=SHA', 'R'], label: 'apply a Kiro rule over the ceiling with a matching hash',
-        before: (p) => {
-          edit(path.join(p.stage, STAGED[STAGED.length - 1]), (s) => s.slice(0, -1));
-          fs.cpSync(p.stage, p.T + '/stage-big', { recursive: true });
-          edit(p.T + '/stage-big/kiro.json', (s) => {
-            const d = JSON.parse(s);
-            d.rules[0].exclude = Array.from({ length: 40 }, (_, i) => 'x' + i);
-            return JSON.stringify(d, null, 2) + '\n';
-          });
-          p.stage = p.T + '/stage-big';
-          p.sha = stageDigest(p.stage);
-        } },
       { args: ['R'], label: 'render again' },
       { args: ['--apply=STAGE', '--sha256=SHA', 'R'], label: 'the untouched stage applies' },
     ],
@@ -133,40 +113,6 @@ export const SCENARIOS = [
     ],
   },
   {
-    // A Codex requirements file that is not ours is never overwritten or removed.
-    name: 'foreign-codex',
-    runs: [
-      { args: ['--root=T/clean'], label: 'render beside a clean root' },
-      { args: ['R'], label: 'render beside a foreign requirements file',
-        before: (p) => {
-          fs.mkdirSync(p.root + '/etc/codex', { recursive: true });
-          fs.writeFileSync(p.root + '/etc/codex/requirements.toml', '# owned by someone else\n');
-        } },
-      { args: ['--apply=STAGE', '--sha256=SHA', 'R'] },
-      { args: ['--check', 'R'] },
-      { args: ['--remove', 'R'] },
-    ],
-  },
-  {
-    // A Kiro managed-settings.json that is not ours (an organisation's policy) is never overwritten or removed,
-    // and one that is not JSON at all is not ours either.
-    name: 'foreign-kiro',
-    runs: [
-      { args: ['--root=T/clean'], label: 'render beside a clean root' },
-      { args: ['R'], label: 'render beside a foreign Kiro file',
-        before: (p) => {
-          fs.mkdirSync(path.dirname(p.t.kiro), { recursive: true });
-          fs.writeFileSync(p.t.kiro, '{"rules": [{"capability": "shell", "effect": "deny", "match": ["theirs *"]}]}\n');
-        } },
-      { args: ['--apply=STAGE', '--sha256=SHA', 'R'] },
-      { args: ['--check', 'R'] },
-      { args: ['--remove', 'R'] },
-      { args: ['--apply=STAGE', '--sha256=SHA', 'R'], label: 'apply beside a Kiro file that is not JSON', before: (p) => fs.writeFileSync(p.t.kiro, 'not json\n') },
-      { args: ['--check', 'R'], label: 'check beside a Kiro file of ours that is not JSON',
-        before: (p) => fs.writeFileSync(p.t.kiro, '{"' + NAME + '": "managed-by: ' + NAME + '",\n') },
-    ],
-  },
-  {
     // Refusals before anything is rendered: an unknown argument, --apply without its hash, an absolute MHW_NODE
     // that is not an executable file, an admin root holding a quote. And the root-only modes refused to a run
     // that is neither root nor under --root: they stop before any system path is read.
@@ -188,8 +134,6 @@ export const SCENARIOS = [
 // deleted, so each is declared and its Node transcript, recorded at #600's head, is <scenario>.node.json
 // (expected-differences.json names why).
 const DECLARED_600 = new Set([
-  'foreign-codex',
-  'foreign-kiro',
   'legacy-leftovers',
   'lifecycle',
   'tampered-stage',

@@ -1,61 +1,26 @@
-// The merge-authority contract (#195), moved from global/merge_authority.py (#494, S23 of #470): parse it,
-// project it, and validate a project brief against it.
+// The merge-authority contract (#195): read it, write its projection, and read a text's live prose.
 //
-// The contract is a fenced `merge-authority-contract` JSON block in the method's `scm` skill
-// (method/skills/scm/SKILL.md). `mhw check --project=DIR` calls checkProject(), which reads the
-// INSTALLED copies of that skill and the project's root AGENTS.md, and reports:
+// The contract is a fenced `merge-authority-contract` JSON block in the method's `github` skill
+// (method/skills/github/SKILL.md). The tests and .github/scripts/skills-structural-check.js read it here to hold
+// that block to its shape, and to find a method file that restates it. No command reads it, and no project
+// declares anything against it.
 //
-//   - fail closed (exit 2) when no installed copy carries a readable contract, the copies disagree, or the
-//     installed contract does not understand the declared format;
-//   - findings (exit 1) when the project's one declaration block is absent, duplicated, incomplete, names an
-//     unknown loop model or carries any key other than contract, loop-model, integration-branch and
-//     boundary-trigger; when a trunk brief describes a release candidate without declaring its integration
-//     branch (the contract's release-candidate hold then rests on prose); when a boundary trigger uses
-//     authority vocabulary; when the live prose carries a known legacy phrase; and when the live prose
-//     names a loop model other than the declared one.
-//
-// Live prose excludes struck spans, code fences, blockquotes, HTML comments and quoted text. This parses one
-// bounded block and a short list of known phrases; it does not understand natural language, so an unrelated
-// paraphrase outside the block is a review-level false negative. A check you run, not a hook.
-// The patterns are the Python ones, read with Python's \w, \d, \s, \b and IGNORECASE sets (src/lib/clean.js
+// Live prose excludes struck spans, code fences, blockquotes, HTML comments and quoted text. A short list of known
+// phrases is searched; it does not understand natural language, so an unrelated paraphrase is a review-level false
+// negative. The patterns are the Python ones, read with Python's \w, \d, \s, \b and IGNORECASE sets (src/lib/clean.js
 // py() and ci()), so a non-ASCII letter next to a phrase decides a word boundary as CPython 3.14 does.
 // node: modules only.
-import fs from 'node:fs';
-import { py, ci, readTextPy, osErrorClass, PyError, digitValue } from './clean.js';
-import { loads, isDict, isPyWs, pyStrip, pyRepr, pyStr, cmpStr, PyFloat, codePoints } from './py.js';
-import { pathlibJoin } from '../render/chrome-debugging.js';
+import { py, ci } from './clean.js';
+import { loads, isDict, isPyWs, pyStrip, pyRepr, pyStr, PyFloat, codePoints } from './py.js';
 
 export const FENCE_INFO = 'merge-authority-contract';
-export const SKILL = 'scm'; // the merge-authority skill until #698; #700 removes this reader
-export const BEGIN = '<!-- merge-authority:begin -->';
-export const END = '<!-- merge-authority:end -->';
+export const SKILL = 'github';
 export const PROJECTION_BEGIN = '<!-- merge-authority:projection';
 export const PROJECTION_END = '<!-- merge-authority:end -->';
-export const INSTALL = 'run `mhw install --method` (./mhw install --method in a checkout), then check again';
-export const ALLOWED = Object.freeze(['contract', 'loop-model', 'integration-branch', 'boundary-trigger']);
 
-// Every ASCII letter, spelled out: ci() takes a class's letters one by one and refuses a range.
-const LETTERS = 'abcdefghijklmnopqrstuvwxyz';
 /** A Python pattern compiled with re.IGNORECASE. @param {string} src @param {string} [flags] */
 const pyI = (src, flags = 'gu') => new RegExp(py(ci(src)), flags);
-/** A Python pattern, case-sensitive. @param {string} src @param {string} [flags] */
-const pyR = (src, flags = 'gu') => new RegExp(py(src), flags);
 
-// Live prose that describes a release candidate or an rc/ branch: the release-candidate hold must then be
-// declared, so it rests on the contract and not on prose the contract does not see.
-const RC_PROSE = pyI(String.raw`\brelease candidate\b|(?<![\w/])rc/[` + LETTERS + String.raw`0123456789._\-]+`, 'u');
-const BRANCH = /^[A-Za-z0-9][A-Za-z0-9._/-]*$/;
-
-// A key a project may not declare, by what it would override. Matched on the lower-cased key.
-const OVERRIDE_KEYS = /** @type {Array<[RegExp, string]>} */ ([
-  [/execut|merger|merged-by|merges?$|who-merges/, 'executor override'],
-  [/hold|ratif|escalat|human/, 'hold override'],
-  [/verdict|literal|approve/, 'verdict override'],
-  [/^(?:safe|boundary|class|classes|class-.*)$/s, 'class relationship override'],
-]);
-// Words that assign authority rather than classify. A boundary trigger carrying one is refused.
-const AUTHORITY_WORDS = pyI(String.raw`APPROVE-|\bratif\w*|\bescalat\w*|\bholds?\b|\bmerges\b|\bmerged by\b|`
-  + 'go/no-go|pending[- ]human', 'u');
 // Known legacy phrases, matched on flattened live prose with emphasis and code marks removed.
 const LEGACY = /** @type {Array<[RegExp, string]>} */ ([
   [pyI(String.raw`\bescalat\w*\s+(?:the\s+)?boundary\b`),
@@ -67,10 +32,6 @@ const LEGACY = /** @type {Array<[RegExp, string]>} */ ([
 ]);
 const PRECEDENCE = pyI(String.raw`\bthis file wins\b`, 'u');
 const MERGE_AUTHORITY = pyI('merge[- ]authority', 'u');
-const LOOP_MODEL_PROSE = pyI(String.raw`\bloop model:\s*([` + LETTERS + ']+(?:-[' + LETTERS + ']+)+)');
-const DECL_BULLET = pyR(String.raw`^[-*]\s+`, 'u');
-const DECL_LINE = pyR(String.raw`^([A-Za-z][A-Za-z0-9_-]*)\s*:\s*(.*)$`, 'su');
-const DECL_CONTRACT = pyR(String.raw`^merge-authority\s+v(\d+)$`, 'u');
 const VERDICT_EDGE = (/** @type {string} */ v) => new RegExp('(?<![A-Z-])' + v.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`) + '(?![A-Z-])', 'u');
 
 export class ContractError extends Error {}
@@ -166,9 +127,8 @@ function load(text, where) {
     throw new ContractError(where + ': the contract is not valid JSON (' + /** @type {Error} */ (e).message + ')');
   }
   if (!isDict(c) || c.contract !== 'merge-authority') throw new ContractError(where + ': not a merge-authority contract');
-  const dv = c['declaration-versions'];
-  if (!isIntLike(c.version) || !Array.isArray(dv) || !dv.length || !dv.every(isIntLike)) {
-    throw new ContractError(where + ': version and a non-empty list of integer declaration-versions are required');
+  if (!isIntLike(c.version)) {
+    throw new ContractError(where + ': an integer version is required');
   }
   if (!Array.isArray(c.verdicts) || !isDict(c.holds) || !isDict(c.models) || !Object.keys(c.models).length) {
     throw new ContractError(where + ': verdicts, holds and models are required');
@@ -272,7 +232,8 @@ function modelLine(name, m, c) {
 }
 
 /**
- * The operational copy every method consumer carries, generated from the contract (exact text). `skill` names
+ * The copy method files used to carry, generated from the contract (exact text); none may carry it now, and only
+ * the tests call this. `skill` names
  * the skill that carries the contract: SKILL since #698; the S23 parity golden passes the pre-#698 name.
  * @param {Contract} c @param {string} [skill]
  */
@@ -301,7 +262,7 @@ export function projectionBlock(text) {
 }
 
 /**
- * Drift of one method operational copy from the contract: its projection block must equal the projection,
+ * Drift of such a copy from the contract; only the tests call it. Its projection block must equal the projection,
  * each verdict in `verdicts` must still be named outside the block, its live prose must name no retired
  * verdict (#134; struck, fenced or quoted history may) and carry no known legacy phrase. A check over
  * strings; a paraphrase elsewhere is not caught.
@@ -449,247 +410,4 @@ export function legacyFindings(text) {
     }
   }
   return found;
-}
-
-// ---------------------------------------------------------------------------------------------------
-// The project's declaration.
-
-/** Python's str.rstrip(). @param {string} s */
-function rstrip(s) {
-  const cps = codePoints(s);
-  let b = cps.length;
-  while (b > 0 && isPyWs(cps[b - 1])) b--;
-  return cps.slice(0, b).join('');
-}
-
-/**
- * Each declaration block's inner lines, for blocks whose markers sit at column 0 outside a fence; null
- * for a block opened and never closed.
- * @param {string} text
- * @returns {Array<string[] | null>}
- */
-export function declarationBlocks(text) {
-  /** @type {Array<string[] | null>} */
-  const blocks = [];
-  /** @type {string[] | null} */
-  let current = null;
-  /** @type {string | null} */
-  let fence = null;
-  for (const line of text.split('\n')) {
-    const m = fenceOf(line);
-    if (fence) {
-      if (m && m[0] === fence[0] && m.length >= fence.length) fence = null;
-      continue;
-    }
-    if (m && current === null) {
-      fence = m;
-      continue;
-    }
-    const r = rstrip(line);
-    if (r === BEGIN) current = [];
-    else if (r === END && current !== null) {
-      blocks.push(current);
-      current = null;
-    } else if (current !== null) current.push(line);
-  }
-  if (current !== null) blocks.push(null);
-  return blocks;
-}
-
-/** s[:n] in code points. @param {string} s @param {number} n */
-const head = (s, n) => codePoints(s).slice(0, n).join('');
-/** str.strip() of the backtick character. @param {string} s */
-function stripTicks(s) {
-  let a = 0;
-  let b = s.length;
-  while (a < b && s[a] === '`') a++;
-  while (b > a && s[b - 1] === '`') b--;
-  return s.slice(a, b);
-}
-
-/**
- * Findings, the unsupported format (or null), the loop model and whether an integration branch is declared,
- * for one block's lines against the installed contract.
- * @param {string[]} lines @param {Contract} contract
- * @returns {{ findings: string[], unsupported: [number, unknown[]] | null, model: string | null, branch: boolean }}
- */
-export function checkDeclaration(lines, contract) {
-  /** @type {string[]} */
-  const findings = [];
-  /** @type {Array<[string, string]>} */
-  const entries = [];
-  for (const raw of lines) {
-    let s = pyStrip(raw);
-    if (!s) continue;
-    s = s.replace(DECL_BULLET, '');
-    const m = DECL_LINE.exec(s);
-    if (!m) {
-      findings.push('the declaration carries a line that is not `key: value`: ' + pyRepr(head(s, 60)));
-      continue;
-    }
-    entries.push([m[1].toLowerCase(), pyStrip(m[2])]);
-  }
-  for (const [key] of entries) {
-    if (ALLOWED.includes(key)) continue;
-    const kind = OVERRIDE_KEYS.find(([p]) => p.test(key))?.[1];
-    if (kind) {
-      findings.push(kind + ': a project may not declare `' + key + '`; the method owns the executor, the verdicts and the holds');
-    } else findings.push('unknown key `' + key + '`: the declaration carries only ' + ALLOWED.join(', '));
-  }
-  const contracts = entries.filter(([k]) => k === 'contract').map(([, v]) => v);
-  const models = entries.filter(([k]) => k === 'loop-model').map(([, v]) => v);
-  const branches = entries.filter(([k]) => k === 'integration-branch').map(([, v]) => v);
-  /** @type {[number, unknown[]] | null} */
-  let unsupported = null;
-  if (contracts.length !== 1) {
-    findings.push('the declaration needs exactly one `contract: merge-authority vN` line (found ' + contracts.length + ')');
-  } else {
-    const m = DECL_CONTRACT.exec(contracts[0]);
-    if (!m) findings.push('`contract: ' + contracts[0] + '` does not reference the method contract (merge-authority vN)');
-    else {
-      const n = codePoints(m[1]).reduce((acc, ch) => acc * 10 + digitValue(/** @type {number} */ (ch.codePointAt(0))), 0);
-      const known = contract['declaration-versions'];
-      if (!known.some((/** @type {unknown} */ k) => pyEqual(n, k))) unsupported = [n, known];
-    }
-  }
-  const models0 = contract.models;
-  if (models.length !== 1) findings.push('the declaration needs exactly one `loop-model` line (found ' + models.length + ')');
-  else if (!Object.hasOwn(models0, models[0])) {
-    findings.push('loop model `' + models[0] + '` is not one the contract maps (' + Object.keys(models0).sort(cmpStr).join(', ') + ')');
-  }
-  if (branches.length > 1) findings.push('the declaration carries ' + branches.length + ' `integration-branch` lines; at most one');
-  for (const b of branches) {
-    if (!BRANCH.test(stripTicks(b))) findings.push('`integration-branch: ' + head(b, 60) + '` is not a branch name');
-  }
-  if (branches.length && models.length === 1 && Object.hasOwn(models0, models[0])
-      && !models0[models[0]]['with-integration-branch']) {
-    findings.push('`integration-branch` is declared, but the contract gives `' + models[0] + '` no integration-branch variant');
-  }
-  for (const [key, value] of entries) {
-    if (key !== 'boundary-trigger') continue;
-    if (!value) findings.push('an empty `boundary-trigger`');
-    else {
-      const m = AUTHORITY_WORDS.exec(value);
-      if (m) findings.push('a boundary trigger may classify, not assign authority: ' + pyRepr(head(value, 60)) + ' uses ' + pyRepr(m[0]));
-    }
-  }
-  return { findings, unsupported, model: models.length === 1 ? models[0] : null, branch: branches.length > 0 };
-}
-
-// ---------------------------------------------------------------------------------------------------
-// The installed contract, and a project against it.
-
-/** @param {string} home @returns {Array<[string, string]>} */
-export function installedSkillPaths(home) {
-  return [['Claude Code', pathlibJoin(home, ['.claude', 'skills', SKILL, 'SKILL.md'])],
-    ['Codex', pathlibJoin(home, ['.agents', 'skills', SKILL, 'SKILL.md'])],
-    ['Kiro', pathlibJoin(home, ['.kiro', 'skills', SKILL, 'SKILL.md'])]];
-}
-
-/** pathlib's is_file(). @param {string} p */
-function isFile(p) {
-  try {
-    return fs.statSync(p).isFile();
-  } catch {
-    return false;
-  }
-}
-
-/**
- * The installed contract, or a ContractError with the reason to fail closed.
- * @param {string} home
- * @returns {Contract}
- */
-export function installedContract(home) {
-  /** @type {Array<[string, Contract]>} */
-  const found = [];
-  for (const [harness, p] of installedSkillPaths(home)) {
-    if (!isFile(p)) continue;
-    let text;
-    try {
-      text = readTextPy(p, 'utf-8');
-    } catch (e) {
-      const cls = e instanceof PyError ? e.message : osErrorClass(/** @type {NodeJS.ErrnoException} */ (e));
-      throw new ContractError(harness + ' copy ' + p + ' cannot be read (' + cls + ')');
-    }
-    found.push([harness, parseContract(text, harness + ' copy ' + p)]);
-  }
-  if (!found.length) {
-    throw new ContractError("no installed copy of the method's merge-authority contract (the method is not installed, or it predates #195)");
-  }
-  const first = found[0][1];
-  for (const [harness, c] of found.slice(1)) {
-    if (!pyEqual(c, first)) throw new ContractError('the installed copies of the contract disagree (' + found[0][0] + ' and ' + harness + ')');
-  }
-  return first;
-}
-
-/** "v1, v2" from a list of int-likes. @param {unknown[]} known */
-const versions = (known) => known.map((k) => 'v' + pyD(k)).join(', ');
-
-/**
- * [exit code, report lines] for a project's root AGENTS.md against the installed contract.
- * @param {string} root @param {string} home
- * @returns {[number, string[]]}
- */
-export function checkProject(root, home) {
-  const tag = 'PROJECT merge authority: ';
-  /** @type {Contract} */
-  let contract;
-  try {
-    contract = installedContract(home);
-  } catch (e) {
-    if (!(e instanceof ContractError)) throw e;
-    return [2, [tag + 'CANNOT VALIDATE (fail closed): ' + e.message + '; ' + INSTALL]];
-  }
-  const brief = pathlibJoin(root, ['AGENTS.md']);
-  let text;
-  try {
-    text = readTextPy(brief, 'utf-8');
-  } catch (e) {
-    if (e instanceof PyError) {
-      // #494: workstation.py stopped here with a traceback (UnicodeDecodeError is not an OSError).
-      return [1, [tag + 'FAIL the AGENTS.md at ' + root + ' is not readable UTF-8; the project brief must declare its merge-authority block']];
-    }
-    return [1, [tag + 'no AGENTS.md at ' + root + '; the project brief must declare its merge-authority block']];
-  }
-  /** @type {string[]} */
-  const findings = [];
-  const blocks = declarationBlocks(text);
-  const first = blocks[0];
-  if (!blocks.length) {
-    findings.push('no `' + BEGIN + '` block: declare the loop model and the boundary triggers there and reference the method contract instead of restating it');
-  } else if (blocks.length > 1) findings.push(blocks.length + ' declaration blocks; there must be exactly one');
-  else if (first === null) findings.push('the declaration block is opened and never closed with `' + END + '`');
-  else {
-    const d = checkDeclaration(first, contract);
-    if (d.unsupported) {
-      const [n, known] = d.unsupported;
-      if (n > Math.max(...known.map(numeric))) {
-        return [2, [tag + 'CANNOT VALIDATE (fail closed): the project declares format v' + n + ' and the installed contract (v'
-          + pyD(contract.version) + ') understands only ' + versions(known) + '; ' + INSTALL]];
-      }
-      d.findings.push('the project declares format v' + n + ', which the installed contract no longer reads (it reads '
-        + versions(known) + '); update the `contract` line');
-    }
-    findings.push(...d.findings);
-    const model = d.model;
-    const models = contract.models;
-    const modelDoc = model !== null && Object.hasOwn(models, model) ? models[model] : {};
-    if (model && modelDoc['with-integration-branch'] && !d.branch) {
-      const rc = RC_PROSE.exec(flatten(liveProse(text)));
-      if (rc) {
-        findings.push('the prose describes a release candidate or an integration branch (' + pyRepr(rc[0]) + ') but the '
-          + "declaration has no `integration-branch`; declare it so the contract's release-candidate hold applies");
-      }
-    }
-    if (model) {
-      for (const m of flatten(liveProse(text)).matchAll(LOOP_MODEL_PROSE)) {
-        if (m[1].toLowerCase() !== model) findings.push('the prose names loop model `' + m[1] + '`, the declaration `' + model + '`');
-      }
-    }
-  }
-  findings.push(...legacyFindings(text).map((f) => 'changes method-owned merge authority: ' + f));
-  if (findings.length) return [1, findings.map((f) => tag + 'FAIL ' + f)];
-  return [0, [tag + 'OK (contract v' + pyD(contract.version) + ')']];
 }

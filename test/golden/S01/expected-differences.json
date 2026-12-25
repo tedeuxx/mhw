@@ -29,13 +29,6 @@
     "why": "S04 (#475): the allow list's script kind rendered an Edit deny on the installed milestone-read.py in every tier; the route kind that replaces it names no file, so ~/.claude/settings.json loses exactly that one deny (measured by diffing the two installs). Its content is compared by kind and mode only, and only while the base still ships milestone-read.py; global/allow-list.test.sh asserts the rendered rules themselves."
   },
   {
-    "case": "install-user-layer",
-    "stream": "tree",
-    "pattern": "^\\.kiro/settings/permissions\\.yaml$|^\\.local/share/personal-multi-harness-workstation-configuration/kiro-permissions-owned\\.json$",
-    "whenBaseHas": "global/kiro/kiro_permissions.py",
-    "why": "S11 (#482): the Kiro deny floor is rendered by src/render/kiro-permissions.js, whose provenance text names itself where kiro_permissions.py named global/kiro/kiro_permissions.py: the managed-by header of permissions.yaml and the _ field of kiro-permissions-owned.json (measured by diffing the two installs: exactly these two files differ). The rules in both are the same, and test/golden/S11/ holds them byte for byte against the original. Compared by kind and mode only, and only while the base still ships kiro_permissions.py."
-  },
-  {
     "case": "windows-status-relative-powershell",
     "stream": "stdout",
     "pattern": "^PASTE   (ok    the paste wrapper|FAIL  the paste wrapper|n/a   the paste wrapper) ",
@@ -63,13 +56,6 @@
   },
   {
     "case": "install-user-layer",
-    "stream": "stdout",
-    "pattern": "^  - Your settings in Claude Code, Codex and Kiro: [0-9]+ file\\(s\\) to write \\(no password needed\\)$",
-    "whenBaseHas": "global/clipboard/paste_wrapper.py",
-    "why": "S16 (#487): the plan counts one file fewer, the Python wrapper install no longer writes. Only while the base still ships paste_wrapper.py."
-  },
-  {
-    "case": "install-user-layer",
     "stream": "tree",
     "pattern": "^\\.claude/settings\\.json$",
     "whenBaseHas": "global/clipboard/paste_wrapper_test.py",
@@ -85,23 +71,9 @@
   {
     "case": "install-user-layer",
     "stream": "tree",
-    "pattern": "^\\.claude/settings\\.json$|^\\.codex/hooks\\.json$|^\\.kiro/hooks/personal-multi-harness-workstation-configuration-paste-filter\\.json$",
-    "whenBaseHas": "global/clipboard/clipboard_guard.py",
-    "why": "S17 (#488): the three prompt-hook commands run /usr/bin/env -u NODE_OPTIONS -u NODE_ICU_DATA -u NODE_PATH -u NODE_COMPILE_CACHE \"<node>\" \"<package>/bin/mhw.js\" hook prompt where they ran /usr/bin/python3 -I -B <data>/clipboard_guard.py prompt-hook; global/install.test.sh asserts the new commands exactly. Compared by kind and mode only while the base still ships clipboard_guard.py."
-  },
-  {
-    "case": "install-user-layer",
-    "stream": "tree",
     "pattern": "^\\.local/share/personal-multi-harness-workstation-configuration/clipboard\\.conf$",
     "whenBaseHas": "global/clipboard/clipboard_guard.py",
     "why": "S17 (#488): the salt is a file since the owner's ruling of 2026-11-21, so global/clipboard.conf's comments no longer describe a Keychain store and name mhw add-term, and the owner overlay's no-salt notice names the salt file. No setting changes. Compared by kind and mode only while the base still ships clipboard_guard.py."
-  },
-  {
-    "case": "install-user-layer",
-    "stream": "stdout",
-    "pattern": "^  - Your settings in Claude Code, Codex and Kiro: [0-9]+ file\\(s\\) to write \\(no password needed\\)$",
-    "whenBaseHas": "global/clipboard/clipboard_guard.py",
-    "why": "S17 (#488): the plan counts one file fewer, the Python prompt-hook core install no longer writes. Only while the base still ships clipboard_guard.py."
   },
   {
     "case": "help",
@@ -109,20 +81,6 @@
     "pattern": "^    \\./mhw status --mcp-connect\\[=SECONDS\\]  also start each MCP active-set server and say whether it answers\\n {40}\\(opt-in: it starts processes; exit 1 when one fails; #219\\)$",
     "replace": "    ./mhw mcp check [--timeout=SECONDS] connection test: start each MCP active-set server and say whether\n                                          it answers (it starts processes; exit 1 when one fails; #219,\n                                          #595; it was status --mcp-connect until v11)\n    ./mhw mcp render --check            drift check: exit 1 when an installed MCP configuration differs\n                                          from the definition; it starts nothing (mhw mcp render --help)",
     "why": "A break of the public interface (#595, v11, section 4 of the CLI native baseline PRD): `mhw status --mcp-connect[=SECONDS]` is removed, because the connection test starts processes and status never does. The usage text drops its two lines and names `mhw mcp check [--timeout=SECONDS]` (the connection test) and `mhw mcp render --check` (the drift check) in their place, so the help tells the two apart. Every other line is compared unchanged."
-  },
-  {
-    "case": "install-user-layer",
-    "stream": "tree-drop",
-    "pattern": "pattern-check",
-    "whenBaseLacks": "src/hooks/pattern-check.js",
-    "why": "#588: the head installs the fixed-pattern check (its script and core under <data dir>/pattern-check, its Kiro hook file); a base without src/hooks/pattern-check.js does not. Left out of the comparison on both sides until the base holds it; test/hooks/pattern-check-install.test.js holds those files."
-  },
-  {
-    "case": "install-user-layer",
-    "stream": "tree",
-    "pattern": "^\\.claude/settings\\.json$|^\\.codex/hooks\\.json$",
-    "whenBaseLacks": "src/hooks/pattern-check.js",
-    "why": "#588: the head merges the fixed-pattern check's hook entries into these two files (a second UserPromptSubmit entry and a PreToolUse group), so their content is compared by kind and mode only while the base lacks the check; test/hooks/pattern-check-install.test.js holds the entries."
   },
   {
     "case": "install-user-layer",
@@ -181,27 +139,6 @@
     "why": "#600: the same first usage line as windows-help, printed with exit 2 when no command is given."
   },
   {
-    "case": "install-user-layer",
-    "stream": "tree-drop",
-    "pattern": "^\\.kiro/hooks/personal-multi-harness-workstation-configuration-paste-filter\\.json$",
-    "whenBaseHas": "src/commands/hook-prompt.js",
-    "why": "#600: install no longer writes the Kiro CLI V3 hook file that ran `mhw hook prompt`; the fixed-pattern check's own Kiro file carries the prompt half. A base that still holds mhw hook prompt writes it, so it is left out of both sides of the live arm until #600 has merged."
-  },
-  {
-    "case": "install-user-layer",
-    "stream": "tree",
-    "pattern": "^\\.claude/settings\\.json$|^\\.codex/hooks\\.json$|^\\.kiro/hooks/personal-multi-harness-workstation-configuration-pattern-check\\.json$|pattern-check/src/hooks/pattern-check\\.js$|^\\.claude/CLAUDE\\.md$|^\\.codex/AGENTS\\.md$|^\\.kiro/steering/workstation-global-brief\\.md$",
-    "whenBaseHas": "src/commands/hook-prompt.js",
-    "why": "#600: the settings and the Codex hooks file no longer carry the `mhw hook prompt` entry, the check's prompt entries drop --defer-to-paste-filter (and so does the script itself), and the three rendered global briefs lose brief rule 8. Those files are compared by kind and mode only in the live arm while the base still holds the old code; test/hooks/pattern-check-install.test.js and test/delivery/carriers.test.js hold their content."
-  },
-  {
-    "case": "install-user-layer",
-    "stream": "stdout",
-    "pattern": "file\\(s\\) to write \\(no password needed\\)$",
-    "whenBaseHas": "src/commands/hook-prompt.js",
-    "why": "#600: the install plan counts one file fewer (the retired Kiro hook file); the line is left out on both sides of the live arm while the base still writes that file."
-  },
-  {
     "case": "help",
     "stream": "stdout",
     "pattern": "^    \\./mhw policy check \\[--project=DIR \\| --file=PATH\\]\\n {40}validate a project's ADR-0015 project-policy contract \\(Issue\\n(?: {42}[^\\n]*\\n){5}",
@@ -217,24 +154,10 @@
   },
   {
     "case": "install-user-layer",
-    "stream": "tree",
-    "pattern": "^\\.claude/settings\\.json$|^\\.claude/CLAUDE\\.md$|^\\.codex/AGENTS\\.md$|^\\.kiro/steering/workstation-global-brief\\.md$|^\\.local/share/personal-multi-harness-workstation-configuration/clipboard\\.conf$|pattern-check/src/lib/clean\\.js$",
-    "whenBaseHas": "src/lib/salt.js",
-    "why": "#589 (ADR-0047): third-party terms are judged by the model, so the settings carry one more UserPromptSubmit entry (the prompt-type term check), the three rendered global briefs gain rule 4's sentence on judging third-party terms, the fixed-pattern check's installed copy of the cleaning core (src/lib/clean.js) loses its term-list readers, and the installed clipboard.conf loses the term-list and salt comments and the owner overlay's two no-salt notices. Those files are compared by kind and mode only in the live arm while the base still ships src/lib/salt.js; test/hooks/pattern-check-install.test.js and test/render/settings-merge.test.js hold the entry, and the brief is the source file itself."
-  },
-  {
-    "case": "install-user-layer",
     "stream": "tree-drop",
     "pattern": "^\\.local/share/personal-multi-harness-workstation-configuration/paste-filter\\.sh$|^\\.local/share/personal-multi-harness-workstation-configuration/shell-rc-created\\.list$|^\\.zshrc$|^\\.bashrc$|^\\.bash_profile$|^\\.bash_login$",
     "whenBaseHas": "src/commands/paste-wrapper.js",
     "why": "#590: the paste wrapper is removed, so install writes no shell snippet (paste-filter.sh), no shell start-up block in ~/.zshrc, ~/.bashrc or the bash login file (which one the base wrote follows the runner's login shell: zsh on a macOS desk, bash on the macOS runner) and no list of the start-up files it created; on a HOME an earlier install left them in, install removes them with a backup (test/render/shell-rc.test.js and test/install/install-user.test.js hold that). Left out of the comparison on both sides only while the base still ships src/commands/paste-wrapper.js."
-  },
-  {
-    "case": "install-user-layer",
-    "stream": "stdout",
-    "pattern": "^    CHANGED <HOME>/\\.(?:zshrc|bashrc|bash_profile|bash_login): paste-wrapper start-up block absent -> present \\(new file\\); new shells clean pastes$|^  - Your settings in Claude Code, Codex and Kiro: [0-9]+ file\\(s\\) to write \\(no password needed\\)$",
-    "whenBaseHas": "src/commands/paste-wrapper.js",
-    "why": "#590: install no longer writes the paste wrapper's start-up block, so its CHANGED line for each start-up file the base chose (by the login shell) is gone, and the plan counts two files fewer (the snippet and ~/.zshrc). Only while the base still ships src/commands/paste-wrapper.js."
   },
   {
     "case": "install-user-layer",
@@ -244,33 +167,11 @@
     "why": "#590: the installed copy of the cleaning core differs only in two comments, which no longer name the removed paste wrapper as a reader of the core and say its notice settings are unread since; and the installed clipboard.conf only in the comments of block_categories and report_categories, which no longer say the paste wrapper replaces or forwards a paste. No code and no value changed (test/clean/ holds the core's behaviour). Compared by kind and mode only while the base still ships src/commands/paste-wrapper.js."
   },
   {
-    "case": "install-user-layer",
-    "stream": "stdout",
-    "pattern": "^([0-9]+)\\. mhw wrote no [^\\n]*start-up file[^\\n]*\\n {7}\\[ -r [^\\n]*paste-filter\\.sh[^\\n]*\\n([0-9]+)\\. (In Codex[^\\n]*)\\n[0-9]+\\. ",
-    "replace": "$1. $3\n$2. ",
-    "whenBaseHas": "src/commands/paste-wrapper.js",
-    "why": "#590: with no shell chosen (SHELL unset, as on the CI runners), the base's next steps include one asking the owner to add the paste wrapper's start-up line by hand. The wrapper is removed, so the head has no such step, and the steps after it are numbered one lower. On the original's side the step is taken out and the two steps after it are renumbered to what the head prints, so their text is still compared. Only while the base still ships src/commands/paste-wrapper.js."
-  },
-  {
     "case": "help",
     "stream": "stdout",
     "pattern": "^    \\./mhw postinstall {19}what npm's postinstall runs \\(bin/postinstall\\.js\\): one line naming\\n {42}`mhw install`; it installs nothing \\(Issue #113\\)\\n",
     "replace": "",
     "why": "A break of the public interface (#584, the one install command `npx -y github:tedeuxx/mhw install`): the npm postinstall and `mhw postinstall` are removed, so the usage text drops the two lines of `./mhw postinstall` and every other line is compared unchanged."
-  },
-  {
-    "case": "install-user-layer",
-    "stream": "tree",
-    "pattern": "^\\.claude/settings\\.json$|^\\.codex/rules/workstation-deny-floor\\.rules$|^\\.codex/rules/workstation-allow-list\\.rules$|^\\.kiro/agents/workstation\\.json$|^\\.kiro/settings/permissions\\.yaml$|kiro-permissions-owned\\.json$",
-    "whenBaseHas": "src/commands/milestone.js",
-    "why": "#593 (ADR-0048, the owner's decisions «Abrir o deny» and «Mover para o baseline»): the eight gh api write entries left the deny floor, so the floor the settings, the Codex floor rules and the Kiro permissions.yaml carry is eight entries shorter (and so is the record of the Kiro floor rules install appended); and install renders the baseline's gh api rule set (global/gh-api.conf) into the settings, the Codex allow-list rules and the Kiro agent. Those files are compared by kind and mode only in the live arm while the base still ships src/commands/milestone.js; test/render/gh-api.test.js holds the rule set and its retirement, and test/render/allow-list.test.js the rendered counts."
-  },
-  {
-    "case": "install-user-layer",
-    "stream": "tree",
-    "pattern": "^\\.claude/CLAUDE\\.md$|^\\.codex/AGENTS\\.md$|^\\.kiro/steering/workstation-global-brief\\.md$",
-    "whenBaseLacks": "method/glossary.md",
-    "why": "#431 (conversation rules): the global brief gains the scenario line in rule 2 and the section Talking with the owner, so the three installed briefs differ from the base. Compared by kind and mode only while the base lacks method/glossary.md, which the same slice adds; test/render/method-glossary.test.js holds the brief text."
   },
   {
     "case": "help",
@@ -283,7 +184,7 @@
     "case": "help",
     "stream": "stdout",
     "pattern": "    \\./mhw install --method {14}also render the working method \\(method/\\); off by default until\\n {42}the plugin cutover \\(#63, #64\\), kept current once installed",
-    "replace": "    ./mhw install --method              also install the working method (method/: agents, skills, commands);\n                                          once installed, every install and update keeps it current",
+    "replace": "    ./mhw install --method              also install the working method (method/: agents and skills);\n                                          once installed, every install and update keeps it current",
     "why": "The help rewrite of #596 (CLI v11 10/10, ADR-0057; section 4 of the CLI native baseline PRD), the owner's calls on the help: fix the --method text, because the plugin cutover it waited for is done (#130): the option installs the working method the first time, and once it is installed every install and update keeps it current. No behaviour changes. Applied on the original's side, after the entries above, so the new text is compared; every other line is compared unchanged."
   },
   {
@@ -310,7 +211,7 @@
   {
     "case": "help",
     "stream": "stdout",
-    "pattern": "(?<=\\n {42}no uninstall script, measured with npm 11\\.13\\.0\\))(?=\\n)(?!\\n    Every command but mcp takes --overlay=DIR\\|none)",
+    "pattern": "(?<=\\n {42}no uninstall script, measured with npm 11\\.13\\.0\\))(?=\\n)(?!\\n    (?:Every command but mcp takes --overlay|WORKSTATION_OVERLAY)=DIR\\|none)",
     "replace": "\n    Every command but mcp takes --overlay=DIR|none: the profile to install or compare (default: the\n    repository's overlay/). The MCP commands: mhw mcp render --help; mhw mcp launch is what an installed\n    MCP entry runs.",
     "why": "The help rewrite of #596 (CLI v11 10/10, ADR-0057; section 4 of the CLI native baseline PRD), the owner's calls on the help: show --overlay in the main help, for every command but mcp, whose subcommands refuse it (lens B1 on PR #653) (only the whole text, with no argument, named it), and point at mcp render and mcp launch, the two other mcp subcommands of section 4. Two lines are added at the end of the usage paragraph. Applied on the original's side, after the entries above, and only where the lines are not there yet, so a base that already carries #596 gets no second copy; the new text is compared and every other line is compared unchanged."
   },
@@ -322,142 +223,11 @@
     "why": "#596 (ADR-0057): the unknown-subcommand refusal lists the six public commands of src/cli.js, in its order, and no longer an option (install --admin) as if it were a command; mcp, a public command since #483, was missing. Wording, stream and exit code are compared unchanged."
   },
   {
-    "case": "install-user-layer",
-    "stream": "stdout",
-    "pattern": "^    CHANGED <HOME>/\\.(?:codex/config\\.toml|kiro/settings/mcp\\.json): chrome-devtools absent -> .* \\(policy MCP servers, ADR-0038\\)$",
-    "whenBaseLacks": "docs/adr/0058-chrome-devtools-is-the-one-browser-tool.md",
-    "why": "ADR-0058 (#626): the policy servers file names Codex and Kiro too, so install writes chrome-devtools into ~/.codex/config.toml (its own managed block) and ~/.kiro/settings/mcp.json and prints one CHANGED line for each. Left out of the comparison while the base lacks the record; test/render/mcp.test.js and test/install/install-user.test.js hold the lines."
-  },
-  {
-    "case": "install-user-layer",
-    "stream": "tree-drop",
-    "pattern": "^\\.codex/config\\.toml$|^\\.kiro/settings/mcp\\.json$",
-    "whenBaseLacks": "docs/adr/0058-chrome-devtools-is-the-one-browser-tool.md",
-    "why": "ADR-0058 (#626): the two files the head writes for the policy server on Codex and Kiro, which a base without the record does not write. Left out on both sides until the base holds the record."
-  },
-  {
-    "case": "install-user-layer",
-    "stream": "tree",
-    "pattern": "^\\.local/share/personal-multi-harness-workstation-configuration/mcp-managed\\.json$",
-    "whenBaseLacks": "docs/adr/0058-chrome-devtools-is-the-one-browser-tool.md",
-    "why": "ADR-0058 (#626): the manifest records the policy server on Codex and Kiro too, so its content differs; compared by kind and mode only until the base holds the record."
-  },
-  {
     "case": "help",
     "stream": "stdout",
     "pattern": "(?<=\\n {42}once installed, every install and update keeps it current\\n)(?!    \\./mhw install --project=DIR )",
-    "replace": "    ./mhw install --project=DIR         also render DIR's own agents and skills (DIR/.mhw/method/) into its\n                                          Claude Code, Codex and Kiro carriers, before any user copy is removed;\n                                          it installs the working method at user level too, as --method does\n",
+    "replace": "    ./mhw install --project=DIR         also render DIR's own agents and skills (DIR/.mhw/method/) into its\n                                          Claude Code files, before any user copy is removed;\n                                          it installs the working method at user level too, as --method does\n",
     "why": "#576: `mhw install` takes --project=DIR and hands it to the working method's project target, so a moved agent's project copy is written before its user copy is removed; it installs the working method at user level too, as --method does (lens A1 on PR #662). The usage paragraph names the new option under --method. Applied on the original's side, after the entries above, and only where the lines are not there yet, so a base that already carries #576 gets no second copy; the new text is compared and every other line is compared unchanged."
-  },
-  {
-    "case": "install-user-layer",
-    "stream": "tree-drop",
-    "pattern": "^\\.local/share/personal-multi-harness-workstation-configuration/(session(/|$)|local-overlay(/session\\.local\\.json)?$)",
-    "whenBaseLacks": "src/session/launcher.js",
-    "why": "#620 (ADR-0067): the head installs the session launcher, its two modules, the container definition and their package.json under <data dir>/session, and records the session mode in <data dir>/local-overlay/session.local.json; a base without src/session/launcher.js writes neither. Left out on both sides until the base holds it; test/session/install-session.test.js holds those files."
-  },
-  {
-    "case": "install-user-layer",
-    "stream": "stdout",
-    "pattern": "file\\(s\\) to write \\(no password needed\\)$",
-    "whenBaseLacks": "src/session/launcher.js",
-    "why": "#620 (ADR-0067): the install plan counts the files it writes, which grows by the session launcher's five; the line is left out on both sides while the base lacks the launcher, and every other line is compared."
-  },
-  {
-    "case": "install-user-layer",
-    "stream": "stdout",
-    "pattern": "^[0-9]+\\. Start a session on the host or in a container with `node [^`]*session/launcher\\.js` \\(--help\\)\\.$",
-    "whenBaseLacks": "src/session/launcher.js",
-    "why": "#620 (ADR-0067): mhw install ends its next steps with one naming the installed session launcher. That line is left out on both sides while the base lacks the launcher; it is the last step, so the numbers of the others do not move."
-  },
-  {
-    "case": "install-user-layer",
-    "stream": "stdout",
-    "pattern": "^  - Session mode: record the default \\(host or container\\) and the container runtime in .*$|^Session mode: host, container runtime: none \\(recorded in .*\\)$",
-    "whenBaseLacks": "src/session/launcher.js",
-    "why": "#620 (ADR-0067): mhw install plans and reports the session-mode record it writes in <data dir>/local-overlay/session.local.json, which a base without the launcher does not write. The two lines are left out on both sides while the base lacks the launcher; test/session/install-session.test.js holds them."
-  },
-  {
-    "case": "install-user-layer",
-    "stream": "tree",
-    "pattern": "^\\.local/share/personal-multi-harness-workstation-configuration/session/(launcher\\.js|runtime\\.js|Containerfile)$",
-    "whenBaseLacks": "docs/adr/0069-firewall-layers-in-the-container-read-only-mount-and-a-copy-at-each-start.md",
-    "why": "#621 (ADR-0069): the session launcher places the firewall layers in a container session, the Podman adapter maps the host user, and the container definition makes the firewall's places node's, so the three installed files differ in content; compared by kind and mode only until the base holds the record. test/session/firewall.test.js holds the placement."
-  },
-  {
-    "case": "install-user-layer",
-    "stream": "stdout",
-    "pattern": "file\\(s\\) to write \\(no password needed\\)$",
-    "whenBaseLacks": "src/session/pre-push.js",
-    "why": "#622 (ADR-0067, 2026-12-12 amendment): the install plan counts the files it writes, which grows by one, the pre-push adapter installed beside the session launcher; the line is left out on both sides while the base lacks it, and every other line is compared."
-  },
-  {
-    "case": "install-user-layer",
-    "stream": "tree-drop",
-    "pattern": "^\\.local/share/personal-multi-harness-workstation-configuration/session/pre-push\\.js$",
-    "whenBaseLacks": "src/session/pre-push.js",
-    "why": "#622 (ADR-0067, 2026-12-12 amendment): the head installs the pre-push adapter beside the session launcher, which a base without src/session/pre-push.js does not write. Left out on both sides until the base holds it; test/session/install-session.test.js holds the installed file and test/session/pre-push.test.js its behaviour."
-  },
-  {
-    "case": "install-user-layer",
-    "stream": "tree",
-    "pattern": "^\\.local/share/personal-multi-harness-workstation-configuration/session/(launcher\\.js|Containerfile)$",
-    "whenBaseLacks": "src/session/pre-push.js",
-    "why": "#622 (ADR-0067, 2026-12-12 amendment): the session launcher mounts the login volumes, clones the repository and places the outbound check, and the container definition adds gh, so the two installed files differ in content; compared by kind and mode only until the base holds the adapter. test/session/launcher.test.js and test/session/login-clone-container.test.js hold the behaviour."
-  },
-  {
-    "case": "install-user-layer",
-    "stream": "tree",
-    "pattern": "^\\.local/share/personal-multi-harness-workstation-configuration/session/launcher\\.js$",
-    "whenBaseLacks": "test/session/kiro-login-probe.js",
-    "why": "#623: the session launcher records Kiro CLI's container state, supported as the owner measured it, and refuses Kiro CLI in container mode for any other recorded state, so the installed launcher differs in content; compared by kind and mode only until the base holds the probe that measures it. test/session/launcher.test.js holds the behaviour."
-  },
-  {
-    "case": "install-user-layer",
-    "stream": "tree",
-    "pattern": "^\\.local/share/personal-multi-harness-workstation-configuration/session/(launcher\\.js|pre-push\\.js)$",
-    "whenBaseLacks": "test/session/helpers/container-runtime.js",
-    "why": "#621: the session launcher rewrites the managed layer's hook commands to the image's node and /opt/mhw/hook-bin and mounts the hook scripts there, and the pre-push adapter's comment says so, so the two installed files differ in content; compared by kind and mode only until the base holds test/session/helpers/container-runtime.js. test/session/firewall.test.js and test/session/firewall-container.test.js hold the behaviour; the helper is only the key that lifts this entry."
-  },
-  {
-    "case": "install-user-layer",
-    "stream": "tree",
-    "pattern": "^\\.claude/settings\\.json$|^\\.codex/rules/workstation-allow-list\\.rules$|^\\.kiro/agents/workstation\\.json$",
-    "whenBaseLacksLine": [
-      "global/gh-api.conf",
-      "deny-subpath pulls/*/merge"
-    ],
-    "why": "#682 (ADR-0070, the owner's «Liberar só atos de tracker»): global/gh-api.conf allows the issues and pulls endpoints and denies their merge, review and DELETE sub-paths, so the settings gain the allows and the sub-path denies, the Codex allow-list rules a comment naming the gap, and the Kiro agent the narrower tracker patterns. Compared by kind and mode only in the live arm while the base's gh-api.conf lacks the deny-subpath line; test/render/gh-api.test.js holds every rule, each row mutation-checked."
-  },
-  {
-    "case": "install-user-layer",
-    "stream": "tree",
-    "pattern": "^\\.claude/CLAUDE\\.md$|^\\.codex/AGENTS\\.md$|^\\.kiro/steering/workstation-global-brief\\.md$",
-    "whenBaseLacksLine": [
-      "global/AGENTS.md",
-      "Freshness (#680): the workstation item names the latest published release. When it says `BEHIND` or"
-    ],
-    "why": "#680 (freshness): the global brief's session-start summary section gains the paragraph that proposes the summary's fix when the workstation is behind the latest release or has no mhw, so the three installed briefs differ from the base. Compared by kind and mode only while the base's brief lacks that paragraph; it expires once the change merges."
-  },
-  {
-    "case": "install-user-layer",
-    "stream": "tree",
-    "pattern": "^\\.claude/CLAUDE\\.md$|^\\.codex/AGENTS\\.md$|^\\.kiro/steering/workstation-global-brief\\.md$",
-    "whenBaseLacksLine": [
-      "global/AGENTS.md",
-      "5. **Every request for an owner act carries its full URL.** A merge, a ratification, an install or a"
-    ],
-    "why": "#698 (PRD revision 5, decision 31): the global brief's Escalating to the owner rules gain the rule that every request for an owner act carries its full URL, never a bare #N, so the rendered brief in each harness differs from a base without it. Left out on both sides until that line is in the base."
-  },
-  {
-    "case": "install-user-layer",
-    "stream": "tree",
-    "pattern": "^\\.claude/settings\\.json$",
-    "whenBaseHasLine": [
-      "global/gh-api.conf",
-      "deny-subpath pulls/*/merge"
-    ],
-    "why": "#699 (ADR-0070's ratified 2026-12-19 amendment, decision 30): global/gh-api.conf drops the merge sub-path deny, so the Claude Code settings lose Bash(gh api repos/*/pulls/*/merge*) and a merge spelled endpoint first in a named repository is allowed; the Codex rules and the Kiro agent render no merge rule either way and are unchanged. Compared by kind and mode only while the base's gh-api.conf still holds the deny line; test/render/gh-api.test.js holds the merge-allowed and review-denied rows, mutation-checked."
   },
   {
     "case": "install-user-layer",
@@ -482,8 +252,234 @@
   {
     "case": "install-user-layer",
     "stream": "tree",
-    "pattern": "^\\.claude/settings\\.json$|^\\.claude/CLAUDE\\.md$|^\\.codex/AGENTS\\.md$|^\\.kiro/steering/workstation-global-brief\\.md$|^\\.local/share/personal-multi-harness-workstation-configuration/clipboard\\.conf$|pattern-check/src/lib/clean\\.js$|pattern-check/src/hooks/pattern-check\\.js$",
-    "whenBaseHas": "src/render/term-judge.js",
-    "why": "#733 (ADR-0072): the model term judge is retired, so the settings lose its prompt-type UserPromptSubmit entry, the three rendered global briefs carry rule 4's new sentence on the owner's MHW_BLOCK_TERMS list, the installed fixed-pattern check (src/hooks/pattern-check.js) matches that list in its prompt mode, the installed cleaning core (src/lib/clean.js) changes only a comment, and the installed clipboard.conf changes only a comment. Those files are compared by kind and mode only in the live arm while the base still ships src/render/term-judge.js; test/hooks/pattern-check-terms.test.js, test/hooks/pattern-check-install.test.js and test/render/settings-merge.test.js hold the behaviour, and the brief is the source file itself."
+    "pattern": "^\\.local/share/personal-multi-harness-workstation-configuration/mcp-managed\\.json$",
+    "whenBaseLacks": "src/render/retired-harnesses.js",
+    "why": "#756: the manifest records the policy server on Claude Code only, so its content differs. Compared by kind and mode only until the base holds the retirement."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "pattern-check/src/hooks/pattern-check\\.js$",
+    "whenBaseLacksLine": [
+      "src/hooks/pattern-check.js",
+      "export function quotesOnly(text) {"
+    ],
+    "why": "#759: the fixed-pattern check passes a call that only quotes a push when the whole call has one small shape, so the installed copy of src/hooks/pattern-check.js differs. Compared by kind and mode only while the base's script lacks quotesOnly; test/hooks/pattern-check-quotes.test.js holds the behaviour, mutation-checked."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "^\\.claude/CLAUDE\\.md$|^\\.local/share/personal-multi-harness-workstation-configuration/clipboard\\.conf$",
+    "whenBaseHas": "src/render/kiro-permissions.js",
+    "why": "#756: the global brief and the clipboard settings no longer name the two retired agent harnesses, so their installed copies differ in text. No setting changes. Compared by kind and mode only while the base still holds src/render/kiro-permissions.js."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "^\\.local/share/personal-multi-harness-workstation-configuration/pattern-check/src/(?:hooks/pattern-check|lib/clean)\\.js$",
+    "whenBaseHas": "src/render/kiro-permissions.js",
+    "why": "#756: the installed fixed-pattern check drops the code that served the two retired agent harnesses, and its cleaning core drops comments about them. Compared by kind and mode only while the base still holds src/render/kiro-permissions.js; test/hooks/ and test/clean/ hold the behaviour for Claude Code."
+  },
+  {
+    "case": "help",
+    "stream": "stdout",
+    "pattern": "\\(method/: agents, skills, commands\\);",
+    "replace": "(method/: agents and skills);",
+    "whenBaseHasLine": [
+      "src/commands/usage.js",
+      "  '    ./mhw install --method              also install the working method (method/: agents, skills, commands);',"
+    ],
+    "why": "#757: the method has no commands/ directory; each of the owner's commands is a skill, so the help line names agents and skills. Applied only while the base still prints the old line."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree-drop",
+    "pattern": "^\\.local/share/personal-multi-harness-workstation-configuration/(session(/|$)|local-overlay(/session\\.local\\.json)?$)",
+    "whenBaseHas": "src/session/launcher.js",
+    "why": "#79 and #624: a base with src/session/launcher.js installs the session launcher's files under <data dir>/session and records the session mode in <data dir>/local-overlay/session.local.json; the head writes neither. Left out on both sides while the base holds the launcher; test/install/retired-session.test.js holds that a new install writes none of them."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "stdout",
+    "pattern": "file\\(s\\) to write \\(no password needed\\)$",
+    "whenBaseHas": "src/session/launcher.js",
+    "why": "#79 and #624: the install plan counts the files it writes, which falls by the session launcher's six. The line is left out on both sides while the base holds the launcher; every other line is compared."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "stdout",
+    "pattern": "^[0-9]+\\. Start a session on the host or in a container with `node [^`]*session/launcher\\.js` \\(--help\\)\\.$|^  - Session mode: record the default \\(host or container\\) and the container runtime in .*$|^Session mode: host, container runtime: none \\(recorded in .*\\)$",
+    "whenBaseHas": "src/session/launcher.js",
+    "why": "#79 and #624: a base with the launcher plans and reports the session-mode record, and ends its next steps by naming the launcher; the head does neither. The three lines are left out on both sides while the base holds the launcher."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "^\\.claude/CLAUDE\\.md$",
+    "whenBaseHasLine": [
+      "global/AGENTS.md",
+      "The owner ratified this lock on 2026-10-17 (ADR-0015). In its words:"
+    ],
+    "why": "#757: the global brief states only the rule in force, names the evidence of the deployment lock and says that Claude's memory is an inbox, so its installed copy differs in text. No setting changes. Compared by kind and mode only while the base's global/AGENTS.md still holds the dated line."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "^\\.claude/CLAUDE\\.md$",
+    "whenBaseHas": "src/commands/docs-baseline.js",
+    "why": "#700 and #751: the global brief no longer tells a session to compare a version key or to pass --project to mhw status, so its installed copy differs in text. No setting changes. Compared by kind and mode only while the base still holds the documentation gate, which left in the same change."
+  },
+  {
+    "case": "help",
+    "stream": "stdout",
+    "pattern": "^                                          admin layer and then the user layer, end with the next steps\\n",
+    "replace": "                                          admin layer and then the user layer, the working method (its\n                                          agents and skills) included, end with the next steps\n",
+    "why": "#751 and #700: the help no longer names an option that left with the per-project structures and the wizard, and says that every install brings the method. Held by test/cli-surface.test.js."
+  },
+  {
+    "case": "help",
+    "stream": "stdout",
+    "pattern": "^    \\./mhw install --method              also install the working method \\(method/: agents and skills\\);\\n                                          once installed, every install and update keeps it current\\n    \\./mhw install --project=DIR         also render DIR's own agents and skills \\(DIR/\\.mhw/method/\\) into its\\n                                          Claude Code files, before any user copy is removed;\\n                                          it installs the working method at user level too, as --method does\\n    \\./mhw status \\[--verbose\\]            what is installed, which layers and protections, the version key\\n",
+    "replace": "    ./mhw status [--verbose]            what is installed, which layers and protections\n",
+    "why": "#751 and #700: the help no longer names an option that left with the per-project structures and the wizard, and says that every install brings the method. Held by test/cli-surface.test.js."
+  },
+  {
+    "case": "help",
+    "stream": "stdout",
+    "pattern": "^    \\./mhw status --project=DIR          read DIR as the workspace: its \\.workstation-version and its own\\n                                          settings \\(default: the git root of the current directory\\)\\n",
+    "replace": "",
+    "why": "#751 and #700: the help no longer names an option that left with the per-project structures and the wizard, and says that every install brings the method. Held by test/cli-surface.test.js."
+  },
+  {
+    "case": "help",
+    "stream": "stdout",
+    "pattern": "^                                          #595; it was status --mcp-connect until v11\\); on a Windows node\\n",
+    "replace": "                                          #595); on a Windows node\n",
+    "why": "#751 and #700: the help no longer names an option that left with the per-project structures and the wizard, and says that every install brings the method. Held by test/cli-surface.test.js."
+  },
+  {
+    "case": "help",
+    "stream": "stdout",
+    "pattern": "^    \\./mhw check --prerequisites         the prerequisites section only \\(Issue #89\\); never applies anything\\n    \\./mhw check --project=DIR           also check DIR's root AGENTS\\.md merge-authority declaration against\\n                                          the installed method contract \\(Issue #195\\): exit 1 on a finding,\\n                                          2 when the installed method cannot validate it \\(fail closed\\)\\n",
+    "replace": "",
+    "why": "#751 and #700: the help no longer names an option that left with the per-project structures and the wizard, and says that every install brings the method. Held by test/cli-surface.test.js."
+  },
+  {
+    "case": "help",
+    "stream": "stdout",
+    "pattern": "^    Every command but mcp takes --overlay=DIR\\|none: the profile to install or compare \\(default: the\\n",
+    "replace": "    WORKSTATION_OVERLAY=DIR|none in the environment names the profile to install or compare (default: the\n",
+    "why": "#751 and #700: the help no longer names an option that left with the per-project structures and the wizard, and says that every install brings the method. Held by test/cli-surface.test.js."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree-drop",
+    "pattern": "^\\.local/share/personal-multi-harness-workstation-configuration/method(/|$)|^\\.claude/(agents|skills)(/|$)",
+    "whenBaseHas": "src/commands/docs-baseline.js",
+    "why": "#751: every install brings the method, and the base's brought it only with --method. Its lines and files are left out on both sides while the base still holds the documentation gate, which left in the same change; the renderer's own golden (S18) and test/install/method-in-every-install.test.js hold them."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "stdout",
+    "pattern": "^ *(METHOD  |  - The working method, new on this machine|WROTE +\\S*/(\\.claude/(agents|skills)|personal-multi-harness-workstation-configuration/method)/)",
+    "whenBaseHas": "src/commands/docs-baseline.js",
+    "why": "#751: every install brings the method, and the base's brought it only with --method. Its lines and files are left out on both sides while the base still holds the documentation gate, which left in the same change; the renderer's own golden (S18) and test/install/method-in-every-install.test.js hold them."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "stdout",
+    "pattern": "file\\(s\\) to write \\(no password needed\\)$",
+    "whenBaseHas": "src/commands/docs-baseline.js",
+    "why": "#751: the install plan counts the files it writes, and the method's are among them now. The line is left out on both sides while the base still holds the documentation gate, which left in the same change; every other line is compared."
+  },
+  {
+    "case": "help",
+    "stream": "stdout",
+    "pattern": "^    \\./mhw mcp render --check {12}drift check: exit 1 when an installed MCP configuration differs\\n {42}from the definition; it starts nothing \\(mhw mcp render --help\\)\\n",
+    "replace": "",
+    "why": "A break of the public interface (#759, #750; ADR-0017 and ADR-0057, 2026-12-24 amendments): `mhw mcp render` left the CLI, because mhw renders one server and `mhw install` does it. The usage text drops its two lines; every other line is compared unchanged."
+  },
+  {
+    "case": "help",
+    "stream": "stdout",
+    "pattern": "The MCP commands: mhw mcp render --help; mhw mcp launch is what an installed\\n    MCP entry runs\\.",
+    "replace": "mhw renders one MCP server, chrome-devtools.",
+    "why": "A break of the public interface (#759, #750; ADR-0017 and ADR-0057, 2026-12-24 amendments): `mhw mcp render` left the CLI, and `mhw mcp launch` is internal, so the closing line names neither, only the one server mhw renders. Applied on the original's side; the new text is compared."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "stdout",
+    "pattern": "file\\(s\\) to write \\(no password needed\\)$|^ *CHANGED claude-code: turned off claude-in-chrome \\(1\\).*\\(MCP active set\\)$",
+    "whenBaseLacks": "src/lib/declared-secrets.js",
+    "why": "#759, #749 and #701: every install writes the credential launcher and turns Claude in Chrome off, so the plan counts one file more and one line names the change. Both are left out on both sides while the base lacks the change; test/mcp/active.test.js and test/render/mcp.test.js hold them."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "^\\.claude/settings\\.json$|^\\.local/share/personal-multi-harness-workstation-configuration/mcp-managed\\.json$",
+    "whenBaseLacks": "src/lib/declared-secrets.js",
+    "why": "#759, #749 and #701: the settings file gains the claude-in-chrome entry and the manifest records it. Compared by kind and mode only while the base lacks the change; the S25 golden compares the rest of each file."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree-drop",
+    "pattern": "^\\.local/share/personal-multi-harness-workstation-configuration/mcp-launch\\.mjs$|^\\.claude/settings\\.json\\.pmhwc-mcp-active-backup$",
+    "whenBaseLacks": "src/lib/declared-secrets.js",
+    "why": "#759, #749 and #701: the launcher's copy and the backup of the settings file are written by the head only."
+  },
+  {
+    "case": "help",
+    "stream": "stdout",
+    "pattern": "(?<=\\n)(?<!only informs \\(#750\\)\\n)(?=    \\./mhw mcp check \\[--timeout)",
+    "replace": "    ./mhw mcp                           the MCP step of mhw install alone: say what will change, wait for\n                                          RETURN, write it; without a terminal it only informs (#750)\n",
+    "why": "#750 (ADR-0057, 2026-12-24 amendment): `mhw mcp` alone is the MCP step of `mhw install`, so the usage text gains its two lines. Applied on the original's side; every other line is compared unchanged."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "^\\.claude/CLAUDE\\.md$",
+    "whenBaseHasLine": [
+      "global/AGENTS.md",
+      "as the setup script's floor."
+    ],
+    "why": "#680: the global brief's update paragraph points a cloud session with no mhw at the runbook's setup block, so its installed copy differs in text. No setting changes. Compared by kind and mode only while the base's global/AGENTS.md still holds that line."
+  },
+  {
+    "case": "help",
+    "stream": "stdout",
+    "pattern": "repository's overlay/\\)\\. mhw renders one MCP server, chrome-devtools\\.",
+    "replace": "repository's overlay/; none or an empty value: no profile). mhw renders one MCP server,\n    chrome-devtools.",
+    "why": "#700: the help says that an empty WORKSTATION_OVERLAY is no profile, as `none` is. Applied on the original's side; the new text is compared."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "stdout",
+    "pattern": "^ *- Profile: ",
+    "whenBaseHas": "src/commands/docs-baseline.js",
+    "why": "#700: every plan of `mhw install` names the profile it will apply, or says none, in one line. The line is left out while the base still holds the documentation gate, which left in the same change; every other line is compared. test/install/method-in-every-install.test.js and test/install/over-11-4.test.js pin its text."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "stdout",
+    "pattern": "^ *CHANGED \\S*/\\.claude\\.json: chrome-devtools absent -> ",
+    "whenBaseHas": "src/commands/docs-baseline.js",
+    "why": "#759: the one browser server chooses its form when it starts, a headless one in a cloud session, so its command line differs. The line that prints it is left out on both sides while the base still holds the documentation gate, which left in the same change; test/render/mcp.test.js pins the command line."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "^\\.claude\\.json$",
+    "whenBaseHas": "src/commands/docs-baseline.js",
+    "why": "#759: the one browser server chooses its form when it starts, a headless one in a cloud session, so its command line differs. The file is compared by kind and mode only while the base still holds the documentation gate, which left in the same change; test/render/mcp.test.js pins the command line."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "pattern-check/src/hooks/pattern-check\\.js$",
+    "whenBaseLacksLine": [
+      "src/hooks/pattern-check.js",
+      "export function createsByApi(args) {"
+    ],
+    "why": "#680: the fixed-pattern check reads a gh api call that opens a pull request as it reads gh pr create, so the installed copy of src/hooks/pattern-check.js differs. Compared by kind and mode only while the base's script lacks createsByApi; test/hooks/pattern-check-api.test.js holds the behaviour, mutation-checked."
   }
 ]

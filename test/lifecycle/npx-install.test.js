@@ -3,6 +3,7 @@
 // copy, then npm install -g) and runs the installed mhw's own install with --yes. These cases use a stand-in
 // runner and a stand-in for the last step; test/lifecycle/npm-package.test.js runs the route with the real
 // npm and npx, offline, in throwaway prefixes and HOMEs.
+import '../helpers/isolate.js';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -118,7 +119,7 @@ test('the npx route asks once: an abort runs no npm, RETURN puts mhw on PATH and
   let handed = /** @type {string[] | null} */ (null);
   /** @type {any} */
   const pass = (/** @type {string} */ exe, /** @type {string[]} */ args) => { handed = [exe, ...args]; return 0; };
-  assert.equal(install({}, ENV, s.io, { root, asking: true, key: () => 0x6e, confirm: () => false, run: r.run, pass }), 1);
+  assert.equal(install({}, ENV, s.io, { root, asking: true, confirm: () => false, run: r.run, pass }), 1);
   assert.ok(s.text.includes('Aborted; nothing was changed.'));
   assert.deepEqual(r.npm(), []);
   assert.equal(handed, null);
@@ -126,7 +127,7 @@ test('the npx route asks once: an abort runs no npm, RETURN puts mhw on PATH and
   r = runner({ modules });
   s = sink();
   let asked = 0;
-  assert.equal(install({ verbose: true }, ENV, s.io, { root, asking: true, key: () => 0x6e, confirm: () => (asked++, true), run: r.run, pass }), 0, s.text);
+  assert.equal(install({ verbose: true }, ENV, s.io, { root, asking: true, confirm: () => (asked++, true), run: r.run, pass }), 0, s.text);
   assert.equal(asked, 1);
   assert.deepEqual(r.npm().map((c) => c[1]), ['pack', 'install', 'root']);
   assert.equal(r.npm()[0][2], root, 'npm packs this very copy');
@@ -139,10 +140,10 @@ test('the npx route asks once: an abort runs no npm, RETURN puts mhw on PATH and
   assert.ok(!s.text.includes('Installation successful!'), 'the installed mhw says how it ended, not this copy');
 });
 
-test('the npx route forwards --admin, --no-admin and --method, and returns the installed mhw\'s exit code', () => {
+test('the npx route forwards --admin and --no-admin, and returns the installed mhw\'s exit code', () => {
   const root = npxTree('flags');
   const modules = globalModules();
-  for (const [o, flags] of /** @type {const} */ ([[{ adminOnly: true }, ['--admin', '--yes']], [{ noAdmin: true, method: true }, ['--no-admin', '--method', '--yes']]])) {
+  for (const [o, flags] of /** @type {const} */ ([[{ adminOnly: true }, ['--admin', '--yes']], [{ noAdmin: true }, ['--no-admin', '--yes']]])) {
     const s = sink();
     /** @type {string[]} */
     let got = [];

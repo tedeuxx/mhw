@@ -2,7 +2,7 @@
 // global/install.test.sh, one test per section, in its order and with its section numbers. Every run passes a
 // throwaway --managed-root (carried from #502, 3a), so no case reads the admin layer under /Library or /etc.
 // POSIX only: the throwaway trees are POSIX. Since #606 (ADR-0055) Windows runs this installer under WSL or
-// Git Bash, measured by the Git Bash leg of the windows job in tests.yml (mhw install-windows until then, #497). The parity with install.sh is install-user-golden.test.js.
+// Git Bash, which CI does not test. The parity with install.sh is install-user-golden.test.js.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { which, harnessPath } from '../helpers/home.js';
+import { which } from '../helpers/home.js';
 import { patternCmd } from '../../src/commands/install-user.js';
 import { adminDropin } from '../../src/lib/readers/admin.js';
 
@@ -19,7 +19,7 @@ const MHW = path.join(ROOT, 'bin', 'mhw.js');
 const NAME = 'personal-multi-harness-workstation-configuration';
 const MARKER = 'managed-by: ' + NAME;
 const POSIX = process.platform !== 'win32';
-const skip = !POSIX && 'POSIX only: the throwaway trees of this suite are POSIX; Windows (WSL or Git Bash since #606) is measured by the Git Bash leg of the windows job';
+const skip = !POSIX && 'POSIX only: the throwaway trees of this suite are POSIX; Windows is not tested by CI';
 const BASE = POSIX ? fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 's25-install-'))) : '';
 after(() => {
   if (BASE) fs.rmSync(BASE, { recursive: true, force: true });
@@ -47,14 +47,14 @@ const data = (h) => h + '/.local/share/' + NAME;
 
 /**
  * One run of the installer, as install.test.sh ran `sh install.sh`: HOME and the shell fixed, the overlay
- * without model defaults unless the arguments name one, CODEX_HOME, XDG_DATA_HOME and ZDOTDIR unset unless
+ * without model defaults unless the arguments name one, XDG_DATA_HOME and ZDOTDIR unset unless
  * given, and always a throwaway admin root.
  * @param {string} home @param {string[]} [args] @param {Record<string, string | undefined>} [extra]
  * @returns {{ code: number | null, out: string, stdout: string, stderr: string }}
  */
 function inst(home, args = [], extra = {}) {
   /** @type {Record<string, string>} */
-  const env = { PATH: harnessPath(), HOME: home, SHELL: '/bin/zsh', LANG: 'C', TMPDIR: dir('tmp'), WORKSTATION_OVERLAY: MODELS_OFF };
+  const env = { PATH: process.env.PATH || '', HOME: home, SHELL: '/bin/zsh', LANG: 'C', TMPDIR: dir('tmp'), WORKSTATION_OVERLAY: MODELS_OFF };
   for (const [k, v] of Object.entries(extra)) {
     if (v === undefined) delete env[k];
     else env[k] = v;
@@ -95,8 +95,7 @@ function files(d) {
 const hasLine = (text, line) => text.split('\n').includes(line);
 
 /** The managed targets of a HOME. @param {string} h */
-const targets = (h) => [h + '/.claude/CLAUDE.md', h + '/.codex/AGENTS.md', h + '/.kiro/steering/workstation-global-brief.md',
-  h + '/.claude/settings.json', h + '/.codex/rules/workstation-deny-floor.rules', data(h) + '/clipboard.conf', h + '/.codex/hooks.json'];
+const targets = (h) => [h + '/.claude/CLAUDE.md', h + '/.claude/settings.json', data(h) + '/clipboard.conf'];
 /** @param {string} h */
 const fingerprint = (h) => targets(h).map((f) => read(f) ?? 'absent ' + f);
 
@@ -115,16 +114,15 @@ const pours = (f) => (json(f).hooks?.UserPromptSubmit ?? []).flatMap((/** @type 
 const hasRule = (f, r) => (json(f).permissions?.deny ?? []).filter((/** @type {string} */ x) => x === r).length;
 /**
  * The prompt hook command install renders: the fixed-pattern check's prompt half since #600, its script beside
- * the settings file. @param {string} harness @param {string} conf
+ * the settings file. @param {string} conf
  */
-const hookCmd = (harness, conf) => patternCmd(harness, 'prompt', NODE, path.dirname(conf) + '/pattern-check/src/hooks/pattern-check.js', conf);
+const hookCmd = (conf) => patternCmd('prompt', NODE, path.dirname(conf) + '/pattern-check/src/hooks/pattern-check.js', conf);
 
 // Expected rules, derived from the floor sources independently of the installer: a cmd line is one rule,
 // a glob line one (Claude Code only), a file line two (Read and Edit).
 const floorLines = POSIX ? [path.join(ROOT, 'global', 'deny-floor.conf'), path.join(REPO_OVERLAY, 'deny-floor.conf')]
   .flatMap((f) => (read(f) ?? '').split('\n')).map((l) => l.trim().split(/\s+/)) : [];
 const FLOOR_RULES = floorLines.reduce((n, f) => n + (f[0] === 'cmd' || f[0] === 'glob' ? 1 : f[0] === 'file' ? 2 : 0), 0);
-const FLOOR_CMDS = floorLines.filter((f) => f[0] === 'cmd').length;
 const SYNTHETIC_KEY = 'AKI' + 'AQQQQRRRRSSSSTTTT';
 
 /** Run a hook command as a harness would: through sh -c, the payload on stdin. @param {string} home @param {string} cmd @param {string} prompt @param {Record<string, string>} [extra] */
@@ -146,7 +144,6 @@ test('1. dry-run writes nothing', { skip }, () => {
   assert.match(r.stdout, /^\+.*pattern-check\.js\\?" prompt --harness claude/m);
   assert.doesNotMatch(r.stdout, /hook prompt --harness/);
   assert.match(r.stdout, /^\+ *"Bash\(git push --force:\*\)"/m);
-  assert.match(r.stdout, /^WOULD WRITE .*\/\.codex\/rules\/workstation-deny-floor\.rules/m);
 });
 
 test('2. fresh install', { skip }, () => {
@@ -154,8 +151,6 @@ test('2. fresh install', { skip }, () => {
   freshOut = r.stdout;
   assert.equal(r.code, 0, r.out);
   for (const f of targets(H)) assert.ok(fs.statSync(f).isFile(), 'missing: ' + f);
-  const kiro = /** @type {string} */ (read(H + '/.kiro/steering/workstation-global-brief.md')).split('\n');
-  assert.deepEqual(kiro.slice(0, 2), ['---', 'inclusion: always']);
   const claude = /** @type {string} */ (read(H + '/.claude/CLAUDE.md'));
   assert.match(claude, /^## Escalating to the owner/m);
   assert.match(claude, /^## Owner overlay/m);
@@ -168,8 +163,8 @@ test('2. fresh install', { skip }, () => {
   assert.equal(pre.length, 1);
   assert.equal(pre[0].matcher, 'Bash');
   assert.ok(pre[0].hooks.length === 1 && pre[0].hooks[0].command.includes('/pattern-check/src/hooks/pattern-check.js" pre-tool --harness claude'));
-  assert.ok(!(read(s) + /** @type {string} */ (read(H + '/.codex/hooks.json'))).includes('AskUserQuestion'));
-  const briefs = [H + '/.claude/CLAUDE.md', H + '/.codex/AGENTS.md', H + '/.kiro/steering/workstation-global-brief.md'];
+  assert.ok(!/** @type {string} */ (read(s)).includes('AskUserQuestion'));
+  const briefs = [H + '/.claude/CLAUDE.md'];
   for (const b of briefs) {
     const t = /** @type {string} */ (read(b));
     // The interaction standards (Issue #60), and no session-type intake.
@@ -194,16 +189,14 @@ test('2. fresh install', { skip }, () => {
     assert.ok(/none does yet, and until a project.s does, this half is written/.test(t), b);
     assert.ok(/^policy only and does not change that project.s merge route/m.test(t), b);
     assert.ok(!t.includes("which each project's CI/CD carries"), b);
-    // Codex truncates a brief past 32768 bytes.
-    assert.ok(Buffer.byteLength(t) <= 32768, b + ' is ' + Buffer.byteLength(t) + ' bytes');
   }
   assert.equal(inst(H, ['--check']).code, 0);
   // The restart guard and /breaking-glass are removed (ADR-0028).
-  const both = read(s) + /** @type {string} */ (read(H + '/.codex/hooks.json'));
+  const both = /** @type {string} */ (read(s));
   assert.ok(!both.includes('restart_guard') && !both.includes('breaking_glass'));
   assert.ok(!exists(data(H) + '/restart_guard.py') && !exists(data(H) + '/breaking_glass.py') && !exists(H + '/.claude/commands/breaking-glass.md'));
   // No restart-guard event; PreToolUse is the fixed-pattern check's (#588).
-  assert.deepEqual(Object.keys(json(H + '/.codex/hooks.json').hooks), ['UserPromptSubmit', 'PreToolUse']);
+  assert.deepEqual(Object.keys(json(s).hooks).sort(), ['PreToolUse', 'UserPromptSubmit']);
 });
 
 /** The lines of a markdown section, from the heading matching re to the next ## heading. @param {string} t @param {RegExp} re */
@@ -237,7 +230,6 @@ test('2. the requirements document section 1c carries the brief\'s ten commandme
 test('2a. an earlier release\'s restart guard and breaking glass are removed cleanly, only by an install', { skip }, () => {
   const hl = dir('home-legacy');
   fs.mkdirSync(hl + '/.claude/commands', { recursive: true });
-  fs.mkdirSync(hl + '/.codex', { recursive: true });
   inst(hl);
   fs.mkdirSync(data(hl) + '/restart-state', { recursive: true });
   const legacy = '/usr/bin/python3 -I -B "' + data(hl) + '/restart_guard.py" --harness claude-code';
@@ -247,10 +239,6 @@ test('2a. an earlier release\'s restart guard and breaking glass are removed cle
     { hooks: [{ type: 'command', command: '/foreign/pre.sh' }] },
     { matcher: 'AskUserQuestion', hooks: [{ type: 'command', command: '"' + data(hl) + '/hitl-escalation-guard.sh"', timeout: 5 }] }];
   fs.writeFileSync(hl + '/.claude/settings.json', JSON.stringify(s, null, 2) + '\n');
-  const c = json(hl + '/.codex/hooks.json');
-  c.hooks.SessionStart = [{ hooks: [{ type: 'command', command: legacy, timeout: 10 }] }];
-  c.hooks.PreToolUse = [{ hooks: [{ type: 'command', command: legacy, timeout: 10 }] }];
-  fs.writeFileSync(hl + '/.codex/hooks.json', JSON.stringify(c, null, 2) + '\n');
   for (const f of ['restart_guard.py', 'breaking_glass.py', 'hitl-escalation-guard.sh', 'hitl.conf']) {
     fs.writeFileSync(data(hl) + '/' + f, '#!/usr/bin/env python3\n# ' + MARKER + '; source: x\n');
   }
@@ -263,11 +251,10 @@ test('2a. an earlier release\'s restart guard and breaking glass are removed cle
   assert.match(ck.out, /^STALE .*hitl-escalation-guard\.sh/m);
   assert.match(ck.out, /^STALE .*hitl\.conf/m);
   assert.match(ck.out, /^STALE .*settings\.json: the removed HITL picker guard/m);
-  assert.match(ck.out, /^DRIFT .*hooks\.json/m);
   assert.ok(exists(data(hl) + '/hitl-escalation-guard.sh') && exists(data(hl) + '/restart_guard.py'), 'check changed something');
   assert.equal(ours(hl + '/.claude/settings.json'), 1);
   assert.equal(inst(hl).code, 0);
-  const both = read(hl + '/.claude/settings.json') + /** @type {string} */ (read(hl + '/.codex/hooks.json'));
+  const both = /** @type {string} */ (read(hl + '/.claude/settings.json'));
   assert.ok(!both.includes('restart_guard') && !both.includes('breaking_glass'));
   for (const f of ['restart_guard.py', 'breaking_glass.py', 'restart-state', 'hitl-escalation-guard.sh', 'hitl.conf']) assert.ok(!exists(data(hl) + '/' + f), f);
   assert.ok(!exists(hl + '/.claude/commands/breaking-glass.md'));
@@ -284,27 +271,19 @@ test('2a. an earlier release\'s restart guard and breaking glass are removed cle
   assert.match(r.out, /^NOTE .*breaking-glass\.md/m);
 });
 
-test('2b. the deny floor, rendered for Claude Code and Codex', { skip }, () => {
+test('2b. the deny floor, rendered for Claude Code', { skip }, () => {
   const s = H + '/.claude/settings.json';
   const doc = json(s);
   const ownAllow = doc[NAME + '-owned-allow']?.deny ?? [];
   assert.ok(FLOOR_RULES > 0);
   assert.equal(doc.permissions.deny.filter((/** @type {string} */ r) => !ownAllow.includes(r)).length, FLOOR_RULES);
   for (const r of ['Bash(rm -rf:*)', 'Bash(git push --force:*)', 'Bash(gh auth token:*)', 'Read(~/.ssh/id_*)', 'Edit(~/.aws/credentials)']) assert.equal(hasRule(s, r), 1, r);
-  const rules = /** @type {string} */ (read(H + '/.codex/rules/workstation-deny-floor.rules'));
-  assert.ok(hasLine(rules, 'prefix_rule(pattern=["git", "push", "--force"], decision="forbidden")'));
-  assert.equal(rules.split('\n').filter((l) => l.startsWith('prefix_rule(')).length, FLOOR_CMDS);
-  assert.ok(!rules.includes('decision="allow"'));
   // 2b'. one named rule per class the owner added on 2026-10-10 (ADR-0035).
   for (const r of ['Bash(terraform plan:*)', 'Bash(terraform env:*)', 'Bash(tofu env:*)', 'Bash(terraform state:*)', 'Bash(terraform init:*)',
     'Bash(terraform force-unlock:*)', 'Bash(tofu output:*)', 'Bash(tofu apply:*)', 'Bash(terraform -chdir=*)', 'Bash(tofu -chdir=*)',
     'Bash(aws ssm get-parameter --with-decryption:*)', 'Bash(aws ssm get-parameters-by-path --with-decryption:*)', 'Bash(git commit --no-verify:*)',
     'Bash(git commit -n:*)', 'Bash(git push --no-verify:*)', 'Bash(aws sso login:*)', 'Read(**/.env)', 'Edit(**/.env)', 'Read(**/.env.*)',
     'Read(**/*.pem)', 'Edit(**/*.pem)', 'Read(**/credentials*)', 'Edit(**/credentials*)']) assert.equal(hasRule(s, r), 1, r);
-  for (const p of ['terraform plan', 'tofu state', 'terraform env', 'aws ssm get-parameter --with-decryption', 'git commit --no-verify', 'git push --no-verify', 'aws sso login']) {
-    assert.ok(hasLine(rules, 'prefix_rule(pattern=[' + p.split(' ').map((w) => '"' + w + '"').join(', ') + '], decision="forbidden")'), p);
-  }
-  assert.ok(!rules.split('\n').filter((l) => l.startsWith('prefix_rule(')).some((l) => l.includes('*') || l.includes('-chdir')));
   // The subcommands the owner left open stay open.
   for (const c of ['terraform fmt -recursive', 'terraform validate', 'terraform version', 'tofu fmt', 'tofu validate', 'tofu version']) {
     assert.equal(ccDeny(s, c, false), '', c);
@@ -354,22 +333,9 @@ test('2b\'\'. Issue #466: the trunk push through git -C <checkout> for the overl
   }
   assert.deepEqual(miss, []);
   assert.deepEqual(over, []);
-  const rules = /** @type {string} */ (read(H + '/.codex/rules/workstation-deny-floor.rules'));
-  assert.ok(!rules.split('\n').filter((l) => l.startsWith('prefix_rule(')).some((l) => l.includes('"/') || l.includes('"-C"')));
-  const kp = /** @type {string} */ (read(H + '/.kiro/settings/permissions.yaml'));
-  assert.ok(kp.includes('git -C /Users/tadeumen/git-reps/tadeumendonca-skills/ push origin HEAD:main*'));
-  assert.ok(kp.includes('git -C /Users/tadeumen/git-reps/tadeumendonca-io push -u origin main*'));
-  const codex = which('codex');
-  if (codex) {
-    /** @param {string[]} argv */
-    const decision = (...argv) => JSON.parse(spawnSync(codex, ['execpolicy', 'check', '--rules', H + '/.codex/rules/workstation-deny-floor.rules', ...argv], { encoding: 'utf8' }).stdout).decision ?? 'none';
-    assert.equal(decision('git', '-C', '/Users/tadeumen/git-reps/tadeumendonca-io', 'push', 'origin', 'main'), 'none');
-    assert.equal(decision('git', 'push', '--force', 'origin', 'x'), 'forbidden');
-    assert.equal(decision('git', 'push', 'origin', 'x'), 'none');
-  }
 });
 
-test('2c. the paste filter: its settings, one UserPromptSubmit entry for Claude Code, a managed hooks.json for Codex, no LaunchAgent', { skip }, () => {
+test('2c. the paste filter: its settings, one UserPromptSubmit entry, no LaunchAgent', { skip }, () => {
   assert.ok(!exists(data(H) + '/clipboard_guard.py'), 'the Python core was installed');
   const cc = data(H) + '/clipboard.conf';
   const conf = /** @type {string} */ (read(cc));
@@ -378,24 +344,16 @@ test('2c. the paste filter: its settings, one UserPromptSubmit entry for Claude 
   assert.ok(!exists(data(H) + '/local-overlay'), 'the installer created the local overlay');
   const s = H + '/.claude/settings.json';
   assert.equal(pours(s), 1);
-  const want = hookCmd('claude', cc);
+  const want = hookCmd(cc);
   assert.equal(json(s).hooks.UserPromptSubmit.flatMap((/** @type {any} */ g) => g.hooks).filter((/** @type {any} */ x) => x.command === want && x.timeout === 30).length, 1);
-  const ch = json(H + '/.codex/hooks.json');
-  assert.ok(ch.description.startsWith(MARKER));
-  assert.equal(ch.hooks.UserPromptSubmit.flatMap((/** @type {any} */ g) => g.hooks).filter((/** @type {any} */ x) => x.command === hookCmd('codex', cc) && x.type === 'command').length, 1);
-  assert.deepEqual(Object.keys(ch.hooks), ['UserPromptSubmit', 'PreToolUse']); // PreToolUse: the fixed-pattern check (#588)
-  // The registered commands, run as a harness runs them: a hit blocks, a clean prompt prints nothing.
+  // The registered command, run as the harness runs it: a hit blocks, a clean prompt prints nothing.
   const cmd = json(s).hooks.UserPromptSubmit[0].hooks[0].command;
-  let out = runPaste(H, cmd, 'deploy with ' + SYNTHETIC_KEY + ' please').stdout;
+  const out = runPaste(H, cmd, 'deploy with ' + SYNTHETIC_KEY + ' please').stdout;
   const blocked = JSON.parse(out);
   assert.equal(blocked.decision, 'block');
   assert.equal(blocked.hookSpecificOutput.suppressOriginalPrompt, true);
   assert.ok(!out.includes(SYNTHETIC_KEY) && out.includes('REDACTED:credential'));
   assert.equal(runPaste(H, cmd, 'refactor the parser').stdout, '');
-  out = runPaste(H, ch.hooks.UserPromptSubmit[0].hooks[0].command, 'deploy with ' + SYNTHETIC_KEY + ' please').stdout;
-  const cb = JSON.parse(out);
-  assert.equal(cb.decision, 'block');
-  assert.ok(!('hookSpecificOutput' in cb) && !out.includes(SYNTHETIC_KEY));
   assert.ok(!exists(H + '/Library/LaunchAgents'), 'a LaunchAgent was written');
 });
 
@@ -422,7 +380,6 @@ test('2c\'. #590: the paste wrapper is removed; a fresh install writes no snippe
   assert.ok(r.out.includes('REFUSE  paste filter: MHW_NODE (' + nb + '/not-node) is not an executable file; the hook is not registered'));
   assert.ok(!r.out.includes('paste wrapper cannot run'), r.out);
   assert.ok(!exists(hx + '/.claude/settings.json') || pours(hx + '/.claude/settings.json') === 0);
-  assert.ok(!exists(hx + '/.codex/hooks.json'));
 });
 
 const RC_BEGIN = '# >>> ' + NAME + ': paste wrapper (ADR-0011); managed block, mhw uninstall removes it';
@@ -509,7 +466,7 @@ test('2d. a managed watcher plist left by an earlier version is removed on insta
   const fakebin = dir('fakebin-launchctl');
   const calls = BASE + '/launchctl.calls';
   fs.writeFileSync(fakebin + '/launchctl', '#!/bin/sh\necho launchctl >> "' + calls + '"\n', { mode: 0o755 });
-  const PATHX = fakebin + ':' + harnessPath();
+  const PATHX = fakebin + ':' + (process.env.PATH || '');
   let r = inst(h2, ['--check'], { PATH: PATHX });
   assert.equal(r.code, 1);
   assert.match(r.stdout, /^STALE .*clipboard-guard\.plist/m);
@@ -538,7 +495,7 @@ test('3. idempotent re-run', { skip }, () => {
 });
 
 test('4. drift detection, then repair', { skip }, () => {
-  fs.appendFileSync(H + '/.codex/AGENTS.md', 'local edit\n');
+  fs.appendFileSync(H + '/.claude/CLAUDE.md', 'local edit\n');
   assert.equal(inst(H, ['--check']).code, 1);
   assert.equal(inst(H).code, 0);
   assert.equal(inst(H, ['--check']).code, 0);
@@ -561,9 +518,6 @@ test('4. drift detection, then repair', { skip }, () => {
   assert.ok(r.out.includes('1 deny-floor rule(s) missing'));
   assert.equal(inst(H).code, 0);
   assert.equal(hasRule(s, 'Bash(rm -rf:*)'), 1);
-  fs.rmSync(H + '/.codex/rules/workstation-deny-floor.rules');
-  assert.equal(inst(H, ['--check']).code, 1);
-  inst(H);
   fs.appendFileSync(data(H) + '/clipboard.conf', 'block_categories=email\n');
   assert.equal(inst(H, ['--check']).code, 1);
   inst(H);
@@ -571,11 +525,6 @@ test('4. drift detection, then repair', { skip }, () => {
   assert.equal(inst(H, ['--check']).code, 1);
   assert.equal(inst(H).code, 0);
   assert.equal(pours(s), 1);
-  const ch = json(H + '/.codex/hooks.json');
-  ch.hooks.UserPromptSubmit = [];
-  fs.writeFileSync(H + '/.codex/hooks.json', JSON.stringify(ch));
-  assert.equal(inst(H, ['--check']).code, 1);
-  assert.equal(inst(H).code, 0);
 });
 
 test('5. refuse an unmanaged file', { skip }, () => {
@@ -616,6 +565,8 @@ test('6. merge into an existing settings file keeps everything else', { skip }, 
   delete d.hooks.SessionStart;
   for (const k of [NAME, NAME + '-owned-deny', NAME + '-owned-allow']) delete d[k];
   delete d.permissions.defaultMode;
+  assert.deepEqual(d.deniedMcpServers, [{ serverName: 'claude-in-chrome' }]);
+  delete d.deniedMcpServers;
   d.permissions.deny = d.permissions.deny.slice(0, 2);
   d.permissions.allow = d.permissions.allow.slice(0, 1);
   assert.deepEqual(d, orig, 'pre-existing content changed');
@@ -708,7 +659,7 @@ test('9c. no route writes the overlay: install, check, dry run, mhw check and th
   }
   const root = dir('admin-root-profile-only');
   /** @type {Record<string, string>} */
-  const env = { PATH: harnessPath(), HOME: dir('home-profile-only-check'), SHELL: '/bin/zsh', LANG: 'C', TMPDIR: dir('tmp'),
+  const env = { PATH: process.env.PATH || '', HOME: dir('home-profile-only-check'), SHELL: '/bin/zsh', LANG: 'C', TMPDIR: dir('tmp'),
     WORKSTATION_MANAGED_ROOT: root };
   const c = spawnSync(process.execPath, [MHW, 'check', '--overlay=' + pd], { env, encoding: 'utf8', timeout: 120000 });
   assert.notEqual(c.status, 0, c.stdout + c.stderr);
@@ -734,7 +685,6 @@ test('11. an overlay adds floor entries; an invalid entry stops the run before a
   const h = dir('home-overlay');
   assert.equal(inst(h, ['--overlay=' + ov]).code, 0);
   assert.equal(hasRule(h + '/.claude/settings.json', 'Bash(terraform destroy:*)'), 1);
-  assert.ok(hasLine(/** @type {string} */ (read(h + '/.codex/rules/workstation-deny-floor.rules')), 'prefix_rule(pattern=["terraform", "destroy"], decision="forbidden")'));
   let i = 0;
   for (const e of ['cmd rm "-rf"', 'cmd git push --force*', 'path ~/.ssh', 'file ~/a ~/b', 'cmd', 'glob terraform*', 'glob terraform -chdir=*x',
     'glob terraform -c*hdir=*', 'glob terraform -chdir=**', 'glob terraform *', 'glob terraform plan:*']) {
@@ -759,15 +709,7 @@ test('12. XDG_DATA_HOME is honoured: the paste filter and its data go there, and
   assert.equal(json(h + '/.claude/settings.json').hooks.UserPromptSubmit.flatMap((/** @type {any} */ g) => g.hooks)
     .filter((/** @type {any} */ y) => String(y.command).includes(xd + '/clipboard.conf')).length, 1);
   assert.ok(exists(xd + '/pattern-check/src/hooks/pattern-check.js'));
-  assert.ok(/** @type {string} */ (read(h + '/.codex/hooks.json')).includes(xd + '/clipboard.conf'));
   assert.equal(inst(h, ['--check'], { XDG_DATA_HOME: x }).code, 0);
-  // CODEX_HOME is honoured the same way: the Codex brief, rules and hooks go there.
-  const hc = dir('home-codex-home');
-  const ch = dir('codex-home');
-  assert.equal(inst(hc, [], { CODEX_HOME: ch }).code, 0);
-  for (const f of ['AGENTS.md', 'rules/workstation-deny-floor.rules', 'hooks.json']) assert.ok(exists(ch + '/' + f), f);
-  assert.ok(!exists(hc + '/.codex/AGENTS.md'));
-  assert.equal(inst(hc, ['--check'], { CODEX_HOME: ch }).code, 0);
 });
 
 test('12b. #488: an install over an earlier release retires the Python core; #589: its term list is moved aside', { skip }, () => {
@@ -782,7 +724,7 @@ test('12b. #488: an install over an earlier release retires the Python core; #58
   assert.ok(!exists(data(h) + '/clipboard_guard.py'));
   assert.match(r.out, /^REMOVED .*clipboard_guard\.py \(the Python prompt hook core/m);
   assert.equal(pours(h + '/.claude/settings.json'), 1);
-  const want = hookCmd('claude', data(h) + '/clipboard.conf');
+  const want = hookCmd(data(h) + '/clipboard.conf');
   assert.equal(json(h + '/.claude/settings.json').hooks.UserPromptSubmit.flatMap((/** @type {any} */ g) => g.hooks).filter((/** @type {any} */ y) => y.command === want).length, 1);
   assert.doesNotMatch(r.out, /Keychain salt|add-term/);
   assert.match(r.out, /^REMOVED .*local-overlay\/clipboard-terms \(a hashed term list or its salt from an earlier install, no longer read/m);
@@ -855,11 +797,10 @@ test('13. a data path the hook command cannot quote safely: the paste filter is 
   const r = inst(h, [], { XDG_DATA_HOME: x });
   assert.equal(r.code, 2, r.out);
   assert.match(r.out, /^REFUSE {2}paste filter/m);
-  assert.ok(!exists(h + '/.codex/hooks.json'));
   assert.equal(pours(h + '/.claude/settings.json'), 0);
 });
 
-test('14. --hooks=managed: the user layer drops every hook entry of ours and the Codex hooks.json', { skip }, () => {
+test('14. --hooks=managed: the user layer drops every hook entry of ours', { skip }, () => {
   const h = dir('home-managed');
   fs.mkdirSync(h + '/.claude');
   fs.writeFileSync(h + '/.claude/settings.json', JSON.stringify({ hooks: { PreToolUse: [{ matcher: 'Bash', hooks: [{ type: 'command', command: '/foreign/guard.sh' }] }] } }) + '\n');
@@ -871,8 +812,6 @@ test('14. --hooks=managed: the user layer drops every hook entry of ours and the
   assert.equal(ours(s), 0);
   assert.equal(pours(s), 0);
   assert.ok(!/** @type {string} */ (read(s)).includes(NAME + '/restart_guard.py'));
-  assert.ok(!exists(h + '/.codex/hooks.json'));
-  assert.match(r.out, /^REMOVED .*hooks\.json/m);
   assert.equal(json(s).hooks.PreToolUse.flatMap((/** @type {any} */ g) => g.hooks).filter((/** @type {any} */ y) => y.command === '/foreign/guard.sh').length, 1);
   assert.ok(json(s).permissions.deny.includes('Bash(sudo:*)'));
   assert.ok(exists(h + '/.claude/CLAUDE.md') && exists(data(h) + '/clipboard.conf'));
@@ -897,12 +836,11 @@ test('14b. #714: with no --hooks=, the mode follows the admin layer under --mana
   const at = (/** @type {string} */ root) => '--managed-root=' + root;
   const line = (/** @type {string} */ mode, /** @type {string} */ why) => new RegExp('^HOOKS   ' + mode + ' \\(' + why + '\\)$', 'm');
   const dropin = (/** @type {string} */ root) => esc(adminDropin({ WORKSTATION_MANAGED_ROOT: root }));
-  // Admin installed: a plain install writes no hook entry of ours in the user layer and no Codex hooks.json.
+  // Admin installed: a plain install writes no hook entry of ours in the user layer.
   let r = inst(h, [at(stamped)]);
   assert.equal(r.code, 0, r.out);
   const s = h + '/.claude/settings.json';
   assert.equal(pours(s), 0);
-  assert.ok(!exists(h + '/.codex/hooks.json'));
   assert.doesNotMatch(r.out, /^HOOKS /m); // the line is for check and dry run only
   // ... and a check with no flag reports OK, naming the derived mode and its source.
   r = inst(h, ['--check', at(stamped)]);
@@ -929,7 +867,6 @@ test('14b. #714: with no --hooks=, the mode follows the admin layer under --mana
   r = inst(h, [at(none)]);
   assert.equal(r.code, 0, r.out);
   assert.equal(pours(s), 1);
-  assert.ok(exists(h + '/.codex/hooks.json'));
 });
 
 /** The release and commit of a file's stamp (settings: our key). @param {string} f */
@@ -954,7 +891,7 @@ test('15. the provenance stamp: every rendered file names the release and commit
   assert.equal(c0.code, 0);
   assert.ok(c0.stdout.split('\n').filter((l) => /^OK .*release: /.test(l)).length >= targets(hs).length);
   const other = '0123456789abcdef0123456789abcdef01234567';
-  for (const f of [hs + '/.claude/CLAUDE.md', hs + '/.codex/hooks.json', hs + '/.claude/settings.json']) {
+  for (const f of [hs + '/.claude/CLAUDE.md', data(hs) + '/clipboard.conf', hs + '/.claude/settings.json']) {
     fs.writeFileSync(f, /** @type {string} */ (read(f)).replace(/; commit: [^;"]*;/, '; commit: ' + other + ';'));
   }
   const c1 = inst(hs, ['--check']);
@@ -1042,7 +979,6 @@ test('16. --check reports which layer carries the deny floor; the report never c
   r = inst(hf, ['--check', '--managed-root=' + mr]);
   assert.equal(r.code, 0, r.out);
   assert.ok(r.out.includes('admin layer ' + FLOOR_RULES + '/' + FLOOR_RULES + ' rules'));
-  assert.ok(r.out.includes('admin requirements ' + FLOOR_CMDS + '/' + FLOOR_CMDS + ' prefix rules'));
   assert.match(r.out, /^FLOOR {3}carried by: the admin layer/m);
   const drop = process.platform === 'darwin' ? mr + '/Library/Application Support/ClaudeCode/managed-settings.d/50-' + NAME + '.json'
     : mr + '/etc/claude-code/managed-settings.d/50-' + NAME + '.json';
@@ -1052,10 +988,6 @@ test('16. --check reports which layer carries the deny floor; the report never c
   r = inst(hf, ['--check', '--managed-root=' + mr]);
   assert.ok(r.out.includes('admin layer ' + (FLOOR_RULES - 1) + '/' + FLOOR_RULES + ' rules'));
   assert.match(r.out, /^FLOOR {3}carried by: the user layer; the admin copy is INCOMPLETE/m);
-  const req = mr + '/etc/codex/requirements.toml';
-  fs.writeFileSync(req, /** @type {string} */ (read(req)).split('\n').filter((l) => !l.includes('{ token = "sudo" }]')).join('\n'));
-  r = inst(hf, ['--check', '--managed-root=' + mr]);
-  assert.ok(r.out.includes('admin requirements ' + (FLOOR_CMDS - 1) + '/' + FLOOR_CMDS + ' prefix rules'));
 });
 
 test('17. the session-start model defaults, through the installer with the repository overlay', { skip }, () => {
@@ -1064,48 +996,38 @@ test('17. the session-start model defaults, through the installer with the repos
   fs.mkdirSync(hm + '/.claude');
   fs.writeFileSync(hm + '/.claude/settings.json', '{"theme": "dark"}\n');
   const ov = ['--overlay=' + REPO_OVERLAY];
-  assert.equal(inst(hm, ov).code, 0);
+  const first = inst(hm, ov);
+  assert.equal(first.code, 0, first.out);
   let s = json(hm + '/.claude/settings.json');
   assert.equal(s.model, policy['claude-code'].model);
   assert.equal(s.effortLevel, policy['claude-code'].effort);
   assert.equal(s.theme, 'dark');
-  const toml = /** @type {string} */ (read(hm + '/.codex/config.toml'));
-  assert.ok(hasLine(toml, 'model = "' + policy.codex.model + '"'));
-  assert.ok(hasLine(toml, 'model_reasoning_effort = "' + policy.codex.effort + '"'));
-  assert.equal(json(hm + '/.kiro/settings/cli.json')['chat.defaultModel'], policy['kiro-cli'].model);
   assert.equal(inst(hm, ['--check', ...ov]).code, 0);
-  s.model = 'opus[1m]';
+  s.model = 'sonnet';
   fs.writeFileSync(hm + '/.claude/settings.json', JSON.stringify(s, null, 2) + '\n');
   const pinned = policy['claude-code'].model;
   let r = inst(hm, ['--check', ...ov]);
   assert.equal(r.code, 1);
-  assert.ok(r.out.includes('DRIFT   ' + hm + '/.claude/settings.json: install would change model "opus[1m]" -> "' + pinned + '"'));
+  assert.ok(r.out.includes('DRIFT   ' + hm + '/.claude/settings.json: install would change model "sonnet" -> "' + pinned + '"'));
   assert.doesNotMatch(r.out, /^KEPT/m);
   r = inst(hm, ov);
   assert.equal(r.code, 0);
   assert.equal(json(hm + '/.claude/settings.json').model, pinned);
-  assert.ok(r.out.includes('CHANGED ' + hm + '/.claude/settings.json: model "opus[1m]" -> "' + pinned + '"'));
+  assert.ok(r.out.includes('CHANGED ' + hm + '/.claude/settings.json: model "sonnet" -> "' + pinned + '"'));
   assert.ok(!r.out.includes('Delete the key'));
   assert.equal(inst(hm, ['--check', ...ov]).code, 0);
   inst(hm, ['--uninstall']);
   s = json(hm + '/.claude/settings.json');
-  assert.deepEqual({ model: s.model, effortLevel: s.effortLevel ?? null, theme: s.theme }, { model: 'opus[1m]', effortLevel: null, theme: 'dark' });
-  assert.doesNotMatch(/** @type {string} */ (read(hm + '/.codex/config.toml')), /^model/m);
-  assert.equal(json(hm + '/.kiro/settings/cli.json')['chat.defaultModel'], undefined);
+  assert.deepEqual({ model: s.model, effortLevel: s.effortLevel ?? null, theme: s.theme }, { model: 'sonnet', effortLevel: null, theme: 'dark' });
   const hm2 = dir('home-models-owner');
   fs.mkdirSync(hm2 + '/.claude');
-  fs.mkdirSync(hm2 + '/.codex');
-  fs.writeFileSync(hm2 + '/.claude/settings.json', '{"theme": "dark", "model": "opus[1m]"}\n');
-  fs.writeFileSync(hm2 + '/.codex/config.toml', 'model_reasoning_effort = "high"\n');
+  fs.writeFileSync(hm2 + '/.claude/settings.json', '{"theme": "dark", "model": "sonnet"}\n');
   r = inst(hm2, ov);
   assert.equal(r.code, 0);
   assert.equal(json(hm2 + '/.claude/settings.json').model, pinned);
-  assert.ok(hasLine(/** @type {string} */ (read(hm2 + '/.codex/config.toml')), 'model_reasoning_effort = "' + policy.codex.effort + '"'));
-  assert.ok(r.out.includes('model_reasoning_effort "high" -> '));
   inst(hm2, ['--uninstall']);
   s = json(hm2 + '/.claude/settings.json');
-  assert.deepEqual({ model: s.model, theme: s.theme }, { model: 'opus[1m]', theme: 'dark' });
-  assert.ok(hasLine(/** @type {string} */ (read(hm2 + '/.codex/config.toml')), 'model_reasoning_effort = "high"'));
+  assert.deepEqual({ model: s.model, theme: s.theme }, { model: 'sonnet', theme: 'dark' });
 });
 
 test('18. the user-level allow entries the policy retired are removed with a backup, old -> new', { skip }, () => {
@@ -1137,17 +1059,17 @@ test('18. the user-level allow entries the policy retired are removed with a bac
   assert.ok(r.out.includes('NOTE    ' + s + ': the allow entries the policy retired are in ' + s + '.pmhwc-allow-backup'));
 });
 
-test('19. the retired-server removal is gone: an aws-api table stays, no MCP backup, no value printed', { skip }, () => {
+test('19. a Codex config.toml mhw never wrote is not touched, named or backed up, and no value of it is printed', { skip }, () => {
   const hc = dir('home-mcp-retired');
   fs.mkdirSync(hc + '/.codex');
   const canary = 'canary-' + 'value-' + '7311';
-  fs.writeFileSync(hc + '/.codex/config.toml', 'approval_policy = "on-request"\n\n[mcp_servers.aws-api]\ncommand = "uvx"\n\n[mcp_servers.aws-api.env]\nAWS_PROFILE = "' + canary + '"\n\n[mcp_servers.keep]\ncommand = "keep"\n', { mode: 0o600 });
+  const mine = 'approval_policy = "on-request"\n\n[mcp_servers.aws-api]\ncommand = "uvx"\n\n[mcp_servers.aws-api.env]\nAWS_PROFILE = "' + canary + '"\n\n[mcp_servers.keep]\ncommand = "keep"\n';
+  fs.writeFileSync(hc + '/.codex/config.toml', mine, { mode: 0o600 });
   const r = inst(hc);
   assert.equal(r.code, 0, r.out);
-  const t = /** @type {string} */ (read(hc + '/.codex/config.toml'));
-  assert.ok(hasLine(t, '[mcp_servers.aws-api]') && hasLine(t, '[mcp_servers.keep]'));
-  assert.ok(!exists(hc + '/.codex/config.toml.pmhwc-mcp-backup'));
-  assert.ok(!r.out.includes('aws-api') && !r.out.includes(canary));
+  assert.equal(read(hc + '/.codex/config.toml'), mine);
+  assert.deepEqual(fs.readdirSync(hc + '/.codex'), ['config.toml']);
+  assert.ok(!r.out.includes('config.toml') && !r.out.includes('aws-api') && !r.out.includes(canary), r.out);
 });
 
 test('19b. the policy MCP server: chrome-devtools in ~/.claude.json, old -> new, an 0600 backup, removed on uninstall', { skip }, () => {
@@ -1187,30 +1109,29 @@ test('19d. Chrome\'s remote-debugging key, through the installer: an on key is r
 
 test('19c. the MCP active set, through the installer', { skip }, () => {
   const ha = dir('home-mcp-active');
-  fs.mkdirSync(ha + '/.codex');
   fs.mkdirSync(data(ha) + '/local-overlay', { recursive: true });
-  fs.writeFileSync(ha + '/.codex/config.toml', '[mcp_servers.set-a]\ncommand = "/bin/echo"\n\n[mcp_servers.out-b]\ncommand = "/bin/echo"\n');
-  const seed = /** @type {string} */ (read(ha + '/.codex/config.toml'));
+  // The owner's own servers: one in the set, one outside it.
+  fs.writeFileSync(ha + '/.claude.json', JSON.stringify({ mcpServers: { 'set-a': { command: '/bin/echo' }, 'out-b': { command: '/bin/echo' } } }) + '\n');
+  const denied = () => JSON.stringify(json(ha + '/.claude/settings.json').deniedMcpServers ?? []);
   const def = data(ha) + '/local-overlay/mcp-servers.json';
   fs.writeFileSync(def, '{"version": 1, "servers": {"set-a": {"command": "/bin/echo"}}}\n');
   let r = inst(ha);
   assert.equal(r.code, 0);
-  // ADR-0058: the policy servers' own block is added to Codex; the owner's tables before it are untouched.
-  const codexText = /** @type {string} */ (read(ha + '/.codex/config.toml'));
-  assert.equal(codexText.slice(0, seed.length), seed);
-  assert.ok(codexText.slice(seed.length).startsWith('\n# >>> ' + MARKER + ' (policy mcp servers)'), codexText);
   assert.ok(r.out.includes('SKIP    MCP active set: not declared'));
+  assert.equal(denied(), '[{"serverName":"claude-in-chrome"}]', 'denied with no declared set too (#701)');
+  assert.ok(exists(data(ha) + '/mcp-launch.mjs'), 'the launcher comes with every install (#749)');
   fs.writeFileSync(def, '{"version": 1, "servers": {"set-a": {"command": "/bin/echo"}}, "active_set": {}}\n');
   assert.equal(inst(ha, ['--check']).code, 1);
   r = inst(ha);
   assert.equal(r.code, 0);
-  assert.ok(r.out.includes('CHANGED codex: turned off out-b (1)'));
-  assert.ok(hasLine(/** @type {string} */ (read(ha + '/.codex/config.toml')), 'enabled = false  # ' + MARKER + ' (mcp active set)'));
+  assert.ok(r.out.includes('turned off out-b (1)'), r.out);
+  assert.ok(denied().includes('out-b') && !denied().includes('set-a'), denied());
   assert.equal(inst(ha, ['--check']).code, 0);
   r = inst(ha, ['--uninstall']);
   assert.equal(r.code, 0);
-  assert.equal(read(ha + '/.codex/config.toml'), seed);
-  assert.ok(r.out.includes('turned back on out-b (1)'));
+  assert.equal(denied(), '[]');
+  assert.ok(r.out.includes('turned back on out-b, claude-in-chrome (2)'), r.out);
+  assert.ok(!exists(data(ha) + '/mcp-launch.mjs'));
 });
 
 test('20. install and uninstall leave the owner\'s ~/.zshrc byte for byte; an old block is taken out on uninstall too (#590)', { skip }, () => {
@@ -1229,16 +1150,13 @@ test('20. install and uninstall leave the owner\'s ~/.zshrc byte for byte; an ol
 test('21. every backup of a harness config the installer writes is owner-only (0600)', { skip }, () => {
   const hb = dir('home-backups');
   fs.mkdirSync(hb + '/.claude');
-  fs.mkdirSync(hb + '/.codex');
   fs.writeFileSync(hb + '/.claude/settings.json', '{"model": "owner-model", "permissions": {"allow": ["Bash(find:*)"]}}\n', { mode: 0o644 });
-  fs.writeFileSync(hb + '/.codex/config.toml', 'model_reasoning_effort = "high"\n', { mode: 0o644 });
   // An earlier install's paste-wrapper block (#590): its removal keeps a backup too.
   fs.writeFileSync(hb + '/.zshrc', 'export MINE=1\n' + blockOf(hb), { mode: 0o644 });
   assert.equal(inst(hb, ['--overlay=' + REPO_OVERLAY]).code, 0);
   const backups = files(hb).filter((f) => /\.pmhwc-.*backup$/.test(f));
-  // Six since ADR-0058: the policy render writes the Codex config.toml too, and keeps its own backup.
-  assert.equal(backups.length, 6, backups.join(' '));
-  assert.ok(backups.includes(hb + '/.codex/config.toml.pmhwc-mcp-policy-backup'), backups.join(' '));
+  // settings.json before the merge, the claude-in-chrome entry, the model pin and the allow removal, and the start-up file.
+  assert.equal(backups.length, 5, backups.join(' '));
   assert.deepEqual(backups.filter((b) => mode(b) !== '600'), []);
 });
 
@@ -1257,90 +1175,17 @@ test('22. the uninstall backup of ~/.claude/settings.json is owner-only too', { 
 
 test('23. the README states each #145 behaviour still carried', () => {
   const readme = /** @type {string} */ (read(path.join(ROOT, 'README.md')));
-  for (const needle of ['install writes the pin over any value', 'uninstall restores the value it replaced',
+  for (const needle of ['install writes the policy\'s value over any other', 'uninstall restores the value it replaced',
     'install also removes the user-level `Bash(find:*)` and `Bash(awk:*)`']) {
     assert.ok(readme.includes(needle), needle);
   }
   // #590: the start-up block #145 wrote is struck, and the README says plainly what replaced it and where
   // nothing does.
   for (const needle of ['paste wrapper and nothing cleans a paste when you paste it.', '*«Só hook no envio»*',
-    '**Kiro CLI gets no paste protection at all:**', 'so an existing backup is never overwritten']) {
+    'so an existing backup is never overwritten']) {
     assert.ok(readme.includes(needle), needle);
   }
   assert.ok(!readme.includes('`mhw uninstall` removes exactly'), 'the #145 block is no longer described as installed');
-});
-
-test('24. the Kiro deny floor merges beside the owner\'s rule; uninstall takes back only what it added', { skip }, () => {
-  const hk = dir('kiro');
-  fs.mkdirSync(hk + '/.kiro/settings', { recursive: true });
-  const kp = hk + '/.kiro/settings/permissions.yaml';
-  fs.writeFileSync(kp, 'rules:\n  - capability: shell\n    match:\n      - git *\n    effect: allow\n');
-  let r = inst(hk);
-  assert.equal(r.code, 0);
-  assert.match(r.out, new RegExp('^MERGED  ' + esc(kp) + ' \\(', 'm'));
-  const t = /** @type {string} */ (read(kp));
-  assert.ok(t.includes('"git *"') && t.includes('"sudo *"') && t.includes('"~/.ssh/id_*"'));
-  assert.equal(mode(kp + '.pmhwc-backup'), '600');
-  r = inst(hk, ['--check']);
-  assert.equal(r.code, 0);
-  assert.match(r.out, new RegExp('^OK      ' + esc(kp) + ' \\(all [0-9]* deny-floor patterns present', 'm'));
-  assert.match(r.out, /^FLOOR {3}Kiro: user permissions\.yaml ([0-9]+)\/\1 floor patterns/m);
-  r = inst(hk, ['--uninstall']);
-  assert.equal(r.code, 0);
-  const after_ = /** @type {string} */ (read(kp));
-  assert.ok(after_.includes('"git *"') && !after_.includes('sudo'));
-  assert.ok(!exists(data(hk) + '/kiro-permissions-owned.json'));
-});
-
-test('24. Kiro CLI V3\'s prompt hook is the fixed-pattern check\'s file; the retired paste-filter file is removed when ours (#600)', { skip }, () => {
-  const hh = dir('kirohook');
-  const kh = hh + '/.kiro/hooks/' + NAME + '-paste-filter.json';
-  const kp = hh + '/.kiro/hooks/' + NAME + '-pattern-check.json';
-  let r = inst(hh);
-  assert.equal(r.code, 0, r.out);
-  assert.ok(!exists(kh), 'the retired file was written');
-  const doc = json(kp);
-  assert.equal(doc.version, 'v1');
-  const prompt = doc.hooks.filter((/** @type {any} */ x) => x.trigger === 'UserPromptSubmit');
-  assert.equal(prompt.length, 1);
-  assert.ok(prompt[0].description.startsWith(MARKER + '; source: src/hooks/pattern-check.js'));
-  assert.deepEqual(prompt[0].action, { type: 'command', command: hookCmd('kiro', data(hh) + '/clipboard.conf') });
-  assert.equal(prompt[0].timeout, 30);
-  const cmd = prompt[0].action.command;
-  // Blocked with the wrapper's session marker set as without it: nothing defers since #600.
-  for (const extra of /** @type {Array<Record<string, string>>} */ ([{}, { PMHWC_PASTE_WRAPPER: '1' }])) {
-    const p = runPaste(hh, cmd, 'deploy with ' + SYNTHETIC_KEY + ' please', extra);
-    assert.equal(p.status, 2, JSON.stringify(extra));
-    assert.equal(p.stdout, '');
-    assert.ok(p.stderr.includes('REDACTED:credential') && !p.stderr.includes(SYNTHETIC_KEY));
-  }
-  let p = runPaste(hh, cmd, 'refactor the parser');
-  assert.deepEqual([p.status, p.stdout, p.stderr], [0, '', '']);
-  p = spawnSync('/bin/sh', ['-c', cmd], { input: 'not json', encoding: 'utf8', env: { PATH: process.env.PATH || '', HOME: hh } });
-  assert.deepEqual([p.status, p.stdout], [0, '']);
-  r = inst(hh, ['--check']);
-  assert.equal(r.code, 0, r.out);
-  assert.match(r.out, new RegExp('^OK      ' + esc(kp) + ' \\(', 'm'));
-  // An earlier release's file of ours goes, with its own REMOVED line; check names it STALE first.
-  fs.writeFileSync(kh, '{\n  "version": "v1",\n  "hooks": [\n    {\n      "description": "' + MARKER + '; source: global/install.sh (paste filter, ADR-0033); x",\n'
-    + '      "trigger": "UserPromptSubmit",\n      "action": {"type": "command", "command": "x hook prompt --harness kiro"}\n    }\n  ]\n}\n');
-  r = inst(hh, ['--check']);
-  assert.equal(r.code, 1);
-  assert.match(r.out, new RegExp('^STALE   ' + esc(kh) + ': the Kiro prompt hook that ran mhw hook prompt, removed \\(#600\\); install removes it$', 'm'));
-  r = inst(hh);
-  assert.equal(r.code, 0, r.out);
-  assert.match(r.out, new RegExp('^REMOVED ' + esc(kh) + ' \\(the Kiro prompt hook that ran mhw hook prompt, removed \\(#600\\)\\)$', 'm'));
-  assert.ok(!exists(kh));
-  // A file of that name that is not ours is left alone, and named.
-  fs.writeFileSync(kh, '{"version": "v1", "hooks": [{"name": "mine", "trigger": "Stop", "action": {"type": "command", "command": "true"}}]}\n');
-  r = inst(hh);
-  assert.equal(r.code, 0, r.out);
-  assert.match(r.out, new RegExp('^NOTE    ' + esc(kh) + ' exists and is NOT managed', 'm'));
-  assert.ok(/** @type {string} */ (read(kh)).includes('"mine"'));
-  r = inst(hh, ['--uninstall']);
-  assert.equal(r.code, 0);
-  assert.ok(!exists(kp));
-  assert.ok(/** @type {string} */ (read(kh)).includes('"mine"'));
 });
 
 test('mcp_step\'s two refusals: no node is a SKIP, an MHW_NODE that is not executable is refused, never another node', { skip }, async () => {

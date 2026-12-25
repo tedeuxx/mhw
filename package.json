@@ -1,9 +1,9 @@
 {
   "name": "mhw",
-  "version": "11.4.0",
+  "version": "12.0.0",
   "private": true,
   "type": "module",
-  "description": "multi-harness managed workstation",
+  "description": "managed workstation configuration for Claude Code",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/tedeuxx/mhw.git"
@@ -13,7 +13,7 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "node --test \"test/**/*.test.js\""
+    "test": "node --import ./test/helpers/isolate.js --test \"test/**/*.test.js\""
   },
   "files": [
     "mhw",
@@ -23,7 +23,6 @@
     "src/",
     "npm-shrinkwrap.json",
     "global/",
-    "!global/project-policy/reference/",
     "!global/**/*.test.sh",
     "!global/**/*.test.ps1",
     "!global/**/*.test.stub",

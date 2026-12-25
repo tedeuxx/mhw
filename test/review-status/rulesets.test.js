@@ -1,29 +1,30 @@
 // The delivery rulesets (Issue #591, ADR-0045): global/github-repo-settings.json validates against
-// global/github-repo-settings.schema.json (applied with the project-policy evaluator, the one JSON Schema
-// subset this repository implements), the schema refuses each weakening, and every required context names
+// global/github-repo-settings.schema.json (applied with test/helpers/json-schema.js, where a keyword
+// it does not know is an error), the schema refuses each weakening, and every required context names
 // a check that something here actually posts. Applying the rulesets is the owner's act; nothing here
 // calls GitHub.
+import '../helpers/isolate.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { strictLoads, validateSchema, evaluate } from '../../src/commands/project-policy.js';
+import { validate } from '../helpers/json-schema.js';
 import { CONTEXT } from '../../.github/scripts/review-status.js';
 import { repoStandard } from '../../src/lib/prerequisites.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-// LF whatever the checkout: the Windows runners check out with core.autocrlf=true.
+// LF whatever the checkout: a Windows checkout has core.autocrlf=true.
 const read = (/** @type {string} */ rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replaceAll('\r\n', '\n');
 const DECLARATION = 'global/github-repo-settings.json';
-const SCHEMA = strictLoads(read('global/github-repo-settings.schema.json'));
+const SCHEMA = JSON.parse(read('global/github-repo-settings.schema.json'));
 // GitHub Actions' app id, documented by GitHub; the review statuses are posted by its GITHUB_TOKEN.
 const ACTIONS = 15368;
 
 /** The declaration as plain JSON, to mutate. @returns {any} */
 const doc = () => JSON.parse(read(DECLARATION));
 /** Schema findings for a plain-JSON document. @param {unknown} d */
-const findings = (d) => evaluate(strictLoads(JSON.stringify(d)), SCHEMA);
+const findings = (d) => validate(SCHEMA, d);
 /** @param {any} d @param {string} branch @returns {any} */
 const ruleset = (d, branch) => d.rulesets.find((/** @type {any} */ x) => x.conditions.ref_name.include[0] === 'refs/heads/' + branch);
 /** @param {any} rs @param {string} type @returns {any} */
@@ -31,10 +32,9 @@ const rule = (rs, type) => rs.rules.find((/** @type {any} */ x) => x.type === ty
 /** @param {any} rs @returns {string[]} */
 const contexts = (rs) => rule(rs, 'required_status_checks').parameters.required_status_checks.map((/** @type {any} */ c) => c.context);
 
-test('the declaration validates against its schema, and the schema is one the evaluator implements', () => {
-  validateSchema(SCHEMA);
+test('the declaration validates against its schema', () => {
   assert.deepEqual(findings(doc()), []);
-  assert.deepEqual(repoStandard().map(([k, , v]) => [k, v]), [['allow_merge_commit', true], ['allow_rebase_merge', false], ['allow_squash_merge', false]],
+  assert.deepEqual(repoStandard().map(([k, v]) => [k, v]), [['allow_merge_commit', true], ['allow_rebase_merge', false], ['allow_squash_merge', false]],
     'mhw check still reads the settings beside the rulesets');
 });
 
@@ -78,7 +78,7 @@ test('every required context is a check something here posts, from GitHub Action
   const d = doc();
   const rc = contexts(ruleset(d, 'rc/next'));
   const main = contexts(ruleset(d, 'main'));
-  assert.deepEqual(rc, ['delivery-ci', 'scan', 'docs-baseline', 'semver-label', 'SonarCloud Code Analysis', ...Object.values(CONTEXT)]);
+  assert.deepEqual(rc, ['delivery-ci', 'scan', 'semver-label', 'SonarCloud Code Analysis', ...Object.values(CONTEXT)]);
   assert.deepEqual(main, rc.filter((c) => c !== CONTEXT.lens), 'the release candidate is not lens-gated, as the removed route did not gate it');
   for (const rs of d.rulesets) {
     for (const c of rule(rs, 'required_status_checks').parameters.required_status_checks) {
@@ -88,7 +88,7 @@ test('every required context is a check something here posts, from GitHub Action
   }
   // Each Actions context is a job of a workflow that runs on pull requests into both delivery branches.
   /** @type {Record<string, string>} */
-  const job = { 'delivery-ci': 'tests.yml', scan: 'outbound-scan.yml', 'docs-baseline': 'docs-baseline.yml', 'semver-label': 'semver-label.yml' };
+  const job = { 'delivery-ci': 'tests.yml', scan: 'outbound-scan.yml', 'semver-label': 'semver-label.yml' };
   for (const [context, file] of Object.entries(job)) {
     const wf = read('.github/workflows/' + file);
     assert.match(wf, new RegExp('^ {2}' + (context === 'scan' ? 'scan' : context) + ':$', 'm'), context);
@@ -98,9 +98,36 @@ test('every required context is a check something here posts, from GitHub Action
   }
 });
 
+test('the documents that list the required checks list the declaration\'s, and docs-baseline is on none (#700 removes that gate)', () => {
+  const rc = contexts(ruleset(doc(), 'rc/next'));
+  const skill = read('method/skills/github/SKILL.md');
+  const table = skill.split('#### The statuses the rulesets require\n')[1].split('\n#')[0];
+  assert.deepEqual([...table.matchAll(/^\| `([^`]+)` \|/gm)].map((m) => m[1]), rc, 'the github skill');
+  /** @type {Array<[string, string, string]>} the file, and the text its list sits between */
+  const lists = [
+    ['AGENTS.md', 'The rulesets in `global/github-repo-settings.json` require', 'commits only and an up-to-date head'],
+    ['workspace/README.md', 'on `rc/next` they require', 'three review statuses'],
+    ['workspace/README.md', 'missing or failed required checks', 'Only the most recent run'],
+  ];
+  for (const [file, from, to] of lists) {
+    const text = read(file);
+    const at = text.indexOf(from);
+    const end = text.indexOf(to, at);
+    assert.ok(at >= 0 && end > at, file + ': ' + from);
+    const list = text.slice(at, end);
+    for (const c of ['delivery-ci', 'scan', 'semver-label']) assert.ok(list.includes('`' + c + '`'), file + ' lists ' + c);
+    assert.ok(!list.includes('docs-baseline'), file + ': ' + from);
+  }
+});
+
 test('main keeps one admin bypass, through a pull request only (PR #708 decision); rc/next has none', () => {
   const d = doc();
   assert.deepEqual(ruleset(d, 'rc/next').bypass_actors, []);
   assert.deepEqual(ruleset(d, 'main').bypass_actors, [{ actor_id: 5, actor_type: 'RepositoryRole', bypass_mode: 'pull_request' }]);
-  assert.match(read('.github/workflows/version-main.yml'), /git push --atomic origin HEAD:main/);
+  // The release needs no bypass (#607): no workflow pushes a branch, so a ruleset never refuses one.
+  for (const f of fs.readdirSync(path.join(ROOT, '.github/workflows'))) {
+    for (const [, args] of read('.github/workflows/' + f).matchAll(/^(?!\s*#).*\bgit push\b(.*)$/gm)) {
+      assert.equal(args, ' origin "refs/tags/$TAG"', f);
+    }
+  }
 });

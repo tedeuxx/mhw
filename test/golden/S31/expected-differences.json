@@ -87,6 +87,64 @@
       "stream": ["tarballs"],
       "path": "^package/bin/mhw\\.js$",
       "why": "#600: the fake package's bin/mhw.js renders the prompt hook as the fixed-pattern check's installed script (and writes that script) instead of `mhw hook prompt`, so its packed sha256 changes. Only that file's hash is blanked; every other packed file, its mode and the file list are still compared."
+    },
+    {
+      "case": [
+        "*"
+      ],
+      "stream": [
+        "stdout"
+      ],
+      "base": "^(?:PASS|FAIL)  (?:Codex|Kiro|codex|kiro)[ :][^\\n]*\\n(?:      [^\\n]*\\n)*",
+      "head": "^PASS  Codex and Kiro: [^\\n]*\\n",
+      "replace": "",
+      "why": "#756: mhw no longer supports Codex and Kiro, so the canary checks nothing it would render for them; it checks instead that nothing of mhw is there. The original's Codex and Kiro lines are dropped, and the two PASS lines that replace them; a FAIL of those two is not declared, so it still differs. Pinned by the writesCodex, changesKiro, adminCodex and adminKiro rows of test/ci/prod-canary.test.js."
+    },
+    {
+      "case": [
+        "*"
+      ],
+      "stream": [
+        "stdout"
+      ],
+      "base": "(?<=^==> [^\\n]*); (?:Codex|Kiro|codex|kiro)[ :][^;\\n]*",
+      "replace": "",
+      "why": "#756: mhw no longer supports Codex and Kiro, so the canary checks nothing it would render for them; it checks instead that nothing of mhw is there. The summary line names the failed checks, so the original's Codex and Kiro names leave it."
+    },
+    {
+      "case": [
+        "run-broken",
+        "run-floor-mismatch"
+      ],
+      "stream": [
+        "stdout"
+      ],
+      "base": "(?<=^==> fresh: )[0-9]+(?= failure)",
+      "head": "(?<=^==> fresh: )[0-9]+(?= failure)",
+      "replace": "<n>",
+      "why": "#756: mhw no longer supports Codex and Kiro, so the canary checks nothing it would render for them; it checks instead that nothing of mhw is there. The count in the summary line follows the names, which are compared one by one."
+    },
+    {
+      "case": [
+        "*"
+      ],
+      "stream": [
+        "stdout"
+      ],
+      "base": "\\(claude, codex\\)",
+      "replace": "(claude)",
+      "why": "#756: mhw no longer supports Codex and Kiro, so the canary checks nothing it would render for them; it checks instead that nothing of mhw is there. The codex CLI is no longer a prerequisite, so a throwaway workstation lacks one required CLI fewer."
+    },
+    {
+      "case": [
+        "run-broken"
+      ],
+      "stream": [
+        "stdout"
+      ],
+      "base": "DRIFT codex floor",
+      "replace": "DRIFT claude floor",
+      "why": "#756: mhw no longer supports Codex and Kiro, so the canary checks nothing it would render for them; it checks instead that nothing of mhw is there. The fake package's synthetic DRIFT line names the harness that is still installed."
     }
   ],
   "residuals": [

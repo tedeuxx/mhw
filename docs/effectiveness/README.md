@@ -14,8 +14,8 @@ node method/scripts/effectiveness-aggregate.js --repo=tedeuxx/mhw --since=YYYY-M
 This runs the read-only report of `method/scripts/effectiveness-report.js` (#552) in process and writes
 `docs/effectiveness/<since>_<until>.json`. To aggregate a report you already saved, pass
 `--input=REPORT.json --repo=OWNER/REPO` instead; a report of any other repository is refused. `--out=DIR` changes the directory, and `--git=DIR` and `--ref=REF` choose
-the clone and the history the merge reverts are read from. The script calls `gh pr list|view`,
-`gh issue list|view`, `git rev-parse` and `git log`, and never `gh api`. It writes nothing to the tracker.
+the clone and the history the merge reverts are read from. The script calls `gh api` with `-X GET`,
+`git rev-parse` and `git log`. It writes nothing to the tracker.
 The file carries no timestamp of the run, so a re-run over the same report writes the same bytes. Commit
 the file like any other change.
 

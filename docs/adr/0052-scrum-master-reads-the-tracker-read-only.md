@@ -191,6 +191,37 @@ and V3, documented, not run on a Kiro build), an instruction on Claude Code (the
 report files), so on Codex it keeps no read-only sandbox, and there its list is an instruction too; the
 rendered Codex instructions say so. Written and tested (`test/render/method.test.js`); not installed.
 
+## Amendment 2026-12-23: `gh api` for both agents, and one comment for their own acts (#757)
+
+**Status of this amendment: ~~proposed (agent-written, awaiting the owner's ratification)~~ accepted 2026-12-23
+([ratification](https://github.com/tedeuxx/mhw/pull/777#issuecomment-8010052782)).** Two things changed. Whoever
+acts writes the record of the act (decision 55 of the requirements document), and `scrum-master` now acts. And in a
+Claude Code cloud session every `gh issue` and `gh pr` command is refused (HTTP 403, no GraphQL), so there neither agent
+could read the tracker at all.
+
+- **Both `shell-allowlist`s gain `gh api`**, and nothing else. The commands are written in full in the `shell` skill,
+  *A shell limited to a list*: six reads (Issues, one Issue, the comments, pull requests, one pull request, milestones)
+  and one write, a comment. An agent fills in the repository, the number and the page, and composes nothing.
+- **`scrum-master` may post** the record of its own act. **`product-lead` may post** its own copy verdict and its own
+  requests; when it selects the next item it only reads.
+- **The `--jq` programs are part of the commands.** Any other program stays forbidden, because one can print the process
+  environment.
+- **`--paginate` is not used**: in a cloud session it can stop early without an error. A page is read until one is short.
+
+**What the list does not hold.** The rule that lets these commands run
+([ADR-0048](0048-the-baseline-renders-the-gh-api-rules.md), ADR-0070) covers every method on the Issue, pull request and
+milestone endpoints of a named repository, except those its denies name. So it also lets an agent edit or close an
+Issue, or merge a pull request. Only the instruction keeps the two agents to these commands. The capability is the one
+they already had, because nothing in Claude Code narrows an agent's shell to its list (measured above).
+
+~~It writes nothing~~ no longer describes `scrum-master` in this record.
+
+**Considered and not chosen.** `gh issue comment`, the first form of this amendment: it is refused in a cloud session,
+which is where the agents run first.
+
+*Evidence level:* the six reads were each run once against this repository in a cloud session on 2026-12-23, and
+returned what they should. The comment command was not run by this change. Written and tested as text; not installed.
+
 ## Links
 
 - [#437](https://github.com/tedeuxx/mhw/issues/437) and the

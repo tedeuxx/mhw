@@ -1,6 +1,6 @@
 // The fixed-pattern check (#588, slice 2a of the CLI native baseline PRD, sections 5 and 6; ADR-0033 and
 // ADR-0035 decision 7, 2026-11-23 amendments). A script `mhw install` installs as a file, beside a copy of
-// the cleaning core it imports (../lib/clean.js, ../lib/clean-unicode.js), and that each agent harness runs
+// the cleaning core it imports (../lib/clean.js, ../lib/clean-unicode.js), and that Claude Code runs
 // from a NATIVE command hook. No hook command names `mhw`. ~~It checks the fixed-format categories only
 // (FIXED_CATEGORIES: credentials, e-mail addresses, card and identity numbers, phone numbers); the term
 // categories are the model's since `mhw hook prompt` left the CLI (#600; PRD section 6).~~ It checks the
@@ -11,32 +11,35 @@
 // (`category=term;category=term`, see termsOf): case- and accent-insensitive, whole words, never printed.
 // The pre-tool mode reads no term. The heuristic colleague and health patterns stay off.
 //
-//   node pattern-check.js prompt   --harness claude|codex|kiro [--config FILE]
-//       Before each prompt (UserPromptSubmit). A finding blocks the prompt and shows a redacted copy, in the
-//       protocol `mhw hook prompt` used on that harness until #600: Claude Code and Codex print
-//       {"decision": "block", "reason": ...} (Claude Code also suppressOriginalPrompt) and exit 0; Kiro exits
-//       2 with the message on stderr. A clean prompt prints nothing. A check that could not run says so
-//       ({"systemMessage": ...}; on Kiro on stderr, which Kiro drops at exit 0) and the prompt passes.
+//   node pattern-check.js prompt   --harness claude [--config FILE]
+//       Before each prompt (UserPromptSubmit). A finding blocks the prompt and shows a redacted copy:
+//       {"decision": "block", "reason": ...} with suppressOriginalPrompt, and exit 0. A clean prompt prints
+//       nothing. A check that could not run says so ({"systemMessage": ...}) and the prompt passes.
 //       Since #600 it is the only prompt hook, in every session: in one the paste wrapper started (until
 //       #590) the wrapper has already cleaned a pasted finding, so this hook reads the cleaned text, and it
 //       blocks what is typed. (--defer-to-paste-filter, which kept it silent while `mhw hook prompt` ran
 //       beside it, went with that hook.)
-//   node pattern-check.js pre-tool --harness claude|codex|kiro [--config FILE]
+//   node pattern-check.js pre-tool --harness claude [--config FILE]
 //       Before a tool call (PreToolUse). Only a shell command that runs `git push` (`git -C DIR push`
-//       included) or `gh pr create` is checked; every other call passes at once. Checked: the command text
-//       (a pull request's title and body included), the file a `--body-file`/`-F` names, and every commit
+//       included), `gh pr create` or a `gh api` call that opens a pull request (#680: `POST .../pulls`, read by
+//       ghApiCreate) is checked; every other call passes at once. Checked: the command text
+//       (a pull request's title and body included), the file a `--body-file`/`-F` or `--input` names, and every commit
 //       that push would send: its message and the lines it adds (as the outbound scan reads them; the vendor
-//       no-reply address of the attribution trailer excepted). A finding blocks the call on every harness:
+//       no-reply address of the attribution trailer excepted). A finding blocks the call:
 //       exit 2, the findings on stderr, never the matched text. A check that could not run blocks too
 //       (fail closed): the outbound act is the boundary, and the owner can still push from his own terminal.
 //       A call that both creates a commit (git commit, merge, am, cherry-pick, revert, commit-tree) and pushes
 //       (git push or gh pr create) is refused before any git read, with a notice to split it into two calls:
 //       the hook cannot see a commit made in the same call when it reads what the push would send (#725, option B).
+//       A call that only quotes such a command passes (#759): every command in it must be on a short list of
+//       programs that cannot run their arguments (quotesOnly below); any other call keeps the reading above.
 //       The 20 s deadline holds for what can be interrupted: each git call gets the time left as its
 //       timeout and is killed at it, a --body-file that is not a regular file or is over max_bytes is
 //       refused unread, and a pass that arrives after the deadline is turned into a block. The core's own
 //       pattern work on the text runs to its end (it is bounded by max_bytes, not by the clock).
 //
+// --harness takes any name and its value changes nothing: a hook command an earlier release wrote, and the owner kept,
+// may name another, and it must not start to fail.
 // --config is the paste filter's clipboard.conf: its block_categories (intersected with the fixed set) and
 // its notice templates apply, so a localised overlay localises these messages too. Without it, the defaults.
 // It prints positions and categories, never the matched text, and writes nothing. node: modules and the
@@ -47,9 +50,8 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import * as core from '../lib/clean.js';
 
-export const HARNESSES = Object.freeze(['claude', 'codex', 'kiro']);
 export const MODES = Object.freeze(['prompt', 'pre-tool']);
-/** The hook gives up after this long; every agent harness here allows the hook 30 s. */
+/** The hook gives up after this long; Claude Code allows the hook 30 s. */
 export const DEADLINE_MS = 20000;
 
 /**
@@ -206,13 +208,13 @@ export function termSpans(text, terms) {
 /**
  * What the prompt hook writes for one payload. A listed term (#733) blocks whatever block_categories says:
  * the owner listed it on purpose.
- * @param {Record<string, string>} conf @param {string} harness @param {Buffer} raw
+ * @param {Record<string, string>} conf @param {Buffer} raw
  * @param {Array<{ category: string, words: string[] }>} [terms] the owner's listed terms (termsOf)
  * @returns {{ stdout: string, stderr: string, code: number }}
  */
-export function promptCheck(conf, harness, raw, terms = []) {
+export function promptCheck(conf, raw, terms = []) {
   /** @param {string} msg */
-  const warnOut = (msg) => (harness === 'kiro' ? { stdout: '', stderr: msg + '\n', code: 0 } : { stdout: asciiJson({ systemMessage: msg }) + '\n', stderr: '', code: 0 });
+  const warnOut = (msg) => ({ stdout: asciiJson({ systemMessage: msg }) + '\n', stderr: '', code: 0 });
   try {
     const max = core.pyInt(conf.max_bytes);
     if (raw.length > max * 6 + 65536) return warnOut(notice(conf, 'notice_too_large', { max: conf.max_bytes }));
@@ -226,10 +228,7 @@ export function promptCheck(conf, harness, raw, terms = []) {
     const parts = [notice(conf, 'notice_blocked', { categories: core.categories(spans).join(', ') })];
     parts.push(chars <= core.pyInt(conf.show_cleaned_chars) ? '\n' + cleaned : notice(conf, 'notice_cleaned_too_long', { chars }));
     const reason = parts.join('\n');
-    if (harness === 'kiro') return { stdout: '', stderr: reason + '\n', code: 2 };
-    /** @type {Record<string, unknown>} */
-    const out = { decision: 'block', reason };
-    if (harness === 'claude') out.hookSpecificOutput = { hookEventName: 'UserPromptSubmit', suppressOriginalPrompt: true };
+    const out = { decision: 'block', reason, hookSpecificOutput: { hookEventName: 'UserPromptSubmit', suppressOriginalPrompt: true } };
     return { stdout: asciiJson(out) + '\n', stderr: '', code: 0 };
   } catch (e) {
     return warnOut(notice(conf, 'notice_error', { error: errorClass(e) }));
@@ -329,7 +328,7 @@ const GH_VALUE = new Set(['-R', '--repo', '--hostname']);
 
 /**
  * @typedef {{ kind: 'push', dir: string, gitDir: string | null, args: string[] }
- *   | { kind: 'pr', dir: string, args: string[] }} Action
+ *   | { kind: 'pr' | 'api', dir: string, args: string[] }} Action
  */
 
 /**
@@ -345,7 +344,8 @@ export function actionsOf(text, cwd, parsed = parsedActionsOf(text, cwd)) {
   if (!acts.length && (mentionsInOrder(text, ['git', 'push']) || mentionsInOrder(text, ['gh', 'pr', 'create']))) {
     acts.push({ kind: 'push', dir: cwd, gitDir: null, args: [] });
   }
-  return acts;
+  const known = new Set(acts.map((a) => JSON.stringify(a)));
+  return [...acts, ...nestedApiCreates(text, cwd).filter((a) => !known.has(JSON.stringify(a)))];
 }
 
 /**
@@ -411,7 +411,7 @@ export function createsCommit(text) {
  * `gh pr create`, read over the whole text (newlines included) as words split at blanks, quotes and shell
  * punctuation. It sees what the word reading does not: `sh -c '...'`, `bash -lc "..."`, $(...), backticks
  * and eval. One linear pass (the scan resumes at the subcommand). It can over-trigger (`git push` quoted in
- * a commit message): the cost is one extra call.
+ * a commit message): quotesOnly sets that aside when every command is inert (#759); else it costs one extra call.
  * @param {string} text
  */
 export function mentionsCommitThenPush(text) {
@@ -443,6 +443,11 @@ export function mentionsCommitThenPush(text) {
     } else if (prog === 'gh' && committed) {
       const j = ghSubcommandIndex(w, i);
       if (w[j] === 'pr' && w[j + 1] === 'create') return true;
+      if (w[j] === 'api') {
+        let end = j;
+        while (end < w.length && !['git', 'gh'].includes(path.basename(w[end]))) end++;
+        if (createsByApi(w.slice(j + 1, end))) return true;
+      }
       next = Math.max(next, j);
     }
     i = next;
@@ -466,6 +471,60 @@ function ghSubcommandIndex(words, i) {
  */
 export function commitAndPush(text, parsed) {
   return (parsed.length > 0 && createsCommit(text)) || mentionsCommitThenPush(text);
+}
+
+// ------------------------------------------------------------------- a call that only quotes an outbound act
+
+// #759: a search, a commit message or a note that only QUOTES a push sends nothing, and the readers above
+// cannot tell. quotesOnly() accepts one small shape of call, whole, and preToolCheck then sets their answer
+// aside. Anything else keeps the refusal: a missed push is far worse than a refused quotation. When in doubt,
+// take a form or a program OUT. The shape: plain words, or words quoted from end to end; programs that cannot
+// run their arguments; and at most one <<'EOF' heredoc, which must end the call.
+const ANY_ARGUMENT = new Set(['cat', 'echo', 'head', 'tail', 'wc', 'ls', 'cd']);
+// Short options without -z (rg starts a decompressor) and -Q; long ones such as rg --pre run a program, and so
+// do some of ugrep's, which can stand behind the name grep.
+const SEARCH = /^-[A-PR-Za-y0-9]+$/;
+const HISTORY = /^(?:--|-p|-\d+|--(?:oneline|stat|name-only|cached|grep))$/;
+/** The other programs, each with the only options it may carry. @type {Map<string, RegExp>} */
+const LISTED_OPTIONS = new Map([
+  ['grep', SEARCH], ['rg', SEARCH], ['git log', HISTORY], ['git show', HISTORY], ['git diff', HISTORY],
+  ['git grep', /^(?:--|-[nliwEFc]+)$/], ['git add', /^(?:--|-A|-u)$/], ['git status', /^(?:-s|-sb|--short)$/],
+  ['git commit', /^(?:-[aqsmF]?|-am|--amend|--no-edit)$/],
+]);
+// Blanks | a harmless redirection | a separator | a word | the heredoc, with the file `cat` writes it to.
+const TOKEN = /[ \t]+|2>(?:&1|\/dev\/null)(?=[\s;|&]|$)|(&&|\|\|?|;|\n)|([\w./:@%+,-]+|'[^']*'|"[^"$`\\]*")(?=[\s;|&]|$)|(>>? ?[\w./-]+ )?<<'(\w+)'\n/y;
+
+/** True when no word of one command can run anything. @param {string[]} words */
+function inert(words) {
+  if (!words.length || ANY_ARGUMENT.has(words[0])) return true;
+  let k = 0; // where the program name ends: git's is its subcommand, past one -C DIR
+  if (words[0] === 'git') k = words[1] === '-C' ? 3 : 1;
+  const options = LISTED_OPTIONS.get(k ? 'git ' + words[k] : words[0]);
+  return options !== undefined && words.slice(k + 1).every((w) => !w.startsWith('-') || options.test(w));
+}
+
+/** True when the whole call is the small shape above, so none of its words can push. @param {string} text */
+export function quotesOnly(text) {
+  /** @type {string[][]} */
+  const cmds = [[]];
+  // bash drops a NUL it reads from a file, which can turn a heredoc line into its delimiter.
+  if (/[^\P{Cc}\t\n]/u.test(text)) return false;
+  TOKEN.lastIndex = 0;
+  while (TOKEN.lastIndex < text.length) {
+    const m = TOKEN.exec(text);
+    if (!m) return false;
+    if (m[1]) cmds.push([]);
+    else if (m[2]) cmds[cmds.length - 1].push(/^['"]/.test(m[2]) ? m[2].slice(1, -1) : m[2]);
+    else if (m[4]) {
+      // A file it writes could be a git hook or a program: only `cat` writes, and only `cd` may come before.
+      if (m[3] && (cmds[cmds.length - 1][0] !== 'cat' || cmds.slice(0, -1).some((c) => c[0] !== 'cd'))) return false;
+      // The first line that starts like the delimiter must be the last of the call.
+      const body = text.slice(TOKEN.lastIndex);
+      const end = body.search(new RegExp('^[ \\t]*' + m[4], 'm'));
+      return end >= 0 && body.slice(end).trim() === m[4] && cmds.every(inert);
+    }
+  }
+  return cmds.every(inert);
 }
 
 /** Where the program word is: past every leading VAR=value and wrapper (env -i, command -p, ...). @param {string[]} cmd */
@@ -507,15 +566,110 @@ function gitPush(cmd, i, cwd) {
   return cmd[j] === 'push' ? { kind: 'push', dir, gitDir, args: cmd.slice(j + 1) } : null;
 }
 
-/** `gh [options] pr create ...`. @param {string[]} cmd @param {number} i @param {string} cwd @returns {Action | null} */
-function ghPrCreate(cmd, i, cwd) {
-  let j = i + 1;
-  while (j < cmd.length && cmd[j].startsWith('-')) j += GH_VALUE.has(cmd[j]) ? 2 : 1;
+/** `gh [options] pr create ...`, or a `gh [options] api ...` that opens a pull request. @param {string[]} cmd @param {number} i @param {string} cwd @returns {Action | null} */
+function ghCreate(cmd, i, cwd) {
+  const j = ghSubcommandIndex(cmd, i);
+  if (cmd[j] === 'api') return createsByApi(cmd.slice(j + 1)) ? { kind: 'api', dir: cwd, args: cmd.slice(j + 1) } : null;
   if (cmd[j] !== 'pr') return null;
   return cmd.slice(j + 1).find((w) => !w.startsWith('-')) === 'create' ? { kind: 'pr', dir: cwd, args: cmd.slice(j + 2) } : null;
 }
 
-const READERS = Object.freeze({ git: gitPush, gh: ghPrCreate });
+const READERS = Object.freeze({ git: gitPush, gh: ghCreate });
+
+/** The options of `gh api` that take a value, by their long names; the short ones map to them. */
+const API_SHORT = Object.freeze({ X: 'method', f: 'raw-field', F: 'field', H: 'header', q: 'jq', t: 'template', p: 'preview' });
+const API_VALUE = new Set([...Object.values(API_SHORT), 'input', 'cache', 'hostname']);
+
+/**
+ * The words after `gh api` as gh reads them: the values of each option, in order, and the endpoint. An option is
+ * `--name value`, `--name=value`, `-X value`, `-Xvalue`, `-X=value`, or a short one after `-i` in one word.
+ * @param {string[]} args
+ * @returns {{ options: Array<[string, string]>, endpoint: string }}
+ */
+export function apiCall(args) {
+  /** @type {Array<[string, string]>} */
+  const options = [];
+  /** @type {string[]} */
+  const plain = [];
+  for (let k = 0; k < args.length; k++) {
+    const a = args[k];
+    if (a === '--') {
+      plain.push(...args.slice(k + 1));
+      break;
+    }
+    const long = /^--([a-z-]+)(?:=([^]*))?$/.exec(a);
+    const short = /^-i*([XfFHqtp])=?([^]*)$/.exec(a);
+    if (long && API_VALUE.has(long[1])) options.push([long[1], long[2] ?? args[++k] ?? '']);
+    else if (!long && short) options.push([/** @type {Record<string, string>} */ (API_SHORT)[short[1]], short[2] || (args[++k] ?? '')]);
+    else if (!a.startsWith('-') || a === '-') plain.push(a);
+  }
+  return { options, endpoint: plain[0] ?? '' };
+}
+
+/**
+ * True when `gh api <args>` opens a pull request: its endpoint ends in `/pulls`, and its method is not a read. With no
+ * method gh sends POST as soon as there is a field or an input. A method that is not a plain word (`$M`) counts as a write.
+ * @param {string[]} args
+ */
+export function createsByApi(args) {
+  const { options, endpoint } = apiCall(args);
+  const cut = endpoint.search(/[?#]/);
+  let where = cut < 0 ? endpoint : endpoint.slice(0, cut);
+  try {
+    where = decodeURIComponent(where);
+  } catch {
+    // not percent-encoded: read as it is
+  }
+  let end = where.length;
+  while (where[end - 1] === '/') end--;
+  if (!where.slice(0, end).toLowerCase().endsWith('/pulls')) return false;
+  const method = options.findLast(([n]) => n === 'method');
+  if (method) return !['GET', 'HEAD'].includes(method[1].toUpperCase());
+  return options.some(([n]) => n === 'field' || n === 'raw-field' || n === 'input');
+}
+
+/** The files a `gh api` call reads: `-F key=@FILE` and `--input FILE`, standard input left out as in bodyFiles. @param {string[]} args @param {string} cwd */
+export function apiFiles(args, cwd) {
+  /** @type {string[]} */
+  const out = [];
+  for (const [name, value] of apiCall(args).options) {
+    if (name === 'input') out.push(value);
+    if (name === 'field' && value.slice(value.indexOf('=') + 1).startsWith('@')) out.push(value.slice(value.indexOf('=') + 2));
+  }
+  return out.filter((f) => f !== '-').map((f) => path.resolve(cwd, f));
+}
+
+const NESTS = new Set(['sh', 'bash', 'dash', 'zsh', 'ksh', 'eval', 'xargs']);
+
+/**
+ * The `gh api` creates inside a text that a shell runs (`"$(...)"`, backticks, `sh -c '...'`, eval), each read from its
+ * `gh` word to the end of its command. Read only when the call holds such a form, because the same words in a comment's
+ * text open nothing. At most 200 are read; more is a refusal.
+ * @param {string} text @param {string} cwd @returns {Action[]}
+ */
+function nestedApiCreates(text, cwd) {
+  if (!/\$\(|`/.test(text) && !text.split(/[^\w-]+/).some((w) => NESTS.has(w))) return [];
+  const starts = [...text.matchAll(/(?<![\w.-])gh[ \t]+(?=\S)/g)].map((m) => m.index).filter((at) => /^gh[ \t][^\n]*\bapi\b/.test(text.slice(at, at + 300)));
+  if (starts.length > 200) throw new core.PyError('TooLargeToCheck');
+  /** @type {Action[]} */
+  const out = [];
+  for (const at of starts) {
+    const quote = text[at - 1];
+    const end = quote === "'" || quote === '"' ? text.indexOf(quote, at) : -1;
+    const act = ghCreate(firstCommand(end < 0 ? text.slice(at) : text.slice(at, end)), 0, cwd);
+    if (act) out.push(act);
+  }
+  return out;
+}
+
+/** The first simple command of a text; a backtick outside quotes ends it too. @param {string} text @returns {string[]} */
+function firstCommand(text) {
+  /** @type {Lexer} */
+  const L = { text, i: 0, word: '', inWord: false, words: [], cmds: [] };
+  while (L.i < text.length && !L.cmds.length && text[L.i] !== '`') lexStep(L);
+  endCmd(L);
+  return L.cmds[0] ?? [];
+}
 
 /** The files a `gh pr create` reads its body from (--body-file F, -F F, --body-file=F), relative to cwd. @param {string[]} args @param {string} cwd */
 export function bodyFiles(args, cwd) {
@@ -788,6 +942,38 @@ export function readBodyFile(file, limit) {
   }
 }
 
+/** Every string in a JSON document, a line each. @param {unknown} v @returns {string} */
+function jsonStrings(v) {
+  if (typeof v === 'string') return v;
+  return v && typeof v === 'object' ? Object.values(v).map(jsonStrings).join('\n') : '';
+}
+
+/**
+ * The findings in the files a pull request's text comes from. In a JSON file (`--input`) a string's own escapes can hide
+ * a finding, so its strings are read too when the text shows none.
+ * @param {string[]} files @param {number} limit @param {Set<string>} cats
+ * @returns {Array<[string, string, number]>}
+ */
+function bodyFindings(files, limit, cats) {
+  /** @type {Array<[string, string, number]>} */
+  const found = [];
+  for (const f of files) {
+    const text = new TextDecoder('utf-8').decode(readBodyFile(f, limit));
+    let at = located(text, cats);
+    let where = f + ':';
+    if (!at.length) {
+      try {
+        at = located(jsonStrings(JSON.parse(text)), cats);
+        where = f + ' (JSON strings):';
+      } catch (e) {
+        if (!(e instanceof SyntaxError)) throw e; // not JSON: the text above was all of it
+      }
+    }
+    for (const [line, cat, len] of at) found.push([where + line, cat, len]);
+  }
+  return found;
+}
+
 /**
  * What the pre-tool hook writes for one payload. Every harness: exit 0 and nothing to pass; exit 2 and the
  * message on stderr to block.
@@ -818,8 +1004,12 @@ export function preToolCheck(conf, raw, env, deadlineAt = Date.now() + DEADLINE_
   } catch (e) {
     return block(notice(conf, 'notice_outbound_error', { error: errorClass(e) }));
   }
+  const split = commitAndPush(command, parsed);
+  // #759: the acts above are only quoted when every command of the call is inert. A command given as a list of
+  // words is joined text here, not a shell text, so it is never read this way.
+  if ((split || acts.length) && typeof rawCmd === 'string' && quotesOnly(command)) return pass;
   // Refused before any git read (#725): the commit this call would create cannot be checked yet.
-  if (commitAndPush(command, parsed)) return block(notice(conf, 'notice_outbound_split'));
+  if (split) return block(notice(conf, 'notice_outbound_split'));
   if (!acts.length) return pass;
   try {
     const cats = blocked(conf);
@@ -831,14 +1021,9 @@ export function preToolCheck(conf, raw, env, deadlineAt = Date.now() + DEADLINE_
     const ctx = { git: g, env, limit, cats, deadlineAt };
     const seen = new Set();
     for (const a of acts) {
-      if (a.kind === 'pr') {
-        for (const f of bodyFiles(a.args, a.dir)) {
-          const data = readBodyFile(f, limit);
-          for (const [line, cat, len] of located(new TextDecoder('utf-8').decode(data), cats)) found.push([f + ':' + line, cat, len]);
-        }
-      }
+      if (a.kind !== 'push') found.push(...bodyFindings(a.kind === 'pr' ? bodyFiles(a.args, a.dir) : apiFiles(a.args, a.dir), limit, cats));
       const gitDir = a.kind === 'push' ? a.gitDir : null;
-      const revs = a.kind === 'push' ? pushRevisions(a.args) : ['HEAD']; // gh pr create may push the branch
+      const revs = a.kind === 'push' ? pushRevisions(a.args) : ['HEAD']; // gh pr create may push the branch, and a gh api create offers it
       const key = a.dir + '\0' + gitDir + '\0' + revs.join('\0');
       if (seen.has(key)) continue;
       seen.add(key);
@@ -895,15 +1080,14 @@ export async function run(argv, env, io = {}) {
     else if (flag === '--harness' && rest.length) harness = /** @type {string} */ (rest.shift());
     else return { stdout: '', stderr: 'pattern-check: unknown or incomplete argument: ' + flag + '\n', code: 2 };
   }
-  if (!MODES.includes(mode) || !harness || !HARNESSES.includes(harness)) {
-    return { stdout: '', stderr: 'usage: pattern-check.js prompt|pre-tool --harness claude|codex|kiro [--config FILE]\n', code: 2 };
+  if (!MODES.includes(mode) || !harness) {
+    return { stdout: '', stderr: 'usage: pattern-check.js prompt|pre-tool --harness claude [--config FILE]\n', code: 2 };
   }
-  const h = harness;
   /** @param {string} error */
   const failed = (error) => {
     if (mode === 'pre-tool') return { stdout: '', stderr: core.pyFormat(NOTICES.notice_outbound_error, { error }) + '\n', code: 2 };
     const msg = core.pyFormat(NOTICES.notice_error, { error });
-    return h === 'kiro' ? { stdout: '', stderr: msg + '\n', code: 0 } : { stdout: asciiJson({ systemMessage: msg }) + '\n', stderr: '', code: 0 };
+    return { stdout: asciiJson({ systemMessage: msg }) + '\n', stderr: '', code: 0 };
   };
   let conf;
   try {
@@ -926,7 +1110,7 @@ export async function run(argv, env, io = {}) {
     } catch (e) {
       return failed(errorClass(e));
     }
-    if (mode === 'prompt') return promptCheck(c, h, raw, termsOf(env.MHW_BLOCK_TERMS));
+    if (mode === 'prompt') return promptCheck(c, raw, termsOf(env.MHW_BLOCK_TERMS));
     const r = preToolCheck(c, raw, env, deadlineAt);
     // Synchronous work past the deadline (the core's patterns on a long text) cannot be interrupted; an
     // answer that comes in late is not trusted as a pass.

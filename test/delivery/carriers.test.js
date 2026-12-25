@@ -1,5 +1,5 @@
 // The repository-content cases of the deleted workspace/delivery_test.py (#474), unchanged in what they
-// assert, plus what the moves add: since #591 the carriers name the scm skill and its one
+// assert, plus what the moves add: since #591 the carriers name the github skill and its one
 // pinned gh pr merge, no live instruction names the Python route, and `mhw delivery` is an unknown
 // command.
 import { test } from 'node:test';
@@ -24,7 +24,7 @@ test('no session-type intake is registered anywhere (Issue #60)', () => {
   assert.ok(!exists('workspace/startup.py'));
   assert.ok(!exists('.claude/commands/session-start.md'));
   assert.ok(!exists('.agents/skills/source-command-session-start'));
-  for (const file of ['.claude/settings.json', '.claude/settings.local.json', '.codex/hooks.json']) {
+  for (const file of ['.claude/settings.json', '.claude/settings.local.json']) {
     if (!exists(file)) continue;
     const hooks = JSON.parse(read(file)).hooks || {};
     assert.ok(!('SessionStart' in hooks), file);
@@ -36,18 +36,12 @@ test('no session-type intake is registered anywhere (Issue #60)', () => {
   // #133 (owner decision 2026-11-01): his comment is the go, the gate executes the release merge.
   // #699 (PRD revision 5, decision 6): a low-risk candidate merges on its own; only a high-risk one waits.
   assert.equal(policy.release_merge, 'quality-assurance-low-risk-alone-high-risk-on-owner-comment');
-  for (const carrier of ['AGENTS.md', 'global/AGENTS.md', 'workspace/README.md', '.kiro/steering/workspace-session.md',
+  for (const carrier of ['AGENTS.md', 'global/AGENTS.md', 'workspace/README.md',
     'overlay/AGENTS.md', 'overlay/desktop-instructions.md']) {
     for (const phrase of ['Melhoria de harness', 'Session type', 'improvement session']) {
       assert.ok(!flat(carrier).includes(phrase), carrier + ': ' + phrase);
     }
   }
-});
-
-test('the Kiro steering forbids inferring a session type', () => {
-  const text = flat('.kiro/steering/workspace-session.md');
-  assert.ok(text.startsWith('--- inclusion: always ---'));
-  assert.ok(text.includes('Do not infer or announce a type for the session (bugfix or any other) from the task; this workspace has none.'));
 });
 
 test('the brief declares the personal sphere (ADR-0035 decision 1)', () => {
@@ -58,22 +52,22 @@ test('the brief declares the personal sphere (ADR-0035 decision 1)', () => {
   assert.ok(head.split(/\s+/).join(' ').includes('stop-on-undeclared default is not adopted'));
 });
 
-test('AGENTS.md is the only root brief, under Codex\'s limit (ADR-0037)', () => {
+test('AGENTS.md is the only root brief, short enough to load whole (ADR-0037)', () => {
   for (const name of ['CLAUDE.md', '.claude/CLAUDE.md', 'CLAUDE.local.md']) assert.ok(!exists(name), name);
   const size = fs.statSync(path.join(ROOT, 'AGENTS.md')).size;
-  assert.ok(size <= 30000, 'AGENTS.md is ' + size + " bytes; condense it before Codex's 32768");
+  assert.ok(size <= 30000, 'AGENTS.md is ' + size + ' bytes; condense it');
   assert.ok(flat('AGENTS.md').includes('the root instruction file is `AGENTS.md` alone'));
 });
 
 test('the carriers state who merges (Issue #60)', () => {
-  for (const carrier of ['AGENTS.md', 'workspace/README.md', '.kiro/steering/workspace-session.md']) {
+  for (const carrier of ['AGENTS.md', 'workspace/README.md']) {
     assert.ok(flat(carrier).includes('rc/next'), carrier);
     assert.match(flat(carrier), /owner/i, carrier);
   }
 });
 
 test('the session-finish skill stays removed (PR #233)', () => {
-  for (const rel of ['.claude/skills/session-finish', '.agents/skills/session-finish', '.kiro/skills/session-finish',
+  for (const rel of ['.claude/skills/session-finish', '.agents/skills/session-finish',
     '.claude/commands/session-finish.md', '.agents/skills/source-command-session-finish']) {
     assert.ok(!exists(rel), rel);
   }
@@ -81,13 +75,13 @@ test('the session-finish skill stays removed (PR #233)', () => {
   assert.ok(!flat('AGENTS.md').includes('$session-finish'));
 });
 
-test('the carriers route every merge through the scm skill, pinned to the head (#591)', () => {
-  for (const carrier of ['workspace/README.md', 'AGENTS.md', '.kiro/steering/workspace-session.md']) {
-    assert.ok(flat(carrier).includes('scm'), carrier);
+test('the carriers route every merge through the github skill, pinned to the head (#591)', () => {
+  for (const carrier of ['workspace/README.md', 'AGENTS.md']) {
+    assert.ok(flat(carrier).includes('`github`'), carrier);
     assert.ok(flat(carrier).includes('gh pr merge N --merge --match-head-commit'), carrier);
     assert.ok(!/\.\/mhw delivery (merge|verify)/.test(liveOf(carrier)), carrier + ': a live mention of the removed command');
   }
-  assert.ok(exists('method/skills/scm/SKILL.md'));
+  assert.ok(exists('method/skills/github/SKILL.md'));
   assert.ok(!exists('src/commands/delivery.js'));
   assert.ok(!exists('workspace/delivery.py'));
   assert.ok(!exists('workspace/delivery_test.py'));
@@ -132,7 +126,7 @@ test('the global brief and its renderings carry no rule to run mhw scan (#600)',
 /** The `## <heading>` section of a Markdown text, CRLF normalised, whitespace collapsed. */
 const sectionOf = (/** @type {string} */ text, /** @type {string} */ heading) => {
   const t = text.replace(/\r\n?/g, '\n');
-  // Any heading level (#698 moved the merge skill's sections into scm, two levels down); the section ends
+  // Any heading level (#698 moved the merge skill's sections into github, two levels down); the section ends
   // at the next heading of the same or a higher level.
   const m = new RegExp('\\n(#{2,6}) ' + heading.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).exec(t);
   if (!m) return '';
@@ -142,21 +136,19 @@ const sectionOf = (/** @type {string} */ text, /** @type {string} */ heading) =>
   return body.split(/\s+/).filter(Boolean).join(' ');
 };
 
-/** @param {string} skill the skill text @param {string} qa the quality-assurance brief text */
+/** @param {string} skill the post-merge skill @param {string} qa the github and quality-gate skills */
 function assertCloseStep(skill, qa) {
-  const after = sectionOf(skill, 'After the merge');
-  const step = after.split('**A slice into the declared integration branch (`rc/next` here): close the Issues it delivered** (#434).')[1];
-  assert.ok(step, 'the close step sits in After the merge');
-  const close = step.split('- **The release candidate:**')[0];
+  const close = sectionOf(skill, 'Close the Issues');
+  assert.ok(close && sectionOf(skill, 'A slice').includes(close), 'the close step is part of the slice section');
   // The base condition, both ways.
-  assert.ok(close.includes('Run this only when `baseRefName` is the integration branch:'));
-  assert.ok(close.includes('**Never run this on a merge into `main`, and do not count on that merge to close a slice\'s Issue.**'));
-  assert.ok(close.includes('The release candidate\'s body carries no closing keyword (`closingIssuesReferences` was `[]` on #468, #461 and #451), and commits use `Refs #N` by convention.'));
+  assert.ok(close.includes('**Only on a merge into the integration branch, when the project declares one.**'));
+  assert.ok(close.includes('**Never run this on a merge into the trunk, and do not count on that merge to close a slice\'s Issue.**'));
+  assert.ok(close.includes('A release candidate\'s body carries no closing keyword, and commits use `Refs #N` by convention.'));
   assert.ok(close.includes('A stray closing keyword in a commit message still closes its Issue when the release candidate merges, so this step is the close a slice relies on, not the only possible one.'));
   assert.ok(!/candidate.s merge closes nothing|is the only close\./.test(close), 'no claim that the RC merge closes nothing');
   assert.ok(!/closing keywords run themselves/.test(close));
   // The Issue set is the verdict's closes: line at the merged head, never the body.
-  assert.ok(close.includes('**The Issues are exactly the `closes:` line of the `APPROVE-AND-MERGE` verdict at the merged head**, the verdict whose `head:` line equals the `headRefOid` the merge was pinned to.'));
+  assert.ok(close.includes('**The Issues are exactly the `closes:` line of the `APPROVE-AND-MERGE` verdict at the merged head**, the verdict whose `head:` line equals the `head.sha` the merge was pinned to.'));
   assert.ok(close.includes('With no `closes:` line, close nothing and report that.'));
   assert.ok(close.includes('Never widen the set from the PR body'));
   assert.ok(close.includes('An Issue the selector returns and `closes:` does not name stays open'));
@@ -164,60 +156,45 @@ function assertCloseStep(skill, qa) {
   assert.ok(!close.includes('scan('), 'no selector of its own in the skill');
   assert.ok(!/delivers only in part/.test(close), 'no partial-delivery exception');
   // Only open Issues, as completed, citing the merge commit this merge made.
-  assert.ok(close.includes('`mergeCommit.oid` from the read above'));
+  assert.ok(close.includes('`merge_commit_sha` from the read above'));
   assert.ok(close.includes('**For each Issue on the `closes:` line that is still open**'));
-  assert.match(close, /`gh issue close ISSUE --repo OWNER\/REPO --reason completed --comment "[^"`]*merge commit MERGE_SHA[^"`]*"`/);
+  assert.match(close, /`gh api repos\/OWNER\/REPO\/issues\/ISSUE\/comments -X POST -f body="[^"`]*merge commit MERGE_SHA[^"`]*"` `gh api repos\/OWNER\/REPO\/issues\/ISSUE -X PATCH -f state=closed -f state_reason=completed`/);
   assert.ok(close.includes('"Delivered into INTEGRATION_BRANCH by #N'));
   // The gate writes the line on such a slice, with only the Issues it verified delivered.
   const shape = qa.replace(/\r\n?/g, '\n').split(/\s+/).join(' ');
-  assert.ok(shape.includes('**On a slice into the declared integration branch (`rc/next` here), write the line although the forge closes nothing (#434).**'));
-  assert.ok(shape.includes('Name on `closes:` the Issues you verified this PR delivers at this head, and only those'));
+  assert.ok(shape.includes('**On a slice into the declared integration branch (`rc/next` here), write the line although the forge closes nothing.**'));
+  assert.ok(shape.includes('**It names the Issues the gate verified this pull request delivers at this head, and only those.**'));
   assert.ok(shape.includes('closes: <every Issue number this PR delivers, space-separated'));
   assert.ok(shape.includes('A stray closing keyword in a commit message still closes its Issue when the release candidate merges'));
 }
 
-test('the merge skill closes a slice\'s Issues after its merge into rc/next, citing the merge commit (#434)', () => {
-  const skill = read('method/skills/scm/SKILL.md');
-  const qa = read('method/agents/quality-assurance.md');
+test('post-merge closes a slice\'s Issues after its merge into rc/next, citing the merge commit (#434)', () => {
+  const skill = read('method/skills/post-merge/SKILL.md');
+  const github = read('method/skills/github/SKILL.md');
+  // The closes: rules are in the github skill, the verdict shape in the quality-gate skill.
+  const qa = github + '\n' + read('method/skills/quality-gate/SKILL.md');
   assertCloseStep(skill, qa);
   assertCloseStep(skill.replace(/\n/g, '\r\n'), qa.replace(/\n/g, '\r\n'));
-  assert.ok(sectionOf(skill, 'What holds this, at its real level')
-    .includes('the Issue close after a slice merges into the integration branch'), 'stated as an instruction');
+  assert.ok(skill.includes('Every step is an instruction: nothing mechanical runs it.'), 'stated as an instruction');
   const route = flat('workspace/README.md');
-  assert.ok(route.includes('After a slice merges into `rc/next`, the executor closes the Issues on the gate verdict\'s `closes:` line, citing the merge commit, by the skill\'s *After the merge* step (#434).'));
+  assert.ok(route.includes('After a slice merges into `rc/next`, the executor closes the Issues on the gate verdict\'s `closes:` line, citing the merge commit, by the `post-merge` skill (#434).'));
   assert.ok(route.includes('the release candidate\'s body carries none, and commits keep a non-closing `Refs #N` by convention, so that step is the close a slice relies on (a stray closing keyword in a commit message still closes its Issue when the release candidate merges).'));
-  const status = liveOf('method/commands/autonomy.md').split(/\s+/).join(' ');
+  const status = liveOf('method/skills/autonomy/SKILL.md').split(/\s+/).join(' ');
   assert.ok(status.includes('until someone closes the Issue by hand. The release candidate\'s merge does not close it: its body carries no closing keyword, and commits use `Refs #N` by convention (a stray closing keyword in a commit message would still close its Issue then).'));
   assert.ok(!status.includes('until the release candidate lands'), 'no RC-merge fallback in live text');
 });
 
-test('the release-candidate route names the informative model-graded eval, run in a cloud session, and its evidence level (#554, #699)', () => {
+test('the release-candidate route says where the behaviour evals run, and that they do not run without the token (#554, #758)', () => {
   const route = liveOf('workspace/README.md').split(/\s+/).join(' ');
   const release = route.slice(route.indexOf('## Releasing the candidate'), route.indexOf('## Boundaries and recovery'));
-  const clauses = [
-    // #699 (ADR-0062 ratified with one change, 2026-12-19): quality-assurance runs it in a cloud session.
-    '**Before the merge, `quality-assurance` runs the model-graded skills eval in a cloud session**',
-    '`claude plugin eval` in the session, against this PR\'s head.',
-    'Claude Code 2.1.353 in a cloud VM ran one bare case, one run, an LLM grader, in 4 seconds for USD 0.02.',
-    '**The target is the owner\'s to choose, and none resolves yet**',
-    'the repository has no plugin manifest and no eval suite (no `evals/` directory), so until one is authored the step has nothing to run.',
-    'The result is informative: it is not a merge condition, and a missing or failing result does not hold the merge.',
-    'No API secret goes into CI, and CI makes no model call.',
-    '**Evidence level: an instruction; nothing enforces it.** No check, status or ruleset runs the eval or reads its result.',
-    'the structural check `skills-structural-check` (#553)',
-    '*ADR-0062\'s reading, ratified:* run it with `--no-publish`',
-    'with `--output-dir` and `--report` pointing outside this checkout',
-    '`evals/results/` is gitignored',
-    'no prompts, transcripts or grader text.',
+  for (const clause of [
+    'CI runs the behaviour evals on every pull request once its tests pass, in the default branch\'s `skills-eval` workflow, and posts `evals/method`, red when a case is worse than the version in force.',
+    '**Until the owner makes the environment `skills-eval` and stores the token `CLAUDE_CODE_OAUTH_TOKEN` in it, nothing is evaluated**: `skills-eval` is skipped, and the verdict says that this layer did not run.',
+    'It is not a required check.',
+    'they prove structure and wording, not that a skill triggers or helps.',
     '0062-the-model-graded-skills-eval-runs-locally-before-the-release-candidate.md',
-  ];
-  for (const clause of clauses) assert.ok(release.includes(clause), clause);
-  // Inversions a reworded step could slip in beside the pinned clauses.
-  for (const m of release.matchAll(/\bholds? the merge/g)) {
-    assert.ok(release.slice(Math.max(0, m.index - 9), m.index) === 'does not ', 'only "does not hold the merge"');
-  }
-  assert.ok(!/(?<!No )API secret (goes|is) (in|into) CI/.test(release), 'no API secret in CI');
-  assert.ok(!/\b(is|are) enforced\b/i.test(release), 'not enforced');
+  ]) assert.ok(release.includes(clause), clause);
+  assert.ok(!release.includes('in a cloud session'), 'the replaced step is not live');
   const ignored = read('.gitignore').split(/\r?\n/);
   assert.ok(ignored.includes('evals/results/'), 'the default eval output is gitignored');
   const adrPath = 'docs/adr/0062-the-model-graded-skills-eval-runs-locally-before-the-release-candidate.md';
@@ -235,5 +212,10 @@ test('the release-candidate route names the informative model-graded eval, run i
     '**No eval suite exists yet.**',
     'The target is the owner\'s to choose, and none resolves yet',
     'effectiveness of subagents',
+    '## Amendment 2026-12-24: CI runs it on every pull request, and a worse skill blocks (#758)',
+    '**With no token nothing is evaluated.**',
+    'the GitHub environment `skills-eval`, limited to the branch `main`',
+    'any front matter field that the renderer does not know (`hooks` and `mcpServers` among them)',
+    'and `skills-eval` is *skipped*, never green',
   ]) assert.ok(adr.includes(clause), clause);
 });

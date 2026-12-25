@@ -8,9 +8,8 @@
 // It reads the repository's PRs merged in the window and its Issues closed in the window (plus every Issue a
 // PR in the window references), and the history of REF in the clone DIR (default: the current directory and
 // HEAD). It prints one JSON document on stdout, keys in a fixed order, and writes nothing anywhere: no tracker
-// comment, no file. Its only calls are `gh pr list`, `gh pr view`, `gh issue list`, `gh issue view`,
-// `git rev-parse` and `git log`; it never calls `gh api` (the owner's user settings deny that command, and a
-// child process of this script would route around the rule). No comment or body text is carried: every
+// comment, no file. Its only calls are `gh api <endpoint> -X GET`, a read by its method, `git rev-parse` and `git log`:
+// a cloud session refuses `gh issue` and `gh pr`. No comment or body text is carried: every
 // value is a number, a boolean, null, an enum or a fixed identifier (the schema id, the legend's source and
 // class words, a literal or state), a date, a 40-character commit SHA, the repository's OWNER/REPO, or a URL
 // into that repository's own tracker. Firewall interventions are never read or counted (ADR-0005).
@@ -34,16 +33,15 @@
 //   merge reverts          commits in REF's history whose message says "This reverts commit <merge commit>";
 //                          null when the merge commit is not in that history (unknown, never a false 0).
 //   reopened Issues        null, with reopened_source "unavailable": a reopen is visible only in the Issue's
-//                          event timeline, which `gh issue view --json` does not expose and `gh api` is not
-//                          called. Unknown, never a false 0.
+//                          event timeline, which is not read. Unknown, never a false 0.
 //   owner authorizations   `authorization: <URL>` lines at column 0 of the gate rounds; only a URL to a
 //                          comment on this repository's Issues or PRs is kept, any other is counted.
 //   usage                  the worklog skill's events (<!-- worklog-event:v1 --> and a json fence) on the
 //                          Issues a PR references, from trusted authors, summed; coverage is complete, partial
 //                          or none, never a silent 0.
-// Which Issues a PR references: the quality-assurance brief's anchored selector (Refs, closes, fixes or
-// resolves #N at a line start, leading backtick, * or _ allowed) united with the forge's closing set, kept
-// only where the forge names this repository.
+// Which Issues a PR references: the github skill's anchored selector (Refs, closes, fixes or
+// resolves #N at a line start, leading backtick, * or _ allowed). An Issue linked to a PR by hand on the forge is
+// not seen.
 //
 // Exit codes: 0 the report was printed; 1 a listing reached its limit, so the set would be truncated and
 // nothing is printed; 2 a usage error, or gh or git failed. node: modules only, plus src/lib/gh.js.
@@ -52,7 +50,8 @@ import { pathToFileURL } from 'node:url';
 import { toolRunner } from '../../src/lib/gh.js';
 
 export const SCHEMA = 'mhw-effectiveness-report:v1';
-export const LIMIT = 1000;
+/** The most entries a listing may hold: 100 pages. */
+export const LIMIT = 10000;
 export const GATE_ENVELOPE = '<!-- gatekeeper-verdict';
 export const GATE_HEADER = '<!-- gatekeeper-verdict: quality-assurance -->';
 export const LENS_ENVELOPE = '<!-- harness-lead-verdict';
@@ -228,26 +227,9 @@ export function reviewFigures(pr, repo) {
   };
 }
 
-/**
- * Whether a closing reference names this repository: by its repository object, or by its URL when the forge
- * gave none.
- * @param {Record<string, any>} c @param {string} repo
- */
-function ownReference(c, repo) {
-  const r = c.repository;
-  if (isDict(r) && isDict(r.owner)) return (String(r.owner.login) + '/' + String(r.name)).toLowerCase() === repo.toLowerCase();
-  return typeof c.url === 'string' && c.url.toLowerCase().startsWith(('https://github.com/' + repo + '/issues/').toLowerCase());
-}
-
-/**
- * The Issues a PR references: the anchored selector united with the forge's closing set (this repository's
- * entries only).
- * @param {string} body @param {unknown[]} closing @param {number} self @param {string} repo
- */
-export function referencedIssues(body, closing, self, repo) {
-  const found = new Set();
-  for (const m of (body || '').matchAll(REFERENCE)) found.add(Number(m[1]));
-  for (const c of closing || []) if (isDict(c) && Number.isInteger(c.number) && ownReference(c, repo)) found.add(c.number);
+/** The Issues that a PR's body references, without the PR itself. @param {string} body @param {number} self */
+export function referencedIssues(body, self) {
+  const found = new Set([...(body || '').matchAll(REFERENCE)].map((m) => Number(m[1])));
   found.delete(self);
   return [...found].sort((a, b) => a - b);
 }
@@ -328,6 +310,8 @@ function oneOf(v, set) {
   return set.includes(v) ? v : 'OTHER';
 }
 /** @param {unknown} v */
+const upper = (v) => (typeof v === 'string' ? v.toUpperCase() : v);
+/** @param {unknown} v */
 const stamp = (v) => (typeof v === 'string' && TIMESTAMP.test(v) ? v : null);
 
 /**
@@ -368,22 +352,32 @@ function call(run, tool, args) {
   if (r.error || r.code !== 0) throw new ToolError(tool + ' ' + args.slice(0, 2).join(' ') + ' failed' + (r.error ? ': ' + r.error.message : ' (exit ' + r.code + ')'));
   return r.stdout;
 }
-/** @param {Runner} run @param {string[]} args */
-function ghJson(run, args) {
-  const text = call(run, 'gh', args);
+/** One read. @param {Runner} run @param {string} endpoint @param {string[]} [fields] @returns {any} */
+function get(run, endpoint, fields = []) {
+  const text = call(run, 'gh', ['api', endpoint, '-X', 'GET', ...fields.flatMap((f) => ['-f', f])]);
   try {
     return JSON.parse(text);
   } catch {
-    throw new ToolError('gh ' + args.slice(0, 2).join(' ') + ' did not print JSON');
+    throw new ToolError('gh api ' + endpoint + ' did not print JSON');
   }
 }
 
-/** Numbers from a listing, refusing a truncated one. @param {unknown} list @param {string} what */
-function numbers(list, what) {
-  if (!Array.isArray(list)) throw new ToolError(what + ' did not print a list');
-  if (list.length >= LIMIT) throw new Truncated(what + ' reached its limit of ' + LIMIT + '; narrow the window');
-  return list.map((x) => (isDict(x) ? x.number : null)).filter((n) => Number.isInteger(n) && n > 0).sort((a, b) => a - b);
+/** Every entry of a listing, or an error, never a part. @param {Runner} run @param {string} endpoint @param {string[]} [fields] */
+function pages(run, endpoint, fields = []) {
+  /** @type {Record<string, any>[]} */
+  const all = [];
+  for (let page = 1; ; page++) {
+    const list = get(run, endpoint, [...fields, 'per_page=100', 'page=' + page]);
+    if (!Array.isArray(list) || !list.every(isDict)) throw new ToolError('gh api ' + endpoint + ' did not print a list');
+    all.push(...list);
+    if (list.length < 100) return all;
+    if (all.length >= LIMIT) throw new Truncated('gh api ' + endpoint + ' reached its limit of ' + LIMIT + '; start the window later');
+  }
 }
+
+/** The comments of an Issue or a PR. @param {Options} o @param {Runner} run @param {number} n */
+const comments = (o, run, n) => pages(run, 'repos/' + o.repo + '/issues/' + n + '/comments')
+  .map((c) => ({ body: c.body, createdAt: c.created_at, authorAssociation: c.author_association }));
 
 /** The history of REF: its commit, and the reverts in it. @param {Options} o @param {Runner} run */
 function readHistory(o, run) {
@@ -394,12 +388,11 @@ function readHistory(o, run) {
 
 /** One merged PR. @param {Options} o @param {Runner} run @param {number} n */
 function readPr(o, run, n) {
-  const pr = ghJson(run, ['pr', 'view', String(n), '--repo', o.repo, '--json',
-    'number,createdAt,mergedAt,mergeCommit,body,closingIssuesReferences,comments']);
-  if (!isDict(pr) || !stamp(pr.createdAt)) throw new ToolError('gh pr view ' + n + ' did not print a pull request');
-  const merge = isDict(pr.mergeCommit) && SHA.test(pr.mergeCommit.oid || '') ? pr.mergeCommit.oid : null;
-  const body = typeof pr.body === 'string' ? pr.body : '';
-  return { n, pr, merge, issues: referencedIssues(body, pr.closingIssuesReferences, n, o.repo) };
+  const d = get(run, 'repos/' + o.repo + '/pulls/' + n);
+  if (!isDict(d) || !stamp(d.created_at)) throw new ToolError('gh api did not print pull request ' + n);
+  const merge = SHA.test(d.merge_commit_sha || '') ? String(d.merge_commit_sha) : null;
+  const pr = { createdAt: d.created_at, mergedAt: d.merged_at, comments: comments(o, run, n) };
+  return { n, pr, merge, issues: referencedIssues(typeof d.body === 'string' ? d.body : '', n) };
 }
 
 /**
@@ -409,23 +402,20 @@ function readPr(o, run, n) {
  */
 function readIssue(o, run, n, inWindow) {
   const url = 'https://github.com/' + o.repo + '/issues/' + n;
-  const view = run('gh', ['issue', 'view', String(n), '--repo', o.repo, '--json', 'number,state,stateReason,closedAt,comments']);
   let data = null;
-  if (!view.error && view.code === 0) {
-    try {
-      data = JSON.parse(view.stdout);
-    } catch {
-      data = null;
-    }
+  try {
+    data = get(run, 'repos/' + o.repo + '/issues/' + n);
+  } catch (e) {
+    if (!(e instanceof ToolError)) throw e;
   }
-  if (!isDict(data)) {
-    if (inWindow) throw new ToolError('gh issue view ' + n + ' failed');
+  if (!isDict(data) || data.pull_request) {
+    if (inWindow) throw new ToolError('issue ' + n + ' could not be read');
     return { records: null,
       entry: { number: n, url, readable: false, closed_in_window: false, state: null, state_reason: null, closed_at: null } };
   }
-  return { records: usageRecords(Array.isArray(data.comments) ? data.comments : []),
-    entry: { number: n, url, readable: true, closed_in_window: inWindow, state: oneOf(data.state, ISSUE_STATES),
-      state_reason: oneOf(data.stateReason, STATE_REASONS), closed_at: stamp(data.closedAt) } };
+  return { records: usageRecords(comments(o, run, n)),
+    entry: { number: n, url, readable: true, closed_in_window: inWindow, state: oneOf(upper(data.state), ISSUE_STATES),
+      state_reason: oneOf(upper(data.state_reason), STATE_REASONS), closed_at: stamp(data.closed_at) } };
 }
 
 /**
@@ -433,12 +423,13 @@ function readIssue(o, run, n, inWindow) {
  * @param {Options} o @param {Runner} run
  */
 export function report(o, run) {
-  const window = o.since + '..' + o.until;
   const history = readHistory(o, run);
-  const prNumbers = numbers(ghJson(run, ['pr', 'list', '--repo', o.repo, '--state', 'merged', '--search', 'merged:' + window,
-    '--limit', String(LIMIT), '--json', 'number']), 'gh pr list');
-  const closed = new Set(numbers(ghJson(run, ['issue', 'list', '--repo', o.repo, '--state', 'closed', '--search', 'closed:' + window,
-    '--limit', String(LIMIT), '--json', 'number']), 'gh issue list'));
+  // Whatever closed in the window was updated since its first day. The listing holds Issues and PRs together.
+  const listed = pages(run, 'repos/' + o.repo + '/issues', ['state=closed', 'since=' + o.since + 'T00:00:00Z', 'sort=created', 'direction=asc']);
+  const inside = (/** @type {unknown} */ at) => stamp(at) !== null && String(at).slice(0, 10) >= o.since && String(at).slice(0, 10) <= o.until;
+  const numbers = (/** @type {Record<string, any>[]} */ list) => [...new Set(list.map((x) => Number(x.number)))].sort((a, b) => a - b);
+  const prNumbers = numbers(listed.filter((x) => isDict(x.pull_request) && inside(x.pull_request.merged_at)));
+  const closed = new Set(numbers(listed.filter((x) => !x.pull_request && inside(x.closed_at))));
   const prs = prNumbers.map((n) => readPr(o, run, n));
   const issueSet = new Set(closed);
   for (const p of prs) for (const i of p.issues) issueSet.add(i);
@@ -452,7 +443,7 @@ export function report(o, run) {
     metrics: METRICS,
     not_counted: NOT_COUNTED,
     pull_requests: prs.map(({ n, pr, merge, issues: refs }) => {
-      const review = reviewFigures({ createdAt: pr.createdAt, comments: Array.isArray(pr.comments) ? pr.comments : [] }, o.repo);
+      const review = reviewFigures({ createdAt: pr.createdAt, comments: pr.comments }, o.repo);
       const reverts = merge && history.commits.has(merge) ? history.reverted.get(merge) || 0 : null;
       return {
         number: n,
@@ -491,9 +482,9 @@ export const USAGE = [
   'Prints one JSON document on stdout: per merged PR in the window, the gate and lens rounds, their literals and',
   'states, reversals, merge reverts in REF (default HEAD) of the clone DIR (default the current directory),',
   'owner authorization URLs and the summed worklog usage, each metric naming its provenance.',
-  'Read-only: it runs gh pr list|view, gh issue list|view, git rev-parse and git log, never gh api, and writes',
+  'Read-only: it runs gh api with -X GET, git rev-parse and git log, and writes',
   'nothing to the tracker or to a file. No comment or body text is printed.',
-  'Exit codes: 0 printed; 1 a listing reached its limit of ' + LIMIT + ' (nothing printed; narrow the window);',
+  'Exit codes: 0 printed; 1 a listing reached its limit of ' + LIMIT + ' (nothing printed; start the window later);',
   '2 a usage error, or gh or git failed.',
 ].join('\n');
 

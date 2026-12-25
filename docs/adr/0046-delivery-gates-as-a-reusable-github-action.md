@@ -4,7 +4,8 @@
   the owner ([«Ratifico»](https://github.com/tedeuxx/mhw/issues/592#issuecomment-7130734920); the date is 2026-11-24, [corrected](https://github.com/tedeuxx/mhw/issues/592#issuecomment-7134109017)). The destination is the
   owner's ruling in the CLI native baseline review of 2026-11-23 (*"It becomes a reusable GitHub
   Action."*, *"It goes in the same Action as delivery-gate."*); the Action's shape is the implementing
-  agent's design.
+  agent's design. ~~The second 2026-12-24 amendment is proposed.~~ The second 2026-12-24
+  amendment is accepted ([the owner's comment](https://github.com/tedeuxx/mhw/issues/700#issuecomment-8047509846)).
 - **Date:** 2026-11-23
 - **Deciders:** the owner (the destination, and the removal of the three commands); written by
   `agents-lead`, the lens for the `loop` lane
@@ -99,6 +100,96 @@ valid contract passes, a broken copy blocks). The caller template in
 (`test/action/gates.test.js`). The Action's *workflow* runs (the fixture project, `docs-baseline`, the
 reference dry run) are evidence at this branch's ref on GitHub's runners once the pull request runs
 them; the released `@v11` reference is not measured. No project calls the Action.
+
+## Amendment 2026-12-22: the three workflows around the Action are removed; the Action stays ([#759](https://github.com/tedeuxx/mhw/issues/759), ~~proposed~~ accepted)
+
+~~**Proposed, for the owner's ratification.**~~ **Accepted with the merge of the pull request that marks it, under the owner's [standing authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547) of 2026-12-24, as it carries out decision 45 of revision 6.** The direction is his: [PRD](../mhw-product-requirements-document-project.md) decision 45.
+
+- `reference-delivery-gate.yml`, `reference-delivery-dry-run.yml` and `delivery-gates-action.yml` are removed,
+  with what only they used: `global/project-policy/reference/caller-workflow.yml` and the fixture's three
+  Python files. Where this record names them as calling the Action, that is history once this is ratified.
+- `actions/delivery-gates` stays whole. `docs-baseline.yml` calls it, and another repository can.
+- A project that adopts the gates writes its own jobs around the Action
+  ([docs/reference-cicd.md](../reference-cicd.md)).
+
+**Consequences.**
+
+- Good: no pull request runs a workflow no project uses.
+- Bad: the gates other than `docs-baseline` are measured by their suites only. No run shows the Action's
+  `contract` or `classify` step on a GitHub runner, and nothing shows a gate inside a container.
+- Bad: `reference-delivery-gate.yml` could be called from another repository. A caller pinned to a commit that
+  carries it keeps working; one that moves its pin, or follows a branch, fails at start. No caller is known.
+
+**Evidence level.** *Written and tested* (`test/action/gates.test.js`, `test/project-policy/`).
+
+## Amendment 2026-12-23: the release version check and tag ([#757](https://github.com/tedeuxx/mhw/issues/757))
+
+**~~Proposed, for the owner's ratification~~ Accepted 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547), at the merge of #782).** He decided that every project carries the version inside the pull request
+([ADR-0002](0002-automatic-semver-cut-policy.md), 2026-12-23). Nothing let another project run the check.
+
+- **Gate `version`** runs mhw's own check on the merge of a pull request with its trunk. The new input `part` is the
+  label's part: reading the label needs a token, so the caller does it. A wrong version is exit 1. A shallow checkout, a
+  commit that is not a merge, an unreadable configuration, or a `tag_name` that does not give
+  exactly `v` and the next version is exit 2. The pull request writes that configuration, so a message shows its control
+  characters as escapes.
+- **Gate `version-tag`** applies the same rule after the merge and makes the annotated tag in the checkout. Output `tag`
+  names it.
+- **The Action still holds no token.** The caller's release job sends the tag and publishes the release with its own.
+- **A file may not leave the list in `.bumpversion.toml` while its entry still finds a version in it**, and `search` may not
+  move to another place either. Without that, a pull request could drop `package.json`, and nothing would compare its version
+  again. A deleted file, or one that no longer has a version there, may leave. A longer `search` that holds the old one is
+  allowed. One legitimate case needs two pull requests: the entry finds a bare number, and the file keeps another `x.y.z`
+  number. The first makes `search` longer, and the second takes the entry off.
+- **An entry whose `search` does not hold `{current_version}` is not checked**, as a changelog's `## Unreleased`. It may stay,
+  change or leave.
+- The check's messages no longer name a document, a workflow or a branch of mhw. mhw's two workflows print those pointers.
+
+### Considered options
+
+1. **Two gates with no token (chosen).** Trade-off: each project writes its own push and release steps.
+2. **The Action takes a token and publishes too.** Fewer lines per project. Not chosen: it ends the property that the
+   Action reads no token, and that is the owner's to decide.
+3. **Each project copies the script.** Rejected: the copies age.
+
+### Consequences
+
+- Good: one version rule, at a pinned commit, in every project.
+- Bad: `version-tag` writes to the checkout, where every other gate only reads.
+- Bad: no command writes the version commit in another project; an agent edits the files, and the check refuses a mistake.
+- Bad: an entry that finds a bare number passes when that number is anywhere in the file, and a longer `search` may settle
+  on the wrong field. The review sees both in the diff.
+- Bad: `.bumpversion.toml` must have the form the script accepts, and the version's tag must exist before the first check.
+
+**Evidence level.** *Written and tested* in throwaway repositories. Not measured on a GitHub runner; no project calls it.
+
+## Amendment 2026-12-24: the documentation gate is removed ([#700](https://github.com/tedeuxx/mhw/issues/700))
+
+**Status of this amendment: accepted 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547), at the merge of the pull request that carries it).**
+
+The `docs-baseline` gate read `docs/documentation-baseline.json`, which mhw no longer has
+([ADR-0044](0044-documentation-and-dod-baseline-with-an-add-only-override.md), amendment of the same date).
+
+- **The interface is public, so a removed gate is refused by name**: exit 2, which gate, and to remove the step. A step
+  that names one never passes. A caller pinned to an earlier commit keeps that commit's gates.
+- The inputs only that gate used are removed. GitHub warns about an input the Action does not declare, and ignores it
+  (documented; not measured here), so the refusal rests on `gate` alone.
+- `version` and `version-tag` do not change. They are the release route of other projects.
+
+*Rejected:* accepting a removed gate and doing nothing, which would turn a check green without checking.
+
+**Evidence level.** *Written and tested* (`test/action/gates.test.js`).
+
+## Amendment 2026-12-24: the gates that read the contract are removed ([#700](https://github.com/tedeuxx/mhw/issues/700))
+
+**Status of this amendment: ~~proposed~~ accepted 2026-12-24, ratified by the owner in [his own comment](https://github.com/tedeuxx/mhw/issues/700#issuecomment-8047509846).** It carries out
+[ADR-0015](0015-master-of-first-principles-ethical-locks-on-own-aims.md)'s amendment of the same date~~, and waits for the
+same ratification~~, ratified in the same comment (ask 52 of the [index](README.md)).
+
+The gates that applied a project's `project-policy.json` (`contract`, `container`, `installed-stg`, `classify`,
+`recovery-plan`, `prod-validation`) are removed with that file. The Action keeps `version`, `version-tag` and
+`environment`. Each removed gate is refused by name, as above, and the inputs and outputs only they used are removed.
+
+**Evidence level.** *Written and tested* (`test/action/gates.test.js`).
 
 ## Links
 

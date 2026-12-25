@@ -230,6 +230,8 @@ Status unchanged. The owner decided, recorded on PR #233
   merges what is unchanged: agents merge slices into `rc/next`, and only the release candidate waits
   for the owner. The `rc/next` ruleset's up-to-date-head requirement (ADR-0045) enforces the merge-in
   half of this rule once the rulesets are applied; nothing enforces the rest.
+  *(2026-12-24, #757: "Review stays serial" is no longer current on `rc/next`. The 2026-12-23 amendment of ADR-0032, merged
+  with #780 and [ratified on 2026-12-24](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8037483309), has reviews run in parallel and merges one at a time.)*
 - **Why.** The owner chose maximal parallelism over a declared list of additive-only files
   ([PRD, section 3.2](../mhw-product-requirements-document-blueprint-import-concepts.md#32-parallel-builds)).
   Re-running every gate on the merged head is what catches a semantic coupling between two slices that

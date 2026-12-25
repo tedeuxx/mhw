@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { buildFixture, nodeRunner, git, toolPath, SCRIPT } from '../helpers/s31.js';
-import { readTar, extractData, runText, kiroHookCommand, KIRO_NOTICE, setAside } from '../../.github/scripts/prod-canary.js';
+import { readTar, extractData, runText, setAside } from '../../.github/scripts/prod-canary.js';
 import { which } from '../helpers/home.js';
 
 const POSIX = process.platform !== 'win32';
@@ -90,29 +90,19 @@ const ROWS = [
   [{ noSuccessLine: true }, 'mhw install --yes (the head)'],
   [{ twoDropIns: true }, 'Claude Code admin drop-in'],
   [{ dropOwnerDeny: true }, "Claude Code: the owner's own deny rule is kept"],
-  [{ dropOwnerKiro: true }, "Kiro: the owner's own deny rule is kept"],
-  [{ kiroShape: 'missing' }, 'Kiro: the user-level hook file is rendered in the V3 shape'],
-  [{ kiroShape: 'version' }, 'Kiro: the user-level hook file is rendered in the V3 shape'],
-  [{ kiroShape: 'two' }, 'Kiro: the user-level hook file is rendered in the V3 shape'],
-  [{ kiroShape: 'desc' }, 'Kiro: the user-level hook file is rendered in the V3 shape'],
-  [{ kiroShape: 'trigger' }, 'Kiro: the user-level hook file is rendered in the V3 shape'],
+  [{ writesCodex: true }, "Codex and Kiro: the owner's own files are as he left them and no file of mhw is there"],
+  [{ changesKiro: true }, "Codex and Kiro: the owner's own files are as he left them and no file of mhw is there"],
+  [{ adminCodex: true }, 'Codex and Kiro: no admin file of mhw in the throwaway root'],
+  [{ adminKiro: true }, 'Codex and Kiro: no admin file of mhw in the throwaway root'],
   [{ twoHooks: true }, 'claude: exactly one installed prompt hook'],
-  [{ twoHooks: true }, 'codex: exactly one installed prompt hook'],
   [{ hookBlockExit1: true }, 'claude: the installed hook blocks a synthetic credential-shaped prompt'],
-  [{ hookEchoesKey: true }, 'codex: the installed hook blocks a synthetic credential-shaped prompt'],
+  [{ hookEchoesKey: true }, 'claude: the installed hook blocks a synthetic credential-shaped prompt'],
   [{ hookCleanNoise: true }, 'claude: the installed hook passes a clean prompt'],
-  [{ hookCleanExit1: true }, 'codex: the installed hook passes a clean prompt'],
+  [{ hookCleanExit1: true }, 'claude: the installed hook passes a clean prompt'],
   [{ hookHonoursMarker: true }, 'claude: with the wrapper marker set the hook still blocks'],
-  [{ oldKiroFile: true }, 'Kiro: the retired paste-filter hook file is absent (#600)'],
-  [{ kiroExit0: true }, 'kiro (marker unset): the installed hook blocks with exit 2, a redacted copy on stderr, nothing on stdout'],
-  [{ kiroStdout: true }, 'kiro (marker set): the installed hook blocks with exit 2, a redacted copy on stderr, nothing on stdout'],
-  [{ kiroNoRedaction: true }, 'kiro (marker unset): the installed hook blocks with exit 2, a redacted copy on stderr, nothing on stdout'],
-  [{ kiroEchoesKey: true }, 'kiro (marker unset): the installed hook blocks with exit 2, a redacted copy on stderr, nothing on stdout'],
-  [{ kiroBlocksClean: true }, 'kiro: the installed hook passes a clean prompt'],
-  [{ kiroCleanNoise: true }, 'kiro: the installed hook passes a clean prompt'],
   [{ statusExit1: true }, 'mhw status exits 0'],
   [{ noPrereq: true }, 'mhw check: the installed-state and admin sections report no problem'],
-  [{ checkExit2: true }, 'mhw check exits 0 but for the required CLIs absent by construction here (claude, codex)'],
+  [{ checkExit2: true }, 'mhw check exits 0 but for the required CLIs absent by construction here (claude)'],
   [{ checkNoMissing: true }, 'mhw check exits 0'],
   [{ uninstallExit1: true }, 'mhw uninstall --yes exits 0'],
   [{ uninstallChangesZshrc: true }, 'uninstall restores every file the owner had (5; JSON as a document, the rest byte for byte)'],
@@ -227,10 +217,6 @@ test('options are spelled in full: an abbreviation and -h are usage errors, neve
   assert.match(p.stderr, /^prod-canary\.js pack: error: unrecognized arguments: --extra$/m);
 });
 
-test('the Kiro hook command is install.sh\'s start fallback around the inner command', () => {
-  assert.equal(kiroHookCommand('X'), "/bin/sh -c 'X || { [ $? -eq 2 ] && exit 2; printf \"%s\\n\" \"" + KIRO_NOTICE + "\" >&2; exit 2; }'");
-});
-
 /** A stub container runtime on PATH that records its argv. */
 function stubRuntime() {
   const d = tmp();
@@ -294,14 +280,16 @@ test('container runs the runtime with the packages read-only and the canary of s
   assert.doesNotMatch(script, /python/);
 });
 
-test("uninstall's leftovers: a backup and a journal run file are set aside; any other file of mhw is not (#550)", () => {
+test("uninstall's leftovers: a backup, a copy of a Codex or Kiro file and a journal run file are set aside; any other file of mhw is not (#550)", () => {
   const d = tmp();
   const home = path.join(d, 'home');
   const J = '.local/state/personal-multi-harness-workstation-configuration/journal/';
-  for (const rel of [J + '20261206T192638194Z-1721.jsonl', '.claude/settings.json.pmhwc-backup']) assert.ok(setAside(rel, home), rel);
+  for (const rel of [J + '20261206T192638194Z-1721.jsonl', '.claude/settings.json.pmhwc-backup',
+    '.local/share/personal-multi-harness-workstation-configuration/retired-harnesses/1/.codex/AGENTS.md']) assert.ok(setAside(rel, home), rel);
   // A file the canary must still report, beside the journal: written so it is not an empty document.
   for (const rel of [J + 'other.txt', J + '20261206T192638194Z-1721.jsonl.tmp', '.local/state/personal-multi-harness-workstation-configuration/x.jsonl',
-    '.local/share/personal-multi-harness-workstation-configuration/journal/20261206T192638194Z-1721.jsonl', '.mhw-leftover']) {
+    '.local/share/personal-multi-harness-workstation-configuration/journal/20261206T192638194Z-1721.jsonl', '.mhw-leftover',
+    '.local/share/personal-multi-harness-workstation-configuration/retired-harnesses/notes.txt']) {
     fs.mkdirSync(path.dirname(path.join(home, rel)), { recursive: true });
     fs.writeFileSync(path.join(home, rel), 'mhw\n');
     assert.ok(!setAside(rel, home), rel);

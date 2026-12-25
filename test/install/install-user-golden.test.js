@@ -26,9 +26,10 @@ import { apply as applyChange, baseRevision, assertTranscriptInventory } from '.
 import { extractRevision, normalise } from '../helpers/parity.js';
 import { SCENARIOS } from './cases.js';
 import { patternPath, stripFile, stripOutput } from '../helpers/s588.js';
-import { sessionPath, stripSession } from '../helpers/s620.js';
 import { stripWrapper } from '../helpers/s590.js';
-import { harnessStubs } from '../helpers/home.js';
+import { stripRetired } from '../helpers/s756.js';
+import { stripMethod } from '../helpers/s700.js';
+import { stripMcp, stripMcpFile } from '../helpers/s759.js';
 
 const SLICE = 'S25';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -53,12 +54,10 @@ export function assemble(source, dest, shell) {
   fs.cpSync(path.join(INPUTS, 'global'), path.join(dest, 'global'), { recursive: true });
   // The method is a frozen input too: hooks-managed-and-method installs it and the tree pins each file's sha256,
   // so the checkout's own method/ would move the golden on every method change, and with install.sh retired
-  // the golden can no longer be re-recorded. Copied from origin/rc/next at 7cfb551, the method the goldens hold.
+  // the golden can no longer be re-recorded. Copied from origin/rc/next at 7cfb551, the method the goldens hold, then
+  // brought to the form the renderer requires (#757, named in expected-differences.json).
   fs.cpSync(path.join(INPUTS, 'method'), path.join(dest, 'method'), { recursive: true });
   fs.cpSync(path.join(INPUTS, 'overlay'), path.join(dest, 'overlay'), { recursive: true });
-  // #620: the session launcher's container definition, which install-user places; not in the frozen inputs, and
-  // taken out of the head-side transcript (test/helpers/s620.js), so it is the checkout's own.
-  if (fs.existsSync(path.join(source, 'global', 'container'))) fs.cpSync(path.join(source, 'global', 'container'), path.join(dest, 'global', 'container'), { recursive: true });
   if (shell) fs.copyFileSync(path.join(source, 'global', 'install.sh'), path.join(dest, 'global', 'install.sh'));
 }
 
@@ -73,7 +72,7 @@ function tree(dir, norm) {
   const walk = (rel) => {
     for (const name of fs.readdirSync(path.join(dir, rel)).sort((a, b) => (a < b ? -1 : Number(a > b)))) {
       const r = rel ? rel + '/' + name : name;
-      if (patternPath(r) || sessionPath(r)) continue; // #588's and #620's own files: their own tests hold them
+      if (patternPath(r)) continue; // #588's own files: their own tests hold them
       const st = fs.lstatSync(path.join(dir, r));
       const mode = (st.mode & 0o777).toString(8);
       if (st.isSymbolicLink()) out.push({ path: r, kind: 'link', mode: '-', data: norm(fs.readlinkSync(path.join(dir, r))) });
@@ -81,7 +80,7 @@ function tree(dir, norm) {
         out.push({ path: r, kind: 'dir', mode, data: '' });
         walk(r);
       } else {
-        const text = norm(stripFile(r, fs.readFileSync(path.join(dir, r), 'utf8')));
+        const text = stripMcpFile(norm(stripFile(fs.readFileSync(path.join(dir, r), 'utf8'))));
         out.push({ path: r, kind: 'file', mode, data: text.length > 2048 ? 'sha256:' + crypto.createHash('sha256').update(text).digest('hex') : text });
       }
     }
@@ -118,8 +117,7 @@ export function runScenario(sc, source, side) {
   for (const r of sc.runs) {
     for (const c of r.before || []) apply(c);
     /** @type {Record<string, string>} */
-    // Codex and Kiro are on PATH, outside the recorded HOME tree: install-user configures only what it finds (#580).
-    const env = { PATH: harnessStubs(path.join(T, 'harness-bin')) + ':/usr/bin:/bin', HOME: d.H, LANG: 'C', TMPDIR: path.join(T, 'tmp'), SHELL: '/bin/zsh', MHW_NODE: process.execPath };
+    const env = { PATH: '/usr/bin:/bin', HOME: d.H, LANG: 'C', TMPDIR: path.join(T, 'tmp'), SHELL: '/bin/zsh', MHW_NODE: process.execPath };
     for (const [k, v] of Object.entries({ ...sc.env, ...r.env })) {
       if (v === null) delete env[k];
       else env[k] = at(v);
@@ -130,7 +128,7 @@ export function runScenario(sc, source, side) {
     const p = side === 'shell'
       ? spawnSync('/bin/sh', [path.join(treeDir, 'global', 'install.sh'), ...args], { encoding: 'utf8', env, cwd: T, timeout: 120000 })
       : spawnSync(process.execPath, [path.join(treeDir, 'bin', 'mhw.js'), 'install-user', ...args], { encoding: 'utf8', env, cwd: T, timeout: 120000 });
-    runs.push({ run: r.label || r.args.join(' ') || 'install', code: p.status, stdout: stripSession(stripOutput(norm(p.stdout))), stderr: stripSession(stripOutput(norm(p.stderr))), tree: tree(d.H, norm) });
+    runs.push({ run: r.label || r.args.join(' ') || 'install', code: p.status, stdout: stripOutput(norm(p.stdout)), stderr: stripOutput(norm(p.stderr)), tree: tree(d.H, norm) });
   }
   return runs;
 }
@@ -149,7 +147,7 @@ function fold(runs, name) {
     const out = { ...r };
     for (const e of rules) {
       const k = /** @type {'stdout' | 'stderr'} */ (e.stream);
-      out[k] = out[k].replace(new RegExp(/** @type {string} */ (e.pattern), 'g'), e.replace ?? '<DECLARED>');
+      out[k] = out[k].replace(new RegExp(/** @type {string} */ (e.pattern), 'gm'), e.replace ?? '<DECLARED>');
     }
     return out;
   });
@@ -179,7 +177,10 @@ test('golden: mhw install-user matches the transcripts recorded from install.sh'
   for (const sc of SCENARIOS) {
     const want = readGolden(SLICE, 'transcripts/' + sc.name + (sc.declared ? '.node.json' : '.json'));
     // #590: the paste wrapper's snippet and start-up block, taken out of both sides (test/helpers/s590.js).
-    assert.deepEqual(fold(stripWrapper(runScenario(sc, ROOT, 'node')), sc.name), fold(stripWrapper(want), sc.name), sc.name);
+    // #756: Codex and Kiro, taken out of both sides (test/helpers/s756.js).
+    // #751: the method, which every install brings now, taken out of both sides (test/helpers/s700.js). #759: test/helpers/s759.js.
+    const kept = (/** @type {ReturnType<typeof runScenario>} */ runs) => stripMcp(stripMethod(stripRetired(fold(stripWrapper(runs), sc.name))));
+    assert.deepEqual(kept(runScenario(sc, ROOT, 'node')), kept(want), sc.name);
   }
 });
 

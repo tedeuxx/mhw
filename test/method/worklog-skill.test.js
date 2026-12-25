@@ -1,5 +1,5 @@
 // The worklog skill (#594, CLI native baseline PRD section 5): `mhw worklog` left the CLI and the method
-// skill method/skills/worklog/SKILL.md records the event from each agent harness's own session log. This
+// skill method/skills/worklog/SKILL.md records the event from Claude Code's own session log. This
 // suite runs the skill's own blocks, read out of SKILL.md, on synthetic logs in a throwaway HOME, and
 // validates what they produce against method/scripts/worklog-contract/event.schema.json (the contract,
 // unchanged) with test/helpers/json-schema.js. Every value is synthetic.
@@ -8,18 +8,15 @@
 // red, the source restored, the suite run green again; nothing re-runs them). Each mutates the SOURCE:
 //   1. SKILL.md claude-code block: `group_by(.message.id) | map(last.message)` -> `map(.message)` (no dedupe)
 //   2. SKILL.md claude-code block: `+ (.cache_read_input_tokens // 0)` dropped
-//   3. SKILL.md codex block: usage_provenance always "native" (the total-only check dropped)
-//   4. SKILL.md kiro block: credits `($c | add)` -> `($c | length)`
-//   5. SKILL.md event template: `"schema_version": 1` -> `"schema_version": "1"`
-//   6. src/cli.js: a `worklog` entry put back in MOVED
-//   7. SKILL.md sum block: `native` counts every record
-//   8. SKILL.md claude-code block: effort always null
-//   9. src/commands/launch-line.js (test/helpers/strict-private.js since #599): '/tmp/' dropped from the strict filter
-//  10. test/helpers/json-schema.js: additionalProperties no longer asserted (the negative controls go red)
-//  11. test/helpers/json-schema.js: the keys compared unsorted in `const` (the key-order control goes red)
-//  12. SKILL.md check block: '/tmp/|' dropped from the pattern (the check-block test goes red)
-//  13. SKILL.md check block: the corrected_event fields dropped from the list (same test)
-//  14. SKILL.md kiro block: `select(.unit == "credit")` dropped (the Kiro test goes red: a request unit is summed)
+//   3. SKILL.md event template: `"schema_version": 1` -> `"schema_version": "1"`
+//   4. src/cli.js: a `worklog` entry put back in MOVED
+//   5. SKILL.md sum block: `native` counts every record
+//   6. SKILL.md claude-code block: effort always null
+//   7. src/commands/launch-line.js (test/helpers/strict-private.js since #599): '/tmp/' dropped from the strict filter
+//   8. test/helpers/json-schema.js: additionalProperties no longer asserted (the negative controls go red)
+//   9. test/helpers/json-schema.js: the keys compared unsorted in `const` (the key-order control goes red)
+//  10. SKILL.md check block: '/tmp/|' dropped from the pattern (the check-block test goes red)
+//  11. SKILL.md check block: the corrected_event fields dropped from the list (same test)
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -32,7 +29,7 @@ import { which } from '../helpers/home.js';
 import { strictPrivate } from '../helpers/strict-private.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-// Read with LF line ends: the Windows runners check out with core.autocrlf=true, so the file arrives with
+// Read with LF line ends: a Windows checkout has core.autocrlf=true, so the file arrives with
 // CRLF there and the block and template boundaries below are LF-delimited.
 const SKILL = fs.readFileSync(path.join(ROOT, 'method', 'skills', 'worklog', 'SKILL.md'), 'utf8').replace(/\r\n/g, '\n');
 const SCHEMA = JSON.parse(fs.readFileSync(path.join(ROOT, 'method', 'scripts', 'worklog-contract', 'event.schema.json'), 'utf8'));
@@ -94,7 +91,6 @@ function fill(t) {
     '<the stage: build, review, intake, ...>': 'build',
     '<the session id>': 'run-a',
     '<initial, or the retry\'s name>': 'initial',
-    '<Claude Code, Codex or Kiro>': 'Claude Code',
     '<the harness version it reports>': '2.1.331',
     '<the workstation release>': '11.0.0',
     '<its commit, or unknown>': 'unknown',
@@ -144,58 +140,6 @@ test('Claude Code: two models leave the model null; no session id is unavailable
   assert.deepEqual(validate(SCHEMA, withUsage(none, 'outcome')).filter((e) => e.includes('usage')), []);
 });
 
-/** A Codex rollout. @param {Record<string, number>} total */
-const rollout = (total) => [
-  { type: 'session_meta', payload: { id: 't-1', cli_version: '0.163.0' } },
-  { type: 'turn_context', payload: { model: 'gpt-old', effort: 'low' } },
-  { type: 'event_msg', payload: { type: 'token_count', info: null } },
-  { type: 'event_msg', payload: { type: 'token_count', info: { total_token_usage: { input_tokens: 10, cached_input_tokens: 5, output_tokens: 1, total_tokens: 11 } } } },
-  { type: 'turn_context', payload: { model: 'gpt-5.6-sol', effort: 'medium' } },
-  { type: 'event_msg', payload: { type: 'token_count', info: { total_token_usage: total } } },
-].map((o) => JSON.stringify(o)).join('\n') + '\n';
-
-test('Codex: the last total and the last turn, read from the thread\'s own rollout', { skip: NEED }, () => {
-  const home = fresh();
-  const s = path.join(home, '.codex', 'sessions', '2026', '11', '24');
-  put(path.join(s, 'rollout-2026-11-24T10-00-00-t-1.jsonl'), rollout({ input_tokens: 254357, cached_input_tokens: 215552, output_tokens: 1819, total_tokens: 256176 }));
-  put(path.join(s, 'rollout-2026-11-24T11-00-00-t-2.jsonl'), rollout({ input_tokens: 9, output_tokens: 9, total_tokens: 18 }));
-  const usage = run(block('# worklog-usage: codex'), { CODEX_THREAD_ID: 't-1' }, home);
-  assert.deepEqual(usage, { usage_provenance: 'native', model: 'gpt-5.6-sol', effort: 'medium', tokens_input: 254357, tokens_output: 1819, credits: null });
-  assert.deepEqual(validate(SCHEMA, withUsage(usage, 'handoff')).filter((e) => e.includes('usage')), []);
-  const viaHome = run(block('# worklog-usage: codex'), { CODEX_THREAD_ID: 't-2', CODEX_HOME: path.join(home, '.codex') }, home);
-  assert.equal(viaHome.tokens_input, 9);
-});
-
-test('Codex: a total-only rollout and a missing thread id are unavailable, never a guess', { skip: NEED }, () => {
-  const home = fresh();
-  const s = path.join(home, '.codex', 'sessions', '2026', '11', '24');
-  put(path.join(s, 'rollout-x-t-3.jsonl'), rollout({ input_tokens: 0, cached_input_tokens: 0, output_tokens: 0, total_tokens: 8352 }));
-  const unavailable = { usage_provenance: 'unavailable', model: 'gpt-5.6-sol', effort: 'medium', tokens_input: null, tokens_output: null, credits: null };
-  assert.deepEqual(run(block('# worklog-usage: codex'), { CODEX_THREAD_ID: 't-3' }, home), unavailable);
-  const none = run(block('# worklog-usage: codex'), {}, home);
-  assert.equal(none.usage_provenance, 'unavailable');
-  assert.deepEqual(validate(SCHEMA, withUsage(unavailable)), []);
-});
-
-test('Kiro: credits summed over the turns of the named session, model from session.json, no tokens', { skip: NEED }, () => {
-  const home = fresh();
-  /** @param {string} id @param {number[]} credits */
-  const session = (id, credits) => {
-    const d = path.join(home, '.kiro', 'sessions', 'abc123', 'sess_' + id);
-    put(path.join(d, 'session.json'), JSON.stringify({ id: 'sess_' + id, modelId: 'claude-sonnet-4.5', workspacePaths: ['/w'] }));
-    put(path.join(d, 'messages.jsonl'), [{ id: 1, payload: { type: 'user', content: 'SECRET-PROSE' } },
-      ...credits.map((c) => ({ id: 2, payload: { type: 'usage_summary', promptTurnSummaries: [{ unit: 'credit', unitPlural: 'credits', usage: c }, { unit: 'request', unitPlural: 'requests', usage: 100 }] } }))]
-      .map((o) => JSON.stringify(o)).join('\n') + '\n');
-  };
-  session('k-1', [0.25, 0.5]);
-  session('k-2', [7]);
-  const want = { usage_provenance: 'native', model: 'claude-sonnet-4.5', effort: null, tokens_input: null, tokens_output: null, credits: 0.75 };
-  assert.deepEqual(run(block('# worklog-usage: kiro'), { KIRO_SESSION_ID: 'sess_k-1' }, home), want);
-  assert.deepEqual(run(block('# worklog-usage: kiro'), { KIRO_SESSION_ID: 'k-1' }, home), want);
-  assert.equal(run(block('# worklog-usage: kiro'), {}, home).usage_provenance, 'unavailable');
-  assert.deepEqual(validate(SCHEMA, withUsage(want, 'outcome')).filter((e) => e.includes('usage')), []);
-});
-
 test('the template, joined with a usage record by the skill\'s join block, is a valid event', { skip: NEED }, () => {
   const scratch = fresh();
   const usage = { usage_provenance: 'native', model: 'claude-opus-5-5', effort: 'medium', tokens_input: 1605, tokens_output: 27, credits: null };
@@ -219,14 +163,21 @@ test('the sum block reads the posted envelopes and ignores prose and other comme
     { body: 'the `' + MARKER + '` marker in prose, and a {"usage": {"tokens_input": 999}} object' },
     { body: MARKER + '\n```json\n{ not json }\n```\n' },
   ];
+  // The first page is full of prose, so every record but one is on the second.
+  const pages = [[comments[0], ...Array.from({ length: 99 }, () => ({ body: 'prose' }))], comments.slice(1)];
   const bin = path.join(home, 'bin');
-  put(path.join(bin, 'gh'), '#!/bin/sh\ncat "' + path.join(home, 'comments.json') + '"\n');
+  put(path.join(bin, 'gh'), '#!/bin/sh\nprintf "%s\\n" "$*" >> "' + path.join(home, 'gh.log') + '"\n[ -z "$GH_EXIT" ] || exit "$GH_EXIT"\na="$*"; cat "' + home + '/comments.${a##* page=}.json"\n');
   fs.chmodSync(path.join(bin, 'gh'), 0o755);
-  put(path.join(home, 'comments.json'), JSON.stringify({ comments }));
+  pages.forEach((p, i) => put(path.join(home, `comments.${i + 1}.json`), JSON.stringify(p, null, 1)));
   const script = block('# worklog-sum').split('<n>').join('7').split('<owner/repo>').join('acme/site');
   const p = spawnSync(/** @type {string} */ (SH), ['-c', script], { encoding: 'utf8', env: { PATH: bin + ':' + (process.env.PATH || ''), HOME: home } });
   assert.equal(p.status, 0, p.stderr);
   assert.deepEqual(JSON.parse(p.stdout), { records: 3, native: 2, tokens_input: 100, tokens_output: 10, credits: 0.5 });
+  assert.match(fs.readFileSync(path.join(home, 'gh.log'), 'utf8'), /^api repos\/acme\/site\/issues\/7\/comments -X GET -f per_page=100 -f page=1\n.* -f page=2\n$/);
+  // A failed read exits non-zero and never reads as an Issue that cost nothing.
+  const failed = spawnSync(/** @type {string} */ (SH), ['-c', script], { encoding: 'utf8', env: { PATH: bin + ':' + (process.env.PATH || ''), HOME: home, GH_EXIT: '1' } });
+  assert.notEqual(failed.status, 0);
+  assert.equal(failed.stdout, '');
 });
 
 test('the validator refuses what the contract refuses (negative controls)', () => {

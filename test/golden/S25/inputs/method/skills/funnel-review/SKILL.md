@@ -1,6 +1,7 @@
 ---
 name: "funnel-review"
 description: "Read the content funnel end to end for one period — the site's own analytics and the post metrics for what was published — and return at most two findings about where the funnel breaks. Use when the retrospective runs at the close of an iteration, or when the owner types it against a period worked by hand. It returns observations for the owner, never a ruling, and it gates nothing. It takes an optional period as its argument, typed after its name; without one it uses the active iteration."
+user-invocable: false
 purpose: "give published content a feedback loop the loop itself can run, because every gate in this harness reads a diff and not one of them can see whether anything published was reached, read or acted on"
 ---
 

@@ -1,7 +1,8 @@
 // Issue #699: the release candidate's risk rule fails safe. `.github/scripts/release-risk.js` computes the
-// import closure the `scm` rule names; whatever it cannot read or compute makes the candidate high risk
+// import closure the `github` rule names; whatever it cannot read or compute makes the candidate high risk
 // (the harness-engineer lens advisory on PR #707). Each case runs the script as a process against a
 // throwaway git repository: a trunk carrying the rule and an integration branch carrying the candidate.
+import '../helpers/isolate.js';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -9,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { specifiers, parseRule, classify } from '../../.github/scripts/release-risk.js';
+import { specifiers, parseRule, classify, ruleFile, RULE_FILE, FORMER_RULE_FILE } from '../../.github/scripts/release-risk.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SCRIPT = path.join(ROOT, '.github', 'scripts', 'release-risk.js');
@@ -23,12 +24,12 @@ const RULE = {
   'load-closure-of': ['src/hooks/', 'src/render/floor.js'],
 };
 /** @param {unknown} rule */
-const skill = (rule) => '# scm\n\n```release-risk-rule\n' + JSON.stringify(rule, null, 2) + '\n```\n';
+const skill = (rule) => '# github\n\n```release-risk-rule\n' + JSON.stringify(rule, null, 2) + '\n```\n';
 
 /**
  * A throwaway repository: `main` carries the rule and the tree; `next` carries the candidate's change.
  * @param {Record<string, string | null>} change a path's new text, or null to delete it
- * @param {{ rule?: string, tree?: Record<string, string> }} [o]
+ * @param {{ rule?: string, tree?: Record<string, string>, at?: string }} [o] at: where the trunk holds the rule
  */
 function repo(change, o = {}) {
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-699-risk-')));
@@ -49,7 +50,7 @@ function repo(change, o = {}) {
   };
   git('init', '-q', '-b', 'main');
   write({
-    'method/skills/scm/SKILL.md': o.rule ?? skill(RULE),
+    [o.at ?? RULE_FILE]: o.rule ?? skill(RULE),
     'global/deny-floor.conf': 'cmd sudo\n',
     'src/hooks/check.js': "import { clean } from '../lib/clean.js';\nexport const c = clean;\n",
     'src/lib/clean.js': "import './side.js';\nexport const clean = 1;\n",
@@ -107,8 +108,8 @@ test('what it cannot compute is high: it fails safe, never open', () => {
     ['a directory root with no .js file at the head', 'holds no .js file',
       run(repo({ 'README.md': 'x\n' }, { rule: skill({ ...RULE, 'load-closure-of': ['docs/'] }) }))],
     ['no rule block on the trunk', '0 release-risk-rule blocks',
-      run(repo({ 'README.md': 'x\n' }, { rule: '# scm\n' }))],
-    ['a malformed rule block on the trunk', 'not in the form scm states',
+      run(repo({ 'README.md': 'x\n' }, { rule: '# github\n' }))],
+    ['a malformed rule block on the trunk', 'not in the form the github skill states',
       run(repo({ 'README.md': 'x\n' }, { rule: skill({ ...RULE, 'load-closure-of': [] }) }))],
     ['no label given', 'labels were not given', run(repo({ 'README.md': 'x\n' }), [])],
   ];
@@ -121,8 +122,49 @@ test('what it cannot compute is high: it fails safe, never open', () => {
 
 test('the rule is read from the trunk: a candidate that loosens it is judged by the trunk\'s', () => {
   const loose = skill({ ...RULE, 'high-risk-paths': { 'deny floor': ['nothing/'], hooks: ['nothing/'] } });
-  const r = run(repo({ 'method/skills/scm/SKILL.md': loose, 'global/deny-floor.conf': 'cmd rm\n' }));
+  const r = run(repo({ 'method/skills/github/SKILL.md': loose, 'global/deny-floor.conf': 'cmd rm\n' }));
   assert.deepEqual(r.lines, ['release-risk: high', 'deny floor: global/deny-floor.conf']);
+});
+
+// The rename of the skill that carries the rule: the first release candidate is judged by a trunk that holds the
+// rule at the former path, every later one by a trunk that holds it at the current path.
+test('the first candidate after the rename is judged by the rule at the former path, and is high', () => {
+  const both = { ...RULE, 'high-risk-paths': { ...RULE['high-risk-paths'], 'merge route': [RULE_FILE, FORMER_RULE_FILE] } };
+  const trunk = { ...RULE, 'high-risk-paths': { ...RULE['high-risk-paths'], 'merge route': [FORMER_RULE_FILE] } };
+  const at = { at: FORMER_RULE_FILE, rule: skill(trunk) };
+  // The rename itself: the deleted former path is what the trunk's rule lists.
+  let r = run(repo({ [FORMER_RULE_FILE]: null, [RULE_FILE]: skill(both) }, at));
+  assert.deepEqual(r.lines, ['release-risk: high', 'merge route: ' + FORMER_RULE_FILE]);
+  // The rule at the former path is applied, not skipped: it reads low and high as the current one does.
+  assert.deepEqual(run(repo({ 'README.md': 'x\n' }, at)).lines, ['release-risk: low']);
+  r = run(repo({ 'global/deny-floor.conf': 'cmd rm\n' }, at));
+  assert.deepEqual(r.lines, ['release-risk: high', 'deny floor: global/deny-floor.conf']);
+});
+
+test('the next candidate is judged by the rule at the current path, and either name in its diff is high', () => {
+  const both = { ...RULE, 'high-risk-paths': { ...RULE['high-risk-paths'], 'merge route': [RULE_FILE, FORMER_RULE_FILE] } };
+  const o = { rule: skill(both) };
+  assert.deepEqual(run(repo({ 'README.md': 'x\n' }, o)).lines, ['release-risk: low']);
+  assert.deepEqual(run(repo({ [RULE_FILE]: skill(RULE) }, o)).lines, ['release-risk: high', 'merge route: ' + RULE_FILE]);
+  assert.deepEqual(run(repo({ [FORMER_RULE_FILE]: 'back\n' }, o)).lines, ['release-risk: high', 'merge route: ' + FORMER_RULE_FILE]);
+});
+
+test('a rule that is ambiguous, missing or broken on the trunk is high: no fallback to the other path', () => {
+  const loose = skill({ ...RULE, 'high-risk-paths': { none: ['nothing/'] } });
+  /** @type {Array<[string, string, ReturnType<typeof run>]>} */
+  const cases = [
+    ['both paths on the trunk', 'at both', run(repo({ 'README.md': 'x\n' }, { tree: { [FORMER_RULE_FILE]: loose } }))],
+    ['a broken current rule beside a well-formed former one', 'at both', run(repo({ 'README.md': 'x\n' }, { rule: '# github\n', tree: { [FORMER_RULE_FILE]: loose } }))],
+    ['neither path on the trunk', 'holds no ' + RULE_FILE, run(repo({ 'README.md': 'x\n' }, { at: 'method/skills/other/SKILL.md' }))],
+    ['a broken rule at the former path', '0 release-risk-rule blocks', run(repo({ 'README.md': 'x\n' }, { at: FORMER_RULE_FILE, rule: '# no rule\n' }))],
+  ];
+  for (const [name, why, r] of cases) {
+    assert.equal(r.lines[0], 'release-risk: high', name);
+    assert.ok(r.lines[1]?.startsWith('cannot compute, so high: ') && r.lines[1].includes(why), name + '\n' + r.lines.join('\n'));
+    assert.equal(r.code, 1, name);
+  }
+  assert.equal(ruleFile([RULE_FILE]), RULE_FILE);
+  assert.equal(ruleFile(['x', FORMER_RULE_FILE, '']), FORMER_RULE_FILE);
 });
 
 test('a usage error and an unreadable ref are high', () => {
@@ -144,8 +186,21 @@ test('the pieces: specifiers, the rule parser and classify never throw', () => {
   assert.deepEqual(r, { risk: 'high', reasons: ['cannot compute, so high: boom'] });
 });
 
-test('scm names the script and states that an uncomputable closure is high', () => {
-  const scm = fs.readFileSync(path.join(ROOT, 'method', 'skills', 'scm', 'SKILL.md'), 'utf8').split(/\s+/).join(' ');
-  assert.ok(scm.includes('node .github/scripts/release-risk.js --label=<label>'));
-  assert.ok(scm.includes('**When the closure cannot be computed, the release candidate is high risk**'));
+test('each file that posts the review statuses is high risk through the merge route list (#744)', () => {
+  const read = (/** @type {string} */ rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replaceAll('\r\n', '\n');
+  // Both workflows, the script the first one runs, and the module that script takes hold 2 from.
+  assert.match(read('.github/workflows/review-status.yml'), /run: node \.github\/scripts\/review-status\.js$/m);
+  assert.match(read('.github/scripts/review-status.js'), /from '\.\.\/\.\.\/method\/scripts\/hold-2\.mjs'/);
+  const files = ['.github/workflows/review-status.yml', '.github/workflows/pr-edited.yml', '.github/scripts/review-status.js', 'method/scripts/hold-2.mjs'];
+  const list = parseRule(read(RULE_FILE)).paths['merge route'];
+  for (const f of files) {
+    assert.ok(fs.existsSync(path.join(ROOT, f)), f);
+    assert.ok(list?.includes(f), f + ' is not on the merge route list');
+  }
+});
+
+test('github names the script and states that an uncomputable closure is high', () => {
+  const github = fs.readFileSync(path.join(ROOT, 'method', 'skills', 'github', 'SKILL.md'), 'utf8').split(/\s+/).join(' ');
+  assert.ok(github.includes('node .github/scripts/release-risk.js --label=<label>'));
+  assert.ok(github.includes('**When the closure cannot be computed, the release candidate is high risk**'));
 });

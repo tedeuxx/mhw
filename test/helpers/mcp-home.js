@@ -1,5 +1,5 @@
-// Throwaway HOMEs for the MCP suites (test/render/mcp.test.js, test/mcp/*.test.js): a HOME with each agent
-// harness's directory, its config paths, the local definition and an environment that names only that HOME.
+// Throwaway HOMEs for the MCP suites (test/render/mcp.test.js, test/mcp/*.test.js): a HOME with Claude
+// Code's directory, its config paths, the local definition and an environment that names only that HOME.
 // Never a real HOME; the base directory is the suite's own throwaway one.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -19,7 +19,7 @@ export function mcpHomes(base, render) {
   function mkHome(name) {
     const h = path.join(base, name);
     fs.rmSync(h, { recursive: true, force: true });
-    for (const d of ['.codex', '.claude', '.kiro']) fs.mkdirSync(path.join(h, d), { recursive: true });
+    fs.mkdirSync(path.join(h, '.claude'), { recursive: true });
     if (DARWIN) fs.mkdirSync(path.join(h, 'Library', 'Application Support', 'Claude'), { recursive: true });
     return h;
   }
@@ -28,7 +28,7 @@ export function mcpHomes(base, render) {
   /** @param {string} h */
   function targets(h) {
     /** @type {Record<string, string>} */
-    const t = { codex: path.join(h, '.codex', 'config.toml'), 'claude-code': path.join(h, '.claude.json'), kiro: path.join(h, '.kiro', 'settings', 'mcp.json') };
+    const t = { 'claude-code': path.join(h, '.claude.json') };
     if (DARWIN) t['claude-desktop'] = path.join(h, 'Library', 'Application Support', 'Claude', 'claude_desktop_config.json');
     return t;
   }
@@ -42,7 +42,7 @@ export function mcpHomes(base, render) {
   function cleanEnv(h, extra = {}) {
     /** @type {Record<string, string>} */
     const env = {};
-    const drop = new Set([...AGENT_ENV, 'CODEX_HOME', 'XDG_DATA_HOME', 'APPDATA', 'MHW_NODE', 'MHW_MCP_RENDER_NODE']);
+    const drop = new Set([...AGENT_ENV, 'XDG_DATA_HOME', 'APPDATA', 'MHW_NODE', 'MHW_MCP_RENDER_NODE']);
     for (const [k, v] of Object.entries(process.env)) if (!drop.has(k) && v !== undefined) env[k] = v;
     return { ...env, HOME: h, USERPROFILE: h, MHW_NODE: NODE, ...extra };
   }

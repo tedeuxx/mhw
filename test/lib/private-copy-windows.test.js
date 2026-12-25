@@ -2,7 +2,8 @@
 // 'win32' and an env whose SystemRoot points at stand-in whoami.exe and icacls.exe (shell scripts that
 // answer from a mode file). The access list is decided by SID, on the SDDL icacls /save writes, so each
 // bad shape refuses the backup and leaves no file at the destination. Whether the real icacls prints
-// what the stand-ins print is measured by test/install/windows.test.js on the Windows runner, not here.
+// what the stand-ins print is not measured: CI has no Windows runner.
+import '../helpers/isolate.js';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -11,7 +12,7 @@ import path from 'node:path';
 import { privateCopy } from '../../src/lib/private-copy.js';
 
 const POSIX = process.platform !== 'win32';
-const skip = !POSIX && 'the stand-ins are POSIX shell scripts; the Windows runner exercises the real icacls';
+const skip = !POSIX && 'the stand-ins are POSIX shell scripts';
 const BASE = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 's27-acl-')));
 after(() => fs.rmSync(BASE, { recursive: true, force: true }));
 

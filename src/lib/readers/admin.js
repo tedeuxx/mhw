@@ -2,6 +2,8 @@
 // Claude Code drop-in, our admin directory and the Codex requirements file live, whether one is present,
 // and what the admin installer's --check said about it (`mhw install-admin`; global/install-managed.sh until #496). mhw check, install, update and uninstall use the
 // same readers since #494 and #495 (S23, S24), when workstation.py's own copy went. node: modules only.
+import fs from 'node:fs';
+import path from 'node:path';
 import { NAME, MARKER, darwin, managedRoot, pathOf, exists, readJson, readText, baseName, isDict, unreadable } from './common.js';
 import { isPyWs, loads } from '../py.js';
 import { readTextPy } from '../clean.js';
@@ -64,19 +66,39 @@ export function adminInstalled(env) {
   }
 }
 
+/** Whether our admin directory holds anything but the copies of the Codex and Kiro files install removed. @param {Env} env */
+function adminBaseUsed(env) {
+  try {
+    return fs.readdirSync(adminBase(env)).some((n) => n !== 'retired-harnesses');
+  } catch {
+    return exists(adminBase(env));
+  }
+}
+
 /**
  * True when any admin layer of ours is on disk, stamped or from an earlier release: our drop-in, our
- * admin directory, or a Codex requirements file carrying our managed-by line (Issue #52).
+ * admin directory, or a Codex or Kiro admin file carrying our managed-by line (Issue #52).
  * @param {Env} env
  */
 export function adminPresent(env) {
-  if (exists(adminDropin(env)) || exists(adminBase(env))) return true;
+  return protectionsPresent(env) || retiredAdminPresent(env);
+}
+
+/** Whether mhw's own admin layer is there, a Codex or Kiro file left for the owner aside. @param {Env} env */
+export const protectionsPresent = (env) => exists(adminDropin(env)) || adminBaseUsed(env);
+
+/** Kiro's administration file. @param {Env} env */
+export function kiroManaged(env) {
+  return pathOf(managedRoot(env) + (darwin() ? '/Library/Application Support/Kiro' : '/etc/kiro') + '/managed-settings.json');
+}
+
+/** Whether an admin file mhw installed for Codex or Kiro, no longer supported, is still there. @param {Env} env */
+export function retiredAdminPresent(env) {
   const req = codexRequirements(env);
   // A requirements file that is there and cannot be read may be ours: it counts as present, so the admin
   // --check runs and names it, rather than the view saying the admin layer is absent (PR #535 lens).
   if (unreadable(req, 'text')) return true;
-  const text = readText(req);
-  return text !== null && text.includes(MARKER);
+  return [req, kiroManaged(env)].some((p) => (readText(p) || '').includes(MARKER));
 }
 
 /**
@@ -90,6 +112,41 @@ export function adminStamp(env) {
   if (typeof value !== 'string') return 'none';
   const m = /; (release: [^;]*; commit: [^;]*);/.exec(value);
   return m ? m[1] : 'none';
+}
+
+/**
+ * global/connector-acts.json of this copy: the rules for connector acts, their one source.
+ * @param {string} root the package or checkout root
+ * @returns {{ ask: string[], autoMode: Record<string, string[]> }}
+ */
+export function connectorActsSource(root) {
+  return JSON.parse(fs.readFileSync(path.join(root, 'global', 'connector-acts.json'), 'utf8'));
+}
+
+/**
+ * The CONNECTOR ACTS line of mhw check: how many of the source's rules the installed Claude Code drop-in
+ * carries. A report, never a status change: the admin --check fails on a drop-in that drifted, and no user-layer
+ * copy exists, so without the admin layer nothing covers them.
+ * @param {string} root the package or checkout root @param {Env} env @param {string} next the way to install it
+ */
+export function connectorActsLine(root, env, next) {
+  const head = 'CONNECTOR ACTS  Claude Code: ';
+  const state = adminState(env);
+  if (state === 'absent') return head + 'admin layer NOT INSTALLED, and no user layer carries them; ' + next;
+  if (state === 'unreadable') return head + 'admin layer not read; ' + next;
+  const src = connectorActsSource(root);
+  const doc = /** @type {any} */ (readJson(adminDropin(env))[0]);
+  /** @param {unknown} have @param {string[]} want */
+  const carried = (have, want) => want.filter((r) => Array.isArray(have) && have.includes(r)).length;
+  const n = [carried(doc.permissions?.ask, src.ask), 0];
+  const want = [src.ask.length, 0];
+  for (const [list, rules] of Object.entries(src.autoMode)) {
+    const prose = rules.filter((r) => r !== '$defaults');
+    n[1] += carried(doc.autoMode?.[list], prose);
+    want[1] += prose.length;
+  }
+  return head + 'admin layer ' + n[0] + '/' + want[0] + ' ask rules, ' + n[1] + '/' + want[1] + ' prose rules'
+    + (n[0] === want[0] && n[1] === want[1] ? '' : '; ' + next);
 }
 
 // Files an earlier release's admin layer installed for controls this release removed, by the name of the

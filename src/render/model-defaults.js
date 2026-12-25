@@ -1,87 +1,58 @@
-// The session-start default model and reasoning effort per agent harness (ADR-0007, ADR-0035), the Node
-// form of the deleted global/models/model_defaults.py (#481, S10 of #470). Same arguments, same output
-// lines, same exit codes, same files written byte for byte; test/golden/S10 holds the transcripts
-// recorded from the Python original.
+// Claude Code's session-start default model and reasoning effort (ADR-0007, ADR-0035).
 //
 //   node src/render/model-defaults.js --mode=install|check|dry-run|uninstall [--stamp="release: R; commit: C"]
-//                                     [--policy=FILE|none] [--home=DIR] [--skip=codex,kiro]
+//                                     [--policy=FILE|none] [--home=DIR]
 //
-// --skip names agent harnesses mhw install found absent (Issue #580, src/lib/environment.js): their file is
-// neither read nor written, and their record entry is kept as it is.
-//
-// The policy is one versioned file, overlay/model-defaults.json (the owner's values: model IDs depend on
-// his subscriptions, so the generic layer pins none). Each value is written into the harness's own native
-// user-level key, and nothing else in that file is touched:
-//
-//     Claude Code  ~/.claude/settings.json              model, effortLevel
-//     Codex        ${CODEX_HOME:-~/.codex}/config.toml  model, model_reasoning_effort (top-level keys)
-//     Kiro CLI     ~/.kiro/settings/cli.json            chat.defaultModel
-//
-// Kiro takes no effort here: its effort is a per-model entry (chat.modelDefaults.<id>), and whether the
-// pinned model accepts one was not verified, so the policy schema refuses a Kiro effort.
+// The policy is one versioned file, overlay/model-defaults.json (the owner's values: the models
+// depend on his subscriptions, so the generic layer sets none). A model is an alias, so a new version of its
+// family arrives on its own; a full model ID is accepted too. Each value is written into Claude Code's own user-level keys,
+// model and effortLevel in ~/.claude/settings.json, and nothing else in that file is touched.
 //
 // Ownership. The keys mhw set are recorded, with the provenance stamp, in
 // ${XDG_DATA_HOME:-~/.local/share}/personal-multi-harness-workstation-configuration/model-defaults.json.
-// The pinned value is written whatever the key holds (Issue #145; ADR-0035, amendment of 2026-10-11).
+// The policy's value is written whatever the key holds (Issue #145; ADR-0035, amendment of 2026-10-11).
 // Every write is reported as old -> new on a CHANGED line. A value of the owner's that it replaces is
 // recorded beside the key, so uninstall puts it back. Uninstall touches a key only while it still holds
 // the value mhw recorded: it restores the replaced value, or removes the key when there was none. Every
 // write leaves the previous file, owner-only (0600), beside it as <file>.pmhwc-models-backup.
 //
-// The Codex TOML is EDITED LINE BY LINE, top level only, never parsed and re-serialised: the owner's
-// comments, blank lines, key order and tables stay as they are. The edited text is parsed (smol-toml)
-// before it replaces the file; one that would not parse is refused and nothing is written. The JSON files
-// are re-serialised whole, exactly as Python's json.dumps(indent=4|2, ensure_ascii=False) wrote them
+// The file is re-serialised whole, exactly as Python's json.dumps(indent=4, ensure_ascii=False) wrote it
 // (src/lib/py.js: ints, floats, big ints and NaN keep CPython's spelling). A recorded file outside --home
-// (and CODEX_HOME) is never edited.
+// is never edited, and an entry an earlier release recorded for another harness is kept as it is:
+// src/render/retired-harnesses.js clears those.
 //
 // Output lines use install.sh's words: OK, CHANGED, STAMP, DRIFT, MISSING, STALE, REFUSE, REMOVED, WOULD.
 // Exit codes: 0 ok; 1 a target differs (--check); 2 usage or invalid policy; 3 a file or value mhw cannot
-// read, a foreign record, or an edit that would not parse.
+// read, or a foreign record.
 //
 // Python text-mode semantics are reproduced where they change bytes: a file is decoded as strict UTF-8
-// (a byte-order mark is kept, as Python's utf-8 codec keeps it), \r\n and a lone \r read as \n, lines split
-// as str.splitlines() splits them, and on Windows a written file gets \r\n line ends. node: modules and
-// the vendored TOML parser only.
+// (a byte-order mark is kept, as Python's utf-8 codec keeps it), \r\n and a lone \r read as \n, and on Windows a
+// written file gets \r\n line ends. node: modules only.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MARKER_ID, NAME } from '../lib/marker.js';
 import { privateCopy } from '../lib/private-copy.js';
-import { loads, dumps, pyStrip, pyRepr, isPyWs, isDict, PyFloat, JsonDecodeError } from '../lib/py.js';
-import { tomlInvalid } from './toml-guard.js';
+import { loads, dumps, pyStrip, pyRepr, isDict, PyFloat, JsonDecodeError } from '../lib/py.js';
 import { parse as jqParse, JqParseError } from '../lib/jq-json.js';
-import { utf8Error, utf8ErrorText, splitLines } from '../lib/py-text.js';
+import { utf8ErrorText } from '../lib/py-text.js';
 import { journaled } from '../lib/journal.js';
-
-// CPython's UTF-8 error and str.splitlines() live in src/lib/py-text.js since #499; re-exported for the S10 suites.
-export { utf8Error, splitLines };
+import { RETIRED_NAMES } from '../lib/retired.js';
 
 const SOURCE = 'overlay/model-defaults.json';
 export const BACKUP = '.pmhwc-models-backup';
 const ID_RE = /^[A-Za-z0-9][A-Za-z0-9._:/-]*(?:\[1m\])?$/;
 const MODES = ['install', 'check', 'dry-run', 'uninstall'];
 
-/**
- * @typedef {{ fmt: 'json4' | 'json2' | 'toml', keys: Record<string, string>, efforts: string[] | null, aliases: string[] }} Harness
- */
-/** @type {Record<string, Harness>} harness -> file format, {policy field: native key}, efforts, aliases refused */
-export const HARNESSES = {
+/** harness -> {policy field: native key}, efforts, and the native names refused because they name no one model family */
+export const HARNESSES = /** @type {Record<string, { keys: Record<string, string>, efforts: string[], refused: string[] }>} */ ({
   'claude-code': {
-    fmt: 'json4',
     keys: { model: 'model', effort: 'effortLevel' },
     efforts: ['low', 'medium', 'high', 'xhigh', 'max'],
-    aliases: ['default', 'best', 'opus', 'sonnet', 'haiku', 'fable', 'opusplan'],
+    refused: ['default', 'best', 'opusplan'],
   },
-  codex: {
-    fmt: 'toml',
-    keys: { model: 'model', effort: 'model_reasoning_effort' },
-    efforts: ['minimal', 'low', 'medium', 'high', 'xhigh'],
-    aliases: [],
-  },
-  'kiro-cli': { fmt: 'json2', keys: { model: 'chat.defaultModel' }, efforts: null, aliases: ['auto'] },
-};
+});
 const HARNESS_NAMES = Object.keys(HARNESSES);
 
 /** A value mhw cannot read: not a string where one was expected. */
@@ -117,14 +88,6 @@ function writeText(file, text, platform) {
     throw new TypeError("'utf-8' codec can't encode a surrogate: surrogates not allowed");
   }
   fs.writeFileSync(file, platform === 'win32' ? text.replaceAll('\n', '\r\n') : text);
-}
-
-/** str.lstrip(). @param {string} s */
-function lstrip(s) {
-  const cps = Array.from(s);
-  let a = 0;
-  while (a < cps.length && isPyWs(cps[a])) a++;
-  return cps.slice(a).join('');
 }
 
 /**
@@ -272,7 +235,7 @@ function asDict(rec) {
 // ── The policy ──────────────────────────────────────────────────────────────────────────────────────
 
 /**
- * -> {harness: {native key: value}}. Model IDs only, never an alias (ADR-0035, decision 8).
+ * -> {harness: {native key: value}}. A model is a family's alias or a full model ID.
  * @param {string} file
  * @param {string} platform
  * @returns {Record<string, Record<string, string>>}
@@ -291,11 +254,11 @@ export function loadPolicy(file, platform) {
   /** @type {Record<string, Record<string, string>>} */
   const out = {};
   for (const [harness, entry] of Object.entries(/** @type {Record<string, unknown>} */ (doc))) {
-    if (harness === 'version') continue;
+    if (harness === 'version' || RETIRED_NAMES.includes(harness)) continue; // a policy written for an earlier release may still name them
     if (!Object.hasOwn(HARNESSES, harness)) {
       throw new PolicyError(file + ': unknown agent harness ' + pyRepr(harness) + ' (known: ' + HARNESS_NAMES.join(', ') + ')');
     }
-    const { keys, efforts, aliases } = HARNESSES[harness];
+    const { keys, efforts, refused } = HARNESSES[harness];
     const e = /** @type {Record<string, unknown>} */ (entry);
     if (!isDict(entry) || typeof e.model !== 'string') throw new PolicyError(file + ': ' + harness + ' needs a "model" string');
     for (const field of Object.keys(e)) {
@@ -304,12 +267,11 @@ export function loadPolicy(file, platform) {
       }
     }
     const model = /** @type {string} */ (e.model);
-    if (!ID_RE.test(model) || aliases.includes(model.split('[')[0])) {
-      throw new PolicyError(file + ': ' + harness + ' model ' + pyRepr(model) + ' is not a pinned model ID (an alias is refused)');
+    if (!ID_RE.test(model) || refused.includes(model.split('[')[0])) {
+      throw new PolicyError(file + ': ' + harness + ' model ' + pyRepr(model) + ' is not the alias of one model family, nor a model ID');
     }
-    // Kiro has no effort field, so the field check above refuses one before efforts (null) is consulted.
-    if (Object.hasOwn(e, 'effort') && !/** @type {string[]} */ (efforts).includes(/** @type {string} */ (e.effort))) {
-      throw new PolicyError(file + ': ' + harness + ' effort ' + pyRepr(e.effort) + ' is not one of ' + /** @type {string[]} */ (efforts).join(', '));
+    if (Object.hasOwn(e, 'effort') && !efforts.includes(/** @type {string} */ (e.effort))) {
+      throw new PolicyError(file + ': ' + harness + ' effort ' + pyRepr(e.effort) + ' is not one of ' + efforts.join(', '));
     }
     /** @type {Record<string, string>} */
     const pins = {};
@@ -319,71 +281,7 @@ export function loadPolicy(file, platform) {
   return out;
 }
 
-// ── Native files: read one key, write a set of keys. A TOML file is edited line by line, top level only.
-
-/**
- * Index just past a run of Python whitespace from i.
- * @param {string} s
- * @param {number} i
- */
-function skipWs(s, i) {
-  while (i < s.length && isPyWs(s[i])) i++;
-  return i;
-}
-
-/**
- * Whether line is a top-level assignment of key in any of its three TOML spellings: bare, "basic" or
- * 'literal' (Python: re.match(r'\s*(?:k|"k"|'k')\s*='). Matching only the bare one read a quoted key as
- * absent and inserted a duplicate (PR #119 lens).
- * @param {string} line
- * @param {string} key
- */
-export function isKeyLine(line, key) {
-  const i = skipWs(line, 0);
-  for (const spelling of [key, '"' + key + '"', "'" + key + "'"]) {
-    if (line.startsWith(spelling, i) && line[skipWs(line, i + spelling.length)] === '=') return true;
-  }
-  return false;
-}
-
-/**
- * The quoted string value of a `key = "value"  # comment` line, or UNREADABLE when it is anything else.
- * (Python: re.fullmatch of a bare, "basic" or 'literal' key, =, a "basic" string with no quote or
- * backslash or a 'literal' one with no quote, then an optional comment.)
- * @param {string} line
- * @returns {string | typeof UNREADABLE}
- */
-export function tomlValue(line) {
-  let i = skipWs(line, 0);
-  const q = line[i];
-  if (q === '"' || q === "'") {
-    const end = line.indexOf(q, i + 1);
-    if (end < 0 || (q === '"' && line.slice(i + 1, end).includes('\\'))) return UNREADABLE;
-    i = end + 1;
-  } else {
-    const start = i;
-    while (i < line.length && /[A-Za-z0-9_.-]/.test(line[i])) i++;
-    if (i === start) return UNREADABLE;
-  }
-  i = skipWs(line, i);
-  if (line[i] !== '=') return UNREADABLE;
-  i = skipWs(line, i + 1);
-  const vq = line[i];
-  if (vq !== '"' && vq !== "'") return UNREADABLE;
-  const end = line.indexOf(vq, i + 1);
-  if (end < 0) return UNREADABLE;
-  const value = line.slice(i + 1, end);
-  if (vq === '"' && value.includes('\\')) return UNREADABLE;
-  i = skipWs(line, end + 1);
-  if (i < line.length && line[i] !== '#') return UNREADABLE;
-  return value;
-}
-
-/** The index of the first line that opens a table: the top level ends there. @param {string[]} lines */
-function topLevel(lines) {
-  const i = lines.findIndex((line) => lstrip(line).startsWith('['));
-  return i < 0 ? lines.length : i;
-}
+// ── The native file: read one key, write a set of keys.
 
 /**
  * @typedef {{ lexists?: (p: string) => boolean, rename?: (from: string, to: string) => void }} Seams
@@ -402,34 +300,24 @@ function jqRefuses(text) {
 
 export class NativeFile {
   /**
-   * @param {string} harness
    * @param {string} file
    * @param {{ platform?: string, env?: Record<string, string | undefined>, seams?: Seams }} [opts]
    */
-  constructor(harness, file, opts = {}) {
-    this.fmt = HARNESSES[harness].fmt;
+  constructor(file, opts = {}) {
     this.path = file;
     this.platform = opts.platform || process.platform;
     this.env = opts.env || process.env;
     this.seams = opts.seams || {};
     this.exists = fs.existsSync(file);
-    /** @type {Record<string, unknown> | null} */
-    this.doc = null;
-    /** @type {string[]} */
-    this.lines = [];
     const text = this.exists ? readText(file) : '';
-    if (this.fmt === 'toml') {
-      this.lines = splitLines(text);
-    } else {
-      // Claude Code's settings.json is the file the settings merge and the allow-list step read too: one
-      // that jq 1.7.1 refuses, a document nested past its 256 levels included, is refused by them, and so
-      // here, so that no step of the installer rewrites it (#503, S25; carried from #502, 3b). A file jq
-      // reads and strict JSON does not (NaN, a byte-order mark) is still the original's to rewrite.
-      if (harness === 'claude-code' && pyStrip(text) && jqRefuses(text)) throw new TypeError('jq refuses it');
-      const doc = pyStrip(text) ? loads(text) : {};
-      if (!isDict(doc)) throw new TypeError('not a JSON object');
-      this.doc = /** @type {Record<string, unknown>} */ (doc);
-    }
+    // Claude Code's settings.json is the file the settings merge and the allow-list step read too: one
+    // that jq 1.7.1 refuses, a document nested past its 256 levels included, is refused by them, and so
+    // here, so that no step of the installer rewrites it (#503, S25; carried from #502, 3b). A file jq
+    // reads and strict JSON does not (NaN, a byte-order mark) is still the original's to rewrite.
+    if (pyStrip(text) && jqRefuses(text)) throw new TypeError('jq refuses it');
+    const doc = pyStrip(text) ? loads(text) : {};
+    if (!isDict(doc)) throw new TypeError('not a JSON object');
+    this.doc = /** @type {Record<string, unknown>} */ (doc);
   }
 
   /**
@@ -438,14 +326,8 @@ export class NativeFile {
    * @returns {string | null | typeof UNREADABLE}
    */
   get(key) {
-    if (this.doc !== null) {
-      const value = Object.hasOwn(this.doc, key) ? this.doc[key] : null;
-      return value === null || typeof value === 'string' ? value : UNREADABLE;
-    }
-    for (const line of this.lines.slice(0, topLevel(this.lines))) {
-      if (isKeyLine(line, key)) return tomlValue(line);
-    }
-    return null;
+    const value = Object.hasOwn(this.doc, key) ? this.doc[key] : null;
+    return value === null || typeof value === 'string' ? value : UNREADABLE;
   }
 
   /**
@@ -454,31 +336,12 @@ export class NativeFile {
    * @param {string | null} value
    */
   put(key, value) {
-    if (this.doc !== null) {
-      if (value === null) delete this.doc[key];
-      else Object.defineProperty(this.doc, key, { value, writable: true, enumerable: true, configurable: true });
-      return;
-    }
-    const top = topLevel(this.lines);
-    for (let i = 0; i < top; i++) {
-      if (isKeyLine(this.lines[i], key)) {
-        if (value === null) this.lines.splice(i, 1);
-        else this.lines[i] = key + ' = ' + dumpStr(value);
-        return;
-      }
-    }
-    if (value !== null) this.lines.unshift(key + ' = ' + dumpStr(value));
+    if (value === null) delete this.doc[key];
+    else Object.defineProperty(this.doc, key, { value, writable: true, enumerable: true, configurable: true });
   }
 
   text() {
-    if (this.doc !== null) return dumps(this.doc, { indent: this.fmt === 'json4' ? 4 : 2, sortKeys: false }) + '\n';
-    return this.lines.length ? this.lines.join('\n') + '\n' : '';
-  }
-
-  /** Why the new text would not parse, or null. JSON is serialised whole and cannot come out invalid. */
-  invalid() {
-    // TOML 1.0, as the original's tomllib reads it (src/render/toml-guard.js).
-    return this.fmt === 'toml' ? tomlInvalid(this.text()) : null;
+    return dumps(this.doc, { indent: 4, sortKeys: false }) + '\n';
   }
 
   write() {
@@ -541,7 +404,7 @@ export function readRecord(file) {
  * @param {Record<string, unknown>} entries
  * @param {string} stamp
  */
-function recordText(entries, stamp) {
+export function recordText(entries, stamp) {
   const doc = {
     'managed-by': MARKER_ID + '; source: ' + SOURCE + '; ' + stamp + '; do not edit, re-run the installer',
     note: 'The session-start model and effort keys this project set, per file, and under "replaced" the value '
@@ -560,14 +423,6 @@ function strings(d) {
   return out;
 }
 
-/** Python `v in HARNESSES`: an unhashable value (a list or dict) raises. @param {unknown} v */
-function isHarness(v) {
-  if (v !== null && typeof v === 'object' && !(v instanceof PyFloat)) {
-    throw new TypeError("unhashable type: '" + (Array.isArray(v) ? 'list' : 'dict') + "'");
-  }
-  return typeof v === 'string' && Object.hasOwn(HARNESSES, v);
-}
-
 /**
  * @typedef {{ harness: string, file: string, want: Record<string, string>, rec: Record<string, string>, replaced: Record<string, string> }} Step
  */
@@ -575,7 +430,7 @@ function isHarness(v) {
 /**
  * @param {Record<string, Record<string, string>>} policy
  * @param {Record<string, unknown>} record
- * @param {(harness: string) => string} target
+ * @param {() => string} target
  * @param {string} platform
  * @returns {Step[]}
  */
@@ -584,7 +439,7 @@ function plan(policy, record, target, platform) {
   const out = [];
   const seen = new Set();
   for (const harness of HARNESS_NAMES) {
-    const file = target(harness);
+    const file = target();
     const rec = Object.hasOwn(record, file) ? asDict(record[file]) : {};
     const want = policy[harness] || {};
     if (Object.keys(want).length || truthy(rec.keys)) {
@@ -595,8 +450,8 @@ function plan(policy, record, target, platform) {
   for (const [p, value] of Object.entries(record)) {
     if (seen.has(p)) continue;
     const rec = asDict(value);
-    if (isHarness(rec.harness) && truthy(rec.keys)) {
-      out.push({ harness: /** @type {string} */ (rec.harness), file: pyPath(p, platform), want: {}, rec: strings(rec.keys), replaced: strings(rec.replaced) });
+    if (typeof rec.harness === 'string' && Object.hasOwn(HARNESSES, rec.harness) && truthy(rec.keys)) {
+      out.push({ harness: rec.harness, file: pyPath(p, platform), want: {}, rec: strings(rec.keys), replaced: strings(rec.replaced) });
     }
   }
   return out;
@@ -630,13 +485,13 @@ function deepEqual(a, b) {
 }
 
 /**
- * Whether file is root or under one of roots (os.path.abspath, compared as Path compares: by case on Windows).
+ * Whether file is root or under it (os.path.abspath, compared as Path compares: by case on Windows).
  * @param {string} file
- * @param {string[]} roots
+ * @param {string} root
  * @param {string} cwd
  * @param {string} platform
  */
-function inside(file, roots, cwd, platform) {
+function inside(file, root, cwd, platform) {
   const p = platform === 'win32' ? path.win32 : path.posix;
   /** @param {string} s */
   const norm = (s) => {
@@ -644,10 +499,8 @@ function inside(file, roots, cwd, platform) {
     return platform === 'win32' ? r.toLowerCase() : r;
   };
   const target = norm(file);
-  return roots.some((root) => {
-    const base = norm(root);
-    return target === base || target.startsWith(base.endsWith(p.sep) ? base : base + p.sep);
-  });
+  const base = norm(root);
+  return target === base || target.startsWith(base.endsWith(p.sep) ? base : base + p.sep);
 }
 
 // ── The run ─────────────────────────────────────────────────────────────────────────────────────────
@@ -678,17 +531,13 @@ export function run(argv, opts = {}) {
   let policyFile = null;
   /** @type {string | null} */
   let home = null;
-  /** @type {Set<string>} */
-  const skip = new Set();
   for (const arg of argv) {
     const value = arg.slice(arg.indexOf('=') + 1);
     if (arg.startsWith('--mode=')) mode = value;
     else if (arg.startsWith('--stamp=')) stamp = value;
     else if (arg.startsWith('--policy=')) policyFile = value;
     else if (arg.startsWith('--home=')) home = pyPath(value, platform);
-    else if (arg.startsWith('--skip=') && value.split(',').every((x) => x === 'codex' || x === 'kiro')) {
-      for (const x of value.split(',')) skip.add(x === 'kiro' ? 'kiro-cli' : x);
-    } else {
+    else {
       warn('unknown argument: ' + arg);
       return 2;
     }
@@ -715,12 +564,7 @@ export function run(argv, opts = {}) {
     say('REFUSE  ' + rpath + ': exists and is NOT managed by this project; move it aside');
     return 3;
   }
-  /** @param {string} harness */
-  const target = (harness) => {
-    if (harness === 'claude-code') return joinPath(platform, h, '.claude', 'settings.json');
-    if (harness === 'codex') return joinPath(platform, env.CODEX_HOME ? pyPath(env.CODEX_HOME, platform) : joinPath(platform, h, '.codex'), 'config.toml');
-    return joinPath(platform, h, '.kiro', 'settings', 'cli.json');
-  };
+  const target = () => joinPath(platform, h, '.claude', 'settings.json');
 
   let status = 0;
   let pending = false;
@@ -728,15 +572,13 @@ export function run(argv, opts = {}) {
   const newRecord = {};
   /** @param {string} k @param {unknown} v */
   const setRecord = (k, v) => Object.defineProperty(newRecord, k, { value: v, writable: true, enumerable: true, configurable: true });
-  const roots = [h, ...(env.CODEX_HOME ? [pyPath(env.CODEX_HOME, platform)] : [])];
+  // What an earlier release recorded for a harness mhw no longer supports.
+  for (const [k, v] of Object.entries(record)) {
+    if (isDict(v) && RETIRED_NAMES.includes(String(/** @type {Record<string, unknown>} */ (v).harness))) setRecord(k, v);
+  }
   for (const { harness, file, want, rec, replaced } of plan(policy, record, target, platform)) {
-    if (skip.has(harness)) {
-      say('SKIP    ' + file + ': ' + (harness === 'codex' ? 'Codex' : 'Kiro') + ' not found on this machine (model defaults ' + harness + ')');
-      if (Object.keys(rec).length) setRecord(file, entry(harness, rec, replaced));
-      continue;
-    }
-    if (!inside(file, roots, cwd, platform)) {
-      // A recorded file outside --home (and CODEX_HOME) is never edited: a record read through a leaked
+    if (!inside(file, h, cwd, platform)) {
+      // A recorded file outside --home is never edited: a record read through a leaked
       // XDG_DATA_HOME must not reach the real settings of a test's or a dry run's caller.
       say('NOTE    ' + file + ': recorded, but outside ' + h + '; left untouched');
       setRecord(file, entry(harness, rec, replaced));
@@ -744,7 +586,7 @@ export function run(argv, opts = {}) {
     }
     let nf;
     try {
-      nf = new NativeFile(harness, file, { platform, env, seams: opts.seams });
+      nf = new NativeFile(file, { platform, env, seams: opts.seams });
     } catch {
       say('REFUSE  ' + file + ': not readable as its format; model defaults left untouched');
       status = Math.max(status, 3);
@@ -825,14 +667,6 @@ export function run(argv, opts = {}) {
     if (keys.every((k) => !Object.hasOwn(want, k) || mode === 'uninstall')) word = 'STALE  ';
     else if (keys.every((k) => olds.get(k) === null)) word = 'MISSING';
     for (const [k, v] of changes) nf.put(k, v);
-    const broken = nf.invalid();
-    if (broken) {
-      // The edit would leave a file the agent harness cannot parse: write nothing, record nothing new.
-      status = Math.max(status, 3);
-      say('REFUSE  ' + file + ': setting the model defaults would make it unparseable (' + broken + '); nothing written (' + label + ')');
-      if (Object.keys(rec).length) setRecord(file, entry(harness, rec, replaced));
-      continue;
-    }
     if (hasKeep) setRecord(file, entry(harness, keep, keptReplaced));
     if (mode === 'check') {
       say(word + ' ' + file + ': install would change ' + what + ' (' + label + ')');

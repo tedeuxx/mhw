@@ -59,15 +59,6 @@ function original(p) {
   return null;
 }
 
-function firstNode() {
-  for (const dir of (process.env.PATH || '').split(':')) {
-    if (!dir || !path.isAbsolute(dir)) continue;
-    const p = path.join(dir, 'node');
-    if (fs.existsSync(p)) return p;
-  }
-  return process.execPath;
-}
-
 // #600: the prompt hook is an installed script (the fixed-pattern check's place), never mhw itself.
 const SCRIPT = path.join(HOME, '.local', 'share', NAME, 'pattern-check', 'src', 'hooks', 'pattern-check.js');
 
@@ -80,23 +71,11 @@ function install() {
   const entries = floor();
   if (VARIANT.broken) entries.pop();
   const claude = [];
-  const codex = [];
-  /** @type {Record<string, string[]>} */
-  const kiro = { shell: [], fs_read: [], fs_write: [] };
   for (const [kind, words] of entries) {
     const w = words.join(' ');
-    if (kind === 'cmd') {
-      claude.push('Bash(' + w + ':*)');
-      codex.push(words);
-      kiro.shell.push(w + ' *');
-    } else if (kind === 'glob') {
-      claude.push('Bash(' + w + ')');
-      kiro.shell.push(w);
-    } else {
-      claude.push('Read(' + w + ')', 'Edit(' + w + ')');
-      kiro.fs_read.push(w);
-      kiro.fs_write.push(w);
-    }
+    if (kind === 'cmd') claude.push('Bash(' + w + ':*)');
+    else if (kind === 'glob') claude.push('Bash(' + w + ')');
+    else claude.push('Read(' + w + ')', 'Edit(' + w + ')');
   }
   // Claude Code user settings: the owner's document, plus the floor and the record of what is mhw's.
   const settings = path.join(HOME, '.claude', 'settings.json');
@@ -108,22 +87,16 @@ function install() {
   doc[NAME + '-owned-deny'] = claude;
   mkdirFor(settings);
   fs.writeFileSync(settings, JSON.stringify(doc, null, 2) + '\n');
-  // Codex user rules file.
-  const rules = path.join(HOME, '.codex', 'rules', 'workstation-deny-floor.rules');
-  mkdirFor(rules);
-  fs.writeFileSync(rules, '# managed-by: ' + NAME + '\n'
-    + codex.map((c) => 'prefix_rule(pattern=' + JSON.stringify(c) + ', decision="forbidden")\n').join(''));
-  // Kiro user permissions.yaml: the owner's rules kept, the floor appended.
-  const perms = path.join(HOME, '.kiro', 'settings', 'permissions.yaml');
-  let yaml = original(perms) || 'rules:\n';
-  if (VARIANT.dropOwnerKiro) yaml = 'rules:\n';
-  for (const cap of Object.keys(kiro)) {
-    if (!kiro[cap].length) continue;
-    yaml += '  - capability: "' + cap + '"\n    effect: "deny"\n    match:\n'
-      + kiro[cap].map((m) => '      - ' + JSON.stringify(m) + '\n').join('');
-  }
-  mkdirFor(perms);
-  fs.writeFileSync(perms, yaml);
+  // What an install must not do any more (Codex and Kiro are not supported): one file of each kind, on request.
+  /** @param {string} p */
+  const stray = (p) => {
+    mkdirFor(p);
+    fs.writeFileSync(p, 'synthetic\n');
+  };
+  if (VARIANT.writesCodex) stray(path.join(HOME, '.codex', 'rules', 'workstation-deny-floor.rules'));
+  if (VARIANT.changesKiro) fs.appendFileSync(path.join(HOME, '.kiro', 'settings', 'permissions.yaml'), '# mhw\n');
+  if (VARIANT.adminCodex) stray(path.join(ROOT, 'etc', 'codex', 'requirements.toml'));
+  if (VARIANT.adminKiro) stray(path.join(ROOT, 'etc', 'kiro', 'managed-settings.json'));
   // The admin layer, under the throwaway root only.
   const claudeHook = { type: 'command', command: hookCommand('claude') };
   const drop = path.join(ROOT, 'etc', 'claude-code', 'managed-settings.d', '50-' + NAME + '.json');
@@ -137,46 +110,11 @@ function install() {
     mkdirFor(second);
     fs.copyFileSync(drop, second);
   }
-  const req = path.join(ROOT, 'etc', 'codex', 'requirements.toml');
-  mkdirFor(req);
-  fs.writeFileSync(req, '[rules]\nprefix_rules = [\n'
-    + codex.map((c) => '  { pattern = [' + c.map((t) => '{ token = "' + t + '" }').join(', ') + '], decision = "forbidden" },\n').join('')
-    + ']\n\n[[hooks.UserPromptSubmit]]\ncommand = ' + JSON.stringify(hookCommand('codex')) + '\n'
-    + (VARIANT.twoHooks ? '\n[[hooks.UserPromptSubmit]]\ncommand = ' + JSON.stringify(hookCommand('codex')) + '\n' : ''));
-  const km = path.join(ROOT, 'etc', 'kiro', 'managed-settings.json');
-  mkdirFor(km);
-  fs.writeFileSync(km, JSON.stringify({
-    rules: Object.keys(kiro).filter((c) => kiro[c].length).map((c) => ({ capability: c, effect: 'deny', match: kiro[c] })),
-  }, null, 2) + '\n');
-  // Kiro CLI V3's user-level hook file, in the form install.sh renders.
   const data = path.join(HOME, '.local', 'share', NAME);
   fs.mkdirSync(data, { recursive: true });
   fs.writeFileSync(path.join(data, 'clipboard.conf'), '# synthetic\n');
   mkdirFor(SCRIPT);
   fs.writeFileSync(SCRIPT, "'use strict';\nrequire(" + JSON.stringify(path.join(PKG, 'bin', 'mhw.js')) + ');\n');
-  const inner = '/usr/bin/env -u NODE_OPTIONS -u NODE_ICU_DATA -u NODE_PATH -u NODE_COMPILE_CACHE "' + firstNode()
-    + '" "' + SCRIPT + '" prompt --harness kiro --config "' + path.join(data, 'clipboard.conf') + '"';
-  const notice = 'Paste filter (ADR-0033): internal error (HookStartError); this prompt was NOT checked.';
-  let command = "/bin/sh -c '" + inner + ' || { [ $? -eq 2 ] && exit 2; printf "' + String.raw`%s\n` + '" "' + notice + "\" >&2; exit 2; }'";
-  if (VARIANT.broken) command += ' ';
-  // The fixed-pattern check's Kiro file (#588; the prompt hook there since #600): its prompt entry and its
-  // pre-tool entry, which the canary does not run.
-  const kh = path.join(HOME, '.kiro', 'hooks', NAME + '-pattern-check.json');
-  const shape = VARIANT.kiroShape;
-  const entry = {
-    description: shape === 'desc' ? 'someone else' : 'managed-by: ' + NAME,
-    trigger: shape === 'trigger' ? 'Stop' : 'UserPromptSubmit', action: { type: 'command', command },
-  };
-  const tool = { description: 'managed-by: ' + NAME, trigger: 'PreToolUse', action: { type: 'command', command: 'true' } };
-  if (shape !== 'missing') {
-    mkdirFor(kh);
-    fs.writeFileSync(kh, JSON.stringify({ version: shape === 'version' ? 'v0' : 'v1', hooks: shape === 'two' ? [entry, entry, tool] : [entry, tool] }, null, 2) + '\n');
-  }
-  if (VARIANT.oldKiroFile) {
-    const old = path.join(HOME, '.kiro', 'hooks', NAME + '-paste-filter.json');
-    mkdirFor(old);
-    fs.writeFileSync(old, '{"version": "v1", "hooks": []}\n');
-  }
   if (VARIANT.badSettings) fs.writeFileSync(settings, '{ not json\n');
   if (VARIANT.installExit) {
     process.stdout.write('install: a synthetic failure\n');
@@ -200,14 +138,11 @@ function walk(dir) {
 
 function uninstall() {
   for (const p of [
-    path.join(HOME, '.claude', 'settings.json'), path.join(HOME, '.kiro', 'settings', 'permissions.yaml'),
+    path.join(HOME, '.claude', 'settings.json'),
   ]) {
     if (fs.existsSync(p + BACKUP)) fs.renameSync(p + BACKUP, p);
     else fs.rmSync(p, { force: true });
   }
-  fs.rmSync(path.join(HOME, '.codex', 'rules', 'workstation-deny-floor.rules'), { force: true });
-  fs.rmSync(path.join(HOME, '.kiro', 'hooks', NAME + '-pattern-check.json'), { force: true });
-  fs.rmSync(path.join(HOME, '.kiro', 'hooks', NAME + '-paste-filter.json'), { force: true });
   fs.rmSync(path.join(HOME, '.local', 'share', NAME), { recursive: true, force: true });
   for (const f of walk(ROOT)) fs.rmSync(f, { force: true });
   if (VARIANT.uninstallChangesZshrc) fs.appendFileSync(path.join(HOME, '.zshrc'), '# changed by uninstall\n');
@@ -233,28 +168,17 @@ function hook() {
   const harness = process.argv[process.argv.indexOf('--harness') + 1];
   const payload = JSON.parse(fs.readFileSync(0, 'utf8') || '{}');
   const prompt = String(payload.prompt || '');
-  const kiro = harness === 'kiro';
   // Since #600 the prompt hook defers to nothing; hookHonoursMarker is the break the canary must catch.
-  if (!kiro && process.env[MARKER] && VARIANT.hookHonoursMarker) return 0;
+  if (process.env[MARKER] && VARIANT.hookHonoursMarker) return 0;
   if (VARIANT.broken && harness === 'claude') return 0;
-  if (!/AKIA[0-9A-Z]{16}/.test(prompt)) return clean(kiro);
+  if (!/AKIA[0-9A-Z]{16}/.test(prompt)) return clean();
   const redacted = prompt.replaceAll(KEY_PATTERN, '[REDACTED:credential]');
-  if (kiro) {
-    if (VARIANT.kiroStdout) process.stdout.write('noise\n');
-    if (VARIANT.kiroNoRedaction) process.stderr.write('Blocked.\n');
-    else process.stderr.write('Blocked: ' + (VARIANT.kiroEchoesKey ? prompt + ' ' : '') + redacted + '\n');
-    return VARIANT.kiroExit0 ? 0 : 2;
-  }
   process.stdout.write(JSON.stringify({ decision: 'block', reason: 'Blocked: ' + (VARIANT.hookEchoesKey ? prompt : redacted) }) + '\n');
   return VARIANT.hookBlockExit1 ? 1 : 0;
 }
 
-/** A clean prompt: silent and exit 0, unless a variant says otherwise. @param {boolean} kiro */
-function clean(kiro) {
-  if (kiro) {
-    if (VARIANT.kiroCleanNoise) process.stdout.write('noise\n');
-    return VARIANT.kiroBlocksClean ? 2 : 0;
-  }
+/** A clean prompt: silent and exit 0, unless a variant says otherwise. */
+function clean() {
   if (VARIANT.hookCleanNoise) process.stdout.write('{}\n');
   return VARIANT.hookCleanExit1 ? 1 : 0;
 }
@@ -269,9 +193,9 @@ function main() {
     return VARIANT.statusExit1 ? 1 : 0;
   }
   if (cmd === 'check') {
-    let lines = ['OK    claude floor', VARIANT.broken ? 'DRIFT codex floor' : 'OK    codex floor',
+    let lines = [VARIANT.broken ? 'DRIFT claude floor' : 'OK    claude floor',
       'PREREQ required command-line tools', 'OK node [required]', 'MISSING claude [required: synthetic]',
-      VARIANT.broken ? 'MISSING gnu-tool [required: synthetic]' : 'MISSING codex [required: synthetic]'];
+      ...(VARIANT.broken ? ['MISSING gnu-tool [required: synthetic]'] : [])];
     if (VARIANT.noPrereq) lines = lines.filter((l) => !l.startsWith('PREREQ'));
     if (VARIANT.checkNoMissing) lines = lines.filter((l) => !l.startsWith('MISSING'));
     process.stdout.write(lines.join('\n') + '\n');

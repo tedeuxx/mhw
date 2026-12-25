@@ -15,7 +15,7 @@ export const SH = process.platform === 'win32' ? null : which('sh');
 export const NEED = !JQ || !SH ? 'needs sh and jq on PATH (POSIX)' : false;
 
 /**
- * A repository file, read with LF line ends: the Windows runners check out with core.autocrlf=true, so the
+ * A repository file, read with LF line ends: a Windows checkout has core.autocrlf=true, so the
  * files arrive with CRLF there and the block boundaries are LF-delimited.
  * @param {string} rel
  */

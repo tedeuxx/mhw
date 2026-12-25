@@ -1,5 +1,5 @@
 // The fixed-pattern check as `mhw install-user` installs it (#588), in a throwaway HOME: the hook entries of
-// Claude Code, Codex and Kiro point at the installed script, never at mhw (since #600 nothing renders
+// Claude Code points at the installed script, never at mhw (since #600 nothing renders
 // `mhw hook prompt`, and an earlier install's entries are removed), and the INSTALLED commands, run
 // the way each harness runs a command hook (through a shell, one payload on stdin), block a synthetic
 // finding and pass a clean one. Then --check is clean and uninstall removes every file. POSIX only: the user
@@ -30,14 +30,14 @@ after(() => {
 function install(home, args, extra = {}) {
   const env = { PATH: '/usr/bin:/bin', HOME: home, TMPDIR: path.join(BASE, 'tmp'), SHELL: '/bin/zsh', LANG: 'C', MHW_NODE: process.execPath, ...extra };
   fs.mkdirSync(env.TMPDIR, { recursive: true });
-  // A machine that carries Codex and Kiro: install-user configures only the harnesses it finds (#580).
+  // A machine that carries Codex and Kiro: install-user writes nothing for either.
   for (const d of ['.codex', '.kiro']) fs.mkdirSync(path.join(home, d), { recursive: true });
   const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), 'install-user', '--overlay=none',
     '--managed-root=' + path.join(BASE, 'admin'), ...args], { env, encoding: 'utf8', timeout: 120000 });
   return { code: p.status, out: p.stdout + p.stderr };
 }
 
-/** Every command hook's command of one event in a Claude Code or Codex hooks document. @param {any} doc @param {string} ev */
+/** Every command hook's command of one event in a Claude Code settings document. @param {any} doc @param {string} ev */
 const commandsOf = (/** @type {any} */ doc, /** @type {string} */ ev) => /** @type {string[]} */ (doc.hooks?.[ev] || []).flatMap((/** @type {any} */ g) => (g.hooks || []).filter((/** @type {any} */ h) => h.type !== 'prompt').map((/** @type {any} */ h) => h.command));
 /** Every `prompt`-type hook of one event (#589), as written. @param {any} doc @param {string} ev */
 const promptHooksOf = (/** @type {any} */ doc, /** @type {string} */ ev) => /** @type {any[]} */ (doc.hooks?.[ev] || []).flatMap((/** @type {any} */ g) => (g.hooks || []).filter((/** @type {any} */ h) => h.type === 'prompt'));
@@ -66,7 +66,7 @@ function repo(name, text) {
   return r;
 }
 
-test('install writes each harness\'s hook entries at the installed script; the installed commands block and pass', { skip }, () => {
+test('install writes Claude Code\'s hook entries at the installed script; the installed commands block and pass', { skip }, () => {
   const home = path.join(BASE, 'home');
   fs.mkdirSync(home);
   const r = install(home, []);
@@ -77,36 +77,20 @@ test('install writes each harness\'s hook entries at the installed script; the i
     assert.ok(fs.statSync(path.join(data, 'pattern-check', f)).isFile(), f);
   }
   const settings = JSON.parse(fs.readFileSync(path.join(home, '.claude', 'settings.json'), 'utf8'));
-  const codex = JSON.parse(fs.readFileSync(path.join(home, '.codex', 'hooks.json'), 'utf8'));
-  const kiro = JSON.parse(fs.readFileSync(path.join(home, '.kiro', 'hooks', NAME + '-pattern-check.json'), 'utf8'));
-  /** @type {Record<string, { prompt: string, tool: string }>} */
+  for (const d of ['.codex', '.kiro']) assert.deepEqual(fs.readdirSync(path.join(home, d)), [], d + ': nothing is written');
   const cmds = {
-    claude: {
-      prompt: /** @type {string} */ (commandsOf(settings, 'UserPromptSubmit').find((c) => c.includes('pattern-check.js'))),
-      tool: /** @type {string} */ (commandsOf(settings, 'PreToolUse').find((c) => c.includes('pattern-check.js'))),
-    },
-    codex: {
-      prompt: /** @type {string} */ (commandsOf(codex, 'UserPromptSubmit').find((c) => c.includes('pattern-check.js'))),
-      tool: /** @type {string} */ (commandsOf(codex, 'PreToolUse').find((c) => c.includes('pattern-check.js'))),
-    },
-    kiro: {
-      prompt: kiro.hooks.find((/** @type {any} */ h) => h.trigger === 'UserPromptSubmit').action.command,
-      tool: kiro.hooks.find((/** @type {any} */ h) => h.trigger === 'PreToolUse').action.command,
-    },
+    prompt: /** @type {string} */ (commandsOf(settings, 'UserPromptSubmit').find((c) => c.includes('pattern-check.js'))),
+    tool: /** @type {string} */ (commandsOf(settings, 'PreToolUse').find((c) => c.includes('pattern-check.js'))),
   };
-  assert.equal(settings.hooks.PreToolUse.find((/** @type {any} */ g) => g.hooks.some((/** @type {any} */ h) => h.command === cmds.claude.tool)).matcher, 'Bash');
-  for (const [harness, c] of Object.entries(cmds)) {
-    for (const cmd of [c.prompt, c.tool]) {
-      assert.ok(cmd && cmd.includes('"' + script + '"'), harness + ': names the installed script');
-      assert.ok(!cmd.includes('mhw.js') && !/\bmhw\b(?!-)/.test(cmd.replaceAll(NAME, '')), harness + ': never mhw');
-      assert.ok(cmd.includes('--harness ' + harness), harness);
-    }
+  assert.equal(settings.hooks.PreToolUse.find((/** @type {any} */ g) => g.hooks.some((/** @type {any} */ h) => h.command === cmds.tool)).matcher, 'Bash');
+  for (const cmd of [cmds.prompt, cmds.tool]) {
+    assert.ok(cmd && cmd.includes('"' + script + '"'), 'names the installed script');
+    assert.ok(!cmd.includes('mhw.js') && !/\bmhw\b(?!-)/.test(cmd.replaceAll(NAME, '')), 'never mhw');
+    assert.ok(cmd.includes('--harness claude'));
   }
   // #600: `mhw hook prompt` left the CLI. No rendered hook names it, its module or the deferral flag, and the
-  // check's entry is the only prompt hook of each harness.
-  const promptCmds = { claude: commandsOf(settings, 'UserPromptSubmit'), codex: commandsOf(codex, 'UserPromptSubmit'),
-    kiro: kiro.hooks.filter((/** @type {any} */ h) => h.trigger === 'UserPromptSubmit').map((/** @type {any} */ h) => h.action.command) };
-  const everything = [JSON.stringify(settings), JSON.stringify(codex), JSON.stringify(kiro)].join('\n');
+  // check's entry is the only prompt hook.
+  const everything = JSON.stringify(settings);
   for (const gone of ['hook prompt', 'hook-entry', 'hook-prompt', 'defer-to-paste-filter', 'bin/mhw.js']) assert.ok(!everything.includes(gone), 'a rendered hook names ' + gone);
   // ~~#589: the third-party term check is one `prompt`-type UserPromptSubmit entry, on Claude Code only.~~
   // #733 (ADR-0072): the model judge is retired, so no harness gets a `prompt`-type hook, and install never
@@ -114,35 +98,28 @@ test('install writes each harness\'s hook entries at the installed script; the i
   assert.deepEqual(promptHooksOf(settings, 'UserPromptSubmit'), []);
   assert.deepEqual(promptHooksOf(settings, 'PreToolUse'), []);
   assert.ok(!JSON.stringify(settings).includes('MHW_BLOCK_TERMS'), 'install never writes the term list');
-  assert.deepEqual([...promptHooksOf(codex, 'UserPromptSubmit'), ...promptHooksOf(codex, 'PreToolUse')], [], 'codex: no prompt hook');
-  assert.ok(!kiro.hooks.some((/** @type {any} */ h) => h.action?.type !== 'command'), 'kiro: command hooks only');
   assert.ok(!everything.includes(JUDGE_ID) && !everything.includes('third-party term check'), 'the retired term check is rendered nowhere');
-  assert.ok(!fs.existsSync(path.join(home, '.kiro', 'hooks', NAME + '-paste-filter.json')), 'the retired Kiro hook file was written');
 
   const dirty = repo('dirty', 'key ' + TOKEN + '\n');
   const clean = repo('clean', 'nothing here\n');
-  /** @param {string} harness @param {{ code: number | null, stdout: string }} r */
-  const blocked = (harness, r) => (harness === 'kiro' ? r.code === 2 : r.stdout.includes('"decision": "block"'));
-  for (const [harness, c] of Object.entries(cmds)) {
-    assert.deepEqual(promptCmds[/** @type {'claude'} */ (harness)], [c.prompt], harness + ': the check is the only prompt hook');
-    // The check blocks a dirty prompt with and without the paste wrapper's session marker: nothing defers now.
-    for (const marker of /** @type {Array<Record<string, string>>} */ ([{}, { PMHWC_PASTE_WRAPPER: '1' }])) {
-      const r = runHook(c.prompt, { prompt: 'use ' + TOKEN }, BASE, marker);
-      assert.ok(blocked(harness, r), harness + ' ' + JSON.stringify(marker) + ': blocked');
-      assert.ok(!(r.stdout + r.stderr).includes(TOKEN));
-    }
-    assert.deepEqual(runHook(c.prompt, { prompt: 'a clean prompt' }, BASE), { code: 0, stdout: '', stderr: '' }, harness);
-    const tool = (/** @type {string} */ command, /** @type {string} */ cwd) => runHook(c.tool, { hook_event_name: 'PreToolUse', cwd, tool_name: 'Bash', tool_input: { command } }, cwd);
-    assert.equal(tool('git push origin main', dirty).code, 2, harness + ': a dirty push');
-    assert.equal(tool('git -C ' + dirty + ' push', clean).code, 2, harness + ': git -C <dir> push');
-    assert.deepEqual(tool('git push origin main', clean), { code: 0, stdout: '', stderr: '' }, harness + ': a clean push');
+  assert.deepEqual(commandsOf(settings, 'UserPromptSubmit'), [cmds.prompt], 'the check is the only prompt hook');
+  // The check blocks a dirty prompt with and without the paste wrapper's session marker: nothing defers now.
+  for (const marker of /** @type {Array<Record<string, string>>} */ ([{}, { PMHWC_PASTE_WRAPPER: '1' }])) {
+    const p = runHook(cmds.prompt, { prompt: 'use ' + TOKEN }, BASE, marker);
+    assert.ok(p.stdout.includes('"decision": "block"'), JSON.stringify(marker) + ': blocked');
+    assert.ok(!(p.stdout + p.stderr).includes(TOKEN));
   }
+  assert.deepEqual(runHook(cmds.prompt, { prompt: 'a clean prompt' }, BASE), { code: 0, stdout: '', stderr: '' });
+  const tool = (/** @type {string} */ command, /** @type {string} */ cwd) => runHook(cmds.tool, { hook_event_name: 'PreToolUse', cwd, tool_name: 'Bash', tool_input: { command } }, cwd);
+  assert.equal(tool('git push origin main', dirty).code, 2, 'a dirty push');
+  assert.equal(tool('git -C ' + dirty + ' push', clean).code, 2, 'git -C <dir> push');
+  assert.deepEqual(tool('git push origin main', clean), { code: 0, stdout: '', stderr: '' }, 'a clean push');
 
   // A hook whose script is gone still answers in the harness protocol: the prompt passes visibly, a push is blocked.
   fs.renameSync(script, script + '.moved');
-  const gone = runHook(cmds.claude.prompt, { prompt: 'x' }, BASE);
+  const gone = runHook(cmds.prompt, { prompt: 'x' }, BASE);
   assert.match(JSON.parse(gone.stdout).systemMessage, /NOT checked/);
-  const goneTool = runHook(cmds.codex.tool, { cwd: clean, tool_input: { command: 'git push' } }, clean);
+  const goneTool = runHook(cmds.tool, { cwd: clean, tool_input: { command: 'git push' } }, clean);
   assert.equal(goneTool.code, 2);
   assert.match(goneTool.stderr, /HookStartError/);
   fs.renameSync(script + '.moved', script);
@@ -150,13 +127,12 @@ test('install writes each harness\'s hook entries at the installed script; the i
   assert.equal(install(home, ['--check']).code, 0, 'check is clean after install');
   const u = install(home, ['--uninstall']);
   assert.ok(!fs.existsSync(path.join(data, 'pattern-check')), u.out);
-  assert.ok(!fs.existsSync(path.join(home, '.kiro', 'hooks', NAME + '-pattern-check.json')));
   const after = JSON.parse(fs.readFileSync(path.join(home, '.claude', 'settings.json'), 'utf8'));
   assert.ok(!JSON.stringify(after).includes('pattern-check.js'));
   assert.ok(!JSON.stringify(after).includes('third-party term check'), 'uninstall removes the term check');
 });
 
-test('install over a home an earlier release set up removes every `mhw hook prompt` entry and its Kiro file (#600)', { skip }, () => {
+test('install over a home an earlier release set up removes every `mhw hook prompt` entry (#600), its Codex and Kiro files included', { skip }, () => {
   const home = path.join(BASE, 'home-upgrade');
   fs.mkdirSync(home);
   const data = path.join(home, '.local', 'share', NAME);
@@ -175,28 +151,26 @@ test('install over a home an earlier release set up removes every `mhw hook prom
     + '      "action": {"type": "command", "command": ' + JSON.stringify(old('kiro')) + '}\n    }\n  ]\n}\n');
   const before = install(home, ['--check']);
   assert.notEqual(before.code, 0, 'check sees the old layer');
-  assert.match(before.out, new RegExp('STALE   ' + oldKiro.replaceAll('/', '\\/').replaceAll('.', '\\.') + ': the Kiro prompt hook that ran mhw hook prompt'));
+  assert.match(before.out, /^STALE {3}Codex and Kiro, no longer supported: 2 file\(s\) /m);
   const r = install(home, []);
   assert.equal(r.code, 0, r.out);
-  assert.match(r.out, /REMOVED .*-paste-filter\.json \(the Kiro prompt hook that ran mhw hook prompt, removed \(#600\)\)/);
+  assert.match(r.out, /^REMOVED .*-paste-filter\.json$/m);
   assert.ok(!fs.existsSync(oldKiro));
   const settings = JSON.parse(fs.readFileSync(path.join(home, '.claude', 'settings.json'), 'utf8'));
-  const codex = JSON.parse(fs.readFileSync(path.join(home, '.codex', 'hooks.json'), 'utf8'));
-  for (const doc of [settings, codex]) assert.ok(!JSON.stringify(doc).includes('hook prompt'), JSON.stringify(doc.hooks));
+  assert.ok(!fs.existsSync(path.join(home, '.codex', 'hooks.json')), 'it held nothing but mhw\'s hook');
+  assert.ok(!JSON.stringify(settings).includes('hook prompt'), JSON.stringify(settings.hooks));
   assert.ok(!JSON.stringify(settings).includes(JUDGE_ID), 'install removes the retired term check (#733)');
   assert.deepEqual(promptHooksOf(settings, 'UserPromptSubmit'), []);
   assert.ok(commandsOf(settings, 'UserPromptSubmit').includes(owner.command), "the owner's own hook is kept");
   assert.equal(install(home, ['--check']).code, 0, 'check is clean after the upgrade');
 });
 
-test('--hooks=managed leaves the Claude Code and Codex entries to the admin layer; Kiro keeps its file', { skip }, () => {
+test('--hooks=managed leaves the Claude Code entries to the admin layer', { skip }, () => {
   const home = path.join(BASE, 'home-managed');
   fs.mkdirSync(home);
   assert.equal(install(home, ['--hooks=managed']).code, 0);
   const settings = fs.readFileSync(path.join(home, '.claude', 'settings.json'), 'utf8');
   assert.ok(!settings.includes('pattern-check.js'));
-  assert.ok(!fs.existsSync(path.join(home, '.codex', 'hooks.json')));
-  assert.ok(fs.existsSync(path.join(home, '.kiro', 'hooks', NAME + '-pattern-check.json')));
 });
 
 // The settings merge's half (src/render/settings-merge.js), on every OS: the check's two entries are placed

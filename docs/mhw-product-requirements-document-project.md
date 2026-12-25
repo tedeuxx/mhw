@@ -11,6 +11,9 @@ One versioned source for how every agent harness behaves on the owner's devices.
   cloud-session interview (section 0a) and replaces the delivery route of section 3b. **Approved by the
   owner on 2026-12-19** ("yes, I approve the PRD"), in the same session; the ADR amendments it names
   (ADR-0015, ADR-0058, ADR-0070) are ratified separately.
+  **Revision 6 (2026-12-22)** narrows the product to Claude, cloud first (section 0b). **Approved by the
+  owner on 2026-12-22** ("I approve revision 6, open the PR and cut the Issues"), in the session that
+  held the interview; the decision records it names are ratified separately.
 - **Source:** the setup review on [#52](https://github.com/tedeuxx/mhw/issues/52),
   the owner interview on [#54](https://github.com/tedeuxx/mhw/issues/54),
   and the slices [#55](https://github.com/tedeuxx/mhw/issues/55)
@@ -67,7 +70,7 @@ loosens. The owner's words (translated) and where each was decided:
 | 7 | High risk: `semver:major`, or a change to the deny floor, the hooks, the global brief, the admin installer or the merge route itself | «Major ou proteção» | this interview |
 | 8 | Each agent and profile acts only inside its mandate | "the agents/profiles have clear mandates" | [#682](https://github.com/tedeuxx/mhw/issues/682#issuecomment-7869162358) |
 | 9 | A project may override the method rules, never loosen the firewall | «Só método» | [#682](https://github.com/tedeuxx/mhw/issues/682#issuecomment-7869178333) |
-| 10 | The override is the harnesses' own hierarchy: a project-level agent or skill in `.claude/` (or the Codex and Kiro equivalents) replaces mhw's of the same name in that repository | "can't this be done with the hierarchy of agents and skills in the .claude folder or equivalents" | this interview |
+| 10 | The override is the harnesses' own hierarchy: a project-level agent ~~or skill~~ in `.claude/` ~~(or the Codex and Kiro equivalents)~~ replaces mhw's of the same name in that repository. A project skill of the same name does not: Claude Code loads mhw's copy ([measured, 2026-12-23](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8007210240)). A project adjusts a skill with one of its own, under another name, and a line in its `AGENTS.md` | "can't this be done with the hierarchy of agents and skills in the .claude folder or equivalents" | this interview |
 | 12 | mhw is where the work-autonomy rules of the agentic loops are programmed: who decides, who acts, when an agent acts alone and when it stops and asks | "I want to program in mhw the work-autonomy rules for the agentic loops" | this interview |
 | 13 | mhw is the environment layer that guarantees the whole setup his harness-session workflow needs is enabled on any workstation, across the supported harnesses and environments (local macOS, Linux and Windows, and the cloud) | "mhw is the environment layer that guarantees all the setup my harness-session workflow needs is enabled on any workstation, across the supported harnesses and environments" | this interview |
 | 11 | The owner leaves the routine flow: he ratifies, gives the go on a high-risk release candidate, and does the acts only he can do | (follows from 2 to 8) | — |
@@ -99,11 +102,11 @@ The owner reviews the name and role of every element mhw installs before one dra
 | 25 | Implementations stay compatible across harnesses through explicit equivalence patterns: each element is written once and reaches each harness through that harness's equivalent mechanism; a harness with no equivalent has the gap declared, never filled by an invented mechanism. Section 3a becomes the full equivalence table, one row per element type of the inventory | "I want to keep the implementations compatible across harnesses using equivalence patterns between them" |
 
 Reading of 23 and 24, to be confirmed with this revision: the release candidate's risk rule (decision 7)
-lives in a global skill (`scm`, with the merge rules), overridable by a repository through its harness's
-own hierarchy; and the four per-project structures mhw versions today leave in the final version, each
-behaviour moving to a native element: `project-policy.json` (ADR-0015 lock 2, ratified: needs the
-owner's amendment), the `merge-authority` block in a project's `AGENTS.md`, `docs/documentation-baseline.json`
-and `.workstation-version`.
+lives in a global skill (`scm`, with the merge rules), ~~overridable by a repository through its harness's
+own hierarchy~~ which no repository overrides (amended 2026-12-23, below); and the four per-project structures mhw versions today leave in the final version, each
+behaviour moving to a native element: `project-policy.json` (ADR-0015 lock 2, ratified: ~~needs the
+owner's amendment~~ amended 2026-12-24, [ratified](https://github.com/tedeuxx/mhw/issues/700#issuecomment-8047509846)), the `merge-authority` block in a project's `AGENTS.md`, `docs/documentation-baseline.json`
+and `.workstation-version`. *They left on 2026-12-24 ([#700](https://github.com/tedeuxx/mhw/issues/700)); [3a](#3a-where-the-agent-harnesses-differ) says what does the job of each.*
 
 Open: whether a naming and mandate standard for the agents is written down (none was found in the
 repository; decisions 20 and 21 move the names toward job titles). The inventory review is otherwise
@@ -136,20 +139,36 @@ flowchart LR
 
 ### What a project may override, and what it may not
 
-- **May override (method):** who merges, its Definitions of Ready and Done, the profiles' mandates, its
-  release risk rule, by placing an agent or skill of the same name at project level. mhw installs
-  project-level agents and skills for the three harnesses (#576).
+- **May override (method):** ~~who merges,~~ its ~~Definitions of Ready and Done~~ Definition of Ready, criteria added to its Definition of Done, the profiles' mandates (never those of `quality-assurance` and `harness-engineer`)~~, its
+  release risk rule, by placing an agent or skill of the same name at project level~~. mhw installs
+  project-level agents and skills ~~for the three harnesses~~ (#576).
+- **How (amended 2026-12-23, [#757](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8007210240)).** An agent of
+  the same name in the project's `.claude/agents/` replaces mhw's whole agent. A skill of the same name is ignored,
+  so a project writes its own skill under another name and says in its `AGENTS.md` that it replaces mhw's. For a small
+  difference it needs no skill: it writes the difference in the section `## Adjustments to mhw skills` of its `AGENTS.md`
+  ([owner, 2026-12-23](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8013279545)). The
+  explanation for a project is in the `repository-onboarding` skill.
+- **Uniformity is the default.** An override needs a real case, and there is none today: "today we want uniformity
+  across the projects"; "the override scenario is possible, but we have no case for it today"; "the point is that a
+  project-level override is viable". A project may have skills that mhw does not have, and that needs no mechanism.
+- **May not override (amended 2026-12-23):** the merge rules, the release risk rule included, the Definition of
+  Done, the holds, the verdicts and the safety rules. A project may add to them, and its Definition of Done may only add
+  criteria; it never loosens one. No project replaces `quality-assurance` or `harness-engineer`, because a project agent
+  of the same name would replace the whole gate or the whole lens: the main session checks for one before it dispatches
+  either. This is an instruction: nothing refuses a project agent or skill that loosens a rule.
 - **May not loosen (firewall):** the deny floor, the hooks, the CI regression stack, and the owner's
   approval of a high-risk PROD deployment (ADR-0015). The floor lives in the user and admin settings,
   not in agents or skills, so a project folder cannot replace it ([ADR-0014](adr/0014-purpose-boundary-firewall-vs-plugin.md)).
 
 ### To verify before the build (facts, not decisions)
 
-- **Precedence on a name clash, per harness.** Documented for Claude Code subagents (project over user);
-  not checked here for Claude Code skills, for Codex or for Kiro. Measure each in a throwaway home.
-- **The `merge-authority` check.** `mhw check --project` refuses today a project that changes the
-  executor through its brief; with decision 10 the override is a project agent or skill, so the check
-  must accept that and still refuse a loosened firewall.
+- **Precedence on a name clash~~, per harness~~.** Documented for Claude Code subagents (project over user);
+  ~~not checked here for Claude Code skills, for Codex or for Kiro. Measure each in a throwaway home.~~ measured for
+  Claude Code skills on 2026-12-23, in a throwaway home: the user-level copy wins, with no warning.
+- *(Removed 2026-12-24, [#700](https://github.com/tedeuxx/mhw/issues/700).)* **The `merge-authority` check.** `mhw check --project` refused a project that changes the
+  executor through its brief; ~~with decision 10 the override is a project agent or skill, so the check
+  must accept that and still refuse a loosened firewall.~~ since the 2026-12-23 amendment above no project changes who
+  merges, so the refusal stands.
 - **The merge act in a cloud session.** The baseline's `gh api` rule set denies the merge endpoint
   ([ADR-0070](adr/0070-agents-may-make-the-tracker-acts-through-gh-api.md)) and `gh pr merge` is refused
   there, so `quality-assurance` cannot merge from the cloud until ADR-0070 is amended.
@@ -160,6 +179,175 @@ flowchart LR
 
 None from this interview. Decision 0′ leaves the mission text in `AGENTS.md` unchanged; the product
 statement that names the loop is the owner's to approve with this revision.
+
+## 0b. Revision 6: Claude only, cloud first (2026-12-22)
+
+**Status: approved by the owner, 2026-12-22.** Written from an interview with him on 2026-12-21 and
+2026-12-22, held in a Claude Code cloud session, and from his decisions of
+[2026-12-24](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8037906688). What is built and what is left is in
+[Order of the work](#order-of-the-work). This section wins over any other section of this document that contradicts it;
+those sections, listed at the end, are corrected by the slices.
+
+**Why.** Claude is the only subscription he intends to keep paying for, and he works mostly from the
+desktop app, a tablet and a phone, in cloud sessions rather than local ones. The mission does not
+change: the firewall stays the core that no repository loosens. What changes is where it has to reach.
+
+### Decisions
+
+His words are translated from Portuguese.
+
+| # | Decision | Owner's words |
+|---|---|---|
+| 33 | **Claude is the one supported harness.** Codex and Kiro leave the code, the tests and the documents; git history keeps them. Install first removes what earlier releases wrote for them | "the only subscription I intend to keep paying for is Claude's"; "not having Kiro supported today is not a problem"; on Codex, "I have no plans to use it again" |
+| 34 | **Claude Code in the cloud is the first target**, and the Mac mini, through the same `mhw install`, is the second | "I also intend to use cloud sessions more than local ones" |
+| 35 | **mhw stays a user-level install.** The method is not distributed as a plugin, so its commands keep their short names (`/handoff`, not `/plugin:handoff`) | "that is why I still prefer distribution at user, global, workstation level over a plugin" |
+| 36 | **One cloud environment, `Default`, carries mhw.** The `Code` environment is retired once `Default` is proven and carries the analytics credential (decision 64) | "a different environment from the default that already carries mhw makes no sense" |
+| 37 | **Cowork is for local tasks on the Mac and receives nothing from mhw.** He may paste the confidentiality rules into its account instructions by hand | "Cowork would stay mainly for local use within our strategy" |
+| 38 | **MCP servers live in the claude.ai account as connectors**, which Claude Code and Cowork both read. mhw stops rendering MCP servers, with one exception, decision 39 | "the MCP configuration must serve both Claude Code and Cowork" |
+| 39 | **`chrome-devtools` stays the default browser tool**, as a local server with two forms: attached to his running Chrome on the Mac, and driving the VM's own Chromium without a screen in the cloud | "I understood default browser access is better with chrome-devtools than with Claude in Chrome" |
+| 40 | **Work that needs his authenticated accounts runs on the Mac mini.** No cookie, password or session is carried to the cloud | "what needs configuration with authentication is reasonable to run in a local session on the Mac mini" |
+| 41 | **The pre-authorisation list is no longer a requirement in the cloud**, where the harness's Auto mode covers most calls. The existing list stays as it is and is not extended | "working in the cloud environment, I understood that pre-authorising permissions and tools is no longer vital" |
+| 42 | **Everything is a skill, and each one declares who invokes it.** The slash commands that stay (decision 47) move from `.claude/commands/`, the older format, to skills with the same short names, and declare `user-invocable: true`. Every other skill, the sprint rites and `onboard` included, declares `user-invocable: false` and leaves the slash menu; the model still loads it when the subject calls for it. A new skill declares `false` unless it is one of the owner's typed commands. **The declaration is always explicit:** the field defaults to true, so the render and CI refuse a skill that omits it | "I want to convert everything to the current syntax"; "this whole list, to me, is not manual-invocation commands, according to the harness UX we follow"; "you must explicitly declare every new skill as false from now on, so this problem does not happen again" |
+| 43 | **Three repositories.** `mhw`: protections, brief, method and `chrome-devtools`. `skills`: `tadeumendonca-skills`, renamed and reduced to the reusable `backend`, `frontend` and `cloud-infrastructure` skills. `tadeumendonca-io`: only what belongs to the site, written directly in `.claude/`, with no generated copies. Each item lives in one repository, so nothing is synchronised between them | "I would have a repository called skills as my plugin" |
+| 44 | **The plugin published from `skills` is named `tedeuxx-skills`** | "I would like my plugin to be called tedeuxx-skills" |
+| 45 | **CI on mhw:** Linux on every pull request, macOS on the release candidate only, no Windows. The method Issue sync, the container image and the three delivery-gates workflows are removed | "yes", to the proposal |
+| 46 | **mhw follows Claude's changelog.** Every change there to a customised configuration element (skills, agents, hooks, settings, plugins, MCP) is evaluated for adoption or migration as soon as possible, and the result is recorded even when it is "nothing to do" | "every changelog change in Claude concerning customised harness configuration elements, we must always evaluate for adoption and migration as soon as possible. Do not forget that" |
+| 47 | **`/session-lessons` is removed; the other 11 commands stay:** `autonomy`, `backlog-grooming`, `blueprint`, `cleanup`, `handoff`, `need-me`, `new-issue`, `new-prd`, `prd-to-issues`, `welcome` and `what-else`. It is removed before the conversion, and install clears the copy an earlier release wrote | "I would remove only session lessons" |
+| 48 | **A configuration item states only the rule in force.** Skills, agents and briefs keep no history: no struck text and no dated amendment. A rule change is recorded in its MADR, where amending by striking stays; a wording fix that changes no rule needs no record. A reason stays in the item only when the rule would be misapplied without it, in one sentence. CI refuses struck text in these files | "harness configuration items do not need to keep history of changes. That was an unintentional drift. Changes should always be recorded in MADRs" |
+| 49 | **Configuration elements are self-contained and cite no decision record.** No skill, agent or brief points at an ADR, neither mhw's nor the project's: it states its rule in full. The same goes for Issue numbers used as justification. A record names the element it changes, never the other way round. mhw's MADRs serve only the sessions that change mhw, and each repository that uses mhw keeps its own. An agent whose work is to write or read records (`tech-lead`) still does so; its brief describes the practice and names no record. CI refuses an ADR citation in these files, the repository's own `AGENTS.md` included | "no harness configuration element should point at any ADR. They need to be self-contained"; "mhw's MADRs serve only the purpose of harness sessions modifying this project"; "each project that runs mhw has its own MADR" |
+| 50 | **An agent states its mandate; its skills state how the work is done.** The agent's description and brief delimit what it decides, what it does, what it never does and what it returns. Every procedure, checklist, command and template moves to a skill associated with that agent. A procedure is written once, in one skill, whichever agents use it | "agent descriptions should delimit their mandate. Skills associated with agents say how each thing is done" |
+| 51 | **A skill is named after the tool or the capability it configures, whenever possible,** so that anyone can tell which one to change to customise an action. Renamed: `scm` to `github` (this replaces the name in decision 16), `ci` to `github-actions`, `provisioning` to `terraform`, `onboard` to `repository-onboarding`, and `code-review` to `quality-gate`, which holds ~~the criteria,~~ the evidence and the verdict (the criteria stay in `definition-of-done`, one list and no copy: [his choice, 2026-12-23](https://github.com/tedeuxx/mhw/issues/757#issuecomment-7996625251)) and frees the name of Claude Code's native `/code-review`, used to find defects. One new skill, `copy-review`, holds the review of reader-facing text. The other names stay | "skills should have tool or capability names whenever possible. That makes it easier for anyone to know where to reconfigure each action when customising"; "yes, settle on those names, scm becomes github" |
+| 52 | **The agents are slimmed down.** Most of what they hold today is removed when it repeats another element, or moves to a skill | "possibly much of what is in agents today should be dehydrated and converted into skills" |
+| 53 | **The `developer` agent is renamed `software-engineer`** ([#735](https://github.com/tedeuxx/mhw/issues/735)), in the same slice that slims it, so its file changes once. Install removes the old name | "the developer should be called software-engineer" |
+| 54 | **`scrum-master` stays an agent.** Its goal is to finish the sprint as early as possible, whatever the planned date. Its mandate is to ensure the drain, the sprints and the rites, to assess whether work can run in parallel and press the leads to agree a parallelism plan, and to try to resolve impediments, not only name them. It judges what can be resolved in a meeting with the agents concerned, and holds it; when it cannot be, it triggers the human-in-the-loop escalation protocol. It never writes code, gives a verdict, merges or loosens a criterion to unblock work. Choosing the next item stays with `product-lead` (decision 20). This replaces the read-only design in which it returned a record and stopped | "to me the scrum master is still an agent; it ensures the drain, the sprints and the rites"; "you are forgetting a clear role of the scrum master, which is to try to resolve impediments"; "it needs to understand what it can resolve in a meeting with other agents, and trigger the HITL escalation protocol when necessary"; "assess whether there is any possibility of parallelism and instigate the leads to align a parallelism plan too; the goal of the scrum master is to make the sprint end as soon as possible, regardless of the planned date" |
+| 55 | **Whoever acted on a task updates the tracker, at that moment.** State changes, evidence and the worklog entry are written by the agent that did the work, never by another on its behalf, so `scrum-master` writes only the record of its own process acts | "tracker updates must always be made by whoever acted on the task at that moment, so that the worklog is trustworthy" |
+| 56 | **Every human-in-the-loop escalation passes through `scrum-master`,** who assesses it and agrees to it before it reaches the owner. No other agent escalates to him directly. The limit: on an act that only the owner may perform, and on a confidentiality or safety finding, `scrum-master` prepares the escalation and cannot hold it back | "the HITL escalation decision always needs the agreement and assessment of the scrum master"; "I confirm the limit" |
+| 57 | **Reviews run in parallel; merges run one at a time.** Each pull request has its own `quality-assurance`, in a separate context. After a merge, the next branch is updated, CI runs again on the new head, and `quality-assurance` rechecks what changed before giving the verdict at that head. This replaces the serial review gate | "I agree with parallel review" |
+| 58 | **CI holds a size ceiling on configuration elements.** Targets, in estimated tokens: 1,000 for an agent, 5,000 for a skill, 20,000 for everything an agent starts with. The elements are slimmed first; the ceiling is then set from the measured result and switched on. It measures size only: clarity stays with the `harness-engineer` review. Raising a ceiling is the owner's decision. A skill that is too large is split into separate skills, each `user-invocable: false`, never into support files that need a new read permission | "I agree with the ceiling"; "go with separate skills" |
+| 59 | **CI on a harness project carries every quality and correctness protection over the configuration a pull request changes,** in four layers. (1) The rules of this revision: explicit `user-invocable`, no struck text, no record citation, the size ceiling, no name that hides a native feature. (2) Claude Code's own validation, on its latest version. (3) A protection that is removed or weakened is shown and needs the owner's go. (4) Behaviour: `claude plugin eval` runs every case on every pull request, several times, and blocks when they get worse than the version in force. The first cases cover `github` and `quality-gate`. Layer 4 needs a token the owner stores, and is reported as not running until then; it replaces the earlier ruling that the model-graded evaluation runs only on his machine and only informs | "the CI solution of a harness project needs to have all quality and assertiveness protections over the configuration evaluated in the PR"; "agreed", to the recommended option; "complete, on every pull request" |
+| 60 | **Acts through a connector are ruled by their effect.** Reading, and writing only for the owner, are free. An act that reaches another person, becomes public or deletes always asks him. Taking client or employer data out is blocked even when he asks. Two native mechanisms carry it: `permissions.ask` rules for the known tools, and `autoMode` rules in prose, which also cover a new connector. To test before it is built: whether both apply to connectors in a cloud session, and the tool names on each surface. Cowork is not covered | "I agree with the division" |
+| 61 | **Models are set by alias, one per role,** so each family's new version arrives on its own. Main session: `opus`, medium effort. `quality-assurance`: `opus`, high. `tech-lead`, `harness-engineer` and `product-lead`: `opus`, medium. `software-engineer` and `scrum-master`: `sonnet`, medium. The behaviour evaluation (decision 59) runs again when a model version changes, and the usage recorded per agent (decision 55) shows whether the split pays. The split is a judgement, not a measurement. This replaces model defaults pinned by ID | "I agree with alias and models per role" |
+| 62 | **Permissions in three layers, each on what it does well.** GitHub rulesets protect `main` and `rc/next`. A short deny list, in the admin layer only, covers what is irreversible or exposes a secret (about 60 rules, from 294 in the user layer and 252 repeated in the admin one). Claude Code's auto mode, set as the default, judges the rest, with the owner's rules in prose on top. The order is fixed: the rulesets are applied and tested first, the list is cut after. The outbound hook stops refusing a command that only quotes a push | "I agree with the three layers" |
+| 63 | **Claude's memory is an inbox, not a home.** A rule the owner states is saved in memory at once. If it holds for every project, it is promoted by pull request to the mhw element that covers the subject; if for one project, to that repository's own configuration. After the merge, Claude proposes removing the memory and removes it only with his yes. `sprint-retrospective` reads the memory and proposes what to promote; an urgent rule is promoted when he asks. What stays in memory is context, not working rules. The reason: memory is kept per repository, so a rule given in one is unknown in the others | "I agree with memory as an inbox" |
+| 64 | **Site analytics can be read from the cloud environment.** The site's review needs its audience data where he works, so the credential is available to cloud sessions. It is a service account, not a login of his, so decision 40 does not cover it. The access is read-only and limited to the site's own analytics; the current key's reach is checked, and it is replaced by a key with only that access. mhw provides and checks the secret in the same way on both targets ([#749](https://github.com/tedeuxx/mhw/issues/749)); the server that reads the data belongs to the site's repository | "I need the cloud environment to have this capability" |
+| 65 | **`project-policy.json` and the gates that read it are removed** ([#700](https://github.com/tedeuxx/mhw/issues/700#issuecomment-8042926286), [ratified by the owner](https://github.com/tedeuxx/mhw/issues/700#issuecomment-8047509846)): `container`, `contract`, `installed-stg`, `classify`, `recovery-plan` and `prod-validation`. The delivery-gates Action keeps `version`, `version-tag` and `environment`, and never takes a publishing token. ADR-0015's lock stays written; a project that delivers to production builds its evidence check in its own pipeline | "remove everything now", the option he chose |
+
+### What reaches each surface
+
+| Surface | Protections, brief and method | Reusable skills | MCP servers |
+|---|---|---|---|
+| Claude Code in the cloud (desktop app, tablet, phone) | `mhw install`, run by the `Default` environment's setup script | plugin on the account | account connectors, and `chrome-devtools` on the VM's Chromium |
+| Claude Code on the Mac mini | `mhw install` | plugin on the account | account connectors, and `chrome-devtools` on his Chrome |
+| Cowork | none | plugin on the account | account connectors |
+| Plain chat | none | not a target | account connectors |
+
+A new release reaches the cloud on its own: the setup script resolves the newest release from its floor
+on, and the vendor documents that the environment's cache expires after about two days
+([cloud environments](https://code.claude.com/docs/en/cloud-environments)). The script changes only when a
+release is urgent.
+
+### What was checked, and what was not
+
+- **Measured in a cloud session, 2026-12-22.** `chrome-devtools` as mhw installs it today cannot connect
+  there: it looks for a running Chrome. Launched headless on the VM's Chromium, it opened a page served
+  inside the VM and read its console. External sites opened only when the environment's network allows
+  their hosts.
+- **Measured, 2026-12-22.** The `Default` environment has no setup script. The repository has no ruleset
+  applied. No skill mhw installed declared `user-invocable`; since decision 42 was built, every one does.
+- **Measured, 2026-12-23, Claude Code 2.1.357 against a local mock.** A dispatched agent rendered by mhw runs with
+  the `model` alias and `effort` of its role (decision 61) and, with `Skill` among its tools, loads a skill it does not
+  preload. The agents carry these fields.
+- **Measured, 2026-12-24, Claude Code 2.1.358 against a local mock.** In the main session `opus` and
+  `opus[1m]` sent the same request, for `claude-opus-5-6` at medium effort. mhw sets `opus[1m]`, which keeps the request
+  for the long context window. The model and the window on his subscription are read from `/status` in the canary.
+- **Documented by the vendor, not measured here.** Cowork does not read `~/.claude`; account connectors
+  and account plugins reach both Claude Code and Cowork.
+- **Not known.** Whether Cowork honours `user-invocable: false`; whether the desktop app shows a plugin's
+  own name in the slash menu.
+
+### How the changelog review stays true (decision 46)
+
+An instruction alone has already failed here: commands were merged into skills in Claude Code 2.1.3, and
+mhw still used the older format at 2.1.354. So:
+
+- A file in the repository records the last Claude Code version reviewed.
+- A scheduled job compares it with the
+  [public changelog](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md). When there are
+  newer entries about configuration elements, it opens one Issue listing them, or updates the open one.
+- Each entry is closed as *adopt*, *migrate* or *nothing to do*, with the reason, and the recorded version
+  moves forward.
+
+This absorbs the vendor-facing half of [#734](https://github.com/tedeuxx/mhw/issues/734) (native first).
+
+### What it costs
+
+- **Returning to another vendor gets expensive.** The method stays Markdown, but the renderers for Codex
+  and Kiro would have to be written again.
+- **A macOS-only defect is found at the release candidate**, not on the slice that caused it.
+- **Cowork has no mechanical protection from mhw.** Whatever it does there rests on instructions.
+- **Connectors are outside the deny floor.** Its rules cover shell commands and files, not a connector
+  that sends an e-mail or shares a file. Decision 60 covers the connectors with its own rules; whether they hold in his
+  signed-in session waits for the canary.
+- **Lock 4 of ADR-0015 loses its ready-made tool** (decision 65). The rule stays: evidence before production. mhw no
+  longer checks, in any repository, that the evidence is complete and tied to the exact revision.
+
+### Order of the work
+
+Built first, and released with v12.0.0: connector acts (60), the removal of Codex and Kiro (33), the pipelines (45), the
+changelog review (46), the commands as skills (42, 47), the settled skill names (51), a model alias per agent (61), the
+version inside the release pull request, and the removal of local container sessions.
+
+1. **Two large pull requests into `rc/next`.** One carries the method's text with the checks that judge it (48 to 50, 52 to
+   59 and 63, with [#680](https://github.com/tedeuxx/mhw/issues/680) and [#734](https://github.com/tedeuxx/mhw/issues/734)). The other
+   carries the installer: MCP reduced to `chrome-devtools` (38), one secret declaration
+   ([#749](https://github.com/tedeuxx/mhw/issues/749)), the main session's model by alias (61), no structure of mhw's own in a project, `project-policy.json` included
+   (65), and the smaller CLI ([#751](https://github.com/tedeuxx/mhw/issues/751)). Each lists its rules before and after, and passes
+   the same CI, reviews and verdict as any other.
+2. **Release v12**, then the owner installs it and runs the canary
+   ([#691](https://github.com/tedeuxx/mhw/issues/691)).
+3. **Protect `main` and `rc/next` on the server.** The owner applies the rulesets
+   ([#607](https://github.com/tedeuxx/mhw/issues/607)) and they are tested.
+4. **Turn on what waits for him:** the token of the behaviour evaluation (59), and the `Default` environment (36) with the
+   analytics credential (64), proven in a fresh session.
+5. **Cut the permission lists and make auto mode the default** (62), only after step 3 is proven.
+6. **Last release and its canary.** It also carries what v12 leaves open: the cloud form of `chrome-devtools` (39).
+7. **The other two repositories** (43, 44): rename and reduce `skills`, publish `tedeuxx-skills`, then remove the generated
+   copies from the site.
+
+What is not done at the end is cancelled, not kept as backlog. Until the cutover, the agents merge every pull request of
+this list, high-risk release candidates included, once CI is green and the reviews and the verdict hold at its head, and
+the merge ratifies the decision records it amends, except ADR-0015 and ADR-0046's `project-policy.json` amendments, ~~which wait for his own comment~~ which he ratified in [his own comment](https://github.com/tedeuxx/mhw/issues/700#issuecomment-8047509846) on 2026-12-24
+([the owner's authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)).
+
+### Later, not in this revision
+
+- A dedicated, persistent Chrome profile for the MCP server on the Mac mini, holding only the logins the
+  agent may use. It would remove the approval prompt that today needs him in front of the Mac.
+
+### Closed
+
+Cancelled by the owner ([record](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8037906688)):
+
+- **The local container runtime and its web console** ([#79](https://github.com/tedeuxx/mhw/issues/79),
+  [#624](https://github.com/tedeuxx/mhw/issues/624)). The code is removed, and
+  install cleans what earlier releases wrote ([ADR-0076](adr/0076-local-container-sessions-are-removed-and-install-cleans-them.md)). Local sessions lose their isolation from the rest of the Mac.
+- **One `mhw` prefix for every installed file** ([#697](https://github.com/tedeuxx/mhw/issues/697)), and with it decision 15:
+  the names on disk stay as they are.
+- **The check that `semver:major` touches the public interface** ([#678](https://github.com/tedeuxx/mhw/issues/678)). The rule for
+  a major stays; a reviewer applies it.
+- **The false `DRIFT` when the hook's Node is reached through a symlink**
+  ([#712](https://github.com/tedeuxx/mhw/issues/712)).
+- **The consumer-side acts tracked here** ([#694](https://github.com/tedeuxx/mhw/issues/694)): they belong to the site's
+  repository.
+
+### What this revision changes elsewhere
+
+- **Sections of this document:** 1b, 3, 3a, 3b, 4, 4b, 6, 7, 8, 9 and 10; decision 15, cancelled; decisions 16 and 21 on the names `scm` and
+  `developer`; and decisions 13, 25, 27 and 28 to the extent that they name Codex, Kiro or ChatGPT.
+- **Records to amend or supersede:** ADR-0006, ADR-0007, ADR-0013,
+  ADR-0016, ADR-0017, ADR-0030, ADR-0031, ADR-0032, ADR-0035 (decision 8), ADR-0036, ADR-0038, ADR-0041, ADR-0044, ADR-0046, ADR-0057, ADR-0058, ADR-0061, ADR-0062, ADR-0064 and
+  ADR-0066, and
+  ADR-0067 and ADR-0069, superseded by ADR-0076.
 
 ## 1. Problem
 
@@ -362,7 +550,7 @@ controls, so it receives the user and workspace layers only (stated in the
 | --- | --- | --- | --- | --- |
 | **Managed** (admin) | this repository | the admin-layer install, one `sudo` line | The thin protection core only ([4](#4-protection-core-managed-layer)) | root; never the agent (`sudo` is in the deny floor) |
 | **User** | this repository | the installer, rendered per agent harness | Global brief, owner overlay, interaction standards ([5](#5-interaction-standards-user-layer)), working method ([6](#6-working-method-user-layer)) | the owner, through a release of this repository |
-| **Workspace** | each project | the project itself | What only that project needs, plus the version key ([7](#7-version-key-per-project)) | that project's own flow |
+| **Workspace** | each project | the project itself | What only that project needs ~~, plus the version key ([7](#7-version-key-per-project))~~ *(struck 2026-12-24, [#700](https://github.com/tedeuxx/mhw/issues/700))* | that project's own flow |
 | **Plugin** | `tadeumendonca-skills` | generated by CI from this repository | A packaged copy of the method for plugin users; never protections | nobody by hand (read-only mirror) |
 
 **Placement rule** (ADR-0026, ~~proposed, to be ratified~~ accepted 2026-10-11): an artifact lives in exactly one layer; a copy in
@@ -391,6 +579,20 @@ Sources (evidence level: documented):
 [Kiro steering](https://kiro.dev/docs/steering/index).
 Not found in the documentation: where plugins rank as a layer (all three), the path of Kiro's managed
 file, and Kiro IDE user versus workspace precedence.
+
+### What replaced each structure a project declared to mhw
+
+Since 2026-12-24 ([#700](https://github.com/tedeuxx/mhw/issues/700)) mhw reads, checks and writes no file a project declares.
+
+| Removed | What does its job |
+| --- | --- |
+| The merge-authority declaration in a project's `AGENTS.md`, and `mhw check --project` | GitHub rulesets with required checks on the project's own branches; the merge rules are in the `github` skill, which no project overrides |
+| `docs/documentation-baseline.json` and the `docs-baseline` gate | the method's Definition of Done, read at the review gate; the project's own linters and link checks in its CI |
+| The version key, `.workstation-version` | `mhw status`, which compares the installed release with the latest one and names the command that updates it |
+| `mhw install --project` and a project's `.mhw/method/` | the project's own `.claude/agents` and `.claude/skills`, which Claude Code reads there. A project agent replaces the user-level one of the same name; a project skill of the same name is ignored (measured) |
+| `project-policy.json`, its schema and the gates that read it | the risk rule in the `github` skill; the project's workflow, required checks and protected environments ([ADR-0015](adr/0015-master-of-first-principles-ethical-locks-on-own-aims.md), 2026-12-24 amendment, ~~waiting for the owner~~ [ratified by the owner](https://github.com/tedeuxx/mhw/issues/700#issuecomment-8047509846)) |
+
+*Cost:* what a schema or a gate of mhw refused is now refused by the project's own CI and settings, or by a reviewer.
 
 ## 3b. Workflow
 
@@ -434,7 +636,7 @@ as subagents.
 | 2. Requirements document | The agreed target behaviour and why, versioned as `<repo>-product-requirements-document-<subject>.md`. | `/new-prd` (~~`/new-idea`~~, writes it) | tech-lead | documentation-standard |
 | 3. Issues | The document is cut into vertical slices with acceptance criteria and blocking order; each slice must clear the definition of ready. | `/prd-to-issues` (~~`/idea-to-issues`~~) | agents-lead, tech-lead, product-lead | definition-of-ready |
 | 4. Build and gate | The loop takes ready Issues one at a time; a builder implements with tests and checks itself; one gate verifies against the definition of done and the quality thresholds. | `/autonomy on` · `off` · `status` | scrum-master (orders), developer or agents-lead (builds), content-writer and content-reviewer (published text), quality-assurance (gate) | agents-configuration, shell, definition-of-done, quality-gates, published-voice |
-| 5. Release | Slices accumulate on `rc/next`. The release-candidate pull request to `main` waits for the owner; its merge cuts a numeric SemVer release through CI, and the session reports the release link only once it is verified. | none (automatic) | quality-assurance, then the owner | scm, ci |
+| 5. Release | Slices accumulate on `rc/next`. `quality-assurance` also merges the release-candidate pull request to `main`; only a high-risk one waits for the owner. Its merge cuts a numeric SemVer release through CI, and the session reports the release link only once it is verified. | none (automatic) | quality-assurance; the owner when the risk is high | scm, ci |
 
 ### Delivery route: slices into `rc/next`, only the release candidate into `main`
 
@@ -452,6 +654,11 @@ In the owner's words (translated, #52 and #60): "only make pull requests for rel
   single `semver:` label. It is the only pull request into `main`, and only the owner merges it. Its
   merge cuts the purely numeric tag and the GitHub Release ([ADR-0002](adr/0002-automatic-semver-cut-policy.md),
   unchanged: every merge to `main` still cuts a tag).
+- **One release standard for every project (amended 2026-12-23,
+  [his choice](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8010101221)).** The version travels in the pull request
+  into the trunk, or in the release candidate where there is one. After the merge a job tags the merge commit and publishes,
+  and nothing is pushed to the trunk. A project that has not moved keeps its own release workflow until one pull request
+  moves all of it.
 - **After it.** The owner installs the release in a fresh session and runs the canary. Only that
   release is ever installed on his machines.
 - **Carrier.** The workspace brief and ~~`workspace/delivery.py`~~ `mhw delivery` (Node since #474), whose checked merge refuses a pull
@@ -527,7 +734,7 @@ In the owner's words (translated, #52 and #60): "only make pull requests for rel
 | **Deny floor** | Native deny rules (counted per agent harness by the `FLOOR` lines of `install.sh --check`): `sudo`, reading `~/.ssh` and `~/.aws`, GitHub and AWS secret writes, force-push, `rm -rf`, bypass flags; it also carries the irreversible-action rules that used to live in the plugin. | Irreversible damage and credential reads. | Claude Code and Codex. Prefix match: `git -C dir push --force` is not caught. ~~*Open decision* ([#59](https://github.com/tedeuxx/mhw/issues/59)): whether it sits in the managed layer.~~ Decided on #59: rendered into the managed layer, user copy kept until that one is installed ([ADR-0016](adr/0016-user-level-deny-floor-rendered-per-harness.md), 2026-10-05 amendment). |
 | **Connector access per agent** | Each agent declares its allowed tools (native per-agent tool list), so access to account connectors (mail, files, professional network) is granted per agent; a brief instruction says the same. No hook. | A subagent reading or sending through the owner's accounts. | Claude Code natively; other agent harnesses per the [enforcement matrix](#10-native-enforcement-matrix). |
 | **Breaking glass** | ~~A root-owned, expiring switch; the agent only prints the `sudo` line.~~ No switch and no expiry: the administrator edits or removes the managed documents with `sudo`, as with any OS-managed policy ([ADR-0028](adr/0028-remove-restart-guard-and-expiring-switches-os-privilege-only.md), [runbook](runbooks/breaking-glass.md)). Exists only while a hook exists. | A protection misfiring with no way out. | macOS and Linux. Scope follows the paste prompt hook decision ([#56](https://github.com/tedeuxx/mhw/issues/56), [#58](https://github.com/tedeuxx/mhw/issues/58)). |
-| **Stale configuration** | Covered by the version key ([7](#7-version-key-per-project)) and the restart rule of ADR-0022 as an instruction; no restart-guard hook. | A session running on stale configuration. | All three agent harnesses, best effort. |
+| **Stale configuration** | ~~Covered by the version key ([7](#7-version-key-per-project)) and~~ Covered by the release line of `mhw status` *(2026-12-24, [#700](https://github.com/tedeuxx/mhw/issues/700))* and the restart rule of ADR-0022 as an instruction; no restart-guard hook. | A session running on stale configuration. | All three agent harnesses, best effort. |
 
 The protection core carries nothing that protects against no harm: code and names left from withdrawn
 mechanisms are not part of it.
@@ -601,7 +808,7 @@ barrier of the proposed managed workstation."
 | Picker behaviour | Instruction in the owner overlay only: one question per message, a stem of at most 280 characters, reasoning in a linked artifact; a decision gets three options (one extreme, the opposite extreme, the middle ground); no hook | Decided 2026-10-05 (#60) |
 | Language | Portuguese with the owner; English for everything published | Decided 2026-10-05 (#60) |
 | Session-type intake | ~~Workspace brief instruction only; `workspace/session-policy.json` is the single source; the global brief keeps one generic sentence~~ Removed entirely: no hook, no command, no brief copy | Decided 2026-10-05 (#60) |
-| Merge authority | Agents merge slices into `rc/next` after the review gate; only the release-candidate PR to `main` waits for the owner | Decided 2026-10-05 (#60) |
+| Merge authority | Agents merge slices into `rc/next` after the review gate; only the release-candidate PR to `main` waits for the owner, and since 2026-12-19 only a high-risk one | Decided 2026-10-05 (#60), amended 2026-12-19 (#699) |
 | MCP definition renderer | Not part of the main line; it returns as a standard if use asks for it | Agreed |
 
 ## 5a. Documentation standards (user layer, every repository)
@@ -646,7 +853,7 @@ Where an agent harness lacks the native component, the gap is measured and state
 | agents-lead | Pair on agent harness configuration; names uncovered scenarios before building | agents-configuration, engineering-standards, documentation-standard, definition-of-ready, shell, scm, ci | user |
 | tech-lead | Architecture, cost of choices, decision-record author | documentation-standard, agents-configuration, engineering-standards, definition-of-ready, shell, scm, ci, provisioning | user |
 | developer | Builds a slice end to end with tests | definition-of-done, quality-gates, agents-configuration, engineering-standards, shell, scm, ci, provisioning | user |
-| quality-assurance | Single merge gate: definition of done plus production risk | agents-configuration, engineering-standards, definition-of-done, quality-gates, scm, ci, provisioning, shell | user |
+| quality-assurance | Single merge gate: definition of done plus production risk | quality-gate; it loads the others it needs before a review | user |
 | scrum-master | Reads the pool from the tracker itself, read-only, ranks it, names who acts next; writes nothing (#437, ADR-0052) | agents-configuration, engineering-standards, orchestration, shell | user |
 | product-lead | Product and market side of the owner's public presence; uses the browser connector | agents-configuration, engineering-standards, definition-of-ready, shell | user (decided on #61, ADR-0032) |
 | content-writer | Drafts what the owner publishes, in his voice, in every external channel | agents-configuration, engineering-standards, shell, published-voice | ~~user~~ project (consumer), mhw#577 / [ADR-0066](adr/0066-the-content-lane-is-project-level-in-its-one-consumer.md) |
@@ -703,7 +910,7 @@ a technology stack; **Reference** holds unused patterns.
 | 10 | `/need-me` | Answers the owner's "do you need me for anything?": gathers what is pending on him (this session, the session's Issues and pull requests, the open `owner-action` Issues in this repository) and puts each item to him one at a time under the user brief's *Escalating to the owner* and the owner overlay: a decision as one native picker with exactly three options (two extremes and the middle ground, each with risk and benefit, one recommended), an action as one line with the act and the link. Records his answer on the Issue or pull request it belongs to, then offers the next. With nothing pending it says so in one line. | user | The owner pulls every pending ask on demand, in his own words (2026-10-26): *"eu quero ter um comando aqui para te perguntar se precisa de mim para alguma coisa e entrar no modo de escalonamento de pendencias hitl com a disciplina existente hoje com 3 opcoes de resposta."* It adds no escalation rule and never manufactures an ask; it writes only the record of his answer and never merges, publishes or releases. |
 | 11 | `/backlog-grooming` ([#522](https://github.com/tedeuxx/mhw/issues/522)) | One bounded *Product Backlog refinement* pass (the Scrum Guide's term; the name is the owner's): enumerates every open Issue (stopping at `--limit 200`), reads them in partitioned read-only dispatches, gives each exactly one verdict (keep, rewrite, merge, close with a named criterion, type, propose ready, owner action, cross-repository twin), writes a dated record keeping touched bodies and criteria verbatim, and puts the whole proposal to the owner as ONE activation (confirm, confirm with changes, discard) before any write. Then it applies the rulings and hands off to `/sprint-planning`; it creates no milestone. | user | The owner asked for it (2026-11-20): *"quero um comando para /backlog-grooming que inicia uma sessao onde o foco é refinar todo backlog existente"*. One confirmation for the whole pass, and no acceptance criterion lost in a merge ([ADR-0043](adr/0043-backlog-grooming-batch-confirmation-and-scrum-for-mhw.md), proposed). |
 | 12 | `/welcome` ([#432](https://github.com/tedeuxx/mhw/issues/432)) | The first-run tour: one short card per owner command (what it is for and a one-line example), ending with the glossary of loop terms. The cards are generated from each command's `purpose` and `example` and the glossary's tables by `node src/render/welcome.js`, and a test fails while the tour is stale. | user | Nothing introduced the commands to a first-time user; the policy set must be replicable by other people ([blueprint-import requirements](mhw-product-requirements-document-blueprint-import-concepts.md), section 1.3). It prints only and writes nothing. |
-| 13 | `/session-lessons` ([#441](https://github.com/tedeuxx/mhw/issues/441)) | Proposes the lessons of one session from its tracker artifacts only (the comments, labels, checks and gate verdicts of the session's Issues and pull requests, and the owner's corrections recorded there): blocks, rework, owner corrections and rules not followed. At most three lessons, each citing the artifact it rests on; the open Issues are searched first, and a lesson an open Issue already covers becomes a proposed note on it. Each item is put to the owner one at a time; nothing is opened or posted without his confirmation. It reads no agent harness transcript, and it cites sensitive content by link only and keeps no record of it. | user | Lessons from one session waited for the iteration retrospective ([blueprint-import requirements](mhw-product-requirements-document-blueprint-import-concepts.md), section 3.6). The owner chose the evidence on 2026-12-05: *"Artefatos do tracker"*, so the command reads the same thing in every agent harness. It does not replace `sprint-retrospective`. |
+| 13 | ~~`/session-lessons`~~ ([#441](https://github.com/tedeuxx/mhw/issues/441)) | Removed (decision 47); install removes the copy an earlier release wrote. | user | The owner kept the other eleven commands and removed only this one. |
 | 14 | `/cleanup` ([#435](https://github.com/tedeuxx/mhw/issues/435)) | Clears the merged worktrees and merged local branches of the repository: a scan, read-only after a fetch, shows per class the count and the size each would free and what is kept and why, and lists a worktree with no commit of its own apart, outside the default selection; one owner confirmation covers exactly the listed items; each item is re-checked just before `git worktree remove` or `git branch -d`, never forced; a locked worktree is reported, never unlocked; the remote is not touched; the report gives names and sizes, never contents. Its proof is the merge skill's *After the merge* proof (#433). | user | The clone held 53 worktrees and 159 merged branches with the disk at 83% ([blueprint-import requirements](mhw-product-requirements-document-blueprint-import-concepts.md), section 2.2). Removing local paths is a new tool class ([ADR-0054](adr/0054-the-method-removes-local-git-paths-proven-merged.md), proposed). ~~Caches, container images and backups are the next Issue's classes.~~ Since [#436](https://github.com/tedeuxx/mhw/issues/436) the same scan and confirmation also cover the npm, pip and Go build caches, dangling images no container uses, and old install backups (not the MCP configuration backups the MCP scan reads), moved to a restorable hold, never deleted; no step reads a file's content ([ADR-0063](adr/0063-cleanup-clears-regenerable-caches-dangling-images-and-holds-old-backups.md), proposed). |
 
 Not in the command set, because they were never designed for the owner's use of the loop: sprint
@@ -712,13 +919,13 @@ Publication follows the workspace brief and the delivery gate; no command is nee
 
 ### Commands in each agent harness
 
-**Rule:** a command is something the owner invokes by hand, so it is rendered as each agent harness's
-**native command file** wherever one exists and works on every surface of that agent harness. Otherwise
-it is a skill. One source text per command is rendered into each format.
+**Rule:** a command is something the owner invokes by hand. It is a **skill** that declares
+`user-invocable: true` (decision 42); the vendor documents command files as the older form of the same
+thing. One source text per command, `method/skills/<name>/SKILL.md`, is rendered.
 
 | Agent harness | Native carrier (user level) | How the owner invokes `/new-issue` | Arguments |
 | --- | --- | --- | --- |
-| Claude Code | Command file `~/.claude/commands/new-issue.md` | `/new-issue fix the release script` | Yes (`$ARGUMENTS`) |
+| Claude Code | Skill `~/.claude/skills/new-issue/SKILL.md`, with `user-invocable: true` | `/new-issue fix the release script` | Yes (`$ARGUMENTS`) |
 | Kiro (CLI and IDE) | Skill `~/.kiro/skills/new-issue/SKILL.md`, a slash command in both | `/new-issue fix the release script` | Free text after the name; placeholder substitution is documented for the CLI only |
 | Codex (CLI and IDE) | Skill `~/.agents/skills/new-issue/`, with implicit invocation switched off so it behaves like a command | `$new-issue fix the release script`, or pick it from `/skills` | No documented syntax: the rest of the message is read as context |
 
@@ -729,9 +936,9 @@ it is a skill. One source text per command is rendered into each format.
   skill is a slash command in both ([enforcement matrix](native-enforcement-matrix.md), finding 3). A
   Kiro skill cannot switch off implicit invocation, so its description tells the agent to run it only
   when the owner types it.
-- **Claude Code note:** the vendor documents commands as merged into skills. The command file format
-  still works and gives the same `/name`. If it is ever removed, the same text moves to
-  `~/.claude/skills/` with no change in how the owner types it.
+- **Claude Code note:** `/name argument` works the same from a skill as it did from a command file
+  (measured in a cloud session, #757). When both exist under one name, the skill wins. Install removes
+  the command file an earlier release wrote; one the owner wrote himself stays, and the skill hides it.
 - **Same pattern for every command:** Claude Code and Kiro use `/name`; Codex uses `$name`.
 - **Text that differs per agent harness:** one source text per command still holds. Where a command must
   name its own agent harness, its body carries the token `{{agent-harness}}`, which the renderer replaces
@@ -765,6 +972,9 @@ instructions, as listed in the [hook budget](#4a-hook-budget). The browser MCP s
 product-lead lands: the user level (decided on #61).
 
 ## 7. Version key per project
+
+*Removed 2026-12-24 ([#700](https://github.com/tedeuxx/mhw/issues/700), decision 23): `mhw status` compares the installed release with the latest one instead.
+This section is what was built until then.*
 
 - **What:** a small file in each project declaring the workstation version range it needs, for example
   `>=3.1 <4`. It is a range, not an exact pin, because a device has one user-level version and several
@@ -807,20 +1017,20 @@ Slices: [#62](https://github.com/tedeuxx/mhw/issues/62),
 
 - The plugin is disabled at project scope.
 - The project keeps only its own items: site-stack skills, site commands, the browser MCP server where
-  the open decision places it, and the version key.
+  the open decision places it~~, and the version key~~ *(struck 2026-12-24, [#700](https://github.com/tedeuxx/mhw/issues/700))*.
 - ~~The content agents (content-writer, content-reviewer) and the voice skill (published-voice) are not
   site items: they live at user level, because they manage the owner's public persona in every external
   interaction, not only the site ([6](#6-working-method-user-layer)).~~ *(Struck 2026-12-11, mhw#577:
   the owner ruled on [#571](https://github.com/tedeuxx/mhw/issues/571) on 2026-11-23 that the content
   lane moves to project level in its one consumer, and «Vão junto» on #577 sends `positioning-sync` and
   `funnel-review` with it.)* The content agents, `published-voice`, `content-publishing`,
-  `positioning-sync` and `funnel-review` are project items of this site, rendered from its
-  `.mhw/method/` by `mhw install --project=<dir>`
+  `positioning-sync` and `funnel-review` are project items of this site, ~~rendered from its
+  `.mhw/method/` by `mhw install --project=<dir>`~~ kept by the site in its own `.claude/` *(2026-12-24, [#700](https://github.com/tedeuxx/mhw/issues/700))*
   ([ADR-0066](adr/0066-the-content-lane-is-project-level-in-its-one-consumer.md)). The trade it gives up:
   content work started from a session outside this repository no longer finds `content-writer` or its
   skills.
 - Its README states the strategy and intent explicitly: its agent harness behaviour comes from the
-  managed workstation at a declared version range, why that is, and that the plugin is not used.
+  managed workstation ~~at a declared version range~~, why that is, and that the plugin is not used.
 - It is changed through that repository's own delivery flow.
 
 Slice: [#64](https://github.com/tedeuxx/mhw/issues/64).
@@ -870,7 +1080,7 @@ Owner requirement: an easy install mechanism run from the git repository itself
 - **One step:** remembered flags, a separate admin-layer installer, a separate profile render and
   separate check runs are not needed.
 - **Version source:** git tags. The numeric SemVer releases cut by CI are what `install` and `update`
-  select, and what the project version key ([7](#7-version-key-per-project)) compares against.
+  select, and what `mhw status` compares the installed release with.
 - **Boundaries:**
   - The admin layer still needs the owner's `sudo`, because the agent cannot run `sudo`.
   - Pasting the desktop-app instructions stays manual, but `status` flags when they are stale.
@@ -936,7 +1146,7 @@ this way needs. By his decision of 2026-10-05, the release candidate carries it 
   (GitHub, the agent harness subscriptions, SonarCloud, Terraform Cloud and others), with the preferred
   settings for each, calibrated from the site project's current stack. Credentials are named by their
   variable names only; values never enter the repository.
-- **Check:** `./mhw check` (and `check --prerequisites` alone) reports, per item: present or
+- **Check:** `./mhw check` ~~(and `check --prerequisites` alone)~~ *(struck 2026-12-24, [#751](https://github.com/tedeuxx/mhw/issues/751))* reports, per item: present or
   missing, authenticated or not, and drift from the preferred settings (for example the GitHub merge
   standard: merge commits on, squash off). A missing required item exits non-zero.
 - **Never applied by the check.** Applying settings to real accounts comes after the owner tests the
@@ -1069,14 +1279,14 @@ is the owner's act, in a fresh session.
 - ~~Interaction standards ([5](#5-interaction-standards-user-layer)), before anything there is built
   ([#60](https://github.com/tedeuxx/mhw/issues/60)).~~
   Held on 2026-10-05 (#60).
-- The agent runtime: local containers, cloud-ready, a web console
+- ~~The agent runtime: local containers, cloud-ready, a web console
   ([#79](https://github.com/tedeuxx/mhw/issues/79)); a new
-  idea that goes through the requirements route first.
+  idea that goes through the requirements route first.~~ Cancelled by the owner on 2026-12-24.
 - Content agents under the persona-wide lens: optional; the owner is open to it.
 - Business case ([1b](#1b-business-case)) ~~and the ten commandments ([1c](#1c-ten-commandments-for-working-with-an-agent-harness-every-day))~~: to be completed and ratified with the owner. The ten commandments were ratified on 2026-11-01 (#77).
 
 Decided: connector access is granted through native per-agent tool lists, not a hook.
 
 Separately pending in the decision-record library: the ratification of every proposed record, listed
-with the other owner asks (~~the ten commandments,~~ the plugin-mirror credential for #62, the runtime
-interview) in the [decision-record index](adr/README.md). Each is raised only when a slice reaches it.
+with the other owner asks (~~the ten commandments,~~ the plugin-mirror credential for #62~~, the runtime
+interview~~) in the [decision-record index](adr/README.md). Each is raised only when a slice reaches it.

@@ -23,10 +23,15 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { readGolden, writeGolden, UPDATE } from '../helpers/golden.js';
-import { throwawayHome, which, harnessStubs } from '../helpers/home.js';
-import { copyRecordedTree, snapshotTree, setRelease } from '../helpers/parity.js';
+import { throwawayHome, which } from '../helpers/home.js';
+import { copyWorkingTree, snapshotTree, setRelease } from '../helpers/parity.js';
 import { goldenName, differences as diffsOf, baseTree } from '../helpers/mcp-golden.js';
+import { stripStream as stripMethodStream } from '../helpers/s700.js';
+import { harnessPathOf, withoutEmptiedEtc, stripStream as withoutHarnesses } from '../helpers/s756.js';
+import { played } from '../helpers/removed-args.js';
+import { stripMcpStream } from '../helpers/s759.js';
 import { CASES, git } from './cases.js';
+import { load } from '../../src/render/method.js';
 import { stubInstallers, stubEnv } from './stub-installers.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -50,7 +55,7 @@ after(() => h.cleanup());
 
 /** Why the cases cannot run here, or ''. */
 export function missing() {
-  if (!POSIX) return 'POSIX only: the throwaway trees of this suite are POSIX; Windows (WSL or Git Bash since #606) is measured by the Git Bash leg of the windows job';
+  if (!POSIX) return 'POSIX only: the throwaway trees of this suite are POSIX; Windows is not tested by CI';
   for (const t of TOOLS) if (!which(t)) return t + ' is not on PATH';
   return '';
 }
@@ -62,12 +67,14 @@ function archive(tree) {
 
 /** A copy of a tree, stamped v3.1.0. @param {string} from @param {string} dest */
 function copyTree(from, dest) {
-  if (from === ROOT) copyRecordedTree(ROOT, dest);
+  if (from === ROOT) copyWorkingTree(ROOT, dest);
   else fs.cpSync(from, dest, { recursive: true, verbatimSymlinks: true });
-  // The method is a frozen input: install-user-layer installs it (install --method) and the golden keeps each
+  // The method is a frozen input: every install brings it and the golden keeps each
   // installed path, so the checkout's own method/ would move the golden on every method change, and with
   // workstation.py retired the golden can no longer be re-recorded. Copied from origin/rc/next at b3c3b16,
-  // the method the goldens hold (the S25 pattern, test/install/install-user-golden.test.js).
+  // the method the goldens hold, then brought to the form the renderer requires (#757: each commands/<name>.md
+  // moved to skills/<name>/SKILL.md, every skill declares user-invocable; the paths are declared in
+  // expected-differences.json). The S25 pattern, test/install/install-user-golden.test.js.
   fs.rmSync(path.join(dest, 'method'), { recursive: true, force: true });
   fs.cpSync(METHOD, path.join(dest, 'method'), { recursive: true });
   fs.rmSync(path.join(dest, '.git'), { recursive: true, force: true });
@@ -98,8 +105,6 @@ function binDir(dir) {
   const bin = path.join(dir, 'bin');
   fs.mkdirSync(bin, { recursive: true });
   for (const t of TOOLS) fs.symlinkSync(t === 'node' ? NODE : /** @type {string} */ (which(t)), path.join(bin, t));
-  // A machine that carries Codex and Kiro, outside the recorded tree (#580: install configures only what it finds).
-  harnessStubs(bin);
   const npm = path.join(dir, 'npm-stand-in');
   fs.writeFileSync(npm, '#!/bin/sh\nfor a in "$@"; do printf \'%s\\n\' "$a" >> "$NPM_LOG"; done\nexit "${NPM_EXIT:-0}"\n');
   fs.chmodSync(npm, 0o700);
@@ -158,7 +163,8 @@ function play(c, from) {
     if (c.stub) Object.assign(env, stubEnv(base));
     for (const [k, v] of Object.entries({ ...(c.env || {}), ...(step.env || {}) })) env[k] = v.replaceAll('<NPM>', path.join(base, 'npm-stand-in'));
     const args = step.args.map((a) => (a === '<OVERLAY>' ? '--overlay=' + path.join(base, 'overlay') : a));
-    const p = spawnSync(NODE, [path.join(tree, 'bin', 'mhw.js'), ...args], { env, cwd: base, encoding: 'utf8', timeout: 600000 });
+    const now = played(tree, args);
+    const p = spawnSync(NODE, now.argv, { env: { ...env, ...now.env }, cwd: base, encoding: 'utf8', timeout: 600000 });
     const label = 'step' + i + ' ' + step.args.join(' ');
     out[label] = { code: p.status };
     out[label + ' stdout'] = normalise(p.stdout, subs);
@@ -186,8 +192,22 @@ function play(c, from) {
   return out;
 }
 
+/**
+ * The recorded side with every file an expected difference declares as the head's only (base ^<absent>$) named as
+ * absent. The comparison visits the paths either side has, so one that neither has would pass unseen: the head must
+ * write each declared path.
+ * @param {string} name @param {Record<string, any>} base
+ */
+function withHeadOnly(name, base) {
+  const files = expected.filter((e) => e.base === '^<absent>$' && e.case.includes(name)).flatMap((e) => e.stream)
+    .filter((s) => s.startsWith('file ')).map((s) => [s.slice('file '.length), '<absent>']);
+  return files.length ? { ...base, files: { ...Object.fromEntries(files), ...base.files } } : base;
+}
+
+/** Both sides without Codex and Kiro (#756) and without #759's MCP material. @param {string} t @param {string} s */
+const stripStream = (t, s) => stripMcpStream(stripMethodStream(t, s), s);
 /** @param {string} name @param {Record<string, any>} base @param {Record<string, any>} head */
-const differences = (name, base, head) => diffsOf(expected, name, base, head);
+const differences = (name, base, head) => diffsOf(expected, name, withHeadOnly(name, withoutEmptiedEtc(base, head)), head, stripStream);
 
 /**
  * A transcript as the golden keeps it. The live arm compares the written files' content between the two
@@ -233,7 +253,55 @@ test('every case has a golden transcript, every golden a case, and every expecte
   assert.equal(expected.filter((e) => e.observed === false).length, 4, 'the four residuals of PR #542');
 });
 
-test('golden: the Node lifecycle commands match the transcripts of workstation.py', { skip: (!DARWIN && 'the transcripts were recorded on macOS; the live arm runs on Linux') || missing() || (UPDATE && 'MHW_UPDATE_GOLDEN=1') }, () => {
+// The transcripts are macOS's, and that arm runs there only: what #756 leaves out of them is checked on every system.
+test('#756 leaves out of the recorded admin files the two harnesses\' own paths and an emptied admin/etc, and nothing else', () => {
+  const gone = new Set();
+  const kept = new Set();
+  for (const c of CASES) {
+    const was = readGolden(SLICE, goldenName(c.name));
+    const files = Object.keys(was.files || {});
+    // The head: the recorded files without either harness's, and without a directory only they were in.
+    const mine = files.filter((f) => !harnessPathOf(f) && !(f === 'admin/etc' && files.every((x) => !x.startsWith('admin/etc/') || harnessPathOf(x))));
+    const head = { ...was, files: Object.fromEntries(mine.map((f) => [f, was.files[f]])) };
+    assert.deepEqual(diffsOf([], c.name, withoutEmptiedEtc(was, head), head, stripStream), [], c.name);
+    for (const f of files) if (f.startsWith('admin/')) (mine.includes(f) ? kept : gone).add(f);
+  }
+  const kiro = 'admin/Library/Application Support/Kiro';
+  assert.deepEqual([...gone].sort(), [kiro, kiro + '/managed-settings.json', 'admin/etc', 'admin/etc/codex', 'admin/etc/codex/requirements.toml']);
+  assert.ok([...kept].some((f) => f.includes('/ClaudeCode/managed-settings.d/')), 'control: Claude Code\'s file is compared');
+  assert.ok([...kept].some((f) => f.includes('/personal-multi-harness-workstation-configuration/')), 'control: mhw\'s own files are compared');
+});
+
+// The golden arm below is macOS only, so the frozen method it installs is checked here on every system.
+test('the frozen method is one the renderer accepts, and its files are the recorded ones but for the declared moves', () => {
+  const { skills, agents } = load(METHOD, 'method', process.platform);
+  const inMethod = (/** @type {string} */ f) => /^home\/\.claude\/(?:agents|commands|skills)(?:\/|$)/.test(f);
+  /** @type {Record<string, string>} */
+  const head = { 'home/.claude/agents': 'dir 755', 'home/.claude/skills': 'dir 755' };
+  for (const n of agents.keys()) head['home/.claude/agents/' + n + '.md'] = 'file 644';
+  for (const n of skills.keys()) Object.assign(head, { ['home/.claude/skills/' + n]: 'dir 755', ['home/.claude/skills/' + n + '/SKILL.md']: 'file 644' });
+  const was = Object.fromEntries(Object.entries(readGolden(SLICE, goldenName('install-user-layer')).files).filter(([f]) => inMethod(f)));
+  // Without stripStream's method rule, which takes these very files out of the golden arm (#751).
+  const diffs = (/** @type {Record<string, string>} */ files) => diffsOf(expected, 'install-user-layer', withHeadOnly('install-user-layer', { files: was }), { files }, withoutHarnesses);
+  assert.deepEqual(diffs(head), []);
+  const { 'home/.claude/skills/handoff/SKILL.md': _, ...without } = head;
+  assert.equal(diffs(without).length, 1, 'a moved skill the head does not write');
+  assert.equal(diffs({ ...head, 'home/.claude/commands/handoff.md': 'file 644' }).length, 1, 'a command file the head still writes');
+  assert.equal(diffs({ ...head, 'home/.claude/commands/other.md': 'file 644' }).length, 1, 'a command file nothing declares');
+});
+
+test('#756 keeps admin/etc in the comparison when anything else is under it, or the head has it too', () => {
+  const codex = { 'admin/etc': 'dir 755', 'admin/etc/codex': 'dir 755', 'admin/etc/codex/requirements.toml': 'file 644' };
+  const diffs = (/** @type {any} */ was, /** @type {any} */ now) => diffsOf([], 'x', withoutEmptiedEtc({ files: was }, { files: now }), { files: now }, stripStream).length;
+  assert.equal(diffs(codex, {}), 0);
+  assert.equal(diffs({ ...codex, 'admin/etc/claude-code': 'dir 755' }, {}), 2, 'both the directory and the other path');
+  assert.equal(diffs(codex, { 'admin/etc': 'dir 700' }), 1, 'a changed mode is still seen');
+  assert.equal(diffs({ 'admin/etc': 'dir 755' }, {}), 1, 'an empty one no harness explains');
+  assert.equal(diffs({}, { 'admin/etc': 'dir 755' }), 1, 'one only the head has');
+  assert.equal(diffs({ 'admin/Library/Application Support/Kiro/other.json': 'file 644', 'admin/Library/Application Support/KiroX': 'dir 755' }, {}), 2);
+});
+
+test('golden: the Node lifecycle commands match the transcripts of workstation.py', { skip: (!DARWIN && 'the transcripts were recorded on macOS; these cases run in CI on the release candidate only') || missing() || (UPDATE && 'MHW_UPDATE_GOLDEN=1') }, () => {
   /** @type {string[]} */
   const diffs = [];
   for (const c of PLAYED) diffs.push(...differences(c.name, readGolden(SLICE, goldenName(c.name)), forGolden(play(c, ROOT))));

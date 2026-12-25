@@ -32,7 +32,6 @@
     "paths": [
       "src/lib/clean.js",
       "src/lib/clean-unicode.js",
-      "src/lib/yaml-subset.js",
       "src/lib/journal.js"
     ]
   }

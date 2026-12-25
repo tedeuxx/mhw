@@ -8,6 +8,9 @@
 //   live:   where the base revision still holds profile.py (until this slice merges) and python3 is on
 //           PATH, the original runs on the same directories beside the Node command. POSIX only.
 //           MHW_UPDATE_GOLDEN=1 rewrites the golden transcripts from the Python side, never from the Node side.
+// The transcripts and the matrix were recorded again for #756 from the Node command as it was before that change,
+// with profiles naming Claude's surfaces only and the plan's one sentence on the installer already reworded: every
+// other byte of the outputs is the earlier command's.
 // Normalised before comparing: the case directory (<BASE>), and in desktop-instructions.md the floor each
 // side read from its own tree's global/AGENTS.md (<FLOOR>), so a later edit of the floor is not a parity
 // failure while a change to anything around it still is; in clipboard.conf, likewise, the pt-BR locale

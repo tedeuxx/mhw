@@ -1,7 +1,7 @@
 // The working-method renderer's suite (Issue #61, ADR-0032): the node:test form of the deleted
 // global/method/method_render_test.py (#489, S18 of #470), one test per Python test method, on throwaway
 // homes only. The two regressions it exists for: a rendered agent that loses its tool list, and a rendered
-// file that loses its provenance stamp (ADR-0029). Both are asserted per file, in every agent harness.
+// file that loses its provenance stamp (ADR-0029). Both are asserted per file.
 // Most of the rest are drift checks over STRINGS of method/: they assert a rule is WRITTEN, never that a
 // session follows it.
 import { test, describe, before } from 'node:test';
@@ -9,24 +9,18 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { pathToFileURL } from 'node:url';
-import { claudeCommand, commandAsSkill, codexPolicy, marker, SourceError, HARNESS_TOKEN } from '../../src/render/method.js';
-import { parseToml } from '../../src/lib/toml.js';
-import { asUri } from '../../src/render/method.js';
-import { harnessPath } from '../helpers/home.js';
+import { marker } from '../../src/render/method.js';
 import {
   ROOT, SOURCE, MARKER, STAMP, OTHER, SCRIPTS_DIR, SKILLS, COMMANDS, byCode, methodHome, sourceCopy, tempDir, read, frontMatter,
   fieldsOf, markerLine, flatten, unstruckParagraphs, liveText, methodFiles, sourceAgents, filesUnder,
 } from '../helpers/method-home.js';
 
 const POSIX = process.platform !== 'win32';
-/** @type {Record<string, string>} */
-const KIRO = { Read: 'read', Grep: 'read', Glob: 'read', Write: 'write', Edit: 'write', Bash: 'shell' };
-// Stated, not derived from the renderer: the documents a rite names and the render installs (#181). None
-// since #599: the funnel-review store contract left with `mhw funnel-review`, and the rite carries the
-// collection file's shape itself. The mechanism stays, exercised on a source copy below and in S18.
+// Stated, not derived from the renderer: the files under method/scripts/ that a rendered body names and the render
+// installs. Today that is the script of the gate's hold 2 (#757). No document is named since #599; that half
+// is exercised on a source copy below and in S18.
 /** @type {string[]} */
-const DOCUMENTS = [];
+const DOCUMENTS = ['hold-2.mjs'];
 // The old command names, kept for one release as deprecated aliases (2026-10-26) and removed at #524 once
 // that release had shipped. Stated, so the regression below names exactly what an earlier install left.
 /** @type {Record<string, string>} */
@@ -38,11 +32,8 @@ const ALL_MD = methodFiles('.md');
 function allTargets() {
   /** @type {string[]} */
   const out = [];
-  for (const s of SKILLS) out.push('.claude/skills/' + s + '/SKILL.md', '.agents/skills/' + s + '/SKILL.md', '.kiro/skills/' + s + '/SKILL.md');
-  for (const c of COMMANDS) {
-    out.push('.claude/commands/' + c + '.md', '.agents/skills/' + c + '/SKILL.md', '.agents/skills/' + c + '/agents/openai.yaml', '.kiro/skills/' + c + '/SKILL.md');
-  }
-  for (const a of Object.keys(AGENTS)) out.push('.claude/agents/' + a + '.md', '.codex/agents/' + a + '.toml', '.kiro/agents/' + a + '.json');
+  for (const s of SKILLS) out.push('.claude/skills/' + s + '/SKILL.md');
+  for (const a of Object.keys(AGENTS)) out.push('.claude/agents/' + a + '.md');
   out.push(...DOCUMENTS.map((d) => SCRIPTS_DIR + '/' + d));
   return out;
 }
@@ -54,25 +45,34 @@ const count = (text, re) => (text.match(re) || []).length;
 
 describe('the source shape', () => {
   test('the target set', () => {
-    assert.deepEqual(Object.keys(AGENTS).sort(byCode), ['developer', 'harness-engineer', 'product-lead',
-      'quality-assurance', 'scrum-master', 'tech-lead']);
+    assert.deepEqual(Object.keys(AGENTS).sort(byCode), ['harness-engineer', 'product-lead',
+      'quality-assurance', 'scrum-master', 'software-engineer', 'tech-lead']);
     // harness-engineer was named agents-lead until #699 (PRD revision 5, decision 21).
     // #577: content-writer and content-reviewer left for project level with the content lane.
-    // #698: workflow absorbed agents-configuration and orchestration, scm absorbed merge-authority (#195) and
+    // #698: workflow absorbed agents-configuration and orchestration, github absorbed merge-authority (#195) and
     // merge-pull-request (#591), definition-of-done absorbed quality-gates.
-    assert.deepEqual(SKILLS, ['workflow', 'shell', 'documentation-standard', 'engineering-standards', 'definition-of-ready',
-      'definition-of-done', 'scm', 'ci', 'provisioning', 'planning-poker', 'code-review',
+    // The skills the owner does not type: every one declares user-invocable: false (PRD decision 42).
+    assert.deepEqual(SKILLS.filter((s) => !COMMANDS.includes(s)), ['workflow', 'shell', 'documentation-standard', 'engineering-standards', 'definition-of-ready',
+      'definition-of-done', 'github', 'github-actions', 'terraform', 'planning-poker', 'quality-gate', 'copy-review', 'work-selection',
+      // #757: the parts of github that are one activity each.
+      'post-merge', 'versioning', 'permission-rules', 'repository-settings',
+      // #757: how something reaches the owner, out of workflow.
+      'escalation',
+      // #757: the sprint, out of workflow.
+      'github-milestones', 'sprint-coordination',
       // #594: the worklog, which replaced mhw worklog.
       'worklog',
       // #599: onboarding, which replaced mhw onboard.
-      'onboard',
+      'repository-onboarding',
       // The four rites moved at #130 (owner, 2026-10-12) and became skills on 2026-10-26 (owner: "para mim sao skills").
       // #577: published-voice, content-publishing, positioning-sync and funnel-review left for project level.
       'sprint-planning', 'sprint-review', 'sprint-retrospective'].sort(byCode));
-    // #198 added /handoff; #522 added /backlog-grooming; #432 added /welcome; #441 added /session-lessons;
+    for (const s of SKILLS) assert.equal(fieldsOf(src('skills/' + s + '/SKILL.md')).get('user-invocable'), String(COMMANDS.includes(s)), s);
+    assert.ok(!fs.existsSync(path.join(SOURCE, 'commands')));
+    // The eleven the owner types (PRD decision 47). #198 added /handoff; #522 added /backlog-grooming; #432 added /welcome;
     // #435 added /cleanup.
     assert.deepEqual(COMMANDS, ['autonomy', 'new-issue', 'new-prd', 'prd-to-issues', 'what-else', 'blueprint', 'handoff', 'need-me',
-      'backlog-grooming', 'welcome', 'session-lessons', 'cleanup'].sort(byCode));
+      'backlog-grooming', 'welcome', 'cleanup'].sort(byCode));
   });
 
   test('no old command name is left', () => {
@@ -80,7 +80,7 @@ describe('the source shape', () => {
     // 2026-11-20: "isso nao deveria existir depois do /new-prd").
     assert.deepEqual(COMMANDS.filter((c) => c.includes('idea')), []);
     for (const c of COMMANDS) {
-      const file = src('commands/' + c + '.md');
+      const file = src('skills/' + c + '/SKILL.md');
       assert.ok(!frontMatter(file).join('\n').includes('deprecated-aliases'), c);
       assert.ok(!read(file).includes('is the old name of'), c);
     }
@@ -95,65 +95,85 @@ describe('the source shape', () => {
   test('every agent declares tools and preloads known skills', () => {
     for (const [name, a] of Object.entries(AGENTS)) for (const s of a.skills) assert.ok(SKILLS.includes(s), name);
     // #437 (ADR-0052): scrum-master reads the tracker itself; it holds no Write and no Edit.
-    assert.deepEqual(AGENTS['scrum-master'].tools, ['Read', 'Grep', 'Glob', 'Bash']);
+    assert.deepEqual(AGENTS['scrum-master'].tools, ['Read', 'Grep', 'Glob', 'Bash', 'Skill']);
     // the browser grant stays read-only natively: the input-carrying tools are excluded
     assert.ok(AGENTS['product-lead'].excluded.includes('mcp__chrome-devtools__evaluate_script'));
   });
 });
 
-// Issue #437 (ADR-0052): scrum-master reads the pool from the tracker itself, read-only, on the owner's
-// middle path (issuecomment-7445285588): Kiro narrows its shell natively, Codex keeps the read-only sandbox
-// and is handed the pool, Claude Code holds the list by instruction (measured: a Bash(<prefix>:*) agent
-// entry is not honoured). The string checks assert the rule is WRITTEN; the render checks are in 'render'.
+// Issue #437 (ADR-0052): scrum-master reads the tracker itself; since #757 it also writes one comment, the
+// record of its own act. The list is an instruction in Claude Code (a `Bash(<prefix>:*)` agent entry is not
+// honoured). The string checks assert the rule is WRITTEN; the render checks are in 'render'. What its mandate
+// says is in test/method/scrum-master-mandate.test.js.
 // git ls-remote is off the list: --upload-pack=<program> runs a program (#635 lens, measured).
-const SM_SHELL = ['gh issue list', 'gh issue view', 'gh pr list', 'gh pr view', 'gh pr checks', 'gh pr diff', 'git log', 'git show'];
-describe('scrum-master reads the tracker read-only (#437)', () => {
+const READ_SHELL = ['gh issue list', 'gh issue view', 'gh pr list', 'gh pr view', 'gh pr checks', 'gh pr diff', 'git log', 'git show'];
+describe('scrum-master reads the tracker and writes only its own record (#437, #757)', () => {
   const BRIEF = src('agents/scrum-master.md');
-  test('it is granted reads and a narrowed shell, never Write or Edit, and preloads shell', () => {
+  test('it is granted reads and gh api, never Write or Edit, and loads shell before its first command', () => {
     const a = AGENTS['scrum-master'];
     assert.ok(a.tools.includes('Bash'));
     for (const t of ['Write', 'Edit']) assert.ok(!a.tools.includes(t), t);
-    assert.deepEqual(a.shell, SM_SHELL);
-    for (const c of a.shell) assert.ok(/^(gh (issue|pr) (list|view|checks|diff)|git (log|show))$/.test(c), c);
-    assert.ok(a.skills.includes('shell'));
-    // #699: product-lead holds the same list to select the next item (ADR-0052, extended 2026-12-19); no other agent declares one.
-    assert.deepEqual(AGENTS['product-lead'].shell, SM_SHELL);
+    assert.deepEqual(a.shell, [...READ_SHELL, 'gh api']);
+    assert.deepEqual(a.skills, ['escalation']);
+    assert.ok(a.tools.includes('Skill') && /\*\*Before your first command, load\s`shell`\*\*/.test(fs.readFileSync(BRIEF, 'utf8')));
+    // #699: product-lead holds the reads to select the next item (ADR-0052, extended 2026-12-19), and gh api, which alone works in a cloud session; no other agent declares a list.
+    assert.deepEqual(AGENTS['product-lead'].shell, [...READ_SHELL, 'gh api']);
     for (const [name, other] of Object.entries(AGENTS)) if (!['scrum-master', 'product-lead'].includes(name)) assert.deepEqual(other.shell, [], name);
   });
-  test('its brief lists the reads, the per-harness holder and its evidence, and cites the ruling', () => {
-    const live = liveText(BRIEF);
-    for (const needle of ['**What you may run — the prefixes in your `shell-allowlist:`, and nothing else:**', 'gh issue list --repo',
-      'gh pr view', '`git ls-remote` is off the list', '**no option starting `--o`**', '**`gh api` is not on the list**', '**What you never run, whatever the spelling:**',
-      '**measured: not accepted** (Claude Code 2.1.337, ADR-0052)', '**you do not query.**', 'issuecomment-7445285588',
-      'PROCESS-RECORD', 'read: <each repository you read']) {
+  test('the shell skill says how a listed shell is used, and what holds the list', () => {
+    const live = liveText(src('skills/shell/SKILL.md'));
+    for (const needle of ['## A shell limited to a list', '**Claude Code does not enforce the list**', '**Read GitHub with the commands of this skill**',
+      'never `--jq`, `-q`, `--template` or `-t`', '--limit 200', '**A write is `gh api` in both**', 'no option that starts with `--o`', '`git ls-remote` can run a program', 'The only programs you may run are the ones written in this skill.',
+      'Never edit or delete a comment.', '**A read you need that is not on the list is not improvised.**']) {
       assert.ok(live.includes(needle), needle);
     }
-    for (const c of SM_SHELL) assert.ok(live.includes('`' + c), c);
-    assert.ok(!live.includes('pool-as-shown'));
-    const d = String(fieldsOf(BRIEF).get('description'));
-    assert.ok(d.includes('Reads the tracker itself, read-only'));
-    assert.ok(!d.includes('holds NO tools'));
+  });
+  // #757 (ADR-0052, 2026-12-23): gh api in closed shapes, because a cloud session refuses gh issue and gh pr.
+  test('the gh api commands are a closed set: the endpoint first, a method always, one write, nothing paginated', () => {
+    const part = read(src('skills/shell/SKILL.md')).split('\n### Where the list names `gh api`\n')[1].split('\n## ')[0];
+    const commands = [...part.matchAll(/^```\n([\s\S]*?)\n```$/gm)].map((m) => m[1]);
+    const R = 'gh api repos/<owner>/<repo>/';
+    assert.deepEqual(commands.map((c) => c.split(' --jq ')[0]), [
+      R + 'issues -X GET -f state=open -f per_page=100 -f page=<page>', R + 'issues/<n> -X GET',
+      R + 'issues -X GET -f state=open -f milestone=none -f per_page=100 -f page=<page>',
+      R + 'issues/<n>/comments -X GET -f per_page=100 -f page=<page>', R + 'pulls -X GET -f state=open -f per_page=100 -f page=<page>',
+      R + 'pulls/<n> -X GET', R + 'pulls/<n>/files -X GET -f per_page=100 -f page=<page>', R + 'milestones -X GET -f state=all -f per_page=100 -f page=<page>',
+      R + 'issues -X GET -f state=open -f per_page=100 -f page=<page>',
+      R + 'issues/<n>/comments -X POST -F body=@-']);
+    const programs = commands.map((c) => c.split(' --jq ')[1]);
+    assert.equal(programs.pop(), ".html_url <<'EOF'\n<the text>\nEOF");
+    for (const p of programs) {
+      assert.match(p, /^'[^']+'$/);
+      assert.doesNotMatch(p, /\benv\b|\$|\binput|\.\.|hostname|DELETE/, 'a program that reads the environment, or that a permission rule refuses');
+    }
+    for (const c of commands) assert.equal(c.includes('per_page=100'), c.includes('on this page'), 'a paged read says how many it returned');
+    const live = flatten(part);
+    for (const needle of ['Run only the commands below, as written.**', 'never compose, extend or shorten a `--jq` program.', '**The permission rule does not hold you to them.**',
+      'also lets other writes on the same endpoints run: editing or closing an Issue, changing a pull request, merging one. Only this instruction stops you.',
+      '**The endpoint comes first, then the method.**', '**`-X GET` is never left out**', 'Never `--paginate`', 'only where your brief says what you may post']) assert.ok(live.includes(needle), needle);
   });
   // #699 (PRD revision 5, decision 20): selecting the next item moved to product-lead, and the record with it.
   test('scrum-master keeps only process; product-lead selects and carries the selection-record format (#699)', () => {
     const sm = String(fieldsOf(BRIEF).get('description'));
-    assert.ok(sm.includes('It does NOT choose the next item'), sm);
+    assert.ok(sm.includes('It never chooses the next item'), sm);
     assert.ok(!sm.includes('selects ONE profile plus stage'), sm);
     assert.ok(!liveText(BRIEF).includes('pool-as-read:'), 'the selection-record format left scrum-master');
-    const PL = src('agents/product-lead.md');
-    const pl = liveText(PL);
-    for (const needle of ['## Selection <N> — <YYYY-MM-DD>', 'pool-as-read:', '### Eligible pool, ranked', 'profile: <one persona name>',
-      'SELECTION-RECORD', '**Your `shell-allowlist:` is the same list `scrum-master` holds**', 'issuecomment-7870167513']) {
+    // #757: the procedure and the record are the work-selection skill's; the brief keeps the mandate.
+    const pl = liveText(src('skills/work-selection/SKILL.md'));
+    for (const needle of ['## Selection <N> — <YYYY-MM-DD>', 'pool-as-read:', '### Eligible pool, ranked', 'profile: <one agent>',
+      'SELECTION-RECORD', '**While you order or select, you only read.**']) {
       assert.ok(pl.includes(needle), needle);
     }
-    for (const c of SM_SHELL) assert.ok(pl.includes('`' + c + '`'), c);
-    assert.ok(String(fieldsOf(PL).get('description')).includes('SELECTING the next item'));
+    const PL = src('agents/product-lead.md');
+    assert.ok(!liveText(PL).includes('pool-as-read:'), 'the record left the brief');
+    for (const c of READ_SHELL) assert.ok(String(fieldsOf(PL).get('shell-allowlist')).split(', ').includes(c), c);
+    assert.ok(String(fieldsOf(PL).get('description')).includes('select the next item'));
   });
   test('no live sentence still says it holds no tools, or that the owner priced the grant', () => {
     // Every method file that names the profile (#635 lens: a hand list missed product-lead).
     const files = ALL_MD.filter((f) => read(src(f)).includes('scrum-master'));
     // #698 merged two of those files (agents-configuration and orchestration) into workflow.
-    assert.ok(files.includes('agents/product-lead.md') && files.length > 9, files.join(','));
+    assert.ok(files.includes('skills/workflow/SKILL.md') && files.length > 7, files.join(','));
     for (const f of files) {
       // A paragraph that names the profile, and every paragraph of a section headed by it (a persona's
       // section about it says "It holds ..." without the name).
@@ -170,16 +190,14 @@ describe('scrum-master reads the tracker read-only (#437)', () => {
     }
     assert.ok(!read(src('../docs/adr/0052-scrum-master-reads-the-tracker-read-only.md')).includes('The owner priced'));
   });
-  test('the workflow skill tells the main session not to assemble the pool, with the Codex exception', () => {
+  test('the workflow skill tells the main session not to assemble the pool', () => {
     const live = liveText(src('skills/workflow/SKILL.md'));
     // #699: the selection moved to product-lead.
-    assert.ok(live.includes('8. ** `product-lead` reads the pool from the tracker itself; you do not assemble it**'));
-    assert.ok(live.includes('never with a hand-made list of Issues'));
-    assert.ok(live.includes('**The Codex exception:**'));
-    assert.ok(live.includes('hand it their raw output unedited'));
+    assert.ok(live.includes('8. **`product-lead` reads the pool from the tracker itself; you do not assemble it.**'));
+    assert.ok(live.includes('never with a list of Issues made by hand'));
+    assert.ok(live.includes('hand it the output unedited'));
     const plan = liveText(src('skills/sprint-planning/SKILL.md'));
     assert.ok(plan.includes("**it runs step 1's query itself, read-only, and derives the three classes.**"));
-    assert.ok(plan.includes("the rite hands it step 1's raw query output, unedited"));
   });
 });
 
@@ -188,11 +206,11 @@ describe('scrum-master reads the tracker read-only (#437)', () => {
 // tool switch replaces that section only. Vendor words outside both are the regression.
 /** @type {Record<string, [string, RegExp]>} */
 const CAPABILITY_SKILLS = {
-  // #698: `gh-api` is a file name of this repository in scm's release risk rule (gh-api.js, gh-api.conf), not the tool.
-  scm: ['GitHub', /\bGitHub\b|\bgh\b(?!-api\.)/],
-  ci: ['GitHub Actions', /\bGitHub\b|\.github\/|workflow_dispatch|\buses:/],
+  // #698: `gh-api` is a file name of this repository in github's release risk rule (gh-api.js, gh-api.conf), not the tool.
+  github: ['GitHub', /\bGitHub\b|\bgh\b(?!-api\.)/],
+  'github-actions': ['GitHub Actions', /\bGitHub\b|\.github\/|workflow_dispatch|\buses:/],
   'definition-of-done': ['SonarCloud', /Sonar|SONAR_/],
-  provisioning: ['Terraform Cloud', /[Tt]erraform|\bTFC\b|TF_WORKSPACE/],
+  terraform: ['Terraform Cloud', /[Tt]erraform|\bTFC\b|TF_WORKSPACE/],
 };
 const DISCLAIMER_RE = /^> \*\*Written for the selected tool: (.+?)\.\*\*/;
 
@@ -234,14 +252,15 @@ describe('capability skills', () => {
       assert.deepEqual(p.section.slice(1).filter((l) => l.startsWith('## ')), [], name + ': the tool section must be the last section');
     }
   });
-  test('scm keeps the two layers and deny wins', () => {
-    const text = capabilityParts('scm').rest.join('\n');
+  test('permission-rules keeps the two layers and deny wins', () => {
+    const text = read(src('skills/permission-rules/SKILL.md'));
     assert.ok(text.includes('Deny from any layer wins'));
     assert.ok(text.includes('settings.local.json'));
   });
   test('no tool word outside the disclaimer and the tool section', () => {
     for (const [name, [, pattern]] of Object.entries(CAPABILITY_SKILLS)) {
-      assert.deepEqual(capabilityParts(name).rest.filter((l) => pattern.test(l)), [], name + ': tool-specific text outside its tool section');
+      // A skill named after its tool says that name in its own `name:` field only.
+      assert.deepEqual(capabilityParts(name).rest.filter((l) => l !== 'name: "' + name + '"' && pattern.test(l)), [], name + ': tool-specific text outside its tool section');
     }
   });
 });
@@ -249,28 +268,24 @@ describe('capability skills', () => {
 // Issue #176 (owner, 2026-10-13: "Mover pro mhw"): the review routing, the loop-mode contract and the ask
 // rules live in the method's `workflow` skill, not in a project's root brief.
 const ORCHESTRATION = src('skills/workflow/SKILL.md');
+const ESCALATION = src('skills/escalation/SKILL.md');
 const ROOT_BRIEF_BLOCKS = /loop-mode-contract|hitl-escalation-format|review-chain-routing/;
 const CONSUMER_WORDS = /tadeumendonca|tedeuxx|apps\/fed|\.brand\b|-io\b/gi;
 // The prose forms the pointers took before #176, when they sent a reader to a project's root brief.
 const ROOT_BRIEF_PROSE = /root brief's \(`AGENTS\.md`\)|each repository's root brief \(`AGENTS\.md`\)|the root brief \(`AGENTS\.md`\), or the record|`AGENTS\.md`'s escalation section|`AGENTS\.md` wins|The root brief is where those rules bind/g;
-// Every pointer site #176 wrote: ten repointed from a root brief, one added (new-issue.md).
+// The pointer sites #176 wrote that are still in the method; one was added (new-issue.md).
 const FORMER_POINTERS = [
-  ['commands/autonomy.md', 'it lives in `docs/loop-mode.md`, and it is READ before the pool predicate', "the `workflow` skill's *The loop-mode contract* section", 'The loop-mode contract'],
-  ['commands/autonomy.md', 'surfaces what is missing', "the `workflow` skill's *How to ask the owner* section", 'How to ask the owner'],
+  ['skills/autonomy/SKILL.md', 'you give the turn to merge', '(`workflow`, *The loop-mode contract*, rules 5 and 6)', 'The loop-mode contract'],
+  ['skills/autonomy/SKILL.md', '**the drain does not enter**: surface', 'as `escalation`, *How to ask the owner*, says', 'How to ask the owner'],
   // Two funnel-review sites left with that skill for project level (#577).
   // Added by #176, not repointed: before it this site named only the user-level brief.
-  ['commands/new-issue.md', 'This is the interview half of the HITL escalation format', "the method's `workflow` skill, *How to ask the owner*", 'How to ask the owner'],
-  ['skills/sprint-planning/SKILL.md', 'It is not an independent source', "the `workflow` skill's *How to ask the owner*", 'How to ask the owner'],
-  ['agents/scrum-master.md', 'and `scrum` is one value of a closed enum of two', '*The loop-mode contract* in the `workflow` skill', 'The loop-mode contract'],
-  ['agents/product-lead.md', 'two branches whose verdicts each attest a head', '*The loop-mode contract* of the `workflow` skill', 'The loop-mode contract'],
-  ['skills/workflow/SKILL.md', 'Two artifacts carry it and neither is this file.', '*The loop-mode contract* in the `workflow` skill', 'The loop-mode contract'],
-  ['skills/workflow/SKILL.md', 'These rows route INTAKE. The REVIEW chain is routed too', 'It lives in the `workflow` skill, *Review is routed by type*', 'Review is routed by type'],
-  ['skills/workflow/SKILL.md', 'THE REVIEW GATE DOES NOT', '*The loop-mode contract* of the `workflow` skill', 'The loop-mode contract'],
+  ['skills/new-issue/SKILL.md', 'This is an interview, and an interview takes no options.', '`escalation`, *How to ask the owner*, rule 5', 'How to ask the owner'],
+  ['skills/sprint-planning/SKILL.md', '**One question about the whole composition, never a walk through the items.**', "the `escalation` skill's *How to ask the owner*", 'How to ask the owner'],
 ];
 
-/** One `## heading` section of the workflow skill; whitespace-flattened unless flat is false. @param {string} heading */
-function orchestrationSection(heading, flat = true) {
-  const text = read(ORCHESTRATION);
+/** One `## heading` section of a skill; whitespace-flattened unless flat is false. @param {string} heading */
+function orchestrationSection(heading, flat = true, file = ORCHESTRATION) {
+  const text = read(file);
   const start = text.indexOf('\n## ' + heading + '\n');
   assert.ok(start >= 0, heading);
   const end = text.indexOf('\n## ', start + 1);
@@ -297,47 +312,33 @@ describe('orchestration owns the blocks', () => {
     const section = orchestrationSection('Review is routed by type');
     for (const row of ['| `loop` | one `harness-engineer` lens pass, plus the gate |',
       "| `product` | the leads' lenses as the change warrants, plus the gate |",
-      '| `content` | where the project carries a content lane: its `content-writer` drafts, its `content-reviewer` repairs the draft in place (two rounds at most), plus the gate |']) {
+      "| `content` | where the project carries a content lane, that lane's own review, plus the gate |"]) {
       assert.ok(section.includes(row), row);
     }
-    for (const clause of ['The gate runs on every merge request, under both of its lenses.', 'never removes a hold and never changes a verdict literal',
-      'The reader-facing copy criterion fires whatever the type.', 'No rule keys on a round count.',
-      '`loop` by `harness-engineer` alone, `content` by `product-lead` alone']) {
+    for (const clause of ['The gate runs on every pull request, under both of its lenses.', 'The type never narrows a criterion, removes a hold or changes the words of a verdict.',
+      '**No rule counts rounds.**', '**A lens that the row does not name needs its reason in the dispatch.**']) {
       assert.ok(section.includes(clause), clause);
     }
   });
   test('the loop-mode contract keeps every untouchable', () => {
     const section = orchestrationSection('The loop-mode contract');
-    for (const clause of ['never a permission rule', 'the permission floor', 'the gate and its lenses', 'head-scoped verdicts', 'only-the-owner-opens-work',
-      '(`sp:N` in both modes)', "the routing labels or the container's existence", '`content` has no second mode', 'never on an empty pool',
-      'Development parallelises; review does not.', 'The later merge request merges its base, keeps both sides and re-runs every gate before review.', '`docs/loop-mode.md`', 'this contract wins',
-      'One issue, one git worktree; no count bounds development.', 'At most one merge request is in review at a time',
-      "Remove a slice's worktree after its merge."]) {
+    for (const clause of ['**A mode never touches** the permission floor, the gate and its lenses, verdicts tied to a head, who opens work, the readiness bar (`sp:N` in both modes), the type labels, or the existence of the milestone.',
+      '`content` is never in the pool', '**In `scrum`, the exhausted sprint triggers the rites.**', '**Read it before any pool query, and never infer it from a result**',
+      'Development and review run in parallel; merges run one at a time.', 'The later pull request merges its base, keeps both sides and re-runs every gate before it merges.', '`docs/loop-mode.md`', 'this contract wins',
+      'One Issue, one git worktree, one pull request; no count bounds development.', 'only the next in line takes in the base',
+      'Remove the worktree after its merge.', '**Nothing enters a running iteration by itself**']) {
       assert.ok(section.includes(clause), clause);
     }
   });
-  test('shared files bar no parallel slice; the later one merges its base and review stays serial', () => {
+  test('shared files bar no parallel slice; the later one merges its base and merges run one at a time', () => {
     // Issue #438 (PRD section 3.2, the owner's answer: maximal parallelism).
     const contract = liveText(ORCHESTRATION);
-    for (const clause of ['merges the current trunk into itself with a real merge commit', 'keeping the intent of both sides',
-      'regenerates generated files from their sources', 're-runs the tests and CI checks on the merged head; then the review gate reviews that head',
-      'is not merged: it is a trade, raised under the escalation standard', 'Shared files do not bar parallel development']) {
+    for (const clause of ['Its author resolves each conflict by the intent of both sides, generates generated files again instead of merging them by hand, and runs the tests and CI again; then the review gate rechecks that head.',
+      'is not merged: raise it as `escalation` says.', 'Files in common never bar parallel work.', 'Never a rebase']) {
       assert.ok(contract.includes(clause), clause);
     }
-    // The restatements carry the new rule, not only the absence of the old one.
-    assert.ok(liveText(src('skills/workflow/SKILL.md')).includes('merge the current trunk into the branch, keep both sides and re-run every gate before review'),
-      'workflow inner loop: merge-base sentence');
-    const autonomy = liveText(src('commands/autonomy.md'));
-    for (const clause of ['the later merge request merges its base, keeps both sides and re-runs every gate before review',
-      'not the same Issue and not the merge request in review']) {
-      assert.ok(autonomy.includes(clause), 'autonomy.md: ' + clause);
-    }
-    // #699: the selection rules moved from scrum-master to product-lead.
-    const sm = liveText(src('agents/product-lead.md'));
-    for (const clause of ['shared files no longer bar a selection between the drain\'s own slices', 'both go into the set',
-      '**Review stays serial**', '`shared-files:` is a note for that merge, not a criterion']) {
-      assert.ok(sm.includes(clause), clause);
-    }
+    // The selection does not keep an item out for a file it shares.
+    assert.ok(liveText(src('skills/work-selection/SKILL.md')).includes('A file that two items share does not keep either out'));
     // The retired rule may survive only inside a struck span, anywhere in the method.
     const retired = /prefer a smaller set over a colliding one|An item you cannot clear on this criterion does not go into the set|rebase onto the current trunk|rebase-before-gate|non-collision: |non-overlapping slice|nothing disjoint/gi;
     assert.deepEqual(hitsIn(retired, unstruckParagraphs), [], 'a method file still states the retired collision or rebase rule');
@@ -348,9 +349,9 @@ describe('orchestration owns the blocks', () => {
     assert.deepEqual(hitsIn(/`wip:?`|\bwip: ?(?:\d|N\b)/g, unstruckParagraphs), [], 'a method file still names the retired wip count outside a struck span');
   });
   test('/autonomy off assumes no single slice in flight', () => {
-    const text = read(src('commands/autonomy.md')).replace(/~~.*?~~/gs, '');
+    const text = read(src('skills/autonomy/SKILL.md')).replace(/~~.*?~~/gs, '');
     const row = /** @type {RegExpExecArray} */ (/^\| `off` \|.*$/m.exec(text))[0];
-    const reading = text.slice(text.indexOf('\n## Ratified reading (B)'), text.indexOf('\n## What this does NOT do'));
+    const reading = text.slice(text.indexOf('\n## Stop after the slices in flight'), text.indexOf('\n## What this does NOT do'));
     let summary = text.slice(text.indexOf('\n## The closing summary'));
     summary = summary.slice(0, summary.indexOf('\n\n', summary.indexOf('\n\n') + 2));
     const singular = /\b(?:the|whatever|this) (?:in-flight|current) slice\b|\bwhatever slice\b|\bthe slice (?:is )?(?:already )?in flight\b|\bafter the current slice\b/gi;
@@ -358,7 +359,7 @@ describe('orchestration owns the blocks', () => {
     assert.deepEqual(hits, [], '`/autonomy off` still assumes a single slice in flight');
   });
   test('/autonomy on drains without a slice count', () => {
-    const text = read(src('commands/autonomy.md')).replace(/~~.*?~~/gs, '');
+    const text = read(src('skills/autonomy/SKILL.md')).replace(/~~.*?~~/gs, '');
     const row = /** @type {RegExpExecArray} */ (/^\| `on` \|.*$/m.exec(text))[0];
     const start = text.indexOf('\n# Mode: `on`\n') + '\n# Mode: `on`\n'.length;
     const opening = text.slice(start, text.indexOf('\n\n', start + 2));
@@ -366,26 +367,22 @@ describe('orchestration owns the blocks', () => {
     assert.deepEqual(hits, [], '`/autonomy on` still drains one slice at a time');
   });
   test('How to ask carries the five rules', () => {
-    assert.deepEqual([...orchestrationSection('How to ask the owner', false).matchAll(/^(\d)\. \*\*/gm)].map((m) => m[1]), ['1', '2', '3', '4', '5']);
-    const section = orchestrationSection('How to ask the owner');
+    assert.deepEqual([...orchestrationSection('How to ask the owner', false, ESCALATION).matchAll(/^(\d)\. \*\*/gm)].map((m) => m[1]), ['1', '2', '3', '4', '5']);
+    const section = orchestrationSection('How to ask the owner', true, ESCALATION);
     for (const clause of ['One owner ask per activation or message.', 'Never move the remainder into a prose or numbered list',
       'the context lives in the options', 'four is a ceiling', 'is an order and a link, not a question',
-      'An interview takes no options; an escalation always does.', 'Do not rebuild it.']) {
+      'An interview takes no options; an escalation of a decision always does.', 'Do not build an automatic control on the form of a question.']) {
       assert.ok(section.includes(clause), clause);
     }
   });
   test('the skill names no consumer', () => {
-    // #698: the orchestration skill is the Orchestration part of workflow, which names no consumer; the rest of
-    // workflow (the former agents-configuration) carries its own history and is not this test's subject.
-    const text = read(ORCHESTRATION);
-    const part = text.slice(text.indexOf('\n## Orchestration: the review route'), text.indexOf('\n## Using this skill'));
-    assert.ok(part.length > 1000, 'the Orchestration part of workflow');
-    assert.deepEqual(part.split('\n').filter((l) => new RegExp(CONSUMER_WORDS.source, 'i').test(l)), []);
+    const parts = [ORCHESTRATION, ESCALATION, src('skills/github-milestones/SKILL.md'), src('skills/sprint-coordination/SKILL.md')].map(read);
+    assert.deepEqual(parts.join('\n').split('\n').filter((l) => new RegExp(CONSUMER_WORDS.source, 'i').test(l)), []);
   });
   test('every former pointer names the skill', () => {
     // Per pointer, not per file; struck spans are removed first, so a struck pointer does not count.
     for (const [rel, anchor, pointer, heading] of FORMER_POINTERS) {
-      assert.ok(read(ORCHESTRATION).includes('\n## ' + heading + '\n'), heading);
+      assert.ok(read(pointer.includes('`escalation`') ? ESCALATION : ORCHESTRATION).includes('\n## ' + heading + '\n'), heading);
       const paragraphs = unstruckParagraphs(src(rel)).filter((p) => p.includes(anchor));
       assert.equal(paragraphs.length, 1, rel + ': anchor ' + anchor);
       assert.ok(paragraphs[0].includes(pointer), rel + ': the pointer at ' + anchor + ' no longer names the skill');
@@ -395,11 +392,11 @@ describe('orchestration owns the blocks', () => {
     assert.deepEqual(hitsIn(ROOT_BRIEF_PROSE, unstruckParagraphs), [], 'a method file still points at a root brief for an orchestration rule');
   });
   test('the description carries the trigger', () => {
-    assert.ok(String(fieldsOf(ORCHESTRATION).get('description')).includes('Use before dispatching a review, before any pool query or rite, and before any question, '
-      + 'decision or action you put to the owner.'));
+    assert.ok(String(fieldsOf(ORCHESTRATION).get('description')).includes('Use before dispatching a review, before any pool query or rite, when picking up a slice, at session start,'));
+    assert.ok(String(fieldsOf(ESCALATION).get('description')).includes('Use before any question, decision or action you put to the owner'));
   });
-  test('the tool-less profile and the lens preload it', () => {
-    for (const name of ['scrum-master', 'harness-engineer']) assert.ok(AGENTS[name].skills.includes('workflow'), name);
+  test('no agent starts with it: each one is told when to load it, and can', () => {
+    for (const [name, a] of Object.entries(AGENTS)) assert.ok(!a.skills.includes('workflow'), name);
   });
 });
 
@@ -411,13 +408,13 @@ const OWNER_READ = "The owner reads a piece in the application's preview mode be
   + 'case, say so to the owner and stop: nothing goes live, and the change waits. This governs his read '
   + 'of a publication only, not an Artifact he asked for elsewhere, such as a closing-rite report.';
 // content-publishing carried the third copy until it left for project level with the content lane (#577).
-const OWNER_READ_SURFACES = ['agents/product-lead.md', 'skills/workflow/SKILL.md'];
+const OWNER_READ_SURFACES = ['skills/escalation/SKILL.md'];
 // An instruction that routes the owner's read to an Artifact (method_render_test.py's ARTIFACT_READ, with
 // its case-insensitive spans spelled out, since JavaScript has no inline flag). "Artifact" is case-sensitive.
 const ARTIFACT_READ = /\b(?:[Vv][Aa][Ll][Ii][Dd][Aa][Tt]|[Rr][Ee][Aa][Dd]|[Rr][Ee][Vv][Ii][Ee][Ww]|[Aa][Pp][Pp][Rr][Oo][Vv]|[Cc][Hh][Ee][Cc][Kk])\w*\b[^.]{0,120}?\b[Aa][Ss] [Aa][Nn]? ?(?:[Rr][Ee][Nn][Dd][Ee][Rr][Ee][Dd] |[Cc][Ll][Aa][Uu][Dd][Ee] )?Artifact\b|\bArtifact\b[^.]{0,40}\b[Ff][Oo][Rr] (?:[Hh][Ii][Mm]|[Tt][Hh][Ee] [Oo][Ww][Nn][Ee][Rr]) [Tt][Oo] (?:[Rr][Ee][Aa][Dd]|[Vv][Aa][Ll][Ii][Dd][Aa][Tt][Ee]|[Rr][Ee][Vv][Ii][Ee][Ww])\b/g;
 
 describe('the owner reads in the preview mode', () => {
-  test('the sentence is on one line in exactly the two method surfaces', () => {
+  test('the sentence is on one line in exactly one method surface', () => {
     /** @type {Record<string, number[]>} */
     const found = {};
     for (const rel of ALL_MD) {
@@ -439,129 +436,44 @@ describe('the owner reads in the preview mode', () => {
   test('published needs the social pair', () => {
     // Issue #238 (owner, 2026-10-30): a content piece is not published until both social posts exist. The
     // definition (content-publishing steps 9 and 10) left for project level with the content lane (#577).
-    const section = orchestrationSection('How to ask the owner');
+    const section = orchestrationSection('What he reads before a content merge', true, ESCALATION);
     assert.ok(section.includes('**Do not report a new `content` piece as published, done or reached until both of its social post URLs exist;'));
-    assert.ok(section.includes('The definition is `content-publishing` step 10, where the project carries a content lane'));
+    assert.ok(section.includes("The lane's publishing skill holds the definition."));
   });
   test('the descriptions carry the owner read', () => {
-    for (const file of [ORCHESTRATION]) {
+    for (const file of [ESCALATION]) {
       const d = String(fieldsOf(file).get('description'));
-      assert.ok(d.includes('what the owner reads before a content merge'), file);
+      assert.ok(d.includes('what he reads before a content merge'), file);
       assert.ok(d.includes('never a Claude Artifact'), file);
     }
   });
 });
 
-// Issue #197: the reader-facing lens leaves its artifact on the PR before the gate is dispatched, and the gate
-// verifies it and refuses rather than relaying. Drift checks over STRINGS, at the *written* level.
-const PRE_GATE_HEADING = 'Before the gate: the reader-facing lens leaves its artifact';
-const PRE_GATE_CLAUSES = [
-  'Do not dispatch `quality-assurance` before it is.',
-  'Read the actual diff at its full current head.',
-  'a path list and a file extension are signals only',
-  'output visible only in a preview',
-  'When you cannot tell, it is reader-facing.',
-  'dispatch `product-lead` as the copy lens, whatever the type, `loop` included.',
-  'You relay its returned verdict verbatim into one pull request comment, before you dispatch the gate.',
-  'That comment is the canonical copy artifact; the gate verifies and references it and does not post a second copy.',
-  'On a `content` diff, no copy verdict is owed.',
-  'never paraphrase it in transit.',
-  'If the comment cannot be posted, the phase is incomplete and the gate waits.',
-  'A moved head needs a new artifact at the new head.',
-  'prove the reader-facing projection byte-identical: `git diff --quiet <prior-head> <head> -- <reader-facing paths>` exits 0, where `<reader-facing paths>` is the union of the reader-facing paths in both heads\' diffs, so a reader-facing file first touched at the new head cannot escape the check.',
-  "**Only the envelope's line-3 `verdict:` is the literal**",
-  '**When two `copy-verdict` comments name the same head, the newest wins.**',
-  'the round is complete only when the pull request carries a `gatekeeper-verdict` comment whose `head:` line names the current full head.',
-  'No available layer can intercept an agent dispatch.',
-  'a relay by the orchestrator has failed before.',
-];
-const PRE_GATE_TEMPLATE = ['<!-- copy-verdict: product-lead -->',
-  'head: <the full 40-character head this artifact attests (on a carry-forward, the new head)>',
-  'verdict: <exactly one of APPROVE, ADJUST, ESCALATE>',
-  'carried-from: <only on a carry-forward: the prior head, then the comparison evidence>',
-  '<!-- /copy-verdict -->'];
-/** @type {Array<[string, string[], string[]]>} per consumer: file, clauses its live prose carries, clauses it no longer carries */
-const PRE_GATE_CONSUMERS = [
-  ['commands/autonomy.md',
-    ['the lens runs, and leaves its artifact, before the gate.', '**before you dispatch `quality-assurance`**', 'the `workflow` skill, *' + PRE_GATE_HEADING + '*',
-      "the gate's refusal of criterion 10 is the backstop."],
-    ['so an undispatched lens fails silently']],
-  ['agents/quality-assurance.md',
-    ['### Since mhw#197: verify the pre-gate copy artifact; refuse, do not relay', '**The relay is no longer yours.**',
-      'Re-derive the trigger yourself, from the diff at the head you review.', 'your verdict is `REQUEST-CHANGES`**', '**Refuse, do not relay.**',
-      'do not dispatch the lens yourself, do not post its verdict',
-      '**An `APPROVE` or `ADJUST` artifact whose findings are all `ADVISORY` does not hold the merge; any `BLOCKING` finding does. An `ESCALATE` holds the merge through hold 4, whatever its severities**',
-      '`git diff --quiet <prior-head> <head> -- <reader-facing paths>` exits 0', 'When two such comments name the current head, the newest wins;',
-      "where `<reader-facing paths>` is the union of the reader-facing paths in both heads' diffs, so a reader-facing file first touched at the new head cannot escape the check",
-      '10 · copy-artifact: <URL of the canonical pre-gate copy-verdict comment',
-      '*its text is on the PR* means the canonical pre-gate copy artifact at the current head'],
-    ['So you relay it, and the relay is now mandatory rather than permitted.', 'This adds no comment and no marker vocabulary',
-      'you quote it **verbatim inside the `copy-verdict` fence**']],
-  ['agents/product-lead.md',
-    ['Since mhw#197 the ORCHESTRATOR quotes your verdict onto the PR VERBATIM', 'BEFORE it dispatches `quality-assurance`', 'You still post nothing.'],
-    ['`quality-assurance` quotes your verdict onto the PR VERBATIM', "verbatim quote inside the gate's own marker"]],
-  ['agents/harness-engineer.md',
-    ["the orchestrator's pre-gate copy artifact, one comment per head under the `copy-verdict` envelope."],
-    ["verbatim quote inside the gate's own marker"]],
-];
-
-/** Per agent harness: the installed workflow skill and quality-assurance agent, flattened. @param {import('../helpers/method-home.js').Home} home */
+/** The installed workflow and copy-review skills, flattened. @param {import('../helpers/method-home.js').Home} home */
 function preGateCarriers(home) {
-  /** @type {Record<string, [string, string]>} */
-  const out = {};
-  for (const [harness, skill, agent] of [['claude-code', '.claude/skills/workflow/SKILL.md', '.claude/agents/quality-assurance.md'],
-    ['codex', '.agents/skills/workflow/SKILL.md', '.codex/agents/quality-assurance.toml'],
-    ['kiro', '.kiro/skills/workflow/SKILL.md', '.kiro/agents/quality-assurance.json']]) {
-    let text = read(home.p(agent));
-    if (agent.endsWith('.toml')) text = parseToml(text).developer_instructions;
-    else if (agent.endsWith('.json')) text = JSON.parse(text).prompt;
-    out[harness] = [flatten(read(home.p(skill))), flatten(text)];
-  }
-  return out;
+  return ['.claude/skills/workflow/SKILL.md', '.claude/skills/copy-review/SKILL.md'].map((rel) => flatten(read(home.p(rel))));
 }
 
-describe('the reader-facing lens before the gate', () => {
-  test('the skill carries the pre-gate phase', () => {
-    const section = orchestrationSection('Review is routed by type');
-    assert.ok(section.includes('### ' + PRE_GATE_HEADING + ' (#197)'));
-    for (const clause of PRE_GATE_CLAUSES) assert.ok(section.includes(clause), clause);
-  });
-  test('the artifact template keeps its lines in order', () => {
-    const lines = orchestrationSection('Review is routed by type', false).split('\n').map((l) => l.trim());
-    const at = PRE_GATE_TEMPLATE.map((want) => lines.indexOf(want));
-    assert.ok(at.every((i) => i >= 0), 'a template line is missing');
-    assert.deepEqual(at, [...at].sort((a, b) => a - b), 'the copy artifact template lines are out of order');
-    assert.equal(at[1], at[0] + 1, 'head: must be the line directly under the envelope');
-  });
-  test('every consumer carries the rule and drops the gate relay', () => {
-    for (const [rel, keep, drop] of PRE_GATE_CONSUMERS) {
-      const text = liveText(src(rel));
-      for (const clause of keep) assert.ok(text.includes(clause), rel + ' keeps ' + clause);
-      for (const clause of drop) assert.ok(!text.includes(clause), rel + ' drops ' + clause);
-    }
-  });
-  test('the rule reaches every agent harness carrier', () => {
+// The copy review's own rules are held by test/method/copy-review-skill.test.js; this is what install does with them.
+describe('the copy review reaches the installed files', () => {
+  const clause = '**Do not dispatch `quality-assurance` until the artifact the diff requires is on the pull request.**';
+  test('the installed skill, and the gate is told to load it', () => {
     const home = methodHome();
     const r = home.run(['--mode=install']);
     assert.equal(r.code, 0, r.out);
-    for (const [harness, [skill, agent]] of Object.entries(preGateCarriers(home))) {
-      for (const clause of PRE_GATE_CLAUSES) assert.ok(skill.includes(clause), harness + ': ' + clause);
-      for (const clause of PRE_GATE_CONSUMERS[1][1]) assert.ok(agent.includes(clause), harness + ' agent: ' + clause);
-    }
+    assert.ok(preGateCarriers(home)[1].includes(clause));
+    assert.match(read(home.p('.claude/agents/quality-assurance.md')), /\n- `copy-review`, unless the diff changes no word or image that anyone could see;\n/);
   });
-  test('a clause deleted from the source is missing from all three carriers', () => {
-    // The source-mutation pair, run inside the suite: delete one clause from a copy of method/, install,
-    // and each of the three carriers loses it; the unmutated install above carries it in all three.
+  test('a clause deleted from the source is missing from the installed skill', () => {
     const copy = sourceCopy();
-    const clause = 'Do not dispatch `quality-assurance` before it is.';
-    const skill = path.join(copy, 'skills', 'workflow', 'SKILL.md');
+    const skill = path.join(copy, 'skills', 'copy-review', 'SKILL.md');
     const text = fs.readFileSync(skill, 'utf8');
     assert.equal(text.split(clause).length - 1, 1);
     fs.writeFileSync(skill, text.replace(clause, ''));
     const home = methodHome();
     const r = home.run(['--mode=install', '--source=' + copy]);
     assert.equal(r.code, 0, r.out);
-    assert.deepEqual(Object.entries(preGateCarriers(home)).filter(([, [rendered]]) => !rendered.includes(clause)).map(([h]) => h), ['claude-code', 'codex', 'kiro']);
+    assert.ok(!preGateCarriers(home)[1].includes(clause));
   });
 });
 
@@ -572,15 +484,13 @@ describe('the reader-facing lens before the gate', () => {
 const ONGOING_BOOK_INTAKE = ['The visual direction, only when the source does not settle it',
   'Ask one question at a time, and only the one the source leaves open:'];
 describe('the ongoing book (#129): the intake route the method keeps', () => {
-  test('new-issue carries it, and it reaches every agent harness carrier (presence only)', () => {
-    assert.ok(ONGOING_BOOK_INTAKE.every((c) => liveText(src('commands/new-issue.md')).includes(c)));
+  test('new-issue carries it, and it reaches the installed command (presence only)', () => {
+    assert.ok(ONGOING_BOOK_INTAKE.every((c) => liveText(src('skills/new-issue/SKILL.md')).includes(c)));
     const home = methodHome();
     const r = home.run(['--mode=install']);
     assert.equal(r.code, 0, r.out);
-    for (const rendered of ['.claude/commands/new-issue.md', '.agents/skills/new-issue/SKILL.md', '.kiro/skills/new-issue/SKILL.md']) {
-      const text = flatten(read(home.p(rendered)));
-      for (const clause of ONGOING_BOOK_INTAKE) assert.ok(text.includes(clause), rendered + ': ' + clause);
-    }
+    const text = flatten(read(home.p('.claude/skills/new-issue/SKILL.md')));
+    for (const clause of ONGOING_BOOK_INTAKE) assert.ok(text.includes(clause), clause);
   });
 });
 
@@ -588,41 +498,31 @@ describe('the ongoing book (#129): the intake route the method keeps', () => {
 // Drift checks over STRINGS, at the *written* level: they assert the rule is carried, never that a session followed it.
 const HEAD_CHECK_HEADING = 'Before the gate: the head the builder reported is the head under review';
 const HEAD_CHECK_CLAUSES = [
-  "**Do not dispatch `quality-assurance` until the builder's reported head is the pull request's current head.**",
-  'declares that no background process it started is still running',
-  '**They differ, or the report names no head: do not dispatch the gate.**',
-  '**The report does not declare that nothing it started is still running: do not dispatch the gate.**',
-  'The SHA-pinned verdict and merge are unchanged',
-  'Run this first, before the reader-facing phase below, so no copy artifact is posted at a head that moves.',
+  "**Do not dispatch `quality-assurance` until the head the builder reported is the pull request's current head**",
+  'the builder declared that no background process it started is still running.',
+  'If they differ, or the report lacks either, ask the builder first',
+  'Check the head first.',
 ];
-const BUILDER_CLAUSE = '**Your report of done names the full forty-character head your work is on, and declares that no background process you started is still running** (mhw#439).';
+const BUILDER_CLAUSE = 'The full forty-character head your work is on, and that no background process you started is still running. Stop them first.';
 // content-writer, the other builder, left for project level with the content lane (#577).
-const BUILDER_BRIEFS = ['agents/developer.md'];
+const BUILDER_BRIEFS = ['agents/software-engineer.md'];
 
 describe('the builder reports a head and nothing running', () => {
   test('the skill carries the head check before the gate', () => {
     const section = orchestrationSection('Review is routed by type');
-    assert.ok(section.includes('### ' + HEAD_CHECK_HEADING + ' (#439)'));
+    assert.ok(section.includes('### ' + HEAD_CHECK_HEADING + ' '));
     for (const clause of HEAD_CHECK_CLAUSES) assert.ok(section.includes(clause), clause);
   });
   test('every builder brief requires the head and the nothing-running declaration', () => {
     for (const rel of BUILDER_BRIEFS) assert.ok(liveText(src(rel)).includes(BUILDER_CLAUSE), rel);
   });
-  test('the rule reaches every agent harness carrier of the skill and of each builder brief', () => {
+  test('the rule reaches the installed skill and each builder brief', () => {
     const home = methodHome();
     const r = home.run(['--mode=install']);
     assert.equal(r.code, 0, r.out);
-    for (const [harness, [skill]] of Object.entries(preGateCarriers(home))) {
-      for (const clause of HEAD_CHECK_CLAUSES) assert.ok(skill.includes(clause), harness + ': ' + clause);
-    }
-    for (const name of ['developer']) {
-      for (const [harness, rel] of [['claude-code', '.claude/agents/' + name + '.md'], ['codex', '.codex/agents/' + name + '.toml'], ['kiro', '.kiro/agents/' + name + '.json']]) {
-        let text = read(home.p(rel));
-        if (rel.endsWith('.toml')) text = parseToml(text).developer_instructions;
-        else if (rel.endsWith('.json')) text = JSON.parse(text).prompt;
-        assert.ok(flatten(text).includes(BUILDER_CLAUSE), harness + ' ' + name);
-      }
-    }
+    const [skill] = preGateCarriers(home);
+    for (const clause of HEAD_CHECK_CLAUSES) assert.ok(skill.includes(clause), clause);
+    assert.ok(flatten(read(home.p('.claude/agents/software-engineer.md'))).includes(BUILDER_CLAUSE));
   });
 });
 
@@ -639,15 +539,18 @@ describe('render', () => {
   test('install writes every target', () => {
     assert.equal(first.code, 0, first.out);
     for (const rel of allTargets()) assert.ok(fs.statSync(h.p(rel)).isFile(), rel);
-    assert.ok(first.out.includes('METHOD  installed: ' + Object.keys(AGENTS).length + ' agents, ' + SKILLS.length + ' skills, ' + COMMANDS.length + ' commands'));
+    assert.ok(first.out.includes('METHOD  installed: ' + Object.keys(AGENTS).length + ' agents, ' + SKILLS.length + ' skills (' + COMMANDS.length + ' typed by the user as /<name>)'));
   });
 
-  test('no method script is installed, and the summary says so (#489)', () => {
-    // D9 of #470: the rites run mhw commands, so the scripts directory receives the documents a rite names
-    // and nothing else.
+  test('only the script a brief names is installed, not executable, and the summary counts it (#757)', () => {
     const dir = h.p(SCRIPTS_DIR);
     assert.deepEqual(filesUnder(dir).map((f) => path.relative(dir, f).split(path.sep).join('/')), DOCUMENTS);
-    assert.ok(first.out.includes('; the documents its rites name in ' + dir + ' (no scripts: the rites run mhw commands)'), first.out.slice(-300));
+    assert.ok(first.out.includes('; the documents its rites name in ' + dir + ', with 1 script'), first.out.slice(-300));
+    const installed = path.join(dir, 'hold-2.mjs');
+    const [stamp, ...rest] = read(installed).split('\n');
+    assert.ok(stamp.startsWith('// ' + MARKER) && stamp.includes('; source: method/scripts/hold-2.mjs; '), stamp);
+    assert.equal(rest.join('\n'), read(src('scripts/hold-2.mjs')), 'the script is the source, below its stamp');
+    if (POSIX) assert.equal(fs.statSync(installed).mode & 0o111, 0);
   });
 
   test('every rendered file carries the stamp', () => {
@@ -667,118 +570,24 @@ describe('render', () => {
     }
   });
 
-  test('a Kiro agent carries its tool list', () => {
-    for (const [name, a] of Object.entries(AGENTS)) {
-      const doc = JSON.parse(read(h.p('.kiro/agents/' + name + '.json')));
-      /** @type {string[]} */
-      const want = [];
-      for (const t of a.tools) {
-        const tag = t.startsWith('mcp__') ? '@' + t.slice(5) : KIRO[t];
-        if (!want.includes(tag)) want.push(tag);
-      }
-      assert.deepEqual(doc.tools, want, name);
-      // Kiro carries no deny floor, so nothing may be auto-approved (harness-engineer lens, PR #94).
-      assert.ok(!('allowedTools' in doc), name);
-      assert.deepEqual(doc.excludedTools || [], a.excluded.map((t) => '@' + t.slice(5).split('__').slice(0, 1)[0] + '/' + t.slice(5).split('__').slice(1).join('__')), name);
-      assert.deepEqual(doc.resources, a.skills.map((s) => asUri(h.p('.kiro/skills/' + s + '/SKILL.md'), process.platform)), name);
-      // The URI is the one Node's own file-URL builder gives for these plain paths.
-      assert.deepEqual(doc.resources, a.skills.map((s) => pathToFileURL(h.p('.kiro/skills/' + s + '/SKILL.md')).href), name);
+  test('a shell-allowlist is validated and not rendered: the agent holds plain Bash (#437)', () => {
+    // measured: Claude Code does not narrow a Bash(<prefix>:*) agent entry (ADR-0052)
+    for (const name of Object.keys(AGENTS)) {
+      const fm = frontMatter(h.p('.claude/agents/' + name + '.md'));
+      assert.ok(!fm.some((l) => l.includes('Bash(') || l.startsWith('shell-allowlist')), name);
     }
   });
 
-  test('a Codex agent carries its tool list as an instruction', () => {
-    for (const [name, a] of Object.entries(AGENTS)) {
-      const doc = parseToml(read(h.p('.codex/agents/' + name + '.toml')));
-      assert.equal(doc.name, name.replaceAll('-', '_'));
-      const di = String(doc.developer_instructions);
-      assert.ok(di.includes('Allowed tools for this agent: ' + (a.tools.length ? a.tools.join(', ') : 'none') + '.'), name);
-      assert.ok(di.includes('carries no tool list'), name);
-      assert.ok(di.includes("inherit the parent session's MCP"), name);
-      assert.ok(!di.includes('the one native narrowing'), name);
-      if (a.excluded.length) assert.ok(di.includes('Excluded tools, even within a granted server: ' + a.excluded.join(', ') + '.'), name);
-      // #437: a Bash narrowed by a shell-allowlist counts as no writing tool, so the sandbox stays.
-      const writes = a.tools.some((t) => ['Write', 'Edit'].includes(t) || (t === 'Bash' && !a.shell.length));
-      assert.equal(doc.sandbox_mode, writes ? undefined : 'read-only', name);
-      assert.equal(di.includes('Shell commands are limited to these prefixes: ' + a.shell.join(', ') + '.'), a.shell.length > 0, name);
-      assert.equal(di.includes('the orchestrator hands you their raw output instead'), a.shell.length > 0 && !writes, name);
-      assert.equal(di.includes('so this list is an instruction'), a.shell.length > 0 && writes, name);
-    }
-  });
-
-  test('a shell-allowlist is narrowed natively in Kiro only (#437)', () => {
-    for (const [name, a] of Object.entries(AGENTS)) {
-      const doc = JSON.parse(read(h.p('.kiro/agents/' + name + '.json')));
-      const claude = frontMatter(h.p('.claude/agents/' + name + '.md'));
-      // Claude Code: plain Bash, measured not narrowed by a Bash(<prefix>:*) entry (ADR-0052)
-      assert.ok(!claude.some((l) => l.includes('Bash(')), name);
-      if (!a.shell.length) {
-        assert.equal(doc.toolsSettings, undefined, name);
-        assert.equal(doc.permissions, undefined, name);
-        continue;
-      }
-      const bash = doc.toolsSettings.execute_bash;
-      assert.equal(bash.denyByDefault, true, name);
-      assert.equal(bash.autoAllowReadonly, false, name);
-      const res = bash.allowedCommands.map((/** @type {string} */ p) => new RegExp(p));
-      const allowed = (/** @type {string} */ c) => res.some((/** @type {RegExp} */ r) => r.test(c));
-      for (const c of a.shell) {
-        assert.ok(allowed(c), c);
-        assert.ok(allowed(c + ' --repo o/r --limit 200 --json number,labels -s open -- x'), c);
-      }
-      assert.ok(allowed('git log --max-count=5 --format=%h %s'));
-      assert.ok(allowed('gh issue list --repo o/r --state open --limit 200 --json number,title,labels,milestone,updatedAt'));
-      assert.ok(allowed('git show 1a2b3c4:docs/loop-mode.md'));
-      assert.ok(allowed('gh pr list --repo o/r -s open -L 200 -R o/r --json number,headRefName'));
-      assert.ok(allowed('gh issue view 7 -c --repo o/r --json title,body,comments'));
-      // The #635 lens: a read prefix must not auto-approve a program or a file write.
-      const WRITES = ['git log --output=/x/f', 'git log --output /x/f', 'git show --output=/x/f HEAD', 'git log --oneline --output=f',
-        'git ls-remote --upload-pack=mkdir p', 'git ls-remote --heads origin',
-        'gh issue edit 1 --repo o/r --add-label x', 'gh issue create --title t', 'gh api repos/o/r/milestones -X POST',
-        'git push origin main', 'gh issue list --repo o/r; gh issue close 1', 'gh issue list > f', 'gh pr view 1 | sh',
-        'xgh issue list', 'gh issue listing', 'gh issue list $(id)', 'gh issue list  --repo o/r',
-        // The #635 lens at a2184aa: quoting, a backslash and a tab bypassed a character blocklist.
-        "git log '--output=q1'", 'git log \\--output=q2', 'git log --"output=q3"', 'git log -1\t--output=q4',
-        'git log --format=*', 'git show HEAD?', 'git show HEAD~1', 'git log ---output=q5',
-        // The #635 lens at be443c8: gh's jq and template programs print the environment (env.HOME measured).
-        'gh issue list --json number --jq env', 'gh issue list --json number --jq=env', 'gh issue list --json number -q env',
-        'gh issue list --json number -qenv', 'gh issue view 1 --json body --template=x', 'gh issue view 1 --json body --template x',
-        'gh pr list --json number -t x', 'gh pr list --json number -tx', 'gh pr view 1 --json body -cq env', 'gh pr view 1 --json body -cqenv'];
-      for (const c of WRITES) assert.ok(!allowed(c), name + ': ' + c);
-      // V3, read the documented way: deny wins over allow; a glob '*' matches any run of characters.
-      const glob = (/** @type {string} */ g) => new RegExp('^' + g.split('*').map((p) => p.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('[\\s\\S]*') + '$');
-      const hits = (/** @type {any} */ r, /** @type {string} */ c) => r.match.some((/** @type {string} */ g) => glob(g).test(c))
-        && !(r.exclude || []).some((/** @type {string} */ g) => glob(g).test(c));
-      const v3 = (/** @type {string} */ c) => {
-        const effects = doc.permissions.rules.filter((/** @type {any} */ r) => hits(r, c)).map((/** @type {any} */ r) => r.effect);
-        return effects.includes('deny') ? 'deny' : effects.includes('allow') ? 'allow' : 'none';
-      };
-      for (const c of a.shell) assert.equal(v3(c + ' --repo o/r --json number'), 'allow', c);
-      // the gh 'q' glob still lets the ordinary reads through (#635 lens)
-      assert.equal(v3('gh issue list --repo o/r --json number,title,labels,milestone --limit 200 -L200 -s open'), 'allow');
-      assert.equal(v3('gh pr list --repo o/r --json number,headRefName --state open'), 'allow');
-      // V3 splits a compound command and parses spacing itself, so those two shapes are 2.x-only checks here;
-      // and a V3 glob cannot name a literal '*', so that one is left to the 2.x allowlist (ADR-0052).
-      for (const c of WRITES.filter((w) => !w.includes(';') && !w.includes('  ') && !w.includes('*'))) {
-        assert.equal(v3(c), 'deny', name + ' V3: ' + c);
-      }
-      assert.deepEqual(doc.permissions.rules.map((/** @type {any} */ r) => [r.capability, r.effect]),
-        [['shell', 'allow'], ['shell', 'deny'], ['shell', 'deny']], name);
-    }
-  });
-
-  test('commands per agent harness', () => {
+  test('commands carry their argument hint', () => {
     for (const c of COMMANDS) {
-      assert.ok(read(h.p('.agents/skills/' + c + '/agents/openai.yaml')).includes('\npolicy:\n  allow_implicit_invocation: false\n'));
-      assert.ok(read(h.p('.agents/skills/' + c + '/SKILL.md')).includes('Owner-typed command $' + c));
-      assert.ok(read(h.p('.kiro/skills/' + c + '/SKILL.md')).includes('Owner-typed command /' + c));
       // #196: argument-hint only on the plugin standard's allowlisted owner-typed commands.
-      const hinted = !['prd-to-issues', 'new-prd', 'what-else', 'need-me', 'backlog-grooming', 'welcome', 'session-lessons', 'cleanup'].includes(c);
-      assert.equal(frontMatter(h.p('.claude/commands/' + c + '.md')).join('\n').includes('argument-hint:'), hinted, c);
+      const hinted = !['prd-to-issues', 'new-prd', 'what-else', 'need-me', 'backlog-grooming', 'welcome', 'cleanup'].includes(c);
+      assert.equal(frontMatter(h.p('.claude/skills/' + c + '/SKILL.md')).join('\n').includes('argument-hint:'), hinted, c);
     }
   });
 
   test('the retired aliases an earlier install left are removed', () => {
-    // #524: a home carrying the eight stamped alias files from an earlier release.
+    // #524: a home carrying the stamped alias files from an earlier release.
     const home = methodHome();
     assert.equal(home.run(['--mode=install']).code, 0);
     /** @type {Record<string, string>} */
@@ -787,11 +596,8 @@ describe('render', () => {
       const where = 'method/commands/' + target + '.md';
       const md = '---\n# ' + marker(where, OTHER) + '\nname: "' + alias + '"\ndescription: "Deprecated name of ' + target + '."\n---\nold body\n';
       planted['.claude/commands/' + alias + '.md'] = md;
-      planted['.agents/skills/' + alias + '/SKILL.md'] = md;
-      planted['.agents/skills/' + alias + '/agents/openai.yaml'] = codexPolicy(where, OTHER);
-      planted['.kiro/skills/' + alias + '/SKILL.md'] = md;
     }
-    assert.equal(Object.keys(planted).length, 8);
+    assert.equal(Object.keys(planted).length, 2);
     for (const [rel, text] of Object.entries(planted)) {
       fs.mkdirSync(path.dirname(home.p(rel)), { recursive: true });
       fs.writeFileSync(home.p(rel), text);
@@ -807,15 +613,7 @@ describe('render', () => {
       assert.match(r.out, new RegExp('^REMOVED .*' + esc(home.p(rel)) + ' ', 'm'), rel);
       assert.ok(!fs.existsSync(home.p(rel)), rel);
     }
-    for (const alias of Object.keys(RETIRED_ALIASES)) {
-      assert.ok(!fs.existsSync(home.p('.agents/skills/' + alias)), alias);
-      assert.ok(!fs.existsSync(home.p('.kiro/skills/' + alias)), alias);
-    }
-    for (const target of Object.values(RETIRED_ALIASES)) {
-      for (const rel of ['.claude/commands/' + target + '.md', '.agents/skills/' + target + '/SKILL.md', '.agents/skills/' + target + '/agents/openai.yaml', '.kiro/skills/' + target + '/SKILL.md']) {
-        assert.ok(fs.statSync(home.p(rel)).isFile(), rel);
-      }
-    }
+    for (const target of Object.values(RETIRED_ALIASES)) assert.ok(fs.statSync(home.p('.claude/skills/' + target + '/SKILL.md')).isFile(), target);
     assert.equal(home.run(['--mode=check']).code, 0);
   });
 
@@ -825,6 +623,7 @@ describe('render', () => {
     assert.equal(home.run(['--mode=install']).code, 0);
     const f = home.p('.claude/commands/new-idea.md');
     const text = '---\ndescription: "my own copy"\n---\nedited by hand\n';
+    fs.mkdirSync(path.dirname(f), { recursive: true });
     fs.writeFileSync(f, text);
     for (const mode of ['check', 'install']) {
       const r = home.run(['--mode=' + mode]);
@@ -834,10 +633,60 @@ describe('render', () => {
     assert.equal(fs.readFileSync(f, 'utf8'), text);
   });
 
+  test('a skill that does not say who invokes it stops the render, and so does a command file', () => {
+    /** @type {Array<[string, (t: string) => string, string]>} */
+    const cases = [
+      ['skills/shell/SKILL.md', (t) => t.replace('user-invocable: false\n', ''), 'missing user-invocable'],
+      ['skills/handoff/SKILL.md', (t) => t.replace('user-invocable: true\n', ''), 'missing user-invocable'],
+      ['skills/shell/SKILL.md', (t) => t.replace('user-invocable: false\n', 'user-invocable: no\n'), 'user-invocable must be true or false'],
+      ['skills/shell/SKILL.md', (t) => t.replace('user-invocable: false\n', 'user-invocable:\n'), 'user-invocable must be true or false'],
+      ['skills/shell/SKILL.md', (t) => t.replace('user-invocable: false\n', 'user-invocable: false\nargument-hint: "[x]"\n'), 'argument-hint needs user-invocable: true'],
+      ['skills/shell/SKILL.md', (t) => t.replace('user-invocable: false\n', 'user-invocable: false\nexample: "/shell"\n'), 'example needs user-invocable: true'],
+      ['commands/probe.md', () => '---\nname: probe\ndescription: d\n---\nx\n', 'a command is a skill'],
+    ];
+    for (const [rel, change, why] of cases) {
+      const copy = sourceCopy();
+      const f = path.join(copy, ...rel.split('/'));
+      const old = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '';
+      assert.notEqual(change(old), old, 'calibration: ' + rel);
+      fs.mkdirSync(path.dirname(f), { recursive: true });
+      fs.writeFileSync(f, change(old));
+      for (const mode of ['install', 'check']) {
+        const home = methodHome();
+        const r = home.run(['--mode=' + mode, '--source=' + copy]);
+        assert.equal(r.code, 2, rel + ' ' + r.out);
+        assert.ok(r.out.includes('method/' + (rel.startsWith('skills') ? rel : 'commands/') + ': ' + why), r.out);
+        assert.deepEqual(home.files(), [], rel);
+      }
+    }
+  });
+
+  test('an upgrade removes every command file an earlier release rendered, and no file of the owner', () => {
+    const home = methodHome();
+    const old = [...COMMANDS, 'session-lessons', 'sprint-planning'].map((n) => home.p('.claude/commands/' + n + '.md'));
+    const mine = [home.p('.claude/commands/my-own.md'), home.p('.claude/commands/team/autonomy.md')];
+    fs.mkdirSync(path.dirname(mine[1]), { recursive: true });
+    for (const f of old) fs.writeFileSync(f, '---\n# ' + marker('method/commands/' + path.basename(f), OTHER) + '\ndescription: "d"\n---\nold\n');
+    for (const f of mine) fs.writeFileSync(f, 'mine\n');
+    const before = home.run(['--mode=check']);
+    assert.equal(before.code, 1, before.out);
+    assert.equal(count(before.out, /^STALE /gm), old.length);
+    const r = home.run(['--mode=install']);
+    assert.equal(r.code, 0, r.out);
+    assert.equal(count(r.out, /^REMOVED /gm), old.length);
+    // The skill is in place before the command file goes, so no moment has neither.
+    assert.ok(r.out.indexOf('.claude/skills/what-else/SKILL.md'.split('/').join(path.sep)) < r.out.indexOf('REMOVED'));
+    for (const f of old) assert.ok(!fs.existsSync(f), f);
+    assert.equal(home.run(['--mode=check']).code, 0);
+    assert.equal(home.run(['--mode=uninstall']).code, 0);
+    assert.deepEqual(home.files().sort(), [...mine].sort());
+    for (const f of mine) assert.equal(read(f), 'mine\n');
+  });
+
   test('an unknown front-matter field stops the render', () => {
     // #524: the retired field, restored, is refused rather than ignored; so is any other unknown field.
-    for (const [rel, extra, field] of [['commands/new-prd.md', 'deprecated-aliases:\n  - new-idea\n', 'deprecated-aliases'],
-      ['skills/shell/SKILL.md', 'colour: blue\n', 'colour'], ['agents/developer.md', 'colour: blue\n', 'colour']]) {
+    for (const [rel, extra, field] of [['skills/new-prd/SKILL.md', 'deprecated-aliases:\n  - new-idea\n', 'deprecated-aliases'],
+      ['skills/shell/SKILL.md', 'colour: blue\n', 'colour'], ['agents/software-engineer.md', 'colour: blue\n', 'colour']]) {
       const copy = sourceCopy();
       const f = path.join(copy, ...rel.split('/'));
       fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('\n---\n', '\n' + extra + '---\n'));
@@ -845,14 +694,16 @@ describe('render', () => {
       const r = home.run(['--mode=install', '--source=' + copy]);
       assert.equal(r.code, 2, rel + ' ' + r.out);
       assert.ok(r.out.includes('method/' + rel + ': unknown front matter field ' + field), r.out);
-      assert.ok(!fs.existsSync(home.p('.claude/commands')), rel);
+      assert.ok(!fs.existsSync(home.p('.claude')), rel);
     }
   });
 
-  test('skill front matter is what Codex and Kiro read', () => {
-    for (const s of [...SKILLS, ...COMMANDS]) {
-      const fm = frontMatter(h.p('.kiro/skills/' + s + '/SKILL.md'));
+  test('the installed front matter names each skill and who invokes it, with one description in the limit', () => {
+    for (const [s, rel] of SKILLS.map((x) => [x, '.claude/skills/' + x + '/SKILL.md'])) {
+      const fm = frontMatter(h.p(rel));
       assert.ok(fm.includes('name: ' + JSON.stringify(s)), s);
+      // A plain YAML boolean: Claude Code reads a quoted one as text.
+      assert.deepEqual(fm.filter((l) => l.startsWith('user-invocable:')), ['user-invocable: ' + COMMANDS.includes(s)], s);
       const desc = fm.filter((l) => l.startsWith('description: '));
       assert.equal(desc.length, 1);
       assert.ok(Array.from(JSON.parse(desc[0].slice('description: '.length))).length <= 1024);
@@ -866,19 +717,19 @@ describe('render', () => {
     assert.equal(r.code, 0, r.out);
     assert.equal(count(r.out, /^OK /gm), allTargets().length);
     // another commit's stamp on unchanged content -> STAMP; a content change -> DRIFT; absent -> MISSING
-    const f1 = home.p('.claude/agents/developer.md');
+    const f1 = home.p('.claude/agents/software-engineer.md');
     fs.writeFileSync(f1, fs.readFileSync(f1, 'utf8').replace(STAMP, OTHER));
-    const f2 = home.p('.kiro/agents/developer.json');
-    fs.writeFileSync(f2, fs.readFileSync(f2, 'utf8').replace('"read"', '"web"'));
-    fs.unlinkSync(home.p('.agents/skills/shell/SKILL.md'));
+    const f2 = home.p('.claude/agents/tech-lead.md');
+    fs.appendFileSync(f2, 'an edit\n');
+    fs.unlinkSync(home.p('.claude/skills/shell/SKILL.md'));
     r = home.run(['--mode=check']);
     assert.equal(r.code, 1);
-    assert.match(r.out, /^STAMP {3}.*[\\/]\.claude[\\/]agents[\\/]developer\.md: .*commit: fedcba98/m);
-    assert.match(r.out, /^DRIFT {3}.*[\\/]\.kiro[\\/]agents[\\/]developer\.json/m);
-    assert.match(r.out, /^MISSING .*[\\/]\.agents[\\/]skills[\\/]shell[\\/]SKILL\.md/m);
+    assert.match(r.out, /^STAMP {3}.*[\\/]\.claude[\\/]agents[\\/]software-engineer\.md: .*commit: fedcba98/m);
+    assert.match(r.out, /^DRIFT {3}.*[\\/]\.claude[\\/]agents[\\/]tech-lead\.md/m);
+    assert.match(r.out, /^MISSING .*[\\/]\.claude[\\/]skills[\\/]shell[\\/]SKILL\.md/m);
     r = home.run(['--mode=install']);
     assert.equal(r.code, 0, r.out);
-    assert.match(r.out, /^RESTAMPED .*developer\.md/m);
+    assert.match(r.out, /^RESTAMPED .*software-engineer\.md/m);
     assert.equal(home.run(['--mode=check']).code, 0);
   });
 
@@ -890,20 +741,19 @@ describe('render', () => {
     assert.equal(count(r.out, /^WOULD WRITE /gm), allTargets().length);
   });
 
-  test('off by default, then kept current', () => {
+  test('on by default: install brings it, and check and dry-run on a machine without it name every file', () => {
     const home = methodHome();
-    for (const mode of ['install', 'check', 'dry-run']) {
-      const r = home.run(['--mode=' + mode], { optIn: false });
-      assert.equal(r.code, 0, r.out);
-      assert.ok(r.out.includes('METHOD  not installed'));
+    for (const mode of ['check', 'dry-run']) {
+      const r = home.run(['--mode=' + mode]);
+      assert.equal(r.code, mode === 'check' ? 1 : 0, r.out);
+      assert.match(r.out, /^METHOD {2}not installed: \d+ agents, \d+ skills .* go into Claude Code/m);
+      assert.equal(count(r.out, mode === 'check' ? /^MISSING /gm : /^WOULD WRITE /gm), allTargets().length, r.out);
     }
     assert.deepEqual(home.files(), []);
     assert.equal(home.run(['--mode=install']).code, 0);
-    const f = home.p('.claude/agents/developer.md');
-    fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(STAMP, OTHER));
-    const r = home.run(['--mode=check'], { optIn: false }); // once present, it is checked without the flag
-    assert.equal(r.code, 1, r.out);
-    assert.match(r.out, /^STAMP {3}.*developer\.md/m);
+    assert.match(home.run(['--mode=check']).out, /^METHOD {2}installed: /m);
+    // The flag that opted in is gone: it is refused, not ignored.
+    assert.equal(home.run(['--mode=check', '--opt-in']).code, 2);
   });
 
   test('the home argument wins over HOME', () => {
@@ -912,19 +762,25 @@ describe('render', () => {
     const other = methodHome('other');
     const r = home.run(['--mode=install', '--home=' + other.root]);
     assert.equal(r.code, 0, r.out);
-    assert.ok(fs.statSync(other.p('.claude/agents/developer.md')).isFile());
+    assert.ok(fs.statSync(other.p('.claude/agents/software-engineer.md')).isFile());
     assert.deepEqual(home.files(), []);
   });
 
-  test('an unmanaged file is refused and kept', () => {
+  test('the user\'s own file is kept, named, and not a failure; one in mhw\'s own directory is refused', () => {
     const home = methodHome();
-    const mine = home.p('.claude/agents/developer.md');
+    const mine = home.p('.claude/agents/software-engineer.md');
     fs.mkdirSync(path.dirname(mine), { recursive: true });
     fs.writeFileSync(mine, "owner's own agent\n");
     const r = home.run(['--mode=install']);
-    assert.equal(r.code, 3, r.out);
-    assert.match(r.out, /REFUSE {2}.*developer\.md/);
+    assert.equal(r.code, 0, r.out);
+    assert.match(r.out, /^KEPT {4}.*software-engineer\.md: your own agent stays/m);
     assert.equal(fs.readFileSync(mine, 'utf8'), "owner's own agent\n");
+    const script = home.p(SCRIPTS_DIR + '/hold-2.mjs');
+    fs.writeFileSync(script, 'not the one mhw wrote\n');
+    const s = home.run(['--mode=install']);
+    assert.equal(s.code, 3, s.out);
+    assert.ok(s.out.includes('REFUSE  ' + script + ': exists and is NOT managed'), s.out);
+    assert.equal(fs.readFileSync(script, 'utf8'), 'not the one mhw wrote\n');
   });
 
   test('STALE and uninstall touch only method files', () => {
@@ -933,6 +789,7 @@ describe('render', () => {
     const stale = home.p('.claude/agents/retired-persona.md');
     fs.writeFileSync(stale, '---\n# ' + MARKER + '; source: method/agents/retired-persona.md; ' + STAMP + '; do not edit\n---\n');
     const other = home.p('.claude/commands/breaking-glass.md'); // install.sh's own managed file, not the method's
+    fs.mkdirSync(path.dirname(other), { recursive: true });
     fs.writeFileSync(other, '<!-- ' + MARKER + '; source: global/x; ' + STAMP + ' -->\n');
     const owner = home.p('.claude/skills/owner-skill/SKILL.md');
     fs.mkdirSync(path.dirname(owner), { recursive: true });
@@ -943,7 +800,7 @@ describe('render', () => {
     assert.ok(!r.out.includes('breaking-glass'));
     assert.equal(home.run(['--mode=install']).code, 0);
     assert.ok(!fs.existsSync(stale));
-    r = home.run(['--mode=uninstall'], { stamp: null, optIn: false });
+    r = home.run(['--mode=uninstall'], { stamp: null });
     assert.equal(r.code, 0, r.out);
     for (const rel of allTargets()) assert.ok(!fs.existsSync(home.p(rel)), rel);
     assert.ok(fs.existsSync(other) && fs.existsSync(owner));
@@ -951,7 +808,7 @@ describe('render', () => {
 
   test('a script an earlier version installed is reported STALE and removed (#489)', () => {
     // The Issue's criterion: no method/scripts/*.py copy is installed, and one left by an earlier version
-    // is removed on install and reported STALE by check, as are its siblings in the other carriers.
+    // is removed on install and reported STALE by check.
     const home = methodHome();
     assert.equal(home.run(['--mode=install']).code, 0);
     const dir = home.p(SCRIPTS_DIR);
@@ -1002,6 +859,23 @@ describe('render', () => {
     assert.equal(fs.statSync(installed).mode & 0o111, 0);
   });
 
+  test('a script nothing names is not installed, and one through a symbolic link stops the render (#757)', () => {
+    const copy = sourceCopy('script-source');
+    fs.writeFileSync(path.join(copy, 'scripts', 'other.mjs'), 'export {};\n');
+    const home = methodHome();
+    assert.equal(home.run(['--mode=install', '--source=' + copy]).code, 0);
+    assert.ok(!fs.existsSync(path.join(home.p(SCRIPTS_DIR), 'other.mjs')));
+    if (!POSIX) return;
+    const file = path.join(copy, 'scripts', 'hold-2.mjs');
+    fs.renameSync(file, path.join(copy, 'scripts', 'real.mjs'));
+    fs.symlinkSync('real.mjs', file);
+    const linked = methodHome();
+    const r = linked.run(['--mode=install', '--source=' + copy]);
+    assert.equal(r.code, 2, r.out);
+    assert.ok(r.out.includes('hold-2.mjs names no file'), r.out);
+    assert.deepEqual(linked.files(), []);
+  });
+
   test('a document through a symbolic link stops the render', { skip: !POSIX && 'symbolic links' }, () => {
     // ADR-0032, amendment 2026-10-16: a named document that is a symbolic link, or sits in a symlinked
     // directory, is not loaded, so the body naming it stops the render with nothing written.
@@ -1027,7 +901,7 @@ describe('render', () => {
 
   test('a shell-allowlist without Bash, or with a non-literal entry, is refused (#437)', () => {
     for (const [from, to, said] of [
-      ['tools: "Read, Grep, Glob, Bash"', 'tools: "Read, Grep, Glob"', 'shell-allowlist needs Bash in tools'],
+      ['tools: "Read, Grep, Glob, Bash, Skill"', 'tools: "Read, Grep, Glob, Skill"', 'shell-allowlist needs Bash in tools'],
       [', git log,', ', git log.*,', 'invalid shell-allowlist entry'],
       [', git log,', ', git,', 'invalid shell-allowlist entry'],
     ]) {
@@ -1044,10 +918,55 @@ describe('render', () => {
     }
   });
 
+  test('every installed agent may load a skill on demand, and carries the model and effort of its role', () => {
+    // PRD decision 61.
+    const roles = { 'software-engineer': 'sonnet medium', 'harness-engineer': 'opus medium', 'product-lead': 'opus medium',
+      'quality-assurance': 'opus high', 'scrum-master': 'sonnet medium', 'tech-lead': 'opus medium' };
+    assert.deepEqual(Object.keys(AGENTS).sort(byCode), Object.keys(roles).sort(byCode));
+    const home = methodHome();
+    assert.equal(home.run(['--mode=install']).code, 0);
+    for (const [name, role] of Object.entries(roles)) {
+      const fm = frontMatter(home.p('.claude/agents/' + name + '.md'));
+      const one = (/** @type {string} */ key) => {
+        const found = fm.filter((l) => l.startsWith(key + ': '));
+        assert.equal(found.length, 1, name + ' ' + key);
+        return found[0].slice(key.length + 2);
+      };
+      assert.ok(one('tools').split(', ').includes('Skill'), name);
+      assert.equal(one('model') + ' ' + one('effort'), role, name);
+    }
+  });
+
+  test('a pinned model ID, an unknown effort or a scoped Skill is refused, and an agent may omit both fields', () => {
+    const edit = (/** @type {RegExp} */ from, /** @type {string} */ to) => {
+      const copy = sourceCopy();
+      const f = path.join(copy, 'agents', 'software-engineer.md');
+      const text = fs.readFileSync(f, 'utf8');
+      assert.match(text, from);
+      fs.writeFileSync(f, text.replace(from, to));
+      const home = methodHome();
+      return { home, r: home.run(['--mode=install', '--source=' + copy]) };
+    };
+    const model = 'model must be opus or sonnet (an alias, never a model ID)';
+    for (const [from, to, says] of /** @type {Array<[RegExp, string, string]>} */ ([
+      [/^model: .*$/m, 'model: claude-sonnet-5-6', model], [/^model: .*$/m, 'model: inherit', model],
+      [/^model: .*$/m, 'model:\n  - sonnet', model], [/^effort: .*$/m, 'effort: max', 'effort must be medium or high'],
+      [/, Skill"$/m, ', Skill(shell)"', "invalid tool name 'Skill(shell)'"], [/, Skill"$/m, ', Task"', 'unknown tool Task'],
+    ])) {
+      const { home, r } = edit(from, to);
+      assert.equal(r.code, 2, to + ' ' + r.out);
+      assert.ok(r.out.includes('method/agents/software-engineer.md: ' + says), r.out);
+      assert.ok(!fs.existsSync(home.p('.claude')), to);
+    }
+    const { home, r } = edit(/^model: .*\neffort: .*\n/m, '');
+    assert.equal(r.code, 0, r.out);
+    assert.deepEqual(frontMatter(home.p('.claude/agents/software-engineer.md')).filter((l) => /^(model|effort):/.test(l)), []);
+  });
+
   test('a source agent without tools is refused', () => {
     const home = methodHome();
     const copy = sourceCopy('bad-source');
-    const f = path.join(copy, 'agents', 'developer.md');
+    const f = path.join(copy, 'agents', 'software-engineer.md');
     fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/^tools:.*\n/m, ''));
     const r = home.run(['--mode=install', '--source=' + copy]);
     assert.equal(r.code, 2, r.out);
@@ -1056,47 +975,12 @@ describe('render', () => {
   });
 });
 
-describe('the harness token', () => {
-  // #198: {{agent-harness}} is substituted per carrier writer, with the harness passed explicitly, and stops
-  // the render anywhere but a command body.
-  const COMMAND = { description: 'd', purpose: '', hint: '', where: 'method/commands/x.md', body: '\nThis copy is for {{agent-harness}}.\n' };
-
-  test('each writer substitutes its own harness', () => {
-    assert.ok(claudeCommand(COMMAND, STAMP, 'claude-code').includes('This copy is for claude-code.'));
-    assert.ok(commandAsSkill(COMMAND, 'x', '$x', STAMP, 'codex').includes('This copy is for codex.'));
-    assert.ok(commandAsSkill(COMMAND, 'x', '/x', STAMP, 'kiro').includes('This copy is for kiro.'));
-    assert.throws(() => claudeCommand(COMMAND, STAMP, 'claude'), SourceError);
-  });
-
-  test('the rendered carriers differ only where the token was', () => {
-    const home = methodHome();
-    assert.equal(home.run(['--mode=install']).code, 0);
-    for (const [rel, harness] of [['.claude/commands/handoff.md', 'claude-code'], ['.agents/skills/handoff/SKILL.md', 'codex'], ['.kiro/skills/handoff/SKILL.md', 'kiro']]) {
-      const text = read(home.p(rel));
-      assert.ok(!text.includes(HARNESS_TOKEN), rel);
-      assert.ok(text.includes('rendered for the agent harness `' + harness + '`'), rel);
-    }
-  });
-
-  test('the token in a skill or agent body stops the render', () => {
-    for (const rel of ['skills/shell/SKILL.md', 'agents/developer.md']) {
-      const copy = sourceCopy();
-      fs.appendFileSync(path.join(copy, ...rel.split('/')), '\n{{agent-harness}}\n');
-      const home = methodHome();
-      const r = home.run(['--mode=install', '--source=' + copy]);
-      assert.equal(r.code, 2, r.out);
-      assert.ok(r.out.includes('{{agent-harness}} is for command bodies only'));
-      assert.deepEqual(home.files(), [], rel);
-    }
-  });
-});
-
-describe('through the installer', { skip: !POSIX && 'POSIX only: the throwaway trees of this suite are POSIX; Windows (WSL or Git Bash since #606) is measured by the Git Bash leg of the windows job' }, () => {
+describe('through the installer', { skip: !POSIX && 'POSIX only: the throwaway trees of this suite are POSIX; Windows is not tested by CI' }, () => {
   // mhw install-user (install.sh until #503) runs the method as its own step, with its own stamp, by the
   // node that runs mhw; uninstall removes it. The admin root is a throwaway directory, as every installer run here.
   /** @param {string} home @param {string[]} args */
   function installer(home, args) {
-    const env = { PATH: harnessPath(), HOME: home, MHW_NODE: process.execPath, WORKSTATION_MANAGED_ROOT: path.join(home, '..', 'admin'), TMPDIR: path.join(home, '..', 'tmp') };
+    const env = { PATH: process.env.PATH || '', HOME: home, MHW_NODE: process.execPath, WORKSTATION_MANAGED_ROOT: path.join(home, '..', 'admin'), TMPDIR: path.join(home, '..', 'tmp') };
     fs.mkdirSync(env.TMPDIR, { recursive: true });
     const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), 'install-user', ...args, '--managed-root=' + env.WORKSTATION_MANAGED_ROOT], { env, encoding: 'utf8' });
     return { code: p.status, out: p.stdout + p.stderr, stdout: p.stdout };
@@ -1106,32 +990,35 @@ describe('through the installer', { skip: !POSIX && 'POSIX only: the throwaway t
     const root = tempDir('installer');
     const home = path.join(root, 'home');
     fs.mkdirSync(home);
+    for (const gone of ['--method', '--project=' + root]) {
+      const refused = installer(home, [gone]);
+      assert.equal(refused.code, 2, refused.out);
+      assert.match(refused.out, /unknown argument/);
+      assert.deepEqual(filesUnder(home), []);
+    }
     let r = installer(home, []);
     assert.equal(r.code, 0, r.out);
-    assert.ok(r.stdout.includes('METHOD  not installed'), r.out); // off by default until the plugin cutover
-    assert.ok(!fs.existsSync(path.join(home, '.claude', 'agents', 'developer.md')));
-    r = installer(home, ['--method']);
-    assert.equal(r.code, 0, r.out);
     const source = /** @type {RegExpExecArray} */ (/^SOURCE {2}(.*)$/m.exec(r.stdout))[1];
-    assert.ok(markerLine(path.join(home, '.kiro', 'agents', 'quality-assurance.json')).includes('; ' + source + ';'));
+    assert.ok(markerLine(path.join(home, '.claude', 'agents', 'quality-assurance.md')).includes('; ' + source + ';'));
     assert.ok(r.stdout.includes('METHOD  installed: '));
     assert.ok(!fs.existsSync(path.join(home, SCRIPTS_DIR, 'milestone-read.py')));
     r = installer(home, ['--check']);
     assert.equal(r.code, 0, r.out);
     r = installer(home, ['--uninstall']);
     assert.equal(r.code, 0, r.out);
-    assert.ok(!fs.existsSync(path.join(home, '.claude', 'agents', 'developer.md')));
-    assert.ok(!fs.existsSync(path.join(home, '.codex', 'agents', 'developer.toml')));
+    assert.ok(!fs.existsSync(path.join(home, '.claude', 'agents', 'software-engineer.md')));
+    assert.ok(!fs.existsSync(path.join(home, '.codex')));
+    assert.ok(!fs.existsSync(path.join(home, '.kiro')));
   });
 
   test('the installer no longer edits the plugin settings', () => {
-    // #206: install.sh --method renders the method and leaves an enabled tadeumendonca-skills plugin, and the
+    // #206: install renders the method and leaves an enabled tadeumendonca-skills plugin, and the
     // file holding it, exactly as they were.
     const root = tempDir('installer');
     const home = path.join(root, 'home');
     fs.mkdirSync(path.join(home, '.claude'), { recursive: true });
     fs.writeFileSync(path.join(home, '.claude', 'settings.json'), JSON.stringify({ enabledPlugins: { 'tadeumendonca-skills@tadeumendonca': true } }) + '\n');
-    const r = installer(home, ['--method']);
+    const r = installer(home, []);
     assert.equal(r.code, 0, r.out);
     assert.ok(r.stdout.includes('METHOD  installed: '));
     assert.ok(!r.stdout.includes('tadeumendonca-skills@tadeumendonca'));
@@ -1144,22 +1031,10 @@ describe('through the installer', { skip: !POSIX && 'POSIX only: the throwaway t
     const root = tempDir('installer');
     const home = path.join(root, 'home');
     fs.mkdirSync(home);
-    const env = { PATH: harnessPath(), HOME: home, MHW_NODE: path.join(root, 'no-node'), WORKSTATION_MANAGED_ROOT: path.join(root, 'admin'), TMPDIR: root };
-    const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), 'install-user', '--method', '--overlay=none', '--managed-root=' + path.join(root, 'admin')], { env, encoding: 'utf8' });
+    const env = { PATH: process.env.PATH || '', HOME: home, MHW_NODE: path.join(root, 'no-node'), WORKSTATION_MANAGED_ROOT: path.join(root, 'admin'), TMPDIR: root };
+    const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), 'install-user', '--overlay=none', '--managed-root=' + path.join(root, 'admin')], { env, encoding: 'utf8' });
     assert.ok(p.stdout.includes('REFUSE  the working method (method/): MHW_NODE (' + env.MHW_NODE + ') is not an executable file; nothing written'), p.stdout + p.stderr);
     assert.ok(!fs.existsSync(path.join(home, '.claude', 'agents')));
-  });
-});
-
-// Issue #567 made positioning-sync a method skill; #577 moved it to project level with the content lane, so
-// its procedure's clauses are the consuming project's to test. product-lead still points at it, conditionally.
-describe('product-lead points at the project-level positioning-sync', () => {
-  test('two pointers, each conditional on the project carrying the lane', () => {
-    const text = read(src('agents/product-lead.md'));
-    assert.equal(count(text, /the `positioning-sync` skill/g), 2);
-    assert.ok(!text.includes('and a sync playbook'));
-    assert.ok(flatten(text).includes('the `positioning-sync` skill, a project-level skill where the project carries a content lane'));
-    assert.ok(flatten(text).includes('the `positioning-sync` skill (project-level, where the project carries a content lane)'));
   });
 });
 
@@ -1176,7 +1051,7 @@ const consumerLines = (text) => text.split(/\r?\n/).map((l) => l.replace(METHOD_
 
 describe('product-lead: the core stays, the market side is the project\'s (#578)', () => {
   test('the brief names no consumer path, name or private directory', () => {
-    assert.deepEqual(consumerLines(read(src(PRODUCT_LEAD))), []);
+    for (const rel of [PRODUCT_LEAD, 'skills/work-selection/SKILL.md', 'skills/copy-review/SKILL.md']) assert.deepEqual(consumerLines(read(src(rel))), [], rel);
   });
   test('the scan is calibrated: each consumer form is caught, the method repositories are not', () => {
     for (const hit of ['The boundary is `tadeumendonca-io`.', 'in `-io` as well', 'read `.brand/` first',
@@ -1190,35 +1065,20 @@ describe('product-lead: the core stays, the market side is the project\'s (#578)
       assert.deepEqual(consumerLines(clean), [], clean);
     }
   });
-  test('the core is still there', () => {
-    const text = read(src(PRODUCT_LEAD));
-    for (const clause of ['## The one thing you can block, stated before anything else',
-      '# PART ONE — TRUTH. BLOCKING when the finding asserts that something published is FALSE.',
-      '## You hold a browser — the ITERATION-CLOSE REGRESSION SWEEP of the live site (#355)',
-      'Write it to **`docs/iteration-sweep/<iteration>.md`** in the consuming repository',
-      '## Your verdict — exactly one, from the vocabulary that matches the invocation']) {
-      assert.ok(text.includes(clause), clause);
-    }
-  });
   test('the market side is pointed at, not carried', () => {
-    const text = read(src(PRODUCT_LEAD));
-    assert.ok(text.includes("# PART THREE — THE MARKET SIDE IS THE PROJECT'S. Read its rule; the method carries none."));
-    assert.ok(text.includes('*"no market rule in this project\'s brief"*'));
-    // Needles, case-insensitive, for the career audit's vocabulary that left with PART THREE. Strings, not
-    // meaning: a market rule reworded past every needle passes. The content-stream section is skipped: it
-    // names the classes nobody reads on that lane, and it moves with the content lane (#577).
-    const start = text.indexOf('## Your scope on the content stream');
-    const end = text.indexOf('\n## ', start + 1);
-    assert.ok(start > 0 && end > start, 'content-stream section found');
-    const outside = text.slice(0, start) + text.slice(end);
-    for (const gone of [/# PART THREE — CAREER/i, /the product IS the owner's presence/i, /hiring[- ]manager/i,
-      /machine screens?/i, /\bATS\b/, /keyword fit/i, /target roles?/i, /evidence proximity/i,
-      /the market that hires/i, /positioning (?:change|source|layer|is not landing)/i, /track record of the owner/i]) {
-      assert.ok(!gone.test(outside), String(gone));
+    const text = flatten(read(src('skills/copy-review/SKILL.md')));
+    assert.ok(text.includes("Where the project's root brief names a ruler or a market rule for you, read it first."));
+    assert.ok(text.includes("With none, write `no market rule in this project's brief`, and do not make one up."));
+    for (const rel of [PRODUCT_LEAD, 'skills/work-selection/SKILL.md', 'skills/copy-review/SKILL.md', 'skills/sprint-review/SKILL.md']) {
+      for (const gone of [/# PART THREE — CAREER/i, /the product IS the owner's presence/i, /hiring[- ]manager/i,
+        /machine screens?/i, /\bATS\b/, /keyword fit/i, /target roles?/i, /evidence proximity/i,
+        /the market that hires/i, /positioning (?:change|source|layer|is not landing)/i, /track record of the owner/i]) {
+        assert.ok(!gone.test(read(src(rel))), rel + ': ' + String(gone));
+      }
     }
   });
   test('no method file dispatches product-lead for the market half unconditionally', () => {
-    const newIssue = read(src('commands/new-issue.md'));
+    const newIssue = read(src('skills/new-issue/SKILL.md'));
     assert.ok(!newIssue.includes('**It also holds the market'), 'new-issue');
     assert.ok(newIssue.includes('only where the project\'s root brief gives it one'), 'new-issue');
     assert.ok(read(src('skills/sprint-review/SKILL.md')).includes("named in the consuming project's own root brief"), 'sprint-review');
@@ -1232,8 +1092,8 @@ describe('product-lead: the core stays, the market side is the project\'s (#578)
   });
   test('an orchestrator-loaded surface says to name the root brief in the dispatch', () => {
     const flat = (/** @type {string} */ s) => s.replace(/\s+/g, ' ');
-    assert.ok(flat(read(src('skills/workflow/SKILL.md'))).includes("Where the consuming project's root brief carries a market rule for it (mhw#578), name that brief's path and section in the dispatch;"), 'workflow');
-    assert.ok(flat(read(src('commands/new-issue.md'))).includes("When you want the market half, name the project's root-brief path and its market section in the `product-lead` dispatch."), 'new-issue');
+    assert.ok(flat(read(src('skills/copy-review/SKILL.md'))).includes("Where the project's root brief gives it a market rule, name that brief's path and section in the dispatch."), 'copy-review');
+    assert.ok(flat(read(src('skills/new-issue/SKILL.md'))).includes("When you want the market half, name the project's root-brief path and its market section in the `product-lead` dispatch."), 'new-issue');
   });
 });
 
@@ -1254,7 +1114,7 @@ describe('every profile carries its mandate (#699)', () => {
       assert.ok(m, name);
       return { does: m[1], never: m[2] };
     };
-    assert.match(cell('developer').never, /review or merge/);
+    assert.match(cell('software-engineer').never, /review or merge/);
     assert.match(cell('harness-engineer').never, /merge/);
     assert.match(cell('quality-assurance').does, /execute the merge/);
     assert.match(cell('quality-assurance').never, /merge on a criterion that is not written/);
@@ -1264,6 +1124,6 @@ describe('every profile carries its mandate (#699)', () => {
   test('workflow states the main session\'s row', () => {
     const live = liveText(src('skills/workflow/SKILL.md'));
     assert.ok(live.includes('| main session | orchestrates, dispatches, records | builds, judges readiness, merges |'));
-    assert.ok(live.includes('**The main session is the orchestrator and nothing more:**'));
+    assert.ok(live.includes('**The main session is the orchestrator and nothing more.**'));
   });
 });

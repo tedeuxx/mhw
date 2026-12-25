@@ -123,8 +123,8 @@ const isMap = (v) => v instanceof Map;
 
 /**
  * True when Claude Code's user configuration holds the chrome-devtools server in its attach form
- * (--autoConnect). Only that one entry's args are looked at; nothing is printed. As the original, an
- * unreadable file, a non-object on the way and an absent entry are false; args that are a number, a
+ * (--autoConnect, a word of its own: the tracked entry keeps a space after it). Only that one entry's
+ * args are looked at; nothing is printed. As the original, an unreadable file, a non-object on the way and an absent entry are false; args that are a number, a
  * boolean or null throw ArgsTypeError (CPython's TypeError, which the original did not catch). A dict's
  * keys are its items and a string's characters are, as iterating them in Python gives. As the original,
  * str() of every item is joined with spaces and split on Python's whitespace: a list or dict item's repr

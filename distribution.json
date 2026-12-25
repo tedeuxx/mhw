@@ -21,13 +21,19 @@
       "id": "global-brief",
       "layer": "managed",
       "paths": ["global/AGENTS.md"],
-      "gap": "Installed as a user-level instruction in every harness (ADR-0010); no managed instruction carrier is used yet."
+      "gap": "Installed as a user-level instruction (ADR-0010); no managed instruction carrier is used yet."
     },
     {
       "id": "deny-floor",
       "layer": "managed",
-      "paths": ["global/deny-floor.conf", "src/render/kiro-permissions.js", "src/lib/yaml-subset.js"],
-      "gap": "Rendered at user level by mhw install-user (install.sh until #503) and into the admin layer by mhw install-admin (install-managed.sh until #496; ADR-0016 2026-10-05 amendment; Kiro: ADR-0036, accepted 2026-10-11, where the admin file is read by Kiro IDE and the Kiro CLI V3 engine only)."
+      "paths": ["global/deny-floor.conf"],
+      "gap": "Rendered at user level by mhw install-user (install.sh until #503) and into the admin layer by mhw install-admin (install-managed.sh until #496; ADR-0016 2026-10-05 amendment)."
+    },
+    {
+      "id": "connector-acts",
+      "layer": "managed",
+      "paths": ["global/connector-acts.json"],
+      "gap": "Claude Code only, in the admin layer only (macOS and Linux): permissions.ask for the listed connector tools and autoMode rules in prose, rendered by mhw install-admin. No user-level copy, so mhw install --no-admin leaves them out and mhw check says so. Cowork is not covered (ADR-0073, proposed)."
     },
     {
       "id": "paste-filter",
@@ -35,14 +41,13 @@
       "paths": [
         "global/clipboard.conf",
         "global/profile/locales/pt-BR/clipboard.conf"
-      ],
-      "gap": "Kiro has no admin-only hook carrier (ADR-0025)."
+      ]
     },
     {
       "id": "term-check",
       "layer": "user",
       "paths": ["src/hooks/pattern-check.js", "src/lib/term-leftovers.js"],
-      "gap": "Claude Code on macOS and Linux only: the fixed-pattern check's prompt hook blocks a term the owner listed by hand in MHW_BLOCK_TERMS, in the env of his Claude Code user settings (whole words, case and accents ignored), best effort and fail open; no list ships and install never writes one; the model judge (ADR-0047) is retired; Codex and Kiro have no checked carrier for the list, so both have the global brief only; settings env reaches tool subprocesses, so the list is kept out of inference by instruction only (ADR-0072, proposed)."
+      "gap": "Claude Code on macOS and Linux only: the fixed-pattern check's prompt hook blocks a term the owner listed by hand in MHW_BLOCK_TERMS, in the env of his Claude Code user settings (whole words, case and accents ignored), best effort and fail open; no list ships and install never writes one; the model judge (ADR-0047) is retired; settings env reaches tool subprocesses, so the list is kept out of inference by instruction only (ADR-0072, accepted)."
     },
     {
       "id": "outbound-scan",
@@ -73,7 +78,7 @@
         "src/lib/readers/",
         "src/lib/prerequisites.js",
         "src/lib/http-get.js",
-        "src/lib/merge-authority.js",
+        "src/lib/removed-options.js",
         "src/render/chrome-debugging.js",
         "src/lib/private-copy.js",
         "src/lib/journal.js",
@@ -92,18 +97,6 @@
       "id": "github-repo-settings",
       "layer": "user",
       "paths": ["global/github-repo-settings.json"]
-    },
-    {
-      "id": "project-policy-contract",
-      "layer": "user",
-      "paths": ["global/project-policy/"],
-      "gap": "A contract a deploying project declares, not a harness carrier: mhw install-user renders nothing from it. Written and tested only; the delivery gates Action (actions/delivery-gates, #592; it was mhw policy check, src/commands/project-policy.js, Node since #498) validates a project's copy (#245) and its gates (src/commands/delivery-gate.js, Node since #499; mhw delivery-gate until #592) apply it to a revision's evidence in the reference CI/CD (#246, docs/reference-cicd.md), with the recovery gates and runbook template of #247 (docs/recovery-reference.md), but no project declares one or runs any of them (ADR-0015, #244)."
-    },
-    {
-      "id": "documentation-baseline",
-      "layer": "user",
-      "paths": ["src/commands/docs-baseline.js"],
-      "gap": "The check a repository's CI runs, not a harness carrier: install renders nothing from it. Written and tested; only this repository runs it, through .github/workflows/docs-baseline.yml and the delivery gates Action's docs-baseline gate against docs/documentation-baseline.json (ADR-0044, #523, #592). Onboarding left the CLI at #599: it is the method skill onboard, rendered with the method."
     },
     {
       "id": "model-defaults",
@@ -130,7 +123,7 @@
       "id": "working-method",
       "layer": "user",
       "paths": ["method/", "global/method/"],
-      "gap": "Opt-in (install --method) until the plugin cutover (ADR-0032, proposed); while the plugin is also enabled the method sits in two layers, which mhw status reports as DUPLICATE."
+      "gap": "Every install renders it. While the tadeumendonca-skills plugin is also enabled the method sits in two layers: mhw does not turn the plugin off, and mhw status reports DUPLICATE."
     },
     {
       "id": "workspace-session-contract",
@@ -138,9 +131,6 @@
       "paths": [
         "AGENTS.md",
         ".claude/",
-        ".kiro/",
-        ".agents/",
-        ".workstation-version",
         "workspace/README.md",
         "workspace/session-policy.json",
         ".github/workflows/review-status.yml",

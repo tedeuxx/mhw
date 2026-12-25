@@ -4,32 +4,33 @@
 // (slice (c)). It calls no model and opens no network connection: it reads method/ and docs/adr/ from the
 // checkout and renders the method in memory, writing nothing.
 //
-// What it proves, in three arms, over the rendered sources (method/skills/*/SKILL.md, method/commands/*.md and
+// What it proves, in three arms, over the rendered sources (method/skills/*/SKILL.md and
 // method/agents/*.md):
 //   1. front-matter: every source loads through the renderer's own parser (src/render/method.js load()): the
 //      front matter parses, carries only its kind's fields, names itself after its file, declares a
-//      description, an agent declares its tools, and every skill an agent preloads exists.
+//      description, an agent declares its tools, and every skill an agent preloads exists. And, read here
+//      without the renderer, every skill declares `user-invocable: true` or `user-invocable: false` once:
+//      Claude Code reads an omitted field as true, which would put the skill in the owner's slash menu. A
+//      Markdown file in method/commands/ is refused, because a command is a skill that declares true.
 //   2. references: every relative Markdown link outside a code span or fence, inline (a title after the target
 //      is allowed) or a reference definition, names a file that exists inside the repository root, resolved
 //      from the source file in this checkout (a target that resolves outside the root is refused); and every
-//      backticked `/name` names a method skill or command (an agent's name is not one). A target or name that
+//      backticked `/name` names a method skill (an agent's name is not one). A target or name that
 //      does not resolve must be declared in .github/skills-structural-allowance.json with its reason; an
 //      entry that no longer matches an unresolved reference is stale, a duplicate entry is refused, and both
 //      are red.
-//   3. renders: the render, built in memory for a throwaway home, carries every source into each of its
-//      carriers (skills 3, commands 4, agents 3), each with the provenance stamp naming its source, the
-//      source's name and description, and the source body: unchanged for a skill and an agent, and for a
-//      command with its harness token substituted per carrier and, in Codex and Kiro, after the owner-typed
-//      preface; an agent's preload list intact. And every column-0 merge-authority projection block in a
-//      source equals the projection of the contract in the scm skill.
+//   3. renders: the render, built in memory for a throwaway home, carries every source into its one file, with
+//      the provenance stamp naming its source, the source's name, description and user-invocable value, and the source body
+//      unchanged; an agent's preload list intact. And the merge-authority contract has one home: its block
+//      parses in the github skill, and no other source carries a contract block or a generated copy.
 //
 // What it does NOT prove, and its name claims no more: that a skill triggers when it should, that it helps,
 // or that an agent follows it (that is the model-graded eval, run locally and informative, D1). A link
-// resolves by existence in this checkout, not by meaning and not from an installed carrier: a link that
+// resolves by existence in this checkout, not by meaning and not from an installed file: a link that
 // lands on the wrong file passes, and a relative link resolves nowhere once installed. A link target that
 // itself contains a parenthesis or a space is not read. A declared /name is exempt in every source, not only
-// in the one that motivated it. Which sources must carry a projection block is test/check's subject, not
-// this check's. Repository paths named in backticks are not checked, because the method is project-agnostic
+// in the one that motivated it. A restatement of the contract in prose is test/check's subject, not this
+// check's. Repository paths named in backticks are not checked, because the method is project-agnostic
 // and names a consumer's paths. Only the bare backticked `/name` form is read. method/README.md and
 // method/scripts/ are not rendered sources.
 //
@@ -38,9 +39,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { load, loadDocuments, targets, homes, SourceError, SCRIPTS_TOKEN, HARNESS_TOKEN } from '../../src/render/method.js';
-import { parseContract, projection, projectionBlock, PROJECTION_BEGIN } from '../../src/lib/merge-authority.js';
-import { parseToml } from '../../src/lib/toml.js';
+import { load, loadDocuments, targets, homes, SourceError, SCRIPTS_TOKEN } from '../../src/render/method.js';
+import { parseContract, PROJECTION_BEGIN } from '../../src/lib/merge-authority.js';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const ALLOWANCE = path.join('.github', 'skills-structural-allowance.json');
@@ -49,19 +49,16 @@ export const NAME = 'skills-structural-check';
 export const SCOPE = 'proves structure only (front matter loads, references resolve, renders carry the source); '
   + 'it does not prove that a skill triggers, helps or is followed';
 const STAMP = 'release: skills-structural-check; commit: none';
-const CARRIERS = { skills: 3, commands: 4, agents: 3 };
 
 /** @typedef {{ file: string, target: string, reason: string }} LinkEntry */
 /** @typedef {{ name: string, reason: string }} NameEntry */
 /** @typedef {{ links: LinkEntry[], names: NameEntry[] }} Allowance */
-/** @typedef {{ kind: 'skills' | 'commands' | 'agents', name: string, rel: string, file: string }} Source */
+/** @typedef {{ kind: 'skills' | 'agents', name: string, rel: string, file: string }} Source */
 
 /** Text with universal newlines. @param {string} file */
 const readText = (file) => fs.readFileSync(file, 'utf8').replaceAll('\r\n', '\n').replaceAll('\r', '\n');
 /** @param {string} p */
 const posix = (p) => p.split(path.sep).join('/');
-/** @param {string} s */
-const lstripNl = (s) => s.replace(/^\n+/, '');
 
 /**
  * The rendered sources under root/method, sorted.
@@ -77,10 +74,8 @@ export function sources(root) {
     const file = path.join(method, 'skills', d, 'SKILL.md');
     if (fs.existsSync(file)) out.push({ kind: 'skills', name: d, rel: 'method/skills/' + d + '/SKILL.md', file });
   }
-  for (const kind of /** @type {const} */ (['commands', 'agents'])) {
-    for (const f of list(path.join(method, kind))) {
-      if (f.endsWith('.md')) out.push({ kind, name: f.slice(0, -3), rel: 'method/' + kind + '/' + f, file: path.join(method, kind, f) });
-    }
+  for (const f of list(path.join(method, 'agents'))) {
+    if (f.endsWith('.md')) out.push({ kind: 'agents', name: f.slice(0, -3), rel: 'method/agents/' + f, file: path.join(method, 'agents', f) });
   }
   return out;
 }
@@ -162,21 +157,47 @@ export function readAllowance(file) {
   return { links: data.links, names: data.names };
 }
 
+/**
+ * Who invokes each skill, read from the front matter without the renderer: one finding per skill that does not
+ * declare `user-invocable` exactly once as true or false, and one per Markdown file left in method/commands/.
+ * @param {string} root @returns {string[]}
+ */
+export function invocationFindings(root) {
+  /** @type {string[]} */
+  const found = [];
+  for (const s of sources(root)) {
+    if (s.kind !== 'skills') continue;
+    const lines = readText(s.file).split('\n');
+    const end = lines[0] === '---' ? lines.indexOf('---', 1) : -1;
+    if (end < 0) continue; // load() reports a front matter that does not open or close
+    const declared = lines.slice(1, end).filter((l) => l.startsWith('user-invocable:'));
+    if (declared.length !== 1 || !/^user-invocable: (true|false)$/.test(declared[0])) {
+      found.push('front-matter: ' + s.rel + ': declare `user-invocable: true` (the owner types it) or `user-invocable: false`, once');
+    }
+  }
+  const commands = path.join(root, 'method', 'commands');
+  for (const f of fs.existsSync(commands) ? fs.readdirSync(commands).sort() : []) {
+    if (f.endsWith('.md')) found.push('front-matter: method/commands/' + f + ': a command is a skill, method/skills/<name>/SKILL.md with user-invocable: true');
+  }
+  return found;
+}
+
 /** Arm 1. @param {string} root @returns {string[]} */
 export function frontMatterFindings(root) {
+  const found = invocationFindings(root);
   try {
     load(path.join(root, 'method'), 'method', process.platform);
-    return [];
   } catch (e) {
-    if (e instanceof SourceError) return ['front-matter: ' + e.message];
-    throw e;
+    if (!(e instanceof SourceError)) throw e;
+    found.push('front-matter: ' + e.message);
   }
+  return found;
 }
 
 /** Arm 2. @param {string} root @param {Allowance} allowance @returns {string[]} */
 export function referenceFindings(root, allowance) {
   const all = sources(root);
-  const known = new Set(all.filter((s) => s.kind !== 'agents').map((s) => s.name));
+  const known = new Set(all.filter((s) => s.kind === 'skills').map((s) => s.name));
   /** @type {string[]} */
   const found = [];
   /** @type {Set<string>} */
@@ -211,7 +232,7 @@ export function referenceFindings(root, allowance) {
     for (const [line, name] of slashNames(text)) {
       if (known.has(name)) continue;
       unresolvedNames.add(name);
-      if (!declaredNames.has(name)) found.push('references: ' + s.rel + ':' + line + ': /' + name + ' names no method skill or command');
+      if (!declaredNames.has(name)) found.push('references: ' + s.rel + ':' + line + ': /' + name + ' names no method skill');
     }
   }
   for (const e of allowance.links) {
@@ -245,7 +266,7 @@ function frontValue(text, key) {
 export function renderFindings(root, render = targets) {
   const method = path.join(root, 'method');
   const platform = process.platform;
-  const ctx = { env: {}, platform, cwd: root, home: path.join(path.resolve(root), '.skills-structural-check-home'), skip: [] };
+  const ctx = { env: {}, platform, cwd: root, home: path.join(path.resolve(root), '.skills-structural-check-home') };
   /** @type {string[]} */
   const found = [];
   let src;
@@ -279,88 +300,48 @@ export function renderFindings(root, render = targets) {
     if (body === null) continue;
     const expected = body.replaceAll(SCRIPTS_TOKEN, scripts);
     const rendered = bySource.get(s.rel) ?? [];
-    if (rendered.length !== CARRIERS[s.kind]) {
-      found.push('renders: ' + s.rel + ' has ' + rendered.length + ' rendered files; expected ' + CARRIERS[s.kind]);
+    if (rendered.length !== 1) {
+      found.push('renders: ' + s.rel + ' has ' + rendered.length + ' rendered files; expected 1');
     }
-    const description = s.kind === 'skills' ? src.skills.get(s.name)?.description
-      : s.kind === 'commands' ? src.commands.get(s.name)?.description : src.agents.get(s.name)?.description;
+    const description = s.kind === 'skills' ? src.skills.get(s.name)?.description : src.agents.get(s.name)?.description;
     for (const [rel, text] of rendered) {
       const bad = (/** @type {string} */ what) => found.push('renders: ' + rel + ' (from ' + s.rel + '): ' + what);
-      if (rel.endsWith('.json')) {
-        const doc = JSON.parse(text);
+      const out = rawBody(text);
+      if (out === null) {
+        bad('no front matter');
+        continue;
+      }
+      if (out !== expected) bad('the body is not the source body');
+      if (frontValue(text, 'description') !== description) bad('the description differs');
+      if (frontValue(text, 'name') !== s.name) bad('the name differs');
+      if (s.kind === 'skills' && frontValue(text, 'user-invocable') !== src.skills.get(s.name)?.typed) bad('user-invocable differs');
+      if (s.kind === 'agents') {
         const agent = /** @type {NonNullable<ReturnType<typeof src.agents.get>>} */ (src.agents.get(s.name));
-        if (doc.name !== s.name) bad('the name differs');
-        if (doc.description !== description) bad('the description differs');
-        const prompt = String(doc.prompt);
-        const at = prompt.indexOf('-->\n\n');
-        if (at < 0 || prompt.slice(at + 5) !== lstripNl(expected)) bad('the prompt is not the source body');
-        const resources = Array.isArray(doc.resources) ? doc.resources : [];
-        if (resources.length !== agent.skills.length || !agent.skills.every((k, i) => String(resources[i]).endsWith('/' + k + '/SKILL.md'))) {
-          bad('the preloaded skills differ');
-        }
-      } else if (rel.endsWith('.toml')) {
-        const doc = /** @type {Record<string, unknown>} */ (parseToml(text, rel));
-        if (doc.description !== description) bad('the description differs');
-        if (!String(doc.developer_instructions).endsWith('\n---\n' + expected)) bad('the instructions do not end with the source body');
-      } else if (rel.endsWith('openai.yaml')) {
-        if (!/^ {2}allow_implicit_invocation: false$/m.test(text)) bad('implicit invocation is not off');
-      } else {
-        const out = rawBody(text);
-        if (out === null) {
-          bad('no front matter');
-          continue;
-        }
-        const desc = /** @type {string} */ (frontValue(text, 'description'));
-        if (s.kind === 'commands') {
-          const harness = rel.startsWith('.claude/') ? 'claude-code' : rel.startsWith('.agents/') ? 'codex' : 'kiro';
-          const own = expected.replaceAll(HARNESS_TOKEN, harness);
-          if (harness === 'claude-code' ? out !== own : !out.endsWith(lstripNl(own))) bad('the body is not the source body');
-          if (harness === 'claude-code' ? desc !== description : !String(desc).endsWith(String(description))) bad('the description differs');
-        } else if (s.kind === 'skills') {
-          if (out !== expected) bad('the body is not the source body');
-          if (frontValue(text, 'name') !== s.name) bad('the name differs');
-          if (desc !== description) bad('the description differs');
-        } else {
-          const agent = /** @type {NonNullable<ReturnType<typeof src.agents.get>>} */ (src.agents.get(s.name));
-          if (out !== expected) bad('the body is not the source body');
-          if (desc !== description) bad('the description differs');
-          const head = text.slice(0, text.length - out.length);
-          const listed = [...head.matchAll(/^ {2}- (\S+)$/gm)].map((x) => x[1]);
-          if (listed.join(',') !== agent.skills.join(',')) bad('the preloaded skills differ');
-        }
+        const head = text.slice(0, text.length - out.length);
+        const listed = [...head.matchAll(/^ {2}- (\S+)$/gm)].map((x) => x[1]);
+        if (listed.join(',') !== agent.skills.join(',')) bad('the preloaded skills differ');
       }
     }
   }
-  // The committed operational copies of the merge-authority contract (#195) are a render too.
-  const contractFile = path.join(method, 'skills', 'scm', 'SKILL.md');
-  if (!fs.existsSync(contractFile)) {
-    found.push('renders: method/skills/scm/SKILL.md is missing, so no projection block can be checked');
-    return found;
-  }
-  let expectedBlock;
-  try {
-    expectedBlock = projection(parseContract(readText(contractFile), 'method/skills/scm/SKILL.md'));
-  } catch (e) {
-    return [...found, 'renders: the merge-authority contract does not parse: ' + /** @type {Error} */ (e).message];
-  }
-  let blocks = 0;
-  for (const s of sources(root)) {
-    const text = readText(s.file);
-    // Every block that starts at column 0; the contract skill names the marker in prose, inside a code span.
-    const lines = text.split('\n');
-    let offset = 0;
-    for (const line of lines) {
-      if (line.startsWith(PROJECTION_BEGIN)) {
-        blocks++;
-        if (projectionBlock(text.slice(offset)) !== expectedBlock) {
-          found.push('renders: ' + s.rel + ': the merge-authority projection block differs from the contract');
-        }
+  // The merge-authority contract has one home (#757): the github skill's block parses, and no source, the skill
+  // included, carries a second block or the copy that used to be generated from it.
+  const home = 'method/skills/github/SKILL.md';
+  for (const one of sources(root)) {
+    const text = readText(one.file);
+    if (one.rel === home) {
+      try {
+        parseContract(text, home); // refuses a missing and a second block
+      } catch (e) {
+        found.push('renders: the merge-authority contract does not parse: ' + /** @type {Error} */ (e).message);
       }
-      offset += line.length + 1;
+    } else if (/^[ \t]*(?:`{3,}|~{3,})merge-authority-contract/m.test(text)) {
+      found.push('renders: ' + one.rel + ': a second merge-authority contract block; its one home is ' + home);
+    }
+    if (text.includes(PROJECTION_BEGIN)) {
+      found.push('renders: ' + one.rel + ': a generated copy of the merge-authority contract; point to ' + home + ' instead');
     }
   }
-  // Zero blocks would make this half check nothing; which sources must carry one is test/check's subject.
-  if (!blocks) found.push('renders: no source carries a merge-authority projection block');
+  if (!fs.existsSync(path.join(method, 'skills', 'github', 'SKILL.md'))) found.push('renders: ' + home + ' is missing, so the merge-authority contract has no home');
   return found;
 }
 
@@ -397,7 +378,7 @@ export function main(argv) {
   const all = sources(root);
   /** @param {string} k */
   const n = (k) => all.filter((s) => s.kind === k).length;
-  process.stdout.write('read  ' + n('skills') + ' skills, ' + n('commands') + ' commands, ' + n('agents') + ' agents\n');
+  process.stdout.write('read  ' + n('skills') + ' skills, ' + n('agents') + ' agents\n');
   let failures = 0;
   for (const [arm, found] of arms) {
     for (const f of found) process.stdout.write('FAIL  ' + f + '\n');

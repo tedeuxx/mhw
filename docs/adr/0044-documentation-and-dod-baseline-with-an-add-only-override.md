@@ -90,7 +90,9 @@ Option 1.
   green.)
 - **The delivery route requires the check.** `docs-baseline` is in `REQUIRED` for both bases in
   `src/commands/delivery.js`, so a pull request with no run (a deleted or renamed workflow) is
-  refused rather than merged; before, only a red run held the merge.
+  refused rather than merged; before, only a red run held the merge. *(Since 2026-12-24 the rulesets that
+  replaced that command do not require it: [ADR-0045](0045-delivery-route-on-github-rulesets-and-a-skill.md),
+  amendment of that date.)*
 - **The gate's criterion 7** reads the check first: a red or missing check fails the criterion, and a
   green one does not pass it on its own. It also says that an additional criterion of a project's
   override never relaxes a mhw criterion, whatever its words.
@@ -171,7 +173,8 @@ this record's writing:
 ## Amendment 2026-11-24: onboarding is a method skill ([#599](https://github.com/tedeuxx/mhw/issues/599))
 
 `mhw onboard` left the CLI (CLI native baseline PRD, section 5: *"a method skill"*). Its procedure is
-the method skill `onboard` (`method/skills/onboard/SKILL.md`): the same read-only validation, the same
+the method skill ~~`onboard` (`method/skills/onboard/SKILL.md`)~~ `repository-onboarding`
+(`method/skills/repository-onboarding/SKILL.md`; renamed 2026-12-23, #757): the same read-only validation, the same
 default manifest and scaffold, the same three write refusals (an existing file, a directory resolving
 outside the project, an ADR record), and the same `GAP` and `NOTE` lines, worded for a skill; the
 manifest's `GAP` and the `project-policy.json` lines name the delivery gates Action's `docs-baseline`
@@ -188,6 +191,22 @@ The paste wrapper is removed (ADR-0047, 2026-11-24 amendment), so the 2026-11-20
 `src/lib/pty.js`, `src/vendor/node-pty/**` and `.github/workflows/node-pty-linux.yml`~~ (deleted; `src/lib/salt.js`
 already left with #589). `src/render/shell-rc.js`, which now only removes the wrapper's old start-up block, and
 its test `test/render/shell-rc.test.js` join the capability in their place. No document list changed.
+
+## Amendment 2026-12-24: the declared baseline and its gate are removed ([#700](https://github.com/tedeuxx/mhw/issues/700))
+
+**Status of this amendment: accepted 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547), at the merge of the pull request that carries it).**
+
+`docs/documentation-baseline.json` and the `docs-baseline` gate with its workflow are removed. The owner does not want configuration structures of mhw's own in each project
+(requirements document, revision 5, decisions 23 and 24).
+
+- **The rule stays:** a change updates the documents it makes false, in the same pull request. It is a line of the
+  method's Definition of Done, read at the review gate.
+- **The rulesets already do not require the check** ([ADR-0045](0045-delivery-route-on-github-rulesets-and-a-skill.md),
+  2026-12-24). A `docs-baseline:` line in a pull request's text means nothing any more and refuses nothing.
+- The `baseline_override` section leaves with the project contract
+  ([ADR-0015](0015-master-of-first-principles-ethical-locks-on-own-aims.md)).
+- *Cost:* a forgotten document is found by a reviewer, or not at all. The gate read paths, never whether a document was
+  true.
 
 ## Links
 

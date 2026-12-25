@@ -2,10 +2,9 @@
 // global/allow-list.test.sh, plus the narrow default of every tier input, and the overlap test over both
 // sources (the allow list and the deny floor). Throwaway HOMEs and a throwaway admin root only.
 //   units      every OS: the parser's refusals, the overlap test, the tier inputs, the declared differences
-//              (test/golden/S19/expected-differences.json), the Kiro patterns.
+//              (test/golden/S19/expected-differences.json).
 //   install.sh macOS and Linux, where jq is on PATH: install.sh and the admin-layer installer end to end, as the
-//              shell suite ran them. CODEX=<path> (or codex on PATH) adds the execpolicy arm; skipped and
-//              said so otherwise.
+//              shell suite ran them.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -14,11 +13,11 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import {
-  parseList, why, fields, prefix, words, adminState, adminPaths, codexAdminWords, claudeRender, unmerged, main, shellCount,
-  codexRules, kiroAgent, retiredRules, stampOf, npmPackage,
+  parseList, why, fields, prefix, words, adminState, adminFile, claudeRender, unmerged, main, shellCount,
+  retiredRules, npmPackage,
 } from '../../src/render/allow-list.js';
 import { parse as parseJson, stringify, codepointCompare } from '../../src/lib/jq-json.js';
-import { which, harnessPath } from '../helpers/home.js';
+import { which } from '../helpers/home.js';
 import * as ghApiModule from '../../src/render/gh-api.js';
 // install-user renders the gh api rule set from global/gh-api.conf (#593, ADR-0048).
 // The milestones allow is pinned to the repositories overlay/gh-api.conf names (PR #618 finding P1); install-user
@@ -29,7 +28,6 @@ const ghApi = ghApiModule.rules({ ...ghApiModule.parseSpec(fs.readFileSync(path.
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const POSIX = process.platform !== 'win32';
-const MARKER = 'managed-by: personal-multi-harness-workstation-configuration';
 const STAMP = 'release: v9.9.9; commit: ' + 'a'.repeat(40);
 const cleanups = /** @type {Array<() => void>} */ ([]);
 after(() => cleanups.forEach((c) => c()));
@@ -183,26 +181,22 @@ test('no rendered allow entry is a word prefix of a deny-floor entry, nor covere
 
 // ---- the tier inputs: missing or empty is narrow ---------------------------------------------------
 
-/** A complete admin floor under a throwaway root, under both platform paths. @param {string} root @param {string[]} claude @param {string[]} codex */
-function writeAdmin(root, claude, codex, { marker = true } = {}) {
+/** A complete admin floor under a throwaway root, under both platform paths. @param {string} root @param {string[]} claude */
+function writeAdmin(root, claude) {
   for (const platform of ['darwin', 'linux']) {
-    const p = adminPaths(root, platform).claude;
+    const p = adminFile(root, platform);
     fs.mkdirSync(path.dirname(p), { recursive: true });
     fs.writeFileSync(p, JSON.stringify({ permissions: { deny: claude } }));
   }
-  const p = adminPaths(root, 'linux').codex;
-  fs.mkdirSync(path.dirname(p), { recursive: true });
-  fs.writeFileSync(p, (marker ? '# ' + MARKER + '\n' : '') + codex.map((w) => '  { pattern = ['
-    + w.split(' ').map((t) => '{ token = "' + t + '" }').join(', ') + '], decision = "forbidden" },\n').join(''));
 }
 
 /** @param {string} dir */
 function floorFiles(dir) {
   const claude = path.join(dir, 'floor.claude');
-  const codex = path.join(dir, 'floor.codex');
+  const cmd = path.join(dir, 'floor.words');
   fs.writeFileSync(claude, FLOOR.claude.join('\n') + '\n');
-  fs.writeFileSync(codex, FLOOR.cmd.join('\n') + '\n');
-  return { claude, codex };
+  fs.writeFileSync(cmd, FLOOR.cmd.join('\n') + '\n');
+  return { claude, cmd };
 }
 
 /** @param {Record<string, string>} opts */
@@ -212,33 +206,29 @@ test('the tier is wide only with every tier input present and the admin floor co
   const d = freshDir('tier');
   const f = floorFiles(d);
   const root = path.join(d, 'admin');
-  writeAdmin(root, FLOOR.claude, FLOOR.cmd);
-  const full = { '--managed-root': root, '--floor-claude': f.claude, '--floor-codex': f.codex };
-  assert.deepEqual(adminState(ctxOf(full)), { claude: 'wide', codex: 'wide' });
+  writeAdmin(root, FLOOR.claude);
+  const full = { '--managed-root': root, '--floor-claude': f.claude };
+  assert.equal(adminState(ctxOf(full)), 'wide');
   const empty = path.join(d, 'empty');
   fs.writeFileSync(empty, '');
-  /** @type {Array<[string, Record<string, string | undefined>, { claude: string, codex: string }]>} */
+  /** @type {Array<[string, Record<string, string | undefined>]>} */
   const cases = [
-    ['--managed-root missing', { '--managed-root': undefined }, { claude: 'narrow', codex: 'narrow' }],
-    ['--managed-root empty', { '--managed-root': '' }, { claude: 'narrow', codex: 'narrow' }],
-    ['--managed-root a directory with nothing', { '--managed-root': d + '/nowhere' }, { claude: 'narrow', codex: 'narrow' }],
-    ['--floor-claude missing', { '--floor-claude': undefined }, { claude: 'narrow', codex: 'wide' }],
-    ['--floor-claude empty', { '--floor-claude': '' }, { claude: 'narrow', codex: 'wide' }],
-    ['--floor-claude names no file', { '--floor-claude': d + '/none' }, { claude: 'narrow', codex: 'wide' }],
-    ['--floor-claude an empty file', { '--floor-claude': empty }, { claude: 'narrow', codex: 'wide' }],
-    ['--floor-codex missing', { '--floor-codex': undefined }, { claude: 'wide', codex: 'narrow' }],
-    ['--floor-codex empty', { '--floor-codex': '' }, { claude: 'wide', codex: 'narrow' }],
-    ['--floor-codex names no file', { '--floor-codex': d + '/none' }, { claude: 'wide', codex: 'narrow' }],
-    ['--floor-codex an empty file', { '--floor-codex': empty }, { claude: 'wide', codex: 'narrow' }],
+    ['--managed-root missing', { '--managed-root': undefined }],
+    ['--managed-root empty', { '--managed-root': '' }],
+    ['--managed-root a directory with nothing', { '--managed-root': d + '/nowhere' }],
+    ['--floor-claude missing', { '--floor-claude': undefined }],
+    ['--floor-claude empty', { '--floor-claude': '' }],
+    ['--floor-claude names no file', { '--floor-claude': d + '/none' }],
+    ['--floor-claude an empty file', { '--floor-claude': empty }],
   ];
-  for (const [name, change, want] of cases) {
+  for (const [name, change] of cases) {
     /** @type {Record<string, string>} */
     const opts = { ...full };
     for (const [k, v] of Object.entries(change)) {
       if (v === undefined) delete opts[k];
       else opts[k] = v;
     }
-    assert.deepEqual(adminState(ctxOf(opts)), want, name);
+    assert.equal(adminState(ctxOf(opts)), 'narrow', name);
   }
 });
 
@@ -253,20 +243,20 @@ test('the Claude Code admin floor reads wide only where the shell read wide (QA 
   const fc = path.join(d, 'floor.claude');
   fs.writeFileSync(fc, floor.join('\n') + '\n');
   const root = path.join(d, 'admin');
-  const opts = { '--managed-root': root, '--floor-claude': fc, '--floor-codex': path.join(d, 'none') };
+  const opts = { '--managed-root': root, '--floor-claude': fc };
   const admin = (/** @type {unknown[]} */ deny) => {
     for (const platform of ['darwin', 'linux']) {
-      const p = adminPaths(root, platform).claude;
+      const p = adminFile(root, platform);
       fs.mkdirSync(path.dirname(p), { recursive: true });
       fs.writeFileSync(p, JSON.stringify({ permissions: { deny } }));
     }
   };
   admin([...floor, 'Bash(other:*)']);
-  assert.equal(adminState(ctxOf(opts)).claude, 'wide', 'every floor rule, plus one the floor does not name');
+  assert.equal(adminState(ctxOf(opts)), 'wide', 'every floor rule, plus one the floor does not name');
   admin([...floor, ['Bash(a:*)']]);
-  assert.equal(adminState(ctxOf(opts)).claude, 'narrow', 'every floor rule plus a nested run of it: the shell counted 3 and read narrow');
+  assert.equal(adminState(ctxOf(opts)), 'narrow', 'every floor rule plus a nested run of it: the shell counted 3 and read narrow');
   admin([floor]);
-  assert.equal(adminState(ctxOf(opts)).claude, 'narrow', 'the floor as one nested array: the shell counted 1');
+  assert.equal(adminState(ctxOf(opts)), 'narrow', 'the floor as one nested array: the shell counted 1');
 });
 
 test('the shell counted against the floor as jq unique sorts it, not in file order (PR #519 lens, round 3)', (t) => {
@@ -276,7 +266,7 @@ test('the shell counted against the floor as jq unique sorts it, not in file ord
   const fc = path.join(d, 'floor.claude');
   fs.writeFileSync(fc, fileOrder.join('\n') + '\n');
   const root = path.join(d, 'admin');
-  const opts = { '--managed-root': root, '--floor-claude': fc, '--floor-codex': path.join(d, 'none') };
+  const opts = { '--managed-root': root, '--floor-claude': fc };
   /** @type {Array<[unknown[], 'wide' | 'narrow', string]>} */
   const rows = [
     [[...fileOrder, ['Bash(a:*)', 'Bash(b:*)']], 'narrow', 'a pair adjacent in sorted order: the shell counted 3'],
@@ -285,16 +275,16 @@ test('the shell counted against the floor as jq unique sorts it, not in file ord
   const jq = POSIX ? which('jq') : null;
   for (const [deny, want, name] of rows) {
     for (const platform of ['darwin', 'linux']) {
-      const p = adminPaths(root, platform).claude;
+      const p = adminFile(root, platform);
       fs.mkdirSync(path.dirname(p), { recursive: true });
       fs.writeFileSync(p, JSON.stringify({ permissions: { deny } }));
     }
-    assert.equal(adminState(ctxOf(opts)).claude, want, name);
+    assert.equal(adminState(ctxOf(opts)), want, name);
     if (!jq) continue;
     // The shell's own two jq programs (allow-list.sh's allow_admin_state), run on the same files.
     const f = spawnSync(jq, ['-cR', '-s', 'split("\\n") | map(select(length > 0)) | unique', fc], { encoding: 'utf8' }).stdout.trim();
     const n = spawnSync(jq, ['--argjson', 'f', f, '[(.permissions.deny? // [])[] | select(. as $r | $f | index($r))] | unique | length',
-      adminPaths(root, 'linux').claude], { encoding: 'utf8' }).stdout.trim();
+      adminFile(root, 'linux')], { encoding: 'utf8' }).stdout.trim();
     assert.equal(Number(n) === fileOrder.length ? 'wide' : 'narrow', want, name + ': jq itself');
   }
   if (!jq) t.diagnostic('jq is not on PATH: the rows were not also run through jq');
@@ -305,22 +295,22 @@ test('the shell counted against the floor as jq unique sorts it, not in file ord
   assert.ok(k >= 0, 'the repository floor is not in sorted order');
   fs.writeFileSync(fc, FLOOR.claude.join('\n') + '\n');
   for (const platform of ['darwin', 'linux']) {
-    fs.writeFileSync(adminPaths(root, platform).claude, JSON.stringify({ permissions: { deny: [...FLOOR.claude, [sorted[k], sorted[k + 1]]] } }));
+    fs.writeFileSync(adminFile(root, platform), JSON.stringify({ permissions: { deny: [...FLOOR.claude, [sorted[k], sorted[k + 1]]] } }));
   }
-  assert.equal(adminState(ctxOf(opts)).claude, 'narrow', 'the repository floor plus a pair adjacent only in sorted order');
+  assert.equal(adminState(ctxOf(opts)), 'narrow', 'the repository floor plus a pair adjacent only in sorted order');
 });
 
 test('the admin floor: code-point order, not UTF-16 order, and every rule as a string (QA B5, B6)', (t) => {
   const d = freshDir('b5b6');
   const fc = path.join(d, 'floor.claude');
   const root = path.join(d, 'admin');
-  const opts = { '--managed-root': root, '--floor-claude': fc, '--floor-codex': path.join(d, 'none') };
+  const opts = { '--managed-root': root, '--floor-claude': fc };
   const jq = POSIX ? which('jq') : null;
   /** @param {string[]} floor @param {unknown[]} deny */
   const setUp = (floor, deny) => {
     fs.writeFileSync(fc, floor.join('\n') + '\n');
     for (const platform of ['darwin', 'linux']) {
-      const p = adminPaths(root, platform).claude;
+      const p = adminFile(root, platform);
       fs.mkdirSync(path.dirname(p), { recursive: true });
       fs.writeFileSync(p, JSON.stringify({ permissions: { deny } }));
     }
@@ -330,54 +320,43 @@ test('the admin floor: code-point order, not UTF-16 order, and every rule as a s
     if (!jq) return null;
     const f = spawnSync(jq, ['-cR', '-s', 'split("\\n") | map(select(length > 0)) | unique', fc], { encoding: 'utf8' }).stdout.trim();
     return Number(spawnSync(jq, ['--argjson', 'f', f, '[(.permissions.deny? // [])[] | select(. as $r | $f | index($r))] | unique | length',
-      adminPaths(root, 'linux').claude], { encoding: 'utf8' }).stdout.trim());
+      adminFile(root, 'linux')], { encoding: 'utf8' }).stdout.trim());
   };
   // B5: U+FFFF sorts before U+1F600 by code point (jq) and after it by UTF-16 unit (a plain sort()). The
   // pair adjacent in code-point order counted in the shell: 3 against a floor of 2, narrow.
   const astral = ['Bash(\u{1F600}:*)', 'Bash(￿:*)'];
   setUp(astral, [...astral, ['Bash(￿:*)', 'Bash(\u{1F600}:*)']]);
-  assert.equal(adminState(ctxOf(opts)).claude, 'narrow', 'a pair adjacent in code-point order');
+  assert.equal(adminState(ctxOf(opts)), 'narrow', 'a pair adjacent in code-point order');
   const n = jqCount();
   if (n !== null) assert.equal(n, 3, 'jq itself counts the pair');
   // B6: the shell counted a floor rule inside a nested array as present (2 of 2, wide); this reads wide
   // only with every floor rule there as a string (declared difference 6: narrower).
   setUp(['Bash(a:*)', 'Bash(b:*)'], ['Bash(a:*)', ['Bash(b:*)']]);
-  assert.equal(adminState(ctxOf(opts)).claude, 'narrow', 'a floor rule only inside a nested array');
+  assert.equal(adminState(ctxOf(opts)), 'narrow', 'a floor rule only inside a nested array');
   const m = jqCount();
   if (m !== null) assert.equal(m, 2, 'jq itself counted it: the shell read wide, this reads narrow, as declared');
   if (!jq) t.diagnostic('jq is not on PATH: the shell counts were not checked against jq');
 });
 
-test('an incomplete or unmanaged admin floor is narrow (declared differences: stricter than the shell)', () => {
+test('an incomplete admin floor is narrow (declared differences: stricter than the shell)', () => {
   const d = freshDir('admin');
   const f = floorFiles(d);
   const root = path.join(d, 'admin');
-  const opts = { '--managed-root': root, '--floor-claude': f.claude, '--floor-codex': f.codex };
-  writeAdmin(root, FLOOR.claude.slice(1), FLOOR.cmd.slice(1));
-  assert.deepEqual(adminState(ctxOf(opts)), { claude: 'narrow', codex: 'narrow' }, 'one entry missing');
-  writeAdmin(root, FLOOR.claude, FLOOR.cmd, { marker: false });
-  assert.equal(adminState(ctxOf(opts)).codex, 'narrow', 'no managed-by marker');
-  // The shell counted admin lines matching the floor: one entry twice and another missing read as complete.
-  writeAdmin(root, FLOOR.claude, [FLOOR.cmd[0], ...FLOOR.cmd.slice(0, -1)]);
-  assert.equal(adminState(ctxOf(opts)).codex, 'narrow', 'a repeated entry does not stand for a missing one');
+  const opts = { '--managed-root': root, '--floor-claude': f.claude };
+  writeAdmin(root, FLOOR.claude.slice(1));
+  assert.equal(adminState(ctxOf(opts)), 'narrow', 'one entry missing');
   // The shell's jq also counted a matching value inside a deny object.
   for (const platform of ['darwin', 'linux']) {
-    fs.writeFileSync(adminPaths(root, platform).claude, JSON.stringify({ permissions: { deny: Object.fromEntries(FLOOR.claude.map((r, k) => [String(k), r])) } }));
+    fs.writeFileSync(adminFile(root, platform), JSON.stringify({ permissions: { deny: Object.fromEntries(FLOOR.claude.map((r, k) => [String(k), r])) } }));
   }
-  assert.equal(adminState(ctxOf(opts)).claude, 'narrow', 'a deny object is not a deny list');
-  for (const platform of ['darwin', 'linux']) fs.writeFileSync(adminPaths(root, platform).claude, '{"permissions": ');
-  assert.equal(adminState(ctxOf(opts)).claude, 'narrow', 'not JSON');
+  assert.equal(adminState(ctxOf(opts)), 'narrow', 'a deny object is not a deny list');
+  for (const platform of ['darwin', 'linux']) fs.writeFileSync(adminFile(root, platform), '{"permissions": ');
+  assert.equal(adminState(ctxOf(opts)), 'narrow', 'not JSON');
   // An empty floor read as complete in the shell (0 = 0).
   const empty = path.join(d, 'empty');
   fs.writeFileSync(empty, '\n');
-  writeAdmin(root, [], []);
-  assert.deepEqual(adminState(ctxOf({ '--managed-root': root, '--floor-claude': empty, '--floor-codex': empty })), { claude: 'narrow', codex: 'narrow' });
-});
-
-test('the Codex admin rules are read as allow-list.sh read them', () => {
-  assert.deepEqual(codexAdminWords('# x\n  { pattern = [{ token = "git" }, { token = "push" }], decision = "forbidden", justification = "a" },\n'
-    + '{ pattern = [{ token = "sudo" }], decision = "forbidden" }\r\n  { pattern = [{ token = "x" }], decision = "allow" },\n'
-    + '  pattern = [{ token = "y" }], decision = "forbidden"\n'), ['git push', 'sudo']);
+  writeAdmin(root, []);
+  assert.equal(adminState(ctxOf({ '--managed-root': root, '--floor-claude': empty })), 'narrow');
 });
 
 // ---- the step through main(): required values, and the narrow default end to end ------------------
@@ -391,11 +370,11 @@ function stepArgs(d) {
   fs.writeFileSync(conf, SOURCE);
   fs.writeFileSync(path.join(d, 'allow-retired.conf'), read('global/allow-retired.conf'));
   const root = path.join(d, 'admin');
-  writeAdmin(root, FLOOR.claude, FLOOR.cmd);
+  writeAdmin(root, FLOOR.claude);
   return {
     home,
     args: /** @type {Record<string, string>} */ ({ '--phase': 'step', '--mode': 'install', '--stamp': STAMP, '--source': conf,
-      '--retired': path.join(d, 'allow-retired.conf'), '--floor-codex': f.codex, '--floor-claude': f.claude, '--managed-root': root,
+      '--retired': path.join(d, 'allow-retired.conf'), '--floor-words': f.cmd, '--floor-claude': f.claude, '--managed-root': root,
       '--settings': home + '/.claude/settings.json', '--home': home, '--codex-home': '', '--repo-root': d, '--cmd': './mhw' }),
   };
 }
@@ -409,7 +388,7 @@ function filesUnder(dir) {
 }
 
 test('a required value missing or empty refuses the run before anything is written', () => {
-  for (const k of ['--mode', '--stamp', '--source', '--retired', '--floor-codex', '--settings', '--home', '--repo-root', '--phase']) {
+  for (const k of ['--mode', '--stamp', '--source', '--retired', '--floor-words', '--settings', '--home', '--repo-root', '--phase']) {
     for (const value of [undefined, '']) {
       const d = freshDir('req');
       const { home, args } = stepArgs(d);
@@ -423,8 +402,8 @@ test('a required value missing or empty refuses the run before anything is writt
     }
   }
   assert.equal(run(['--phase=step', '--mode=uninstall'], 'linux').code, 2, 'the step takes no uninstall mode');
-  assert.equal(run(['--phase=parse', '--source=x', '--floor-codex=y', '--nope=1'], 'linux').code, 2, 'an unknown option');
-  assert.equal(run(['--phase=parse', '--source=x', '--source=x', '--floor-codex=y'], 'linux').code, 2, 'a repeated option');
+  assert.equal(run(['--phase=parse', '--source=x', '--floor-words=y', '--nope=1'], 'linux').code, 2, 'an unknown option');
+  assert.equal(run(['--phase=parse', '--source=x', '--source=x', '--floor-words=y'], 'linux').code, 2, 'a repeated option');
   assert.equal(run(['--phase=parse', 'bare'], 'linux').code, 2, 'a bare word');
 });
 
@@ -434,18 +413,18 @@ test('each tier input missing renders the narrow tier and the RISK line (the mai
   const wide = run(argv(full.args), 'linux');
   assert.equal(wide.code, 0, wide.err);
   assert.doesNotMatch(wide.out, /^RISK /m);
-  assert.match(wide.out, /^ALLOW   Claude Code: wide tier · Codex: wide tier/m);
+  assert.match(wide.out, /^ALLOW   Claude Code: wide tier/m);
   const wideSettings = parseJson(fs.readFileSync(full.home + '/.claude/settings.json', 'utf8'));
   assert.ok(wideSettings instanceof Map);
   for (const [k, value] of [['--managed-root', undefined], ['--managed-root', ''], ['--floor-claude', undefined], ['--floor-claude', ''],
-    ['--floor-codex', '/nonexistent/floor']]) {
+    ['--floor-words', '/nonexistent/floor']]) {
     const d = freshDir('narrow');
     const { home, args } = stepArgs(d);
     if (value === undefined) delete args[/** @type {string} */ (k)];
     else args[/** @type {string} */ (k)] = value;
     const r = run(argv(args), 'linux');
     const where = k + '=' + String(value);
-    if (k === '--floor-codex') {
+    if (k === '--floor-words') {
       assert.equal(r.code, 2, where + ': the floor is needed to check the list');
       assert.deepEqual(filesUnder(home), [], where);
       continue;
@@ -457,22 +436,18 @@ test('each tier input missing renders the narrow tier and the RISK line (the mai
     assert.ok(!perms.has('defaultMode'), where + ': no permission mode');
     const allow = /** @type {string[]} */ (perms.get('allow'));
     assert.ok(!allow.some((a) => /^Bash\((git diff|git commit|git add|python3|sh|mhw) /.test(a)), where + ': no wide rule');
-    if (k === '--managed-root') {
-      assert.match(fs.readFileSync(home + '/.codex/workstation.config.toml', 'utf8'), /sandbox_mode = "read-only"/, where);
-      assert.doesNotMatch(fs.readFileSync(home + '/.codex/rules/workstation-allow-list.rules', 'utf8'), /\["git", "diff"\]/, where);
-    }
   }
 });
 
-test('a floor of no entry is a narrow tier for both harnesses, not the shell 0 = 0 wide', { skip: !POSIX && 'POSIX paths' }, () => {
+test('a floor of no entry is a narrow tier, not the shell 0 = 0 wide', { skip: !POSIX && 'POSIX paths' }, () => {
   const d = freshDir('emptyfloor');
-  const { home, args } = stepArgs(d);
+  const { args } = stepArgs(d);
   fs.writeFileSync(path.join(d, 'nofloor'), '');
-  writeAdmin(args['--managed-root'], [], []);
-  const r = run(argv({ ...args, '--floor-claude': path.join(d, 'nofloor'), '--floor-codex': path.join(d, 'nofloor') }), 'linux');
+  writeAdmin(args['--managed-root'], []);
+  const r = run(argv({ ...args, '--floor-claude': path.join(d, 'nofloor'), '--floor-words': path.join(d, 'nofloor') }), 'linux');
   assert.equal(r.code, 0, r.err);
-  assert.match(r.out, /^RISK    admin deny floor incomplete \(Claude Code: narrow, Codex: narrow tier\)/m);
-  assert.match(fs.readFileSync(home + '/.codex/workstation.config.toml', 'utf8'), /read-only/);
+  assert.match(r.out, /^RISK    admin deny floor incomplete/m);
+  assert.ok(!r.out.includes('wide tier'), r.out);
 });
 
 // ---- the jq programs: shapes refused ---------------------------------------------------------------
@@ -505,16 +480,6 @@ test('the retired list skips blank and comment lines, and keeps a carriage retur
   assert.deepEqual(retiredRules('# c\n \t\n  # x\nBash(find:*)\nBash(awk*)\r\n\v\n'), ['Bash(find:*)', 'Bash(awk*)\r']);
 });
 
-test('stampOf takes the last release and commit fields followed by a semicolon', () => {
-  const d = freshDir('stamp');
-  const f = path.join(d, 'f');
-  fs.writeFileSync(f, 'x\n# ' + MARKER + '; release: a; commit: b; release: c; commit: d; x\n');
-  assert.equal(stampOf(f), 'release: c; commit: d');
-  fs.writeFileSync(f, '# ' + MARKER + '; release: a; commit: b\n');
-  assert.equal(stampOf(f), 'none', 'a commit field with no semicolon after it');
-  assert.equal(stampOf(path.join(d, 'none')), 'none');
-});
-
 test('npmPackage: a real directory under node_modules with package.json and no .git', { skip: !POSIX && 'POSIX paths' }, () => {
   const d = freshDir('npm');
   const pkg = path.join(d, 'lib', 'node_modules', 'mhw');
@@ -538,55 +503,6 @@ test('npmPackage: a real directory under node_modules with package.json and no .
 
 const PARSED = parseList(SOURCE, FLOOR.cmd).parsed;
 
-test('Codex: the wide rules forbid each escaping option and name no test runner', () => {
-  const wide = codexRules(PARSED, 'wide', STAMP);
-  assert.equal(wide.split('\n').filter((l) => l.endsWith('decision="forbidden")')).length, PARSED.wide.deny.length);
-  assert.doesNotMatch(wide, /"python3"|milestone/);
-  const narrow = codexRules(PARSED, 'narrow', STAMP);
-  assert.equal(narrow.split('\n').filter((l) => l.endsWith('decision="allow")')).length, PARSED.narrow.cmd.length);
-  assert.doesNotMatch(narrow, /decision="forbidden"/);
-});
-
-test('Kiro patterns admit the inner loop and refuse chaining, expansion and lookalikes', () => {
-  const agent = JSON.parse(kiroAgent(PARSED, STAMP));
-  const pats = agent.toolsSettings.execute_bash.allowedCommands.map((/** @type {string} */ p) => new RegExp(p));
-  const ok = (/** @type {string} */ c) => pats.some((/** @type {RegExp} */ p) => p.test(c));
-  for (const c of ['git status', 'git status --short', 'gh pr view 12 --json body', 'git rev-parse --show-toplevel']) assert.ok(ok(c), c);
-  for (const c of ['git status; touch x', 'git status && touch x', 'git status | sh', 'git status $(touch x)',
-    'git status\ntouch x', 'Xgit status', 'git statusx', 'git commit -m x', 'xgit status']) assert.ok(!ok(c), c);
-  assert.deepEqual(agent.allowedTools, ['fs_read']);
-  assert.equal(agent.toolsSettings.execute_bash.allowedCommands.length, PARSED.narrow.cmd.length);
-});
-
-test('Kiro V3 permissions admit what the 2.x patterns admit (an emulation of the matcher, not a Kiro run)', () => {
-  const agent = JSON.parse(kiroAgent(PARSED, STAMP));
-  const n = PARSED.narrow.cmd.length;
-  const rules = agent.permissions.rules;
-  assert.deepEqual(rules.map((/** @type {{ capability: string }} */ r) => r.capability), ['shell', 'fs_read']);
-  const [sh, fr] = rules;
-  assert.deepEqual(fr, { capability: 'fs_read', effect: 'allow' });
-  assert.deepEqual(Object.keys(sh).sort((a, b) => (a < b ? -1 : 1)), ['capability', 'effect', 'exclude', 'match']);
-  assert.equal(sh.match.length, 2 * n);
-  for (const r of rules) assert.ok(1 + (r.exclude || []).length + (r.effect === 'ask' ? 1 : 0) <= 32);
-  const esc = (/** @type {string} */ s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const glob = (/** @type {string} */ p) => (p.endsWith(' *')
-    ? new RegExp('^' + esc(p.slice(0, -2)) + '( [\\s\\S]*)?$')
-    : new RegExp('^' + p.split('*').map(esc).join('[\\s\\S]*') + '$'));
-  const inc = sh.match.map(glob);
-  const exc = sh.exclude.map(glob);
-  const v3 = (/** @type {string} */ c) => inc.some((/** @type {RegExp} */ p) => p.test(c)) && !exc.some((/** @type {RegExp} */ p) => p.test(c));
-  const legacy = agent.toolsSettings.execute_bash.allowedCommands.map((/** @type {string} */ p) => new RegExp(p));
-  const v2 = (/** @type {string} */ c) => legacy.some((/** @type {RegExp} */ p) => p.test(c));
-  const samples = ['git status', 'git status --short', 'gh pr view 12 --json body', 'git rev-parse --show-toplevel',
-    'git status > x', 'git status < x', 'git status $(touch x)', 'git status `touch x`', 'git status (x)',
-    'git status {x}', 'git status; touch x', 'git status && touch x', 'git status | sh',
-    'Xgit status', 'git statusx', 'git commit -m x', 'xgit status',
-    'git status --short\ntouch x', 'git status --short\rtouch x', 'git status\n', 'git status\r'];
-  assert.ok(sh.exclude.includes('*\n*') && sh.exclude.includes('*\r*'));
-  assert.deepEqual(samples.filter((c) => v2(c) !== v3(c)), []);
-  assert.ok(v3('git status --short') && !v3('git status > x') && !v3('git commit -m x'));
-});
-
 // ---- install.sh end to end (the shell suite's cases 1 to 7 and 9) ----------------------------------
 
 const JQ = which('jq');
@@ -599,7 +515,7 @@ const E2E = !POSIX ? 'POSIX only (install.sh)' : (!JQ && 'jq is not on PATH');
 /** @param {string} home @param {Record<string, string>} [extra] */
 function env(home, extra = {}) {
   /** @type {Record<string, string>} */
-  const e = { PATH: harnessPath(), HOME: home, SHELL: '/bin/sh', TMPDIR: process.env.TMPDIR || os.tmpdir(),
+  const e = { PATH: process.env.PATH || '', HOME: home, SHELL: '/bin/sh', TMPDIR: process.env.TMPDIR || os.tmpdir(),
     MHW_NODE: process.execPath, LANG: 'C', ...extra };
   return e;
 }
@@ -636,7 +552,7 @@ function adminFloor(home, root) {
 const parsedRepo = parseList(SOURCE, FLOOR.cmd).parsed;
 // install-user renders the gh api rule set (#593, ADR-0048) in every tier, beside the list.
 const N_NARROW = words(parsedRepo, 'narrow', ['cmd', 'runner', 'route']).length + ghApi.claudeAllow.length;
-const N_WIDE = words(parsedRepo, 'wide', ['cmd', 'runner', 'route']).length + ghApi.claudeAllow.length;
+const N_WIDE = words(parsedRepo, 'wide', ['cmd', 'runner', 'route', 'script']).length + ghApi.claudeAllow.length;
 
 test('install.sh: narrow without an admin floor, wide with it, narrow again without it', { skip: E2E }, () => {
   const d = freshDir('e2e');
@@ -652,7 +568,6 @@ test('install.sh: narrow without an admin floor, wide with it, narrow again with
   assert.ok(!allowOf(s).some((a) => /^Bash\((git switch|git diff|git commit|git add|python3|sh) /.test(a)));
   assert.ok(!denyOf(s).some((a) => a.startsWith('Bash(git diff --no-index')));
   assert.equal(r.stdout.split('\n').filter((l) => l.startsWith('RISK ')).length, 1);
-  assert.match(fs.readFileSync(h + '/.codex/workstation.config.toml', 'utf8'), /^sandbox_mode = "read-only"$/m);
   // The protecting Edit denies, in the narrow tier too; a checkout denies no edit to itself.
   for (const rule of ['Edit(~/.claude/settings.json)', 'Edit(~/.codex/rules/**)', 'Edit(~/.codex/*.config.toml)', 'Edit(~/.kiro/agents/**)',
     'Edit(/' + ROOT + '/global/allow-list.conf)', 'Edit(/' + ROOT + '/overlay/**)', 'Edit(**/.git/config)', 'Edit(**/.git/hooks/**)']) {
@@ -660,10 +575,9 @@ test('install.sh: narrow without an admin floor, wide with it, narrow again with
   }
   assert.ok(!denyOf(s).includes('Edit(/' + ROOT + '/**)'));
   assert.equal(install(h, ['--check', '--managed-root=' + empty]).code, 0, 'check clean on the narrow tier');
-  const targets = [s, h + '/.codex/workstation.config.toml', h + '/.codex/rules/workstation-allow-list.rules', h + '/.kiro/agents/workstation.json'];
-  const snap = targets.map((f) => fs.readFileSync(f, 'utf8'));
+  const snap = fs.readFileSync(s, 'utf8');
   install(h, ['--managed-root=' + empty]);
-  assert.deepEqual(targets.map((f) => fs.readFileSync(f, 'utf8')), snap, 're-run leaves every target byte-identical');
+  assert.equal(fs.readFileSync(s, 'utf8'), snap, 're-run leaves it byte-identical');
 
   const root = path.join(d, 'root-admin');
   adminFloor(h, root);
@@ -675,13 +589,18 @@ test('install.sh: narrow without an admin floor, wide with it, narrow again with
   r = install(h, ['--hooks=user', '--managed-root=' + root]);
   assert.equal(r.code, 0, r.out);
   assert.equal(allowOf(s).length, N_WIDE);
+  // #757: the one installed script, at the path where this install would put it.
+  const installed = '/.local/share/personal-multi-harness-workstation-configuration/method/scripts/hold-2.mjs';
+  const script = h + installed;
+  const h2 = path.join(d, 'home-method');
+  fs.mkdirSync(h2);
+  assert.deepEqual(allowOf(s).filter((a) => a.includes('hold-2')), ['Bash(node "' + script + '":*)']);
+  assert.ok(denyOf(s).includes('Edit(/' + script + ')'));
+  assert.equal(spawnSync(process.execPath, [path.join(ROOT, 'src/render/method.js'), '--mode=install', '--stamp=' + STAMP],
+    { encoding: 'utf8', env: env(h2) }).status, 0);
+  assert.ok(fs.existsSync(h2 + installed), 'the rule names the file the method step installs');
   assert.equal(permsOf(s).get('defaultMode'), 'acceptEdits');
   assert.doesNotMatch(r.stdout, /^RISK /m);
-  const rules = fs.readFileSync(h + '/.codex/rules/workstation-allow-list.rules', 'utf8');
-  assert.match(fs.readFileSync(h + '/.codex/workstation.config.toml', 'utf8'), /workspace-write/);
-  assert.doesNotMatch(rules, /"python3"/);
-  assert.equal(JSON.parse(fs.readFileSync(h + '/.kiro/agents/workstation.json', 'utf8')).toolsSettings.execute_bash.allowedCommands.length,
-    parsedRepo.narrow.cmd.length + ghApi.kiroAllowed.length, 'Kiro stays narrow');
   assert.equal(install(h, ['--check', '--hooks=user', '--managed-root=' + root]).code, 0, 'check clean on the wide tier');
   for (const a of ['Bash(git diff:*)', 'Bash(git add --:*)', 'Bash(git commit -m:*)', ...ghApi.claudeAllow]) assert.ok(allowOf(s).includes(a), a);
   for (const x of ghApi.claudeDeny) assert.ok(denyOf(s).includes(x), x);
@@ -700,7 +619,6 @@ test('install.sh: narrow without an admin floor, wide with it, narrow again with
   install(h, ['--managed-root=' + empty]);
   assert.equal(allowOf(s).length, N_NARROW);
   assert.ok(!permsOf(s).has('defaultMode'));
-  assert.match(fs.readFileSync(h + '/.codex/workstation.config.toml', 'utf8'), /read-only/);
 });
 
 test('install.sh: invalid entries stop the run before anything is written', { skip: E2E }, () => {
@@ -759,35 +677,21 @@ for (const tier of ['narrow', 'wide']) for (const [how, extra, cannot] of NODELE
       assert.ok(!allowOf(s).some((a) => a.startsWith('Bash(git ')), 'our allows left');
       assert.ok(!settingsOf(s).has('personal-multi-harness-workstation-configuration-owned-allow'));
     }
-    assert.ok(!fs.existsSync(h + '/.codex/rules/workstation-allow-list.rules'));
   });
 }
 
-// QA B4: one row per artefact the no-node guard reads, each left alone after install, so each arm of the
-// guard is the only thing that can refuse.
 const OWN_KEY = 'personal-multi-harness-workstation-configuration-owned-allow';
-const ARTEFACTS = ['the ownership key', '.codex/rules/workstation-allow-list.rules', '.codex/workstation.config.toml', '.kiro/agents/workstation.json'];
-for (const keep of ARTEFACTS) {
-  test('install.sh: the no-node uninstall guard refuses with only ' + keep + ' left (QA B4)', { skip: E2E }, () => {
-    const d = freshDir('b4');
-    const h = path.join(d, 'home');
-    fs.mkdirSync(path.join(d, 'root'));
-    let r = install(h, ['--managed-root=' + path.join(d, 'root')]);
-    assert.equal(r.code, 0, r.out);
-    const s = h + '/.claude/settings.json';
-    if (keep !== 'the ownership key') {
-      const doc = settingsOf(s);
-      doc.delete(OWN_KEY);
-      fs.writeFileSync(s, stringify(doc, { indent: 4 }) + '\n');
-    }
-    for (const f of ARTEFACTS.slice(1)) if (f !== keep) fs.rmSync(path.join(h, f));
-    const before = snapshot(h);
-    r = install(h, ['--uninstall'], { MHW_NODE: '/usr/bin/true' });
-    assert.equal(r.code, 2, r.out);
-    assert.match(r.out, /^REFUSE  uninstall: the allow list this installer wrote cannot be removed without node/m);
-    assert.deepEqual(snapshot(h), before);
-  });
-}
+test('install.sh: the no-node uninstall guard refuses while the ownership key is left (QA B4)', { skip: E2E }, () => {
+  const d = freshDir('b4');
+  const h = path.join(d, 'home');
+  fs.mkdirSync(path.join(d, 'root'));
+  assert.equal(install(h, ['--managed-root=' + path.join(d, 'root')]).code, 0);
+  const before = snapshot(h);
+  const r = install(h, ['--uninstall'], { MHW_NODE: '/usr/bin/true' });
+  assert.equal(r.code, 2, r.out);
+  assert.match(r.out, /^REFUSE  uninstall: the allow list this installer wrote cannot be removed without node/m);
+  assert.deepEqual(snapshot(h), before);
+});
 
 test('the allow step stops after a backup it cannot write, and touches nothing (declared difference 7, QA A6)', { skip: !POSIX && 'POSIX paths' }, () => {
   const d = freshDir('a6');
@@ -801,7 +705,6 @@ test('the allow step stops after a backup it cannot write, and touches nothing (
   assert.equal(r.code, 1, r.err);
   assert.match(r.err, /^REFUSE  .*settings\.json\.pmhwc-allow-backup: the backup could not be created exclusively; no backup written$/m);
   assert.equal(fs.readFileSync(s, 'utf8'), '{"permissions": {"allow": ["Bash(find *)"]}}\n');
-  assert.ok(!fs.existsSync(home + '/.codex/rules/workstation-allow-list.rules'));
   assert.doesNotMatch(r.out, /^ALLOW /m);
 });
 
@@ -821,7 +724,7 @@ for (const [name, text] of JQ_ONLY) {
       fs.writeFileSync(s, text);
       /** @type {Record<string, string>} */
       const a = mode === 'uninstall'
-        ? { '--phase': 'uninstall', '--settings': s, '--home': home, '--codex-home': '' }
+        ? { '--phase': 'uninstall', '--settings': s, '--home': home }
         : { ...args, '--mode': mode };
       const r = run(argv(a), 'linux');
       assert.equal(r.code, 3, mode + r.err);
@@ -848,7 +751,7 @@ test('install.sh: where merge_settings refuses the file, no allow rule lands in 
     const after = fs.readFileSync(h + '/.claude/settings.json', 'utf8');
     // Since #491 (S20) merge_settings is Node: it refuses all three visibly on every build (jq refused the
     // surrogate everywhere, and the nesting on Apple's build only), and a refused merge means no allow step
-    // at all, the Codex and Kiro files included, so no allow list lands where the floor did not.
+    // at all, so no allow list lands where the floor did not.
     assert.match(r.out, /settings\.json: .*left untouched/, name);
     assert.match(r.out, /^REFUSE  the allow list: the deny floor was not merged into /m, name);
     assert.doesNotMatch(r.out, /^ALLOW   /m, name);
@@ -871,7 +774,6 @@ test('install.sh: an uninstall over a settings.json jq reads and strict JSON doe
   assert.match(r.out, /^REFUSE  .*settings\.json: not readable by the allow-list step/m);
   assert.match(r.out, /^REFUSE  uninstall: the allow-list step failed \(exit 3\)/m);
   assert.equal(fs.readFileSync(s, 'utf8'), before, 'settings.json, its floor and its allow rules, untouched');
-  assert.ok(fs.existsSync(h + '/.codex/rules/workstation-allow-list.rules'));
 });
 
 test('install.sh: a failed allow uninstall stops the uninstall, so the floor stays beside the allow rules (lens A3)', { skip: E2E }, () => {
@@ -911,8 +813,6 @@ test('install.sh: a MHW_NODE that does not run as node is refused, never a silen
   const r = install(h, ['--overlay=none', '--managed-root=' + d], { MHW_NODE: '/usr/bin/true' });
   assert.notEqual(r.code, 0, r.out);
   assert.match(r.out, /^REFUSE  the allow list: \/usr\/bin\/true did not run as node; nothing written$/m);
-  assert.ok(!fs.existsSync(h + '/.codex/rules/workstation-allow-list.rules'));
-  assert.ok(!fs.existsSync(h + '/.kiro/agents/workstation.json'));
 });
 
 test('install.sh: an absolute MHW_NODE that is not executable is refused and no allow file is written', { skip: E2E }, () => {
@@ -921,11 +821,9 @@ test('install.sh: an absolute MHW_NODE that is not executable is refused and no 
   const r = install(h, ['--overlay=none', '--managed-root=' + d], { MHW_NODE: path.join(d, 'no-node') });
   assert.notEqual(r.code, 0);
   assert.match(r.out, /^REFUSE  the allow list: MHW_NODE \(.*no-node\) is not an executable file; nothing written$/m);
-  assert.ok(!fs.existsSync(h + '/.codex/rules/workstation-allow-list.rules'));
-  assert.ok(!fs.existsSync(h + '/.kiro/agents/workstation.json'));
 });
 
-test('install.sh: the owner\'s rules and mode survive install and uninstall; an unmanaged profile is refused', { skip: E2E }, () => {
+test('install.sh: the owner\'s rules and mode survive install and uninstall', { skip: E2E }, () => {
   const d = freshDir('own');
   const root = path.join(d, 'root');
   adminFloor(path.join(d, 'mgr-home'), root);
@@ -943,14 +841,6 @@ test('install.sh: the owner\'s rules and mode survive install and uninstall; an 
   assert.equal(permsOf(s).get('defaultMode'), 'plan');
   assert.ok(!denyOf(s).some((x) => x.startsWith('Edit(')));
   assert.deepEqual([...settingsOf(s).keys()], ['permissions']);
-  for (const f of ['/.codex/workstation.config.toml', '/.codex/rules/workstation-allow-list.rules', '/.kiro/agents/workstation.json']) {
-    assert.ok(!fs.existsSync(h + f), f);
-  }
-  const c = path.join(d, 'home-clash');
-  fs.mkdirSync(c + '/.codex', { recursive: true });
-  fs.writeFileSync(c + '/.codex/workstation.config.toml', 'sandbox_mode = "read-only"\n');
-  assert.equal(install(c, ['--managed-root=' + root]).code, 3);
-  assert.equal(fs.readFileSync(c + '/.codex/workstation.config.toml', 'utf8'), 'sandbox_mode = "read-only"\n');
 });
 
 test('install.sh: an npm layout Edit-denies its own package directory, a checkout or a copy does not', { skip: E2E }, () => {
@@ -958,7 +848,7 @@ test('install.sh: an npm layout Edit-denies its own package directory, a checkou
     const d = freshDir(layout);
     const pkg = layout === 'copy' ? path.join(d, 'plain-copy', 'mhw') : path.join(d, 'lib', 'node_modules', 'mhw');
     fs.mkdirSync(pkg, { recursive: true });
-    for (const x of ['global', 'overlay', 'bin', 'src']) fs.cpSync(path.join(ROOT, x), path.join(pkg, x), { recursive: true });
+    for (const x of ['global', 'overlay', 'bin', 'src', 'method']) fs.cpSync(path.join(ROOT, x), path.join(pkg, x), { recursive: true });
     for (const x of ['.bumpversion.toml', 'package.json', '.workstation-archive']) fs.copyFileSync(path.join(ROOT, x), path.join(pkg, x));
     if (layout === 'npm-with-git') fs.writeFileSync(path.join(pkg, '.git'), 'gitdir: /nowhere\n');
     const h = path.join(d, 'home');
@@ -986,46 +876,18 @@ test('install.sh: the retired allows are removed with a backup, and uninstall le
   assert.match(r.out, /uninstall does not re-add them \(ADR-0035 decision 4\)/);
 });
 
-test('codex execpolicy: deny beats allow across the two rendered rules files (credential-free)', { skip: E2E }, (t) => {
-  const cx = process.env.CODEX || which('codex');
-  if (!cx) return t.skip('codex not found; the execpolicy arm did not run');
-  const d = freshDir('codex');
-  const h = path.join(d, 'home');
-  const root = path.join(d, 'root');
-  adminFloor(path.join(d, 'mgr'), root);
-  assert.equal(install(h, ['--managed-root=' + root]).code, 0);
-  const r1 = h + '/.codex/rules/workstation-allow-list.rules';
-  const r2 = h + '/.codex/rules/workstation-deny-floor.rules';
-  const cxHome = path.join(d, 'cx');
-  fs.mkdirSync(cxHome);
-  const decide = (/** @type {string[]} */ words) => {
-    const p = spawnSync(cx, ['execpolicy', 'check', '-r', r1, '-r', r2, '--', ...words], { encoding: 'utf8', env: { ...env(cxHome), CODEX_HOME: cxHome } });
-    try {
-      return JSON.parse(p.stdout).decision || 'none';
-    } catch {
-      return 'unreadable';
-    }
-  };
-  assert.equal(decide(['git', 'status', '--short']), 'allow');
-  for (const w of FLOOR.cmd) assert.equal(decide([...w.split(' '), 'x']), 'forbidden', w);
-  for (const [want, form] of [['allow', 'git commit -m msg'], ['allow', 'git add -- a'], ['forbidden', 'git diff --no-index a b'],
-    ['forbidden', 'git log --output x'], ['forbidden', 'git fetch --upload-pack x']]) {
-    assert.equal(decide(form.split(' ')), want, form);
-  }
-});
-
 // ---- Issue #727: the one node runner ---------------------------------------------------------------
-// The owner chose option A: one allow entry scoped to exactly the scm skill's release risk command, with a
+// The owner chose option A: one allow entry scoped to exactly the github skill's release risk command, with a
 // test that it cannot widen to any `node <path>`. The matcher below is a model of Claude Code's `:*` rule,
-// which the scm skill records as a token boundary (measured on 2.1.261); this test does not run Claude Code.
+// which the github skill records as a token boundary (measured on 2.1.261); this test does not run Claude Code.
 
 const NODE_RULE = 'Bash(node .github/scripts/release-risk.js:*)';
-/** Claude Code's prefix rule, as a word-wise prefix (the scm skill's measured token boundary). @param {string} rule @param {string} c */
+/** Claude Code's prefix rule, as a word-wise prefix (the github skill's measured token boundary). @param {string} rule @param {string} c */
 const matches = (rule, c) => prefix(rule.slice(5, -3), c);
 
-test('#727: the node runner is a closed set of one, spelled as the scm skill names it', () => {
-  const scm = read('method/skills/scm/SKILL.md');
-  assert.ok(scm.includes('node .github/scripts/release-risk.js --label='), 'the scm skill names the command this entry allows');
+test('#727: the node runner is a closed set of one, spelled as the github skill names it', () => {
+  const github = read('method/skills/github/SKILL.md');
+  assert.ok(github.includes('node .github/scripts/release-risk.js --label='), 'the github skill names the command this entry allows');
   assert.equal(why(fields('wide runner node .github/scripts/release-risk.js'), FLOOR.cmd), '');
   for (const bad of ['wide runner node', 'wide runner node x.js', 'wide runner node .github/scripts/other.js',
     'wide runner node .github/scripts/release-risk.jsx', 'wide runner node ./.github/scripts/release-risk.js',
@@ -1036,16 +898,13 @@ test('#727: the node runner is a closed set of one, spelled as the scm skill nam
   }
 });
 
-test('#727: the repository list renders exactly one node rule, Claude Code wide tier only', () => {
+test('#727: the repository list renders exactly one node rule, wide tier only', () => {
   const wide = words(PARSED, 'wide', ['cmd', 'runner', 'route']).map((x) => 'Bash(' + x + ':*)');
   assert.deepEqual(wide.filter((r) => /^Bash\((node|nodejs)\b/.test(r)), [NODE_RULE]);
   assert.deepEqual(words(PARSED, 'narrow', ['cmd', 'runner', 'route']).filter((x) => x.startsWith('node')), []);
-  assert.doesNotMatch(codexRules(PARSED, 'wide', STAMP), /"node"/, 'Codex renders no runner');
-  assert.doesNotMatch(codexRules(PARSED, 'narrow', STAMP), /"node"/);
-  assert.doesNotMatch(kiroAgent(PARSED, STAMP), /node/, 'Kiro renders the narrow tier only');
 });
 
-test('#727: the rule admits the scm command and no other node invocation', () => {
+test('#727: the rule admits the github command and no other node invocation', () => {
   const wide = words(PARSED, 'wide', ['cmd', 'runner', 'route']).map((x) => 'Bash(' + x + ':*)');
   const any = (/** @type {string} */ c) => wide.some((r) => matches(r, c));
   for (const c of ['node .github/scripts/release-risk.js --label=semver:patch --base=origin/main --head=origin/rc/next',
@@ -1073,4 +932,50 @@ test('#733: the allow list\'s dry run never prints a settings env value (the own
   assert.match(r.out, /WOULD MERGE /);
   assert.match(r.out, /"MHW_BLOCK_TERMS": "<value hidden>"/, 'the key stays visible');
   for (const v of [value, 'Examplecorp', 'examplecorp', 'Zelia', 'zelia', 'placeholder']) assert.ok(!(r.out + r.err).includes(v), v);
+});
+
+// ---- #757: the installed hold-2.mjs ----------------------------------------------------------------
+const OVERLAY_ENTRY = 'wide script hold-2.mjs';
+const SCRIPTS = '/home/o/.local/share/personal-multi-harness-workstation-configuration/method/scripts';
+
+test('#757: a script entry is a closed set of one, wide tier only', () => {
+  assert.ok(read('overlay/allow-list.conf').split('\n').includes(OVERLAY_ENTRY));
+  assert.ok(!/^\s*(narrow|wide) script/m.test(read('global/allow-list.conf')), 'only the owner\'s overlay carries it');
+  assert.equal(why(fields(OVERLAY_ENTRY), FLOOR.cmd), '');
+  for (const bad of ['narrow script hold-2.mjs', 'wide script other.mjs', 'wide script hold-2.mjs.bak', 'wide script hold-2.mjs --x', 'wide script *',
+    'wide script ../hold-2.mjs', 'wide script /x/hold-2.mjs', 'wide script', 'wide runner node hold-2.mjs']) {
+    assert.equal(parseList(bad + '\n', FLOOR.cmd).errors.length, 1, bad);
+  }
+});
+
+test('#757: the step writes the exact path, quoted as the github skill writes it, and denies editing it', { skip: !POSIX && 'POSIX paths' }, () => {
+  /** @param {string | undefined} dir @param {boolean} [admin] */
+  const rendered = (dir, admin = true) => {
+    const { home, args } = stepArgs(freshDir('script'));
+    if (dir !== undefined) args['--scripts-dir'] = dir;
+    if (!admin) args['--managed-root'] = '';
+    const r = run(argv(args), 'linux');
+    assert.equal(r.code, 0, r.err);
+    const p = JSON.parse(fs.readFileSync(home + '/.claude/settings.json', 'utf8')).permissions;
+    const about = (/** @type {string[]} */ l) => l.filter((x) => /^Bash\(node\b(?! \.github)|hold-2|method\/scripts/.test(x));
+    // A second run changes nothing, and uninstall takes both rules out.
+    assert.match(run(argv(args), 'linux').out, /OK {6}.*allow list/);
+    run(['--phase=uninstall', '--settings=' + args['--settings'], '--home=' + home], 'linux');
+    assert.ok(!fs.readFileSync(home + '/.claude/settings.json', 'utf8').includes('hold-2'));
+    return { allow: about(p.allow), deny: about(p.deny), out: r.out };
+  };
+  const rule = 'Bash(node "' + SCRIPTS + '/hold-2.mjs":*)';
+  const r = rendered(SCRIPTS);
+  assert.deepEqual(r.allow, [rule]);
+  assert.deepEqual(r.deny, ['Edit(/' + SCRIPTS + '/hold-2.mjs)']);
+  const line = /^ *(node "\{\{method-scripts\}\}\/hold-2\.mjs".*)$/m.exec(read('method/skills/github/SKILL.md'));
+  assert.ok(line, 'the command in the skill');
+  assert.ok(line[1].replace('{{method-scripts}}', SCRIPTS).startsWith(rule.slice(5, -3) + ' '), 'the rule is the start of the command');
+  assert.deepEqual(rendered('/Users/a b/x').allow, ['Bash(node "/Users/a b/x/hold-2.mjs":*)']);
+  assert.deepEqual(rendered(SCRIPTS, false).allow, [], 'the narrow tier has none');
+  for (const dir of [undefined, '', 'rel/x', '/a/*', '/a/$HOME', '/a/`x`', '/a/"x', '/a/x)', '/a\\b', '/a/../b', '/a/b/', '/a:b']) {
+    const none = rendered(dir);
+    assert.deepEqual([none.allow, none.deny], [[], []], String(dir));
+    assert.match(none.out, /NOTE .*no allow rule for hold-2\.mjs/, String(dir));
+  }
 });

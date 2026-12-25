@@ -3,27 +3,19 @@
 // A report, never a status change: the admin copy is the owner's sudo act (mhw install-admin; install-managed.sh
 // until #496), and its drift is mhw install-admin --check's to report.
 //
-//   node src/render/floor-report.js --settings=FILE --floor-claude=FILE --floor-codex=FILE --floor=FILE
-//        --stamp=STAMP --codex-rules=FILE [--floor-from=TEXT] [--managed-root=DIR] [--cmd=TEXT] [--absent=codex,kiro]
+//   node src/render/floor-report.js --settings=FILE --floor-claude=FILE [--managed-root=DIR] [--cmd=TEXT]
 //
-// --absent names the agent harnesses mhw install found absent (Issue #580): their line says so, and the user
-// layer is complete without their rules file.
-//
-// The Kiro lines are src/render/kiro-permissions.js --mode=report, run in this process between the Codex
-// line and the carrier line, as install.sh's kiro_step ran it; the exit code is its exit code. node: modules only.
+// node: modules only.
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { isManaged } from '../lib/marker.js';
 import { codepointCompare } from '../lib/jq-json.js';
 import { readSettings } from './settings-merge.js';
-import { shellCount, codexAdminWords, records } from './allow-list.js';
-import { main as kiroMain } from './kiro-permissions.js';
+import { shellCount, records, adminFile } from './allow-list.js';
 import { adminSupported, NO_ADMIN_HERE } from '../lib/environment.js';
 
 /** @typedef {import('../lib/jq-json.js').JqValue} JqValue */
 
 const PROG = 'floor-report.js';
-const ADMIN_FILE = '50-personal-multi-harness-workstation-configuration.json';
 
 /** @param {string} file */
 function isFile(file) {
@@ -70,64 +62,35 @@ function textOf(file) {
 }
 
 /**
- * The FLOOR lines. Returns the exit code of the Kiro report.
+ * The FLOOR lines.
  * @param {Record<string, string>} o
- * @param {{ out: (s: string) => void, err: (s: string) => void, platform: string, env?: Record<string, string | undefined> }} io
- *   env: the environment the Kiro report reads its HOME from (default: this process's)
+ * @param {{ out: (s: string) => void, platform: string }} io
  */
 export function report(o, io) {
-  const root = o['--managed-root'] || '';
-  const darwin = io.platform === 'darwin';
-  // install.sh's paths, by plain concatenation onto --managed-root (empty: the real admin layer under /).
-  const mClaude = darwin
-    ? root + '/Library/Application Support/ClaudeCode/managed-settings.d/' + ADMIN_FILE
-    : root + '/etc/claude-code/managed-settings.d/' + ADMIN_FILE;
-  const mCodex = root + '/etc/codex/requirements.toml';
-  const mKiro = darwin ? root + '/Library/Application Support/Kiro/managed-settings.json' : root + '/etc/kiro/managed-settings.json';
   const cmd = o['--cmd'] || './mhw';
   const floorRules = records(textOf(o['--floor-claude'])).filter((l) => l.length > 0);
   const want = [...new Set(floorRules)].sort(codepointCompare);
   const nWant = want.length;
-  const codexWords = records(textOf(o['--floor-codex']));
-  const nCodex = codexWords.filter((l) => l.length > 0).length;
   const user = denied(o['--settings'], want);
-  const admin = denied(mClaude, want);
-  const nUser = user.n;
-  const nAdmin = admin.n;
-  let nCodexAdmin = 0;
-  if (isFile(mCodex) && isManaged(textOf(mCodex))) {
-    nCodexAdmin = codexAdminWords(textOf(mCodex)).filter((l) => codexWords.includes(l)).length;
-  }
-  const rules = o['--codex-rules'];
-  const absent = (o['--absent'] || '').split(',');
-  const codexAbsent = absent.includes('codex');
-  const codexUser = isFile(rules) && isManaged(textOf(rules)) ? 'present' : 'absent';
-  io.out('FLOOR   Claude Code: user layer ' + nUser + '/' + nWant + ' rules' + user.note + '; admin layer ' + nAdmin + '/' + nWant + ' rules' + admin.note + '\n');
-  if (codexAbsent) io.out('FLOOR   Codex: not found on this machine, so no user rules file; admin requirements ' + nCodexAdmin + '/' + nCodex + ' prefix rules\n');
-  else io.out('FLOOR   Codex: user rules file ' + codexUser + '; admin requirements ' + nCodexAdmin + '/' + nCodex + ' prefix rules\n');
-  const kiroArgs = ['--mode=report', '--stamp=' + o['--stamp'], '--floor=' + o['--floor']];
-  if (o['--floor-from']) kiroArgs.push('--floor-from=' + o['--floor-from']);
-  kiroArgs.push('--admin=' + mKiro);
-  let code = 0;
-  if (absent.includes('kiro')) io.out('FLOOR   Kiro: not found on this machine, so no user permissions.yaml\n');
-  else code = kiroMain(kiroArgs, { out: io.out, err: io.err, ...(io.env ? { env: io.env } : {}) });
-  if (nAdmin === nWant && nCodexAdmin === nCodex) {
+  // --managed-root empty: the real admin layer under /.
+  const admin = denied(adminFile(o['--managed-root'] || '', io.platform), want);
+  io.out('FLOOR   Claude Code: user layer ' + user.n + '/' + nWant + ' rules' + user.note + '; admin layer ' + admin.n + '/' + nWant + ' rules' + admin.note + '\n');
+  if (admin.n === nWant) {
     io.out('FLOOR   carried by: the admin layer; the user copy stays as a fallback until it is retired (ADR-0016)\n');
-  } else if (nUser !== nWant || (codexUser !== 'present' && !codexAbsent)) {
+  } else if (user.n !== nWant) {
     io.out('FLOOR   carried by: NO complete layer; run ' + cmd + ' install\n');
-  } else if (nAdmin > 0 || nCodexAdmin > 0) {
+  } else if (admin.n > 0) {
     io.out('FLOOR   carried by: the user layer; the admin copy is INCOMPLETE (run ' + cmd + ' install)\n');
   } else {
     // #606: no admin copy to install on a Windows node.
     io.out('FLOOR   carried by: the user layer only; a session flag can drop it (--setting-sources project, measured); '
       + (adminSupported() ? 'install the admin copy with ' + cmd + ' install' : NO_ADMIN_HERE) + '\n');
   }
-  return code;
 }
 
-const OPTIONS = new Set(['--settings', '--floor-claude', '--floor-codex', '--floor', '--floor-from', '--stamp', '--codex-rules',
-  '--managed-root', '--cmd', '--absent']);
-const REQUIRED = ['--settings', '--floor-claude', '--floor-codex', '--floor', '--stamp', '--codex-rules'];
+const OPTIONS = new Set(['--settings', '--floor-claude', '--managed-root', '--cmd']);
+const REQUIRED = ['--settings', '--floor-claude'];
+const USAGE = 'usage: ' + PROG + ' --settings=FILE --floor-claude=FILE [--managed-root=DIR] [--cmd=TEXT]\n';
 
 /**
  * The command line. Returns the exit code.
@@ -143,18 +106,17 @@ export function main(argv, io = {}) {
     const at = a.indexOf('=');
     const k = at < 0 ? a : a.slice(0, at);
     if (at < 0 || !OPTIONS.has(k) || Object.hasOwn(o, k)) {
-      err('usage: ' + PROG + ' --settings=FILE --floor-claude=FILE --floor-codex=FILE --floor=FILE --stamp=STAMP --codex-rules=FILE'
-        + ' [--floor-from=TEXT] [--managed-root=DIR] [--cmd=TEXT] [--absent=codex,kiro]\n');
+      err(USAGE);
       return 2;
     }
     o[k] = a.slice(at + 1);
   }
   if (REQUIRED.some((k) => !o[k])) {
-    err('usage: ' + PROG + ' --settings=FILE --floor-claude=FILE --floor-codex=FILE --floor=FILE --stamp=STAMP --codex-rules=FILE'
-      + ' [--floor-from=TEXT] [--managed-root=DIR] [--cmd=TEXT] [--absent=codex,kiro]\n');
+    err(USAGE);
     return 2;
   }
-  return report(o, { out, err, platform: io.platform || process.platform });
+  report(o, { out, platform: io.platform || process.platform });
+  return 0;
 }
 
 /** True when this file is the program node was started with. */

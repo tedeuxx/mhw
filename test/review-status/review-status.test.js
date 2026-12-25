@@ -127,9 +127,9 @@ test('a post-merge record (#737) is never read as a gate verdict or a lens marke
   assert.equal(r.gateDecision([gate(), record], HEAD), 'APPROVE-AND-MERGE at this head', 'it does not withdraw a clearance');
   refuses(() => r.gateDecision([gate({ literal: 'APPROVE-PENDING-HUMAN' }), record], HEAD), 'failure', /does not authorize/);
   assert.equal(r.newestLens([record]), null);
-  // The brief's own template is the one these fields come from.
-  const brief = fs.readFileSync(path.join(ROOT, 'method', 'agents', 'quality-assurance.md'), 'utf8');
-  assert.match(brief, /^<!-- post-merge-record: quality-assurance -->\r?$/m, 'CRLF-safe: a Windows checkout has CRLF');
+  // The post-merge skill's own template is the one these fields come from.
+  const skill = fs.readFileSync(path.join(ROOT, 'method', 'skills', 'post-merge', 'SKILL.md'), 'utf8');
+  assert.match(skill, /^<!-- post-merge-record: quality-assurance -->\r?$/m, 'CRLF-safe: a Windows checkout has CRLF');
   assert.ok(!'<!-- post-merge-record: quality-assurance -->'.startsWith(r.GATE_PREFIX));
 });
 
@@ -195,42 +195,6 @@ test('the first check uses the repository\'s class: method/** owes the lens in a
   refuses(() => r.lensDecision([], HEAD, paths, history(), 'unclassified'), 'pending', /no harness-engineer lens marker/);
   refuses(() => r.lensDecision([], HEAD, ['docs/CLAUDE.md'], history(), 'unclassified'), 'pending', /no harness-engineer lens marker/);
   assert.match(r.lensDecision([], HEAD, ['docs/CLAUDE.md'], history(), 'method'), /^no harness path changed \(method class\)/);
-});
-
-/** Hold 2's lines in the brief, trimmed. */
-const holdLines = () => fs.readFileSync(path.join(ROOT, 'method', 'agents', 'quality-assurance.md'), 'utf8')
-  .replaceAll('\r\n', '\n').split('\n').map((l) => l.trim());
-
-test('the script\'s classes are pinned to the brief\'s hold 2 selectors (#719)', () => {
-  const lines = holdLines();
-  // The method class: every `grep -vE '…'` in the brief is the script's exclusion, character for character.
-  const excl = lines.flatMap((l) => [...l.matchAll(/grep -vE '([^']+)'/g)].map((m) => m[1]));
-  assert.ok(excl.length >= 2, 'the brief states the exclusion selector');
-  for (const e of excl) assert.equal(e, r.METHOD_EXCLUDED, 'the brief\'s exclusion selector and the script\'s');
-  // The detection paths: both `ls-tree` calls name exactly the script's markers, in order.
-  const calls = lines.filter((l) => /^git -C <repo> ls-tree --name-only \S+ -- /.test(l));
-  assert.equal(calls.length, 2, calls.join('\n'));
-  for (const c of calls) assert.deepEqual(c.split(' -- ')[1].split(' '), [...r.METHOD_MARKERS], c);
-  assert.ok(calls[0].includes(' origin/<base> ') && calls[1].includes(' <headRefOid> '), 'read at the base and at the head');
-  // The consuming class: the brief's harness-path selector names the script's files and a subset of its
-  // directories; the script adds only workspace/README.md's two, so it is never looser than the brief.
-  const sel = lines.find((l) => l.startsWith("| grep -E '(^|/)(\\.claude"));
-  assert.ok(sel, 'the consuming selector is in the brief');
-  const m = /^\| grep -E '\(\^\|\/\)\(([^)]+)\)\/\|\(\^\|\/\)\(([^)]+)\)\\\.md\$'$/.exec(sel);
-  assert.ok(m, sel);
-  const dirs = m[1].split('|').map((d) => d.replace(/^\\/, ''));
-  const files = m[2].split('|').map((f) => f + '.md');
-  assert.deepEqual(files.sort(), [...r.HARNESS_FILES].sort());
-  for (const d of dirs) assert.ok(r.HARNESS_DIRS.has(d), d + ' is in the script\'s consuming class');
-  assert.deepEqual([...r.HARNESS_DIRS].filter((d) => !dirs.includes(d)).sort(), ['.agents', '.kiro']);
-  // And the brief's own regexes agree with the predicate on a probe table.
-  const exclusion = new RegExp(excl[0]);
-  const consumer = new RegExp(sel.slice("| grep -E '".length, -1));
-  for (const p of ['method/a.md', 'docs/a.md', 'powers/x', 'README.md', 'a/README.md', 'VERSION', 'LICENSE', '.bumpversion.toml',
-    'AGENTS.md', 'x/CLAUDE.md', '.github/w.yml', 'a/.claude/s.json', '.codex/h.json', 'src/x.js', 'docs/CLAUDE.md']) {
-    assert.equal(r.harnessPaths([p], 'method').length === 1, !exclusion.test(p), 'method ' + p);
-    if (consumer.test(p)) assert.equal(r.harnessPaths([p], 'consumer').length, 1, 'consumer ' + p);
-  }
 });
 
 /** @param {string[]} args @param {string} cwd */
@@ -327,8 +291,9 @@ test('evaluate: three statuses on a slice, two on the release candidate (no lens
 
 /**
  * A synthetic gh and git for main(): calls are recorded; the PR view and the fetched head are set here.
- * @param {{ pr?: Record<string, any>, fetched?: string, changed?: string[], lsTree?: number | string, pulls?: unknown[] }} [o]
+ * @param {{ pr?: Record<string, any>, fetched?: string, changed?: string[], lsTree?: number | string, pulls?: unknown[], onFetch?: () => void }} [o]
  *   lsTree: what `git ls-tree` prints (a string, exit 0) or its exit code; consumer (prints nothing) by default
+ *   onFetch: runs once, inside the first `git fetch`: after the pull request was read, before anything is posted
  *   pulls: what `gh api repos/o/r/commits/<sha>/pulls` returns (a workflow_run with no pull_requests[])
  */
 function fakeExec(o = {}) {
@@ -342,7 +307,12 @@ function fakeExec(o = {}) {
     if (tool === 'gh' && args[0] === 'pr') return ok(JSON.stringify(pr));
     if (tool === 'gh' && args[0] === 'api' && /^repos\/o\/r\/commits\/[0-9a-f]{40}\/pulls$/.test(args[1])) return ok(JSON.stringify(o.pulls ?? []));
     if (tool === 'gh' && args[0] === 'api') return ok('{}');
-    if (tool === 'git' && args[0] === 'fetch') return ok('');
+    if (tool === 'git' && args[0] === 'fetch') {
+      const meanwhile = o.onFetch;
+      o.onFetch = undefined;
+      meanwhile?.();
+      return ok('');
+    }
     if (tool === 'git' && args[0] === 'rev-parse') return ok((o.fetched ?? pr.headRefOid) + '\n');
     if (tool === 'git' && args[0] === 'diff') return ok((o.changed ?? ['src/x.js']).map((p) => p + '\0').join(''));
     if (tool === 'git' && args[0] === 'merge-base') return args[1] === '--is-ancestor' ? { code: 0, stdout: '', stderr: '' } : ok(BASE_SHA + '\n');
@@ -413,12 +383,70 @@ test('a head that moved while it was read gets no status; the next event judges 
   assert.deepEqual(posts(fake.calls), []);
 });
 
+/** An open slice whose comments and fields a test changes while a run judges it. @param {unknown[]} [comments] */
+const livePr = (comments = [gate()]) => /** @type {Record<string, any>} */ ({ headRefOid: HEAD, headRefName: 'loop/1', baseRefName: 'rc/next',
+  isCrossRepository: false, state: 'OPEN', comments });
+/** The statuses left on the head, newest post of each context. @param {string[][]} calls */
+const standing = (calls) => Object.fromEntries(posts(calls).filter((c) => c[2] === '--method').map((c) => [field(c, 'context'), field(c, 'state')]));
+
+test('a run that read the comments before a new verdict posts nothing over the run that saw it (#743)', () => {
+  // One forge, two runs: the stale workflow_run read the approval; while it fetches, REQUEST-CHANGES is posted and the
+  // comment's own run starts and finishes. The stale run then goes on, as it would from another concurrency group.
+  const pr = livePr();
+  /** @type {string[]} */
+  let fresh = [];
+  const forge = fakeExec({ pr, pulls: [commitPull(HEAD, 'o/r')], onFetch: () => {
+    pr.comments = [gate(), gate({ literal: 'REQUEST-CHANGES' })];
+    fresh = runEvent({ issue: { number: 7, pull_request: {} }, comment: { body: 'x' } }, forge).lines;
+  } });
+  const stale = runEvent(wrEvent({ prs: [] }), forge);
+  assert.match(fresh.join('\n'), /review\/quality-assurance failure/, 'the fresh run saw the new verdict');
+  assert.equal(posts(forge.calls).filter((c) => c[2] === '--method').length, 3, 'only the fresh run posted: ' + stale.lines.join('\n'));
+  assert.equal(standing(forge.calls)['review/quality-assurance'], 'failure');
+  assert.match(stale.lines.join('\n'), /changed while it was judged; nothing is posted/);
+});
+
+test('whatever a status is judged from is read again before the post; any other change still posts (#743)', () => {
+  const comment = (/** @type {object} */ c, /** @type {string} */ id) => ({ ...c, id });
+  const before = () => [comment(lens(), 'L1'), comment(gate(), 'G1')];
+  /** @type {Array<[string, (pr: Record<string, any>) => void, number]>} the change, and how many statuses are posted */
+  const table = [
+    ['the head moved', (pr) => { pr.headRefOid = OLD; }, 0],
+    ['the base was retargeted', (pr) => { pr.baseRefName = 'main'; }, 0],
+    ['the pull request was closed', (pr) => { pr.state = 'CLOSED'; }, 0],
+    ['a newer verdict', (pr) => { pr.comments = [...before(), comment(gate({ literal: 'REQUEST-CHANGES' }), 'G2')]; }, 0],
+    ['the same verdict posted again', (pr) => { pr.comments = [...before(), comment(gate(), 'G2')]; }, 0],
+    ['the verdict was edited in place', (pr) => { pr.comments = [comment(lens(), 'L1'), comment(gate({ literal: 'REQUEST-CHANGES' }), 'G1')]; }, 0],
+    ['the verdict was deleted', (pr) => { pr.comments = [comment(lens(), 'L1')]; }, 0],
+    ['a newer open lens', (pr) => { pr.comments = [...before(), comment(lens({ state: 'the lens is OPEN' }), 'L2')]; }, 0],
+    ['nothing changed', () => {}, 3],
+    ['a comment that is neither', (pr) => { pr.comments = [...before(), comment(raw('thanks'), 'C1')]; }, 3],
+    ['an untrusted verdict', (pr) => { pr.comments = [...before(), comment(gate({ literal: 'REQUEST-CHANGES', author: 'NONE' }), 'G2')]; }, 3],
+  ];
+  for (const [name, change, want] of table) {
+    const pr = livePr(before());
+    const fake = fakeExec({ pr, fetched: HEAD, onFetch: () => change(pr) });
+    const res = runEvent(wrEvent(), fake);
+    assert.equal(posts(fake.calls).filter((c) => c[2] === '--method').length, want, name + ': ' + res.lines.join('\n'));
+  }
+});
+
+test('the workflow groups runs by the pull request, then the head, and never cancels one in progress (#744)', () => {
+  const wf = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'review-status.yml'), 'utf8').replaceAll('\r\n', '\n');
+  const block = /^concurrency:\n((?: {2}.*\n)+)/m.exec(wf)?.[1].trimEnd().split('\n').map((l) => l.trim());
+  assert.deepEqual(block, [
+    'group: review-status-${{ github.event.workflow_run.pull_requests[0].number || github.event.workflow_run.head_sha || github.event.issue.number }}',
+    'cancel-in-progress: false',
+  ]);
+  assert.equal((wf.match(/^\s*concurrency:/gm) || []).length, 1, 'no job sets another');
+});
+
 test('main classifies the repository from the base and the head it fetched, and never checks one out (#719)', () => {
   const method = fakeExec({ changed: ['method/agents/x.md'], lsTree: 'method/agents/quality-assurance.md\n' });
   assert.equal(runEvent({ pull_request: { number: 7 } }, method).code, 1, 'method/** owes the lens in a method repository');
   assert.equal(field(posts(method.calls)[2], 'state'), 'pending');
   const ls = method.calls.filter((c) => c[1] === 'ls-tree');
-  assert.deepEqual(ls.map((c) => c[3]), ['origin/rc/next', HEAD], 'read at the base and at the head');
+  assert.deepEqual(ls.map((c) => c[3]), ['refs/remotes/origin/rc/next', HEAD], 'read at the base and at the head');
   for (const c of ls) assert.deepEqual(c.slice(4), ['--', ...r.METHOD_MARKERS]);
   const fetchAt = method.calls.findIndex((c) => c[1] === 'fetch');
   assert.ok(method.calls.findIndex((c) => c[1] === 'ls-tree') > fetchAt, 'classified after the fetch');
@@ -443,6 +471,10 @@ test('the dry run judges from a checkout and posts nothing', () => {
     'review/harness-engineer pending: harness paths changed and no harness-engineer lens marker is on the PR',
   ]);
   assert.equal(res.lines[3], 'dry run, nothing posted: ' + HEAD);
+  // It reads once: a change while it runs withholds nothing, because nothing is posted.
+  const pr = livePr();
+  const moving = fakeExec({ pr, onFetch: () => { pr.comments = []; } });
+  assert.equal(r.main({ argv: ['--pr', '7', '--dry-run'], cwd: ROOT, exec: moving.exec, env: {} }).lines.length, 4);
   assert.throws(() => r.main({ argv: ['--pr', '0'], cwd: ROOT, exec: fake.exec, env: {} }), /--pr needs/);
 });
 
@@ -474,13 +506,33 @@ test('a workflow_run of tests posts the three statuses on the pull request head 
   assert.equal(posts(fallback.calls).filter((c) => c[2] === '--method').length, 3);
 });
 
-test('a workflow_run whose head_sha is no longer the pull request head posts nothing (#720)', () => {
-  const fake = fakeExec();
-  const res = runEvent(wrEvent({ sha: OLD }), fake);
-  assert.equal(res.code, 0);
-  assert.deepEqual(posts(fake.calls), [], res.lines.join('\n'));
-  assert.match(res.lines.join('\n'), /moved past/);
-  assert.ok(!fake.calls.some((c) => c[1] === 'fetch'), 'nothing is fetched for a stale run');
+test('a late run of an old head posts the new verdict of the waiting run it replaced (#743)', () => {
+  // GitHub keeps one waiting run per group, the newest. The order: a run judges the approval; REQUEST-CHANGES is posted
+  // and its run waits; the `tests` run of an older head completes, and its run takes the waiting one's place.
+  const same = { id: 1, url: 'https://api.example.invalid/repos/o/r', name: 'r' };
+  const base = { ref: 'rc/next', sha: BASE_SHA, repo: same };
+  const comment = { issue: { number: 7, pull_request: {} }, comment: { body: 'x' } };
+  // As GitHub fills it: the run's own head_sha is the old head, and the pull request carries its current one.
+  const late = wrEvent({ sha: OLD, prs: [{ number: 7, head: { ref: 'loop/1', sha: HEAD, repo: same }, base }] });
+  // The same run with nothing listed: the commit names the pull request, whose head moved on.
+  const unlisted = wrEvent({ sha: OLD, prs: [] });
+  /** @type {Array<[string, unknown, unknown[]]>} the late run, and what the commit lookup answers */
+  const table = [['listed', late, []], ['by the commit', unlisted, [commitPull(HEAD, 'o/r')]]];
+  for (const [name, last, pulls] of table) {
+    const pr = livePr();
+    /** @type {unknown[]} */
+    let waiting = [];
+    const queue = (/** @type {unknown} */ event) => { waiting = [event]; };
+    const forge = fakeExec({ pr, pulls, onFetch: () => {
+      pr.comments = [gate(), gate({ literal: 'REQUEST-CHANGES' })];
+      queue(comment);
+      queue(last);
+    } });
+    runEvent(comment, forge);
+    for (const event of waiting) runEvent(event, forge);
+    assert.equal(standing(forge.calls)['review/quality-assurance'], 'failure', name);
+    for (const c of posts(forge.calls).filter((x) => x[2] === '--method')) assert.equal(c[4], 'repos/o/r/statuses/' + HEAD, 'never on the old head');
+  }
 });
 
 test('a workflow_run with no pull request posts nothing (#720)', () => {
@@ -517,7 +569,7 @@ test('a workflow_run for a pull request from another repository posts nothing (#
 });
 
 test('the workflow runs the default branch copy of the evaluator, never the pull request\'s (#720)', () => {
-  // The Windows runners check out with core.autocrlf=true, so the file may carry CRLF; read it as LF.
+  // A Windows checkout has core.autocrlf=true, so the file may carry CRLF; read it as LF.
   const wf = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'review-status.yml'), 'utf8').replaceAll('\r\n', '\n');
   const live = wf.split('\n').filter((l) => !l.trimStart().startsWith('#')).join('\n');
   assert.match(live, /^on:\n {2}workflow_run:\n {4}workflows: \[tests, pr-edited\]\n {4}types: \[completed\]\n/m);

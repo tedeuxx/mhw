@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { throwawayHome, harnessPath, which } from '../helpers/home.js';
+import { throwawayHome, which } from '../helpers/home.js';
 import { install, offerRollback, DECLINED_ENV } from '../../src/commands/install.js';
 import { uninstall } from '../../src/commands/uninstall.js';
 import { RUN_FILE, journalDir, openRun, readRun, incompleteRun, append } from '../../src/lib/journal.js';
@@ -27,7 +27,7 @@ const tilde = (home, p) => '~/' + path.relative(home, p).split(path.sep).join('/
 function box(label) {
   const h = throwawayHome(label);
   cleanups.push(h.cleanup);
-  const env = { PATH: harnessPath(), HOME: h.home, TMPDIR: path.join(h.dir, 'tmp'), WORKSTATION_MANAGED_ROOT: h.root, SHELL: '/bin/sh',
+  const env = { PATH: process.env.PATH || '', HOME: h.home, TMPDIR: path.join(h.dir, 'tmp'), WORKSTATION_MANAGED_ROOT: h.root, SHELL: '/bin/sh',
     LANG: 'C.UTF-8', WORKSTATION_OVERLAY: 'none', MHW_NODE: process.execPath, MHW_CMD: './mhw' };
   return { ...h, env };
 }
@@ -131,7 +131,7 @@ test('a backup no longer holding the earlier content is not restored from', () =
   assert.match(String(t?.why), /no backup of its earlier content/);
 });
 
-test('an overwritten session-mode record with no backup is left, and the reason says how to answer again (#620)', () => {
+test('an overwritten session-mode record with no backup is left, and the reason says mhw no longer uses it', () => {
   const b = box('rb-session');
   const file = run(b);
   const rec = path.join(b.home, '.local', 'share', 'personal-multi-harness-workstation-configuration', 'local-overlay', 'session.local.json');
@@ -140,7 +140,7 @@ test('an overwritten session-mode record with no backup is left, and the reason 
   wrote(file, rec, '{"session_mode": "container", "container_runtime": "podman"}\n');
   const t = planRollback(file, b.env).targets.find((x) => x.path === rec);
   assert.equal(t?.action, 'left');
-  assert.match(String(t?.why), /earlier session-mode record; `install` in a terminal asks the questions again/);
+  assert.match(String(t?.why), /earlier session-mode record; mhw no longer uses it, and `install` removes it/);
   assert.doesNotMatch(String(t?.why), /rewrites it/);
 });
 
@@ -264,7 +264,7 @@ test('mhw install, killed part-way in a throwaway HOME, is rolled back by the ne
   // The next install, in a terminal: one question, y, and the roll-back. It stops there.
   const s = sink();
   let asked = 0;
-  const code = install({ noAdmin: true }, b.env, s.io, { asking: true, key: () => 0x6e, ask: () => { asked++; return true; },
+  const code = install({ noAdmin: true }, b.env, s.io, { asking: true, ask: () => { asked++; return true; },
     run: () => { throw new Error('the install went on after the roll-back'); } });
   assert.equal(asked, 1);
   assert.equal(code, 0, s.text);
@@ -445,7 +445,7 @@ test('A4: the npx copy hands the declined run to the installed mhw it runs', { s
     return [0, []];
   });
   const code = install({ noAdmin: true }, { ...b.env, npm_config_global_prefix: prefix }, sink().io, {
-    asking: true, key: () => 0x6e, npx: true, root, ask: () => false, confirm: () => true, run: runner,
+    asking: true, npx: true, root, ask: () => false, confirm: () => true, run: runner,
     pass: (_exe, _args, env) => { passed = env; return 0; },
   });
   assert.equal(code, 0);

@@ -1,0 +1,58 @@
+---
+name: "repository-settings"
+description: "Set up or check a repository's merge route: branch protection, merge-commit-only, required statuses, and the Claude Code GitHub App. Use when one of these is set, read or refused. Not for the merge itself (see github)."
+user-invocable: false
+purpose: "give every repository the same merge route: settings on GitHub that refuse what the route forbids"
+---
+
+Set up the repository side of the merge route, or check it. The rules themselves, who merges and what holds a merge, are
+in `github`: nothing a repository declares or sets here changes them. Documentation and the project's own adjustments to
+an mhw skill are in `repository-onboarding`.
+
+## What a project's brief says
+
+In plain text, in its root `AGENTS.md`: the branch slices target, when it is not `main`, and the paths or acts that are boundary
+in this project. It never says who merges, what a verdict does or what holds a merge, and it never claims to win over `github` on
+them. No program reads it: a reviewer refuses a change that breaks this.
+
+## Branch protection and the trunk
+
+- `main` (and `develop` under `gitflow-multi-env`) is protected: pull request required, 0 approvals, no
+  force-push or deletion. No release under the standard in `versioning` needs a bypass.
+- **Where `enforce_admins` is `false`, branch protection does not stop an agent's push**: agents act
+  through an administrator credential. Read it with
+  `gh api repos/<owner>/<repo>/branches/main/protection --jq '.enforce_admins.enabled'`; the workstation
+  asks before this read.
+- A `gitflow-multi-env` production deploy uses a **GitHub Environment** with a required reviewer.
+- The rulesets that require the statuses in `github`, *The statuses the rulesets require*, are declared in
+  `global/github-repo-settings.json` in mhw's own repository. Applying a ruleset is the owner's act.
+
+## Merge commits only
+
+- The deny floor denies the `gh pr merge --squash` and `gh pr merge -s` prefixes only; `gh pr merge 12 --squash` (flag
+  after the number), `--auto --squash` and a script are not caught by a prefix.
+- **The repository setting is what refuses a squash whatever the spelling.** The standard is the same
+  `global/github-repo-settings.json`: `allow_merge_commit: true`, `allow_squash_merge: false`,
+  `allow_rebase_merge: false`.
+  - Check: `gh api repos/OWNER/REPO --jq '[.allow_merge_commit, .allow_squash_merge, .allow_rebase_merge]'`
+    (read-only). `mhw check` runs the same read against the standard and reports drift.
+  - Apply: `gh repo edit OWNER/REPO --enable-merge-commit --enable-squash-merge=false
+    --enable-rebase-merge=false` — **the owner's act**; then run the check again.
+
+## The Claude Code GitHub App
+
+Every repository runs the Claude Code GitHub App for an on-demand `@claude` assistant **and** an automatic pull request
+review: a quality signal beside the quality gate, not in place of it. Both are advisory and never gate a merge.
+
+- **Setup, once per repository:** install the app with `/install-github-app` (a runbook step, not
+  infrastructure code) and create the repository secret `CLAUDE_CODE_OAUTH_TOKEN` from
+  `claude setup-token`. Both are the owner's acts.
+- **The two workflow files** (`claude.yml`, `claude-code-review.yml`) are pipeline wiring; their
+  triggers, permissions and cost are in `/github-actions`.
+- **Trade-off:** the review is attributed to the owner's own account, not to a service identity, and its cost grows with
+  the number of pushes.
+
+## Repository descriptions
+
+One format for every repository: `<apex-domain> — <repo role>: <stack/scope>`. The shared prefix tells a reader who sees
+one repository alone that it belongs to a system.

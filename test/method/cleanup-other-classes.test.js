@@ -1,7 +1,7 @@
 // #436: /cleanup's other classes, tool caches, unused container images and old harness-config backups, in the
 // same scan and under the same one confirmation as the git classes (#435). The command is an instruction, so
 // this suite does what the git-classes suite does: it pins the rules in the command's text, and it runs the
-// command's own lines, read out of method/commands/cleanup.md, in a throwaway HOME. Every item file there is
+// command's own lines, read out of method/skills/cleanup/SKILL.md, in a throwaway HOME. Every item file there is
 // made unreadable (mode 000) and carries a marker: a step that read a file's content would fail or print it.
 // The container engine is a stub on the PATH; no real engine, cache or backup of the machine is touched.
 import { test } from 'node:test';
@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { tempDir } from '../helpers/method-home.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const COMMAND = fs.readFileSync(path.join(ROOT, 'method/commands/cleanup.md'), 'utf8').replace(/\r\n?/g, '\n');
+const COMMAND = fs.readFileSync(path.join(ROOT, 'method/skills/cleanup/SKILL.md'), 'utf8').replace(/\r\n?/g, '\n');
 
 /** Whitespace collapsed. @param {string} s */
 const flat = (s) => s.split(/\s+/).filter(Boolean).join(' ');
@@ -83,7 +83,7 @@ const IMG = { a: 'a'.repeat(64), b: 'b'.repeat(64), tagged: 'c'.repeat(64) };
 test('/cleanup pins the other classes (#436)', () => {
   const all = flat(COMMAND);
   // The same scan and the same one confirmation.
-  assert.ok(OTHER.startsWith('Three more classes (#436). Each is scanned, confirmed and removed with the git classes, under the same one confirmation.'));
+  assert.ok(OTHER.startsWith('Three more classes. Each is scanned, confirmed and removed with the git classes, under the same one confirmation.'));
   for (const row of ['| tool caches | N |', '| unused container images | N |', '| old backups (moved to the hold, not deleted) | N |']) {
     assert.ok(SCAN.includes(row), row);
   }
@@ -98,7 +98,7 @@ test('/cleanup pins the other classes (#436)', () => {
   // Unused images: dangling and used by no container; tagged images, the portable suite's included, kept.
   assert.ok(OTHER.includes('An image is removable only when both hold:'));
   assert.ok(OTHER.includes('ENGINE is `podman` when it is on the PATH, otherwise `docker`.'));
-  assert.ok(OTHER.includes('A tagged image is never a candidate, so the images of the portable suite (#442) are kept as long as they are tagged.'));
+  assert.ok(OTHER.includes('A tagged image is never a candidate, whatever uses it.'));
   assert.ok(sectionOf('Remove: re-check each item just before acting').includes('On a container engine, never `-f`, `--force` or a `prune`.'));
   assert.doesNotMatch(all, /ENGINE (image |system )?prune|ENGINE image rm[^`]*(-f\b|--force)|docker (system|image) prune/);
   // Old backups: held, never deleted; never one the newest install run may need; restorable.
@@ -130,7 +130,7 @@ test('/cleanup pins the other classes (#436)', () => {
     'ENGINE version', 'ENGINE image ls --filter dangling=true --no-trunc --quiet', 'ENGINE ps --all --no-trunc --quiet',
     "ENGINE container inspect --format '{{.Image}}' CONTAINER", "ENGINE image inspect --format '{{.Size}}' IMAGE", 'ENGINE image rm IMAGE',
     spanStarting(OTHER, 'find -H ROOT'), 'df -P BACKUP STATE', 'df -P BACKUP HOME', 'df -P', 'find',
-    'mkdir -p HELD_DIR', 'chmod 700 HOLD', 'mv -n BACKUP HELD', 'mv -n HELD BACKUP', 'mhw install', 'mhw mcp render --scan',
+    'mkdir -p HELD_DIR', 'chmod 700 HOLD', 'mv -n BACKUP HELD', 'mv -n HELD BACKUP', 'mhw install', 'node src/render/mcp.js --scan',
   ]);
   const token = /^(?:[-.~$!/{_]|sha256:$|STATE\/|podman$|docker$|prune$|config\.toml$|settings\/mcp\.json$)/;
   const scope = [OTHER, SCAN, REMOVE_NEW, sectionOf('Report')].join(' ');
@@ -207,10 +207,10 @@ test('/cleanup removes regenerable caches and unused images, holds old backups, 
   ];
   for (const p of [...old, ...outOfScope]) plant(p, MARKER + ' ' + p);
   fs.symlinkSync(old[1], path.join(home, '.claude', 'link.pmhwc-backup')); // a link is never a candidate
-  // B1 (PR #659 lens): the MCP configuration backups `mhw mcp render --scan` reads stay where it reads them.
-  // The Codex one holds a synthetic credential-like key; they are readable, because the scan reads them.
+  // B1 (PR #659 lens): the MCP configuration backups `node src/render/mcp.js --scan` reads stay where it reads them.
+  // The Claude Code one holds a synthetic credential-like key; they are readable, because the scan reads them.
   // Table-driven over all six excluded names: each of the three MCP configuration files, with both suffixes,
-  // planted at the root where `mhw mcp render --scan` reads it, before the journal opens (so each would be
+  // planted at the root where `node src/render/mcp.js --scan` reads it, before the journal opens (so each would be
   // old if it were not excluded).
   const MCP_FILES = [
     { file: path.join(home, '.claude.json'), empty: '{}\n' }, // HOME, depth 1
@@ -223,8 +223,8 @@ test('/cleanup removes regenerable caches and unused images, holds old backups, 
     fs.mkdirSync(path.dirname(p), { recursive: true });
     fs.writeFileSync(p, MCP_FILES.find((m) => p.startsWith(m.file + '.'))?.empty ?? '', { mode: 0o600 });
   }
-  // The Codex backup holds a synthetic credential-like key, which the scan must still see afterwards.
-  fs.writeFileSync(mcpBackups[2], '[mcp_servers.svc]\ncommand = "x"\nenv = { SVC_TOKEN = "synthetic-value-436" }\n', { mode: 0o600 });
+  // The Claude Code backup holds a synthetic credential-like key, which the scan must still see afterwards.
+  fs.writeFileSync(mcpBackups[0], '{ "mcpServers": { "svc": { "command": "x", "env": { "SVC_TOKEN": "synthetic-value-436" } } } }\n', { mode: 0o600 });
   // ~/.kiro is a symbolic link to a directory elsewhere: `find -H` follows the root, and only the root.
   fs.renameSync(path.join(home, '.kiro'), path.join(dir, 'kiro-real'));
   fs.symlinkSync(path.join(dir, 'kiro-real'), path.join(home, '.kiro'));
@@ -232,7 +232,7 @@ test('/cleanup removes regenerable caches and unused images, holds old backups, 
     { cwd: home, env: { PATH: env.PATH, HOME: home, MHW_NODE: process.execPath }, encoding: 'utf8' });
   const before = mcpScan();
   assert.equal(before.status, 0, before.stderr);
-  assert.match(before.stdout, /svc\tenv\.SVC_TOKEN/, 'calibration: the scan sees the credential in the Codex backup');
+  assert.match(before.stdout, /svc\tenv\.SVC_TOKEN/, 'calibration: the scan sees the credential in the Claude Code backup');
   // Caches: npm's real cache layout, unreadable files inside.
   const npmEntry = path.join(home, '.npm', '_cacache', 'content-v2', 'sha512', 'ab', 'cd', 'entry');
   plant(npmEntry, MARKER + ' npm');

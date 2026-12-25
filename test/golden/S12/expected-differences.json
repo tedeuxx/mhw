@@ -1,18 +1,6 @@
 [
   {
     "case": [
-      "unexpected-argument"
-    ],
-    "stream": [
-      "stderr"
-    ],
-    "base": "\\(usage: mcp-launch\\.sh ",
-    "head": "\\(usage: mhw mcp launch ",
-    "replace": "(usage: <launcher> ",
-    "why": "The usage hint names the command as it is now called (mhw mcp launch, not the deleted script's file name). The message, the stream and the exit code (2) are still compared."
-  },
-  {
-    "case": [
       "command-not-found"
     ],
     "stream": [
@@ -34,42 +22,6 @@
     "head": "^127$",
     "replace": "<exec failure status>",
     "why": "The base renderer rendered the script path as the server command, so the harness ran it through its #!/bin/sh shebang: bash 3.2 on macOS, dash on Linux. A failed exec of a command with a slash in it exits 1 under bash-as-sh and 127 under dash; a bare name not on PATH exits 127 under both. This case names a path, so the base exits 1 on macOS and 127 on Linux. The Node launcher always exits 127, the POSIX status for a command not found."
-  },
-  {
-    "case": [
-      "render-dry-run",
-      "render-install-check-reinstall"
-    ],
-    "stream": [
-      "*"
-    ],
-    "head": "command = \"<NODE>\"\\nargs = \\[\"<LAUNCHER>\", ",
-    "replace": "command = \"<LAUNCHER>\"\nargs = [",
-    "why": "The one expected difference of mcp_render.py (#483): a server with secrets is now started as <node> <the installed launcher copy> --secret ... -- <command>, where it was <the shell launcher> --secret ... -- <command>. This is the Codex TOML form; the JSON form follows. Node is named by absolute path (MHW_NODE, else node on PATH), so a harness whose PATH has no node still starts it."
-  },
-  {
-    "case": [
-      "render-dry-run",
-      "render-install-check-reinstall"
-    ],
-    "stream": [
-      "*"
-    ],
-    "head": "\"command\": \"<NODE>\",\\n( *)\"args\": \\[\\n *\"<LAUNCHER>\",\\n",
-    "replace": "\"command\": \"<LAUNCHER>\",\n$1\"args\": [\n",
-    "why": "The same rendered-command difference in the JSON surfaces (Claude Code, Claude desktop, Kiro): command is node, and the launcher copy is the first argument."
-  },
-  {
-    "case": [
-      "render-dry-run"
-    ],
-    "stream": [
-      "*"
-    ],
-    "base": "\\(the credential launcher, [0-9]+ bytes\\)",
-    "head": "\\(the credential launcher, [0-9]+ bytes\\)",
-    "replace": "(the credential launcher, <N> bytes)",
-    "why": "The launcher file is the Node launcher now (src/commands/mcp-launch.js, installed as mcp-launch.mjs instead of mcp-launch.sh; both paths are normalised to <LAUNCHER>), so its size differs. Its mode (0700) and its marker line are still checked, in the tree and by mcp_render_test.py."
   },
   {
     "case": [
@@ -140,15 +92,140 @@
   },
   {
     "case": [
-      "render-dry-run",
-      "render-install-check-reinstall",
-      "render-without-secrets"
+      "unexpected-argument"
     ],
     "stream": [
-      "*"
+      "stderr"
     ],
-    "head": "re-run mhw mcp render",
-    "replace": "re-run global/mcp/mcp_render.py",
-    "why": "Since #484 (S13) the renderer is src/render/mcp.js, and the opening line of the Codex managed block names the command that replaces the deleted mcp_render.py, mhw mcp render. S13 declares the same difference against its own goldens (test/golden/S13/expected-differences.json); this entry keeps the S12 transcripts comparable with the Node renderer."
+    "base": "unexpected argument '--bogus' \\(usage: mcp-launch\\.sh ",
+    "head": "unexpected argument \\(not shown; usage: mhw mcp launch ",
+    "replace": "unexpected argument (usage: <launcher> ",
+    "why": "The shell launcher repeated what the declaration held. A value typed there by mistake reached the harness's MCP logs, so the Node launcher names the variable and the kind of source, and never what follows (#749, lens round of 2026-12-24). The stream and the exit code are still compared."
+  },
+  {
+    "case": [
+      "keychain-relative",
+      "keychain-root-only"
+    ],
+    "stream": [
+      "stderr"
+    ],
+    "base": "--keychain '[^']*' is not an absolute path",
+    "head": "--keychain is not an absolute path \\(not shown\\)",
+    "replace": "<bad --keychain>",
+    "why": "The shell launcher repeated what the declaration held. A value typed there by mistake reached the harness's MCP logs, so the Node launcher names the variable and the kind of source, and never what follows (#749, lens round of 2026-12-24). The stream and the exit code are still compared."
+  },
+  {
+    "case": [
+      "secret-no-equals"
+    ],
+    "stream": [
+      "stderr"
+    ],
+    "base": "--secret 'NOEQUALS' is not NAME=SOURCE",
+    "head": "--secret is not NAME=SOURCE \\(not shown\\)",
+    "replace": "<bad --secret>",
+    "why": "The shell launcher repeated what the declaration held. A value typed there by mistake reached the harness's MCP logs, so the Node launcher names the variable and the kind of source, and never what follows (#749, lens round of 2026-12-24). The stream and the exit code are still compared."
+  },
+  {
+    "case": [
+      "secret-bad-name",
+      "secret-empty-name"
+    ],
+    "stream": [
+      "stderr"
+    ],
+    "base": "secret name '[^']*' is not a valid environment variable name",
+    "head": "a --secret name is not a valid environment variable name \\(not shown\\)",
+    "replace": "<bad name>",
+    "why": "The shell launcher repeated what the declaration held. A value typed there by mistake reached the harness's MCP logs, so the Node launcher names the variable and the kind of source, and never what follows (#749, lens round of 2026-12-24). The stream and the exit code are still compared."
+  },
+  {
+    "case": [
+      "secret-unknown-source",
+      "secret-env-without-var",
+      "secret-keychain-without-service"
+    ],
+    "stream": [
+      "stderr"
+    ],
+    "base": "unknown source '[^']*' \\(use keychain:<service> or env:<VAR>\\)",
+    "head": "unknown source \\(not shown; use env:<VAR>, keychain:<service>, or env:<VAR>,keychain:<service>\\)",
+    "replace": "<unknown source>",
+    "why": "The shell launcher repeated what the declaration held. A value typed there by mistake reached the harness's MCP logs, so the Node launcher names the variable and the kind of source, and never what follows (#749, lens round of 2026-12-24). The stream and the exit code are still compared."
+  },
+  {
+    "case": [
+      "secret-env-bad-var"
+    ],
+    "stream": [
+      "stderr"
+    ],
+    "base": "'BAD-NAME' is not a valid environment variable name",
+    "head": "its env: source does not name a variable \\(not shown\\)",
+    "replace": "<bad variable>",
+    "why": "The shell launcher repeated what the declaration held. A value typed there by mistake reached the harness's MCP logs, so the Node launcher names the variable and the kind of source, and never what follows (#749, lens round of 2026-12-24). The stream and the exit code are still compared."
+  },
+  {
+    "case": [
+      "secret-env-unset",
+      "prototype-name-as-var-constructor",
+      "prototype-name-as-var-__defineGetter__",
+      "prototype-name-as-var-__defineSetter__",
+      "prototype-name-as-var-hasOwnProperty",
+      "prototype-name-as-var-__lookupGetter__",
+      "prototype-name-as-var-__lookupSetter__",
+      "prototype-name-as-var-isPrototypeOf",
+      "prototype-name-as-var-propertyIsEnumerable",
+      "prototype-name-as-var-toString",
+      "prototype-name-as-var-valueOf",
+      "prototype-name-as-var-__proto__",
+      "prototype-name-as-var-toLocaleString"
+    ],
+    "stream": [
+      "stderr"
+    ],
+    "base": "environment variable \\w+ is not set in",
+    "head": "the variable its env: source names is not set in",
+    "replace": "<variable> is not set in",
+    "why": "The shell launcher repeated what the declaration held. A value typed there by mistake reached the harness's MCP logs, so the Node launcher names the variable and the kind of source, and never what follows (#749, lens round of 2026-12-24). The stream and the exit code are still compared."
+  },
+  {
+    "case": [
+      "secret-env-empty",
+      "secret-env-only-newlines",
+      "keychain-empty-value"
+    ],
+    "stream": [
+      "stderr"
+    ],
+    "base": "the source (env|keychain):[\\w.]+ is empty",
+    "head": "its (env|keychain): source is empty",
+    "replace": "<$1 source> is empty",
+    "why": "The shell launcher repeated what the declaration held. A value typed there by mistake reached the harness's MCP logs, so the Node launcher names the variable and the kind of source, and never what follows (#749, lens round of 2026-12-24). The stream and the exit code are still compared."
+  },
+  {
+    "case": [
+      "keychain-absent-item"
+    ],
+    "stream": [
+      "stderr"
+    ],
+    "base": "for service 'svc\\.none'",
+    "head": "for its keychain: source",
+    "replace": "for <service>",
+    "why": "The shell launcher repeated what the declaration held. A value typed there by mistake reached the harness's MCP logs, so the Node launcher names the variable and the kind of source, and never what follows (#749, lens round of 2026-12-24). The stream and the exit code are still compared."
+  },
+  {
+    "case": [
+      "keychain-hex-value"
+    ],
+    "stream": [
+      "stderr"
+    ],
+    "base": "the Keychain value for 'svc\\.hex' is not",
+    "head": "the value of its keychain: source is not",
+    "replace": "<value> is not",
+    "why": "The shell launcher repeated what the declaration held. A value typed there by mistake reached the harness's MCP logs, so the Node launcher names the variable and the kind of source, and never what follows (#749, lens round of 2026-12-24). The stream and the exit code are still compared."
   }
 ]

@@ -1,10 +1,12 @@
 // Throwaway homes for the working-method renderer's suites (#489, S18 of #470): test/render/method.test.js
 // and test/render/method-commands.test.js, the node:test forms of the deleted method_render_test.py and
 // method_commands_test.py. The renderer runs in this process (src/render/method.js run()) with an
-// environment naming only the home, so no real HOME, CODEX_HOME or XDG_DATA_HOME is read or written.
+// environment naming only the home, so no real HOME or XDG_DATA_HOME is read or written.
+import './isolate.js';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { run, splitFrontMatter } from '../../src/render/method.js';
 import { isPyWs } from '../../src/lib/py.js';
@@ -30,6 +32,41 @@ export function tempDir(label) {
   return dir;
 }
 
+/** Is dir an existing directory strictly under the OS temporary directory, by real path? @param {string | undefined} dir */
+function throwaway(dir) {
+  if (!dir || !path.isAbsolute(dir) || !fs.existsSync(dir)) return false;
+  const rel = path.relative(fs.realpathSync(os.tmpdir()), fs.realpathSync(dir));
+  return rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel);
+}
+
+/**
+ * Why a run of mhw must not be spawned, or null. As root, `mhw uninstall --yes` removes the machine's own admin
+ * layer, so HOME and WORKSTATION_MANAGED_ROOT must both be throwaway directories. The two internal installers do
+ * not read that variable, so their own flag must name the same directory.
+ * @param {string[]} args @param {Record<string, string | undefined>} env @returns {string | null}
+ */
+export function notIsolated(args, env) {
+  const root = env.WORKSTATION_MANAGED_ROOT;
+  if (!throwaway(env.HOME)) return 'HOME is not a throwaway directory';
+  if (!root || !throwaway(root)) return 'WORKSTATION_MANAGED_ROOT is not a throwaway directory';
+  const flag = args[0] === 'install-admin' ? '--root=' : '--managed-root=';
+  const named = args.filter((a) => /^--(?:managed-)?root=/.test(a));
+  if (named.some((a) => a !== flag + root)) return 'a root flag names another directory';
+  if (/^install-(?:admin|user)$/.test(args[0] ?? '') && !named.length) return args[0] + ' needs ' + flag + ' with the same directory';
+  return null;
+}
+
+/**
+ * Run an mhw entry as a process, refusing (throwing, nothing spawned) unless it is isolated.
+ * @param {string} bin @param {string[]} args @param {{ env: Record<string, string | undefined>, cwd: string }} o
+ */
+export function spawnMhw(bin, args, { env, cwd }) {
+  const why = notIsolated(args, env);
+  if (why) throw new Error('not spawned: mhw ' + args.join(' ') + ': ' + why);
+  const r = spawnSync(process.execPath, [bin, ...args], { cwd, env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  return { code: r.status, out: r.stdout + r.stderr };
+}
+
 /**
  * A copy of method/ to mutate; its path. Its Markdown is written with \n line ends, so an edit matching
  * "\n---\n" lands on a Windows checkout too (core.autocrlf), as on the LF source the renderer reads.
@@ -46,7 +83,7 @@ export function sourceCopy(label = 'src') {
 export const read = (p) => fs.readFileSync(p, 'utf8').replaceAll('\r\n', '\n');
 
 /**
- * @typedef {{ root: string, p: (rel: string) => string, run: (args: string[], o?: { stamp?: string | null, optIn?: boolean, env?: Record<string, string> }) => { code: number, out: string, stdout: string, stderr: string }, files: () => string[] }} Home
+ * @typedef {{ root: string, p: (rel: string) => string, run: (args: string[], o?: { stamp?: string | null, env?: Record<string, string> }) => { code: number, out: string, stdout: string, stderr: string }, files: () => string[] }} Home
  */
 
 /** @param {string} [label] @returns {Home} */
@@ -61,7 +98,6 @@ export function methodHome(label = 'home') {
       const all = [...args];
       const stamp = o.stamp === undefined ? STAMP : o.stamp;
       if (stamp !== null && !all.some((a) => a.startsWith('--stamp='))) all.push('--stamp=' + stamp);
-      if (o.optIn !== false) all.push('--opt-in');
       let stdout = '';
       let stderr = '';
       const env = { PATH: process.env.PATH || '', HOME: root, ...(o.env || {}) };
@@ -101,9 +137,8 @@ export function fieldsOf(file) {
   return splitFrontMatter(read(file), path.basename(file)).fields;
 }
 
-/** The managed-by line of a rendered file (Kiro JSON: its prompt's first line). @param {string} file */
+/** The managed-by line of a rendered file. @param {string} file */
 export function markerLine(file) {
-  if (file.endsWith('.json')) return String(JSON.parse(read(file)).prompt).split('\n', 1)[0];
   return read(file).split('\n').slice(0, 5).find((l) => l.includes(MARKER)) || '';
 }
 
@@ -148,5 +183,5 @@ export function sourceAgents() {
 
 /** The source's skill names. */
 export const SKILLS = fs.readdirSync(path.join(SOURCE, 'skills')).filter((d) => fs.existsSync(path.join(SOURCE, 'skills', d, 'SKILL.md'))).sort(byCode);
-/** The source's command names. */
-export const COMMANDS = fs.readdirSync(path.join(SOURCE, 'commands')).filter((f) => f.endsWith('.md')).map((f) => f.slice(0, -3)).sort(byCode);
+/** The owner's commands: the skills whose source declares user-invocable: true. */
+export const COMMANDS = SKILLS.filter((d) => /^user-invocable: true$/m.test(read(path.join(SOURCE, 'skills', d, 'SKILL.md')).split('\n---\n', 1)[0]));

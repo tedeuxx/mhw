@@ -1,6 +1,7 @@
 // The parts of the MCP parity tests (S13 test/render/mcp-golden.test.js, S14 test/mcp/active-golden.test.js)
 // that are the same for both: applying a slice's expected differences, comparing two transcripts, the
 // catalogue checks, and finding the base revision's tree (convention 3 of #470).
+import { attachOnly } from './s759.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -8,7 +9,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { readGolden } from './golden.js';
 import { which } from './home.js';
-import { extractRevision, pinRecordedPolicy } from './parity.js';
+import { extractRevision } from './parity.js';
 import { parityBase } from './parity-base.js';
 
 /** @typedef {{ case: string[], stream: string[], base?: string, head: string, replace: string, why: string }} Expected */
@@ -34,8 +35,9 @@ export function allow(expected, name, stream, text, side) {
 /**
  * Every difference between two transcripts of one case, after the expected ones are applied.
  * @param {Expected[]} expected @param {string} name @param {Record<string, any>} base @param {Record<string, any>} head
+ * @param {(text: string, stream: string) => string} [after] a last normalisation of both sides (stripStream, #756; else the launch text of #759)
  */
-export function differences(expected, name, base, head) {
+export function differences(expected, name, base, head, after = attachOnly) {
   /** @type {string[]} */
   const diffs = [];
   /** @param {unknown} v */
@@ -48,12 +50,12 @@ export function differences(expected, name, base, head) {
   };
   for (const k of [...new Set([...Object.keys(base), ...Object.keys(head)])].sort(byName)) {
     if (k !== 'files') {
-      compare(k, allow(expected, name, k, text(base[k]), 'base'), allow(expected, name, k, text(head[k]), 'head'));
+      compare(k, after(allow(expected, name, k, text(base[k]), 'base'), k), after(allow(expected, name, k, text(head[k]), 'head'), k));
       continue;
     }
     for (const f of [...new Set([...Object.keys(base.files || {}), ...Object.keys(head.files || {})])].sort(byName)) {
       const stream = 'file ' + f;
-      compare(stream, allow(expected, name, stream, text(base.files?.[f] ?? '<absent>'), 'base'), allow(expected, name, stream, text(head.files?.[f] ?? '<absent>'), 'head'));
+      compare(stream, after(allow(expected, name, stream, text(base.files?.[f] ?? '<absent>'), 'base'), stream), after(allow(expected, name, stream, text(head.files?.[f] ?? '<absent>'), 'head'), stream));
     }
   }
   return diffs;
@@ -87,7 +89,7 @@ export function catalogueTests({ root, slice, cases, expected, canary }) {
 }
 
 /** python3 3.11 or later is on PATH (POSIX only). */
-export function python311() {
+function python311() {
   const py = process.platform === 'win32' ? null : which('python3');
   const ok = !!py && spawnSync(py, ['-c', 'import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)']).status === 0;
   return ok ? py : null;
@@ -109,21 +111,4 @@ export function baseTree({ root, dir, holds }) {
   if (!extractRevision(root, base, dest)) return 'base revision ' + base + ' is not readable here';
   if (!fs.existsSync(path.join(dest, holds))) return 'the base revision no longer holds ' + path.basename(holds) + ' (this slice has merged)';
   return dest;
-}
-
-/**
- * A copy of the renderer whose policy servers file is the one the transcripts were recorded against:
- * chrome-devtools on Claude Code only. ADR-0058 (Issue #626) extended that file to Codex and Kiro, which is a
- * change of the INPUT, not of the code under comparison, so the parity run feeds the head the recorded input.
- * test/render/mcp.test.js holds the render on all three surfaces. -> the copy's root.
- * @param {string} root @param {string} dir
- */
-export function recordedPolicyRoot(root, dir) {
-  const copy = path.join(dir, 'recorded-policy-root');
-  if (fs.existsSync(path.join(copy, 'src'))) return copy;
-  fs.cpSync(path.join(root, 'src'), path.join(copy, 'src'), { recursive: true });
-  fs.cpSync(path.join(root, 'global', 'mcp'), path.join(copy, 'global', 'mcp'), { recursive: true });
-  for (const f of ['package.json', '.bumpversion.toml']) fs.copyFileSync(path.join(root, f), path.join(copy, f));
-  pinRecordedPolicy(copy);
-  return copy;
 }

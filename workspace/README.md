@@ -21,14 +21,14 @@ The owner's rule (2026-10-05, Issue #60): *"os agentes mergeiam no rc/next, só 
   executes it (#133), **or his own merge of it** while the gate's newest verdict at its head is
   `APPROVE-PENDING-HUMAN`: that merge is his go, and nobody asks him for a comment or posts a re-verdict (#737, owner decision 2026-12-20,
   https://github.com/tedeuxx/mhw/issues/737#issuecomment-7889334071). High risk is `semver:major`, or a change to the deny floor, the hooks, the global
-  brief, the admin installer or the merge route itself, as the `scm` skill's rule states and
+  brief, the admin installer or the merge route itself, as the `github` skill's rule states and
   `node .github/scripts/release-risk.js` computes; what it cannot compute is high. After that merge, the
   install and the fresh-session canary are his.
 - **Every request for an owner act carries its full URL** (decision 31): a go, a ratification, an
   install or a credential is asked as the act and the link, never a bare `#N`.
 - **A criterion not met is rework, not new work** (decision 32,
   [comment](https://github.com/tedeuxx/mhw/issues/682#issuecomment-7870653027)): the gate's verdict is
-  `REQUEST-CHANGES` naming each unmet criterion, and `developer` fixes it on the same branch and the
+  `REQUEST-CHANGES` naming each unmet criterion, and `software-engineer` fixes it on the same branch and the
   same pull request; it is never a new Issue and never an escalation to the owner.
 
 Every merge is a real merge commit, never a squash or a rebase. A blocked or unfinished slice stays
@@ -66,6 +66,12 @@ pending; a pause for questions publishes nothing.
    PR's head and post the marker. It needs macOS and Podman (measured, Podman 5.7.1) or Docker (*not
    measured*); CI stays the authority.
 
+   **CI runs on Linux for a slice and on Linux and macOS for the release candidate; it never runs on
+   Windows.** The `macos-node`, `macos-suites` and `macos-canary` jobs run only on the pull request into
+   `main`. `delivery-ci` accepts them as skipped on a slice and fails if one is skipped on the release
+   candidate. A defect only macOS shows is therefore found at the release candidate, so on a slice that
+   touches macOS behaviour the optional run above is the only macOS evidence before it.
+
    ~~**A PR built in a cloud session (no Mac) is exempt and relies on CI** (the owner's ruling,
    *"Isentar a nuvem"*, [#666](https://github.com/tedeuxx/mhw/pull/666#issuecomment-7638375788)): put
    the line in `local_pass.cloud_exemption` in the PR body, at column 0, exactly. The gate honours it on
@@ -73,13 +79,13 @@ pending; a pause for questions publishes nothing.
    session ran.**~~ *(Struck #699: with no local pass required there is nothing to be exempt from. Until
    a release carrying this change is installed, a gate reading an older brief still asks for the line,
    so a cloud-built PR keeps it at column 0 until then.)*
-3. After CI and the review gate, the executor merges by the `scm` method skill
+3. After CI and the review gate, the executor merges by the `github` method skill
    (#591, [ADR-0045](../docs/adr/0045-delivery-route-on-github-rulesets-and-a-skill.md)).
    ~~run `./mhw delivery merge --pr NUMBER` from the slice branch checkout~~ *(struck 2026-11-23:
    `mhw delivery` left the CLI.)* The skill names every condition the removed command checked and says
    which of them GitHub holds and which are steps. GitHub holds them through the rulesets declared in
    `global/github-repo-settings.json`: on `rc/next` they require `delivery-ci` (every job the `tests`
-   workflow aggregates, so a "CLEAN" PR on which no tests ran cannot merge), `scan`, `docs-baseline`,
+   workflow aggregates, so a "CLEAN" PR on which no tests ran cannot merge), `scan`,
    `semver-label` (on both bases since #591), Sonar and three review statuses, plus a pull request,
    merge commits only and an up-to-date head (a stale or conflicting head is refused). The skill's
    steps hold the rest: no other check pending or failed (`gh pr checks`), a clean merge state read and
@@ -97,7 +103,7 @@ pending; a pause for questions publishes nothing.
    denied.
 
    After a slice merges into `rc/next`, the executor closes the Issues on the gate verdict's `closes:`
-   line, citing the merge commit, by the skill's *After the merge* step (#434). GitHub runs closing
+   line, citing the merge commit, by the `post-merge` skill (#434). GitHub runs closing
    keywords only on the default branch, the release candidate's body carries none, and commits keep a
    non-closing `Refs #N` by convention, so that step is the close a slice relies on (a stray closing
    keyword in a commit message still closes its Issue when the release candidate merges).
@@ -114,7 +120,8 @@ pending; a pause for questions publishes nothing.
    red. `quality-assurance` must open its comment with these four lines, the method's required verdict
    shape. Line 2 is `APPROVE-AND-MERGE`, the one clearance literal; any other literal refuses, and the
    boundary literal retired at #134 is refused by name (a verdict is head-scoped, so a merge always
-   needs a fresh one). Line 4 is `owner-check: none` or `owner-check:` followed by the one live act the
+   needs a fresh one). The verdict's whole shape, with what follows line 4, is in the `quality-gate` skill,
+   *The verdict*. Line 4 is `owner-check: none` or `owner-check:` followed by the one live act the
    owner should do after the merge; a verdict without it is malformed and refuses. Anything may follow
    line 4.
 
@@ -127,14 +134,18 @@ pending; a pause for questions publishes nothing.
 
    When the diff from the merge base touches a harness path, `harness-engineer` must also open a
    comment with these three lines. Which paths are harness paths is the gate's hold 2 class for the
-   repository (#719; hold 2 in `method/agents/quality-assurance.md`). A **method repository** carries
+   repository (#719; hold 2 in `method/skills/github/SKILL.md`). A **method repository** carries
    `method/agents/quality-assurance.md` or `.claude-plugin/plugin.json` at its root, read with
    `git ls-tree` at the base and at the head (as objects, never checked out or run); there every path is
    a harness path except `docs/`, `powers/`, `README.md`, `VERSION`, `.bumpversion.toml` and `LICENSE`,
    so this repository's `method/**` and `test/**` owe the lens. A **consuming repository** carries
    neither; there the harness paths are `.claude/`, `.codex/`, `.github/`, `.agents/`, `.kiro/`,
    `AGENTS.md` and `CLAUDE.md`, at any depth. When either read fails, the repository is unclassified and
-   the status applies the union of both classes. A test pins these classes to the brief's selectors. Lines 1 and 2 are the plugin's required marker shape. **Line 3
+   the status applies the union of both classes. The gate detects the hold with
+   `method/scripts/hold-2.mjs`, and the status imports the same functions, so the two share one implementation; a
+   test pins the brief's words to its lists. The script runs no program that the clone's own git configuration names
+   (limits in ADR-0031). Unless the newest lens marker names the head, it also answers that the hold applies when the remote is
+   `http://` or `git://`, needs a remote helper, or the clone has no trees. Lines 1 and 2 are the plugin's required marker shape. **Line 3
    is this repository's contract, not the plugin's:** the plugin brief asks the lens to say
    `the lens is CLOSED` in those words but fixes no position, so a marker that follows only the
    plugin brief is refused here (fail closed) until line 3 is exactly that sentence. Any other
@@ -159,7 +170,7 @@ pending; a pause for questions publishes nothing.
    - **(c)** the diff from that commit to the head touches no harness path of the repository's class
      (above); in an unclassified repository nothing carries, as in hold 2.
 
-   Only the newest lens marker is considered. It is selected as the `quality-assurance` brief selects
+   Only the newest lens marker is considered. It is selected as hold 2 selects
    it: the newest trusted comment that does not open with the gate's envelope and has a line opening
    with `<!-- harness-lead-verdict` at column 0 outside a fenced code block. That comment must then be
    in the strict three-line format above, so a newer open, malformed or preambled marker withdraws an
@@ -198,7 +209,7 @@ pending; a pause for questions publishes nothing.
    GitHub Actions app, which stops a status written by a personal token but not one written by another
    workflow. Such a PR touches `.github/`, a harness path, so it needs the lens; that is review, not a
    mechanism. ADR-0045 records the model.
-4. Prove the merge as the skill's *After the merge* says: for a slice, the PR is `MERGED` into
+4. Prove the merge as the `post-merge` skill says: for a slice, the PR is `MERGED` into
    `rc/next` with a merge commit; no tag or release is expected. ~~Run `./mhw delivery verify`~~ *(struck
    2026-11-23, #591.)*
 
@@ -209,9 +220,11 @@ mhw has no STG or PROD environment; its PROD is the owner running `mhw install` 
 this one, the PROD test"). So every PR,
 each slice and the release candidate, must also pass the `tests` job
 `prod-canary-installed-not-enforced`, which `delivery-ci` aggregates and the rulesets
-therefore require (~~`mhw delivery`~~ until #591) (the owner chose every PR over the release candidate only, 2026-11-07). It installs the npm
+therefore require. The release candidate must also pass `macos-canary`, the same canary on macOS, which a
+slice skips. The canary installs the npm
 package packed from the exact head as GitHub serves a tag, fresh and as an upgrade from the latest
-published tag, in a clean digest-pinned container on Linux and in a throwaway HOME on macOS, and runs
+published tag, in a clean digest-pinned container on Linux (every PR) and in a throwaway HOME on macOS (the
+release candidate), and runs
 the canary in `.github/scripts/prod-canary.js` (Node since #501): the installed package carries no
 `.py`, `.sh` or `.ps1` file but the ones a later slice of #470 still retires (the job's `CANARY_LEGACY`,
 each of which must still be carried); the deny floor in the three user carriers and the admin
@@ -232,44 +245,50 @@ docker (`CONTAINER_RUNTIME`).
 
 ## Releasing the candidate (`quality-assurance`; the owner's go only when high risk)
 
-0. **Sync `main` into `rc/next` first, as a slice.** Each release leaves `main` one commit ahead of
-   `rc/next`: the version bump `version-main` pushes. The release candidate is then `BEHIND`, and the
-   `main` ruleset requires an up-to-date head. ~~Merge `origin/main` into `rc/next` and push it~~ (how
-   commits `61e53ec` and `30ec206` did it) is refused once the rulesets are applied: the `rc/next`
-   ruleset requires a pull request and has no bypass, and GitHub's *Update branch* button is a push to
-   `rc/next` too. `gh pr merge --admin` is not a route. The route is a slice like any other:
-   `git switch -c sync/main-vX.Y.Z origin/rc/next`, then `git merge origin/main` (a real merge commit, so
-   the branch is up to date with `rc/next` and contains `main`), push, and open a PR into `rc/next`
-   labelled `semver:patch` (the version lines in it are already `main`'s). Its body needs the line
-   `docs-baseline: none — a sync of main's version bump into rc/next; it changes no behaviour`:
-   measured on a bump-only diff against this repository's manifest, the `docs-baseline` check fails
-   the `workstation` capability without it and passes with it. It touches no harness path, so it needs
-   no lens; it needs the gate's verdict like every slice, and the executor merges it by the
-   `scm` skill. Then the release candidate is up to date.
+0. **Put the version in the candidate first, as one slice, the last one before the release** (#607). The
+   version number reaches `main` inside the release candidate; nothing pushes to `main` after the merge.
+   The same slice brings back the previous release's merge commit, which exists only on `main`: without it
+   the candidate is `BEHIND`, and the `main` ruleset requires an up-to-date head. The part is the
+   candidate's label, the largest among the changes it carries:
+
+   ```
+   git fetch --tags origin
+   git switch -c release/<part>-<date> origin/rc/next
+   git merge origin/main
+   node src/commands/release-bump.js prepare <major|minor|patch>
+   ```
+
+   The merge is a real merge commit and changes no file, because `main` holds only what `rc/next` sent it.
+   (The first one also brings the version lines the old workflow pushed to `main`.)
+   `prepare` counts from `origin/main`'s version, commits `.bumpversion.toml`, `package.json` and `npm-shrinkwrap.json`, prints
+   the tag the release will get, and makes no tag. Push, and open a PR into `rc/next` labelled
+   `semver:patch` (its own label; it does not raise the candidate's). `package.json` is a harness path in a method
+   repository, so the slice needs the `harness-engineer` marker as well as the gate's verdict.
+
+   **What refuses a wrong version:** `semver-label`, on the candidate's PR. The merge route already waits
+   for it; GitHub itself refuses the merge only once the rulesets are applied. Its
+   merge with `main` must carry exactly `main`'s version bumped by the label, and `main`'s version must be
+   the highest release tag. A missing bump, a double one and one made stale by a label change are all red.
+   So is a candidate that takes a file off the list in `.bumpversion.toml` while its entry still finds a version in
+   that file, or moves its `search` to another place.
+   **If the label changes after this step, run the step again** with the new part, on a new branch:
+   `prepare` counts from `main`, so it corrects the version and never adds to it. **If those files
+   disagree** (a bump that missed one of them), run it again too: it sets them all. It refuses only a
+   file without exactly one version line, and names the line to write by hand.
 1. Open or update the PR `rc/next` → `main` with one semver label. **Classify it:** run
    `node .github/scripts/release-risk.js --label=<its label> --base=origin/main --head=origin/rc/next`
    and paste its output into the verdict; line 1 says `low` or `high`, and what it cannot compute is
-   high. ~~**Before his go, the owner runs the model-graded skills eval locally**~~ **Before the merge,
-   `quality-assurance` runs the model-graded skills eval in a cloud session** (D1 on #531,
-   [ADR-0062](../docs/adr/0062-the-model-graded-skills-eval-runs-locally-before-the-release-candidate.md),
-   ratified on 2026-12-19 with that change, [«Roda no cloud»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870230847)):
-   `claude plugin eval` ~~on his own machine and credential~~ in the session, against this PR's head. It
-   fits there: measured on 2026-12-19, Claude Code 2.1.353 in a cloud VM ran one bare case, one run, an
-   LLM grader, in 4 seconds for USD 0.02. **The target is the owner's to choose, and none resolves yet**: the repository has no plugin manifest and no
-   eval suite (no `evals/` directory), so until one is authored the step has nothing to run. The result
-   is informative: it is not a merge condition, and a missing or failing result does not hold the
-   merge. With no suite, the comment says there is none. **The cloud run is blocked on an owner
-   decision:** without a terminal the run needs `--trust-plugin`, and granting plugin trust is his
-   (ADR-0062's 2026-12-19 amendment, proposed); until he rules, `quality-assurance` does not pass the
-   flag and its comment says the eval did not run for that reason. No API secret goes into CI, and CI makes no model call. **Evidence level: an
-   instruction; nothing enforces it.** No check, status or ruleset runs the eval or reads its result.
-   What CI runs, and what blocks there, is the structural check `skills-structural-check` (#553), which
-   proves structure only, not that a skill triggers or helps. *ADR-0062's reading, ratified:* run it with `--no-publish` (by default the report is published to claude.ai), and
-   with `--output-dir` and `--report` pointing outside this checkout, because the report carries prompts,
-   answers and grader text and this repository is public (`evals/results/` is gitignored for the default
-   location). Its result goes on this PR as a comment: the command with its options, the CLI version, the
-   head, and the score per case with the threshold result; no prompts, transcripts or grader text.
-2. ~~On the owner's go,~~ `quality-assurance` merges by the `scm` skill (~~`./mhw delivery merge
+   high. ~~**Before his go, the owner runs the model-graded skills eval locally**~~ ~~**Before the merge, `quality-assurance` runs the model-graded skills eval in a cloud
+   session**, and its result only informs.~~ *Struck 2026-12-24
+   ([ADR-0062](../docs/adr/0062-the-model-graded-skills-eval-runs-locally-before-the-release-candidate.md)'s
+   last amendment, #758; the full step is in this file's git history):* CI runs the behaviour evals on every pull request once its tests pass, in the default branch's
+   `skills-eval` workflow, and posts `evals/method`, red when a case is worse than the version in force. **Until the owner makes the environment
+   `skills-eval` and stores the token `CLAUDE_CODE_OAUTH_TOKEN` in it, nothing is evaluated**: `skills-eval` is skipped, and the verdict
+   says that this layer did not run. It is not a required check. `--trust-plugin` is for that job, over this repository's
+   own suite: `quality-assurance` does not pass the flag in a session. What CI runs without a token are the structural check
+   `skills-structural-check` (#553), Claude Code's own validation, `native-validation` (#758, ADR-0075), and the
+   text checks of `test/method/harness-text.test.js`: they prove structure and wording, not that a skill triggers or helps.
+2. ~~On the owner's go,~~ `quality-assurance` merges by the `github` skill (~~`./mhw delivery merge
    --pr NUMBER` from a checkout of `rc/next`~~, struck 2026-11-23, #591): **a low-risk candidate on its
    verdict alone** (#699, decision 6), **a high-risk one on the owner's go**, his own comment on the PR
    authorizing the merge; `quality-assurance` then posts a verdict at the same head citing that
@@ -279,7 +298,7 @@ docker (`CONTAINER_RUNTIME`).
    citation**, so the go itself stays an instruction. ~~This route does not check either~~ *(struck: the
    removed command read no verdict for `main`; the status now does.)* `review/route` refuses a head
    branch other than `rc/next`; the ruleset refuses a stale head and missing or failed required checks
-   (`delivery-ci`, `scan`, `semver-label`, Sonar, `docs-baseline`). Only the most recent run of each
+   (`delivery-ci`, `scan`, `semver-label`, Sonar). Only the most recent run of each
    check on the head counts, and a Sonar check not yet registered is pending, not permission to race
    ahead of analysis.
 
@@ -295,20 +314,20 @@ docker (`CONTAINER_RUNTIME`).
    agents act through the owner's account, so his merge and an agent's are the same on every public
    field. What separates them is the instruction that no agent merges a held PR without a clearance at
    its head. *An instruction; nothing reads it.*
-3. `version-main` bumps with the Node script `src/commands/release-bump.js` (~~bump-my-version~~ until
-   #473), atomically pushes the bump commit and numeric tag, and
-   creates a published GitHub Release in the same CI job. Tag-triggered downstream workflows are not
-   assumed: the Actions token normally does not trigger them. ~~The push to `main` is why the `main`
-   ruleset keeps one bypass, the repository admin role: an agent acting through the owner's account
-   can therefore bypass it too (`gh pr merge --admin`), and not doing so is an instruction.~~
-   *(Struck 2026-12-19, the owner's decision on PR #708, [«Bypass só via PR»](https://github.com/tedeuxx/mhw/pull/708#issuecomment-7872960828):)*
-   the `main` ruleset keeps one bypass, the repository admin role, in `pull_request` mode: the role may
-   pass the rules only through a pull request, so a direct push to `main` is refused to everyone once
-   the rulesets are applied, **this step's bump push included**; how the bump reaches `main` then is
-   open, and the first release after the rulesets are applied will show it. An agent acting through the
+3. `version-main` tags the merge commit with the version it carries and creates the published GitHub Release
+   in the same CI job, with `src/commands/release-bump.js tag`. It pushes that tag and never a branch, with
+   the job's own token. It refuses, and tags nothing, when the merge does not carry `main`'s previous version
+   bumped by the label, or when that tag is at another commit. Both workflows read the label the PR carries
+   when they run. A label edited after the merge therefore never changes the version: it makes a run refuse
+   until the label is put back. Tag-triggered downstream workflows are not
+   assumed: the Actions token normally does not trigger them. The `main` ruleset keeps one bypass, the
+   repository admin role, in `pull_request` mode
+   ([«Bypass só via PR»](https://github.com/tedeuxx/mhw/pull/708#issuecomment-7872960828)): the role may
+   pass the rules only through a pull request, so a direct push to `main` is refused to everyone once the
+   rulesets are applied. The release needs no bypass. An agent acting through the
    owner's admin account can still merge a pull request past the required checks
    (`gh pr merge --admin`); not doing so is an instruction.
-4. Prove the release as the skill's *After the merge* says (~~`./mhw delivery verify --pr NUMBER`~~,
+4. Prove the release as the `post-merge` skill says (~~`./mhw delivery verify --pr NUMBER`~~,
    struck 2026-11-23, #591): the PR is merged, the newest version workflow run for its head succeeded,
    and the latest release is published, stable, newer than the version before the merge, and contains
    the merge commit, and `delivery-ci` succeeded on the merged head, whoever merged (#737: on #736 the
@@ -327,15 +346,35 @@ the release that puts `.github/workflows/review-status.yml` on `main`, because c
 default branch's copy. That release must also carry the renamed evaluator (`review/harness-engineer`,
 #699): the `rc/next` ruleset requires that context, and a `main` still running the copy that posts
 the lens status under its old name would hold every slice at "expected". Until they are applied, no status is required by anything and the
-`scm` skill's conditions are the whole check; GitHub reported `main` unprotected when
+`github` skill's conditions are the whole check; GitHub reported `main` unprotected when
 the removed command was written. The evaluator is tested against synthetic payloads only; no real PR
 has exercised it yet. Nothing mechanical stops an agent from merging a high-risk release candidate
 without the owner's go, nor tells his own merge from an agent's (`merged_by` does not attribute, #737): that rule, and the risk classification it rests on, are instructions. No background watcher, detached agent or scheduler is
 installed.
 
-If CI fails, fix the failure, push and let fresh checks run. If publishing fails **after** a tag was
-pushed, do not blindly rerun the version workflow: first inspect the existing tag and failed step to
-avoid an unintended second bump.
+If CI fails, fix the failure, push and let fresh checks run. If publishing fails, re-run that
+`version-main` run: it works on the same merge commit, keeps a tag already there and creates only the
+missing release, so a re-run never cuts a second version. Until the tag exists, `semver-label` is red on the
+next candidate, because `main` then carries a version no tag names; it does not see a tag whose release is
+missing, which step 4 does. A run that refuses because the merge
+carries the wrong version tagged nothing.
+
+**If the re-run cannot push the tag** (the merge is on `main`, correctly bumped, and GitHub refuses the
+job's token), the owner pushes it by hand, then re-runs the same run, which keeps the tag and creates the
+release. `<sha>` is the PR's merge commit, `<version>` is `current_version` in
+`git show <sha>:.bumpversion.toml`, and `<previous>` is the same line in `git show <sha>^1:.bumpversion.toml`:
+
+```
+git fetch origin && git tag -a v<version> -m "bump: <previous> → <version>" <sha> && git push origin v<version>
+```
+
+This is not expected. The old workflow pushed the bump and its tag together, and the last fifteen of those
+pushes (read on 2026-12-23) were made by `github-actions[bot]`, the job token's identity; one was v11.0.0, a
+release that changed eleven workflow files.
+
+After an unbumped merge the next candidate releases both. After a
+wrongly bumped one `main` stays on a version no tag names, so every next candidate is red until the owner
+decides the repair.
 
 ~~The command is Node (`src/commands/delivery.js`, #474)~~ *(Struck 2026-11-23, #591: the command, its
 tests in `test/delivery/` and the golden transcripts in `test/golden/S03/` are removed; their verdict

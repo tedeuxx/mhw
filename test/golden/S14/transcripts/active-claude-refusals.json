@@ -2,34 +2,42 @@
   "step0 --active --mode=install --stamp=release: v0.0.0-test; commit: synthetic": {
     "code": 3
   },
-  "step0 --active --mode=install --stamp=release: v0.0.0-test; commit: synthetic stdout": "ABSENT  codex: set member(s) not configured: set-a (1); render them with mhw mcp render (<HOME>/.codex/config.toml) (MCP active set)\nABSENT  kiro: set member(s) not configured: set-a (1); render them with mhw mcp render (<HOME>/.kiro/settings/mcp.json) (MCP active set)\nOK      kiro: nothing on outside the set (0 turned off by mhw) (<HOME>/.kiro/settings/mcp.json) (MCP active set)\n",
+  "step0 --active --mode=install --stamp=release: v0.0.0-test; commit: synthetic stdout": "",
   "step0 --active --mode=install --stamp=release: v0.0.0-test; commit: synthetic stderr": "REFUSE  claude-code: its deniedMcpServers is not a list; left untouched (<HOME>/.claude/settings.json) (MCP active set)\n",
   "step1 --active --mode=install --stamp=release: v0.0.0-test; commit: synthetic": {
     "code": 3
   },
-  "step1 --active --mode=install --stamp=release: v0.0.0-test; commit: synthetic stdout": "ABSENT  codex: set member(s) not configured: set-a (1); render them with mhw mcp render (<HOME>/.codex/config.toml) (MCP active set)\nABSENT  kiro: set member(s) not configured: set-a (1); render them with mhw mcp render (<HOME>/.kiro/settings/mcp.json) (MCP active set)\nOK      kiro: nothing on outside the set (0 turned off by mhw) (<HOME>/.kiro/settings/mcp.json) (MCP active set)\n",
+  "step1 --active --mode=install --stamp=release: v0.0.0-test; commit: synthetic stdout": "",
   "step1 --active --mode=install --stamp=release: v0.0.0-test; commit: synthetic stderr": "REFUSE  claude-code: not a JSON object; left untouched (<HOME>/.claude/settings.json) (MCP active set)\n",
   "step2 --active --mode=install --stamp=release: v0.0.0-test; commit: synthetic": {
     "code": 3
   },
-  "step2 --active --mode=install --stamp=release: v0.0.0-test; commit: synthetic stdout": "ABSENT  codex: set member(s) not configured: set-a (1); render them with mhw mcp render (<HOME>/.codex/config.toml) (MCP active set)\nABSENT  kiro: set member(s) not configured: set-a (1); render them with mhw mcp render (<HOME>/.kiro/settings/mcp.json) (MCP active set)\nOK      kiro: nothing on outside the set (0 turned off by mhw) (<HOME>/.kiro/settings/mcp.json) (MCP active set)\n",
+  "step2 --active --mode=install --stamp=release: v0.0.0-test; commit: synthetic stdout": "",
   "step2 --active --mode=install --stamp=release: v0.0.0-test; commit: synthetic stderr": "REFUSE  claude-code: not readable JSON (JSONDecodeError); left untouched (<HOME>/.claude.json) (MCP active set)\n",
   "step3 --active --mode=install --stamp=release: v0.0.0-test; commit: synthetic": {
     "code": 0
   },
-  "step3 --active --mode=install --stamp=release: v0.0.0-test; commit: synthetic stdout": "ABSENT  codex: set member(s) not configured: set-a (1); render them with mhw mcp render (<HOME>/.codex/config.toml) (MCP active set)\nABSENT  kiro: set member(s) not configured: set-a (1); render them with mhw mcp render (<HOME>/.kiro/settings/mcp.json) (MCP active set)\nOK      kiro: nothing on outside the set (0 turned off by mhw) (<HOME>/.kiro/settings/mcp.json) (MCP active set)\nABSENT  claude-code: set member(s) not configured: set-a (1); render them with mhw mcp render (<HOME>/.claude.json) (MCP active set)\nOK      claude-code: nothing on outside the set (0 turned off by mhw) (<HOME>/.claude/settings.json) (MCP active set)\n",
+  "step3 --active --mode=install --stamp=release: v0.0.0-test; commit: synthetic stdout": "NOTE    claude-code: browser tool(s) ADR-0058 withdrew, chrome-devtools being the one browser tool: claude-in-chrome off, by a deniedMcpServers entry (documented in the settings reference, not probed in a signed-in session) (<HOME>/.claude/settings.json) (MCP active set)\nABSENT  claude-code: set member(s) not configured: set-a (1); add them yourself, with claude mcp add or as connectors in your claude.ai account (<HOME>/.claude.json) (MCP active set)\nCHANGED claude-code: turned off claude-in-chrome (1); previous file kept as <HOME>/.claude/settings.json.pmhwc-mcp-active-backup (<HOME>/.claude/settings.json) (MCP active set)\n",
   "step3 --active --mode=install --stamp=release: v0.0.0-test; commit: synthetic stderr": "",
   "step4 --active --mode=install --stamp=release: v0.0.0-test; commit: synthetic": {
     "code": 0
   },
-  "step4 --active --mode=install --stamp=release: v0.0.0-test; commit: synthetic stdout": "ABSENT  codex: set member(s) not configured: set-a (1); render them with mhw mcp render (<HOME>/.codex/config.toml) (MCP active set)\nABSENT  kiro: set member(s) not configured: set-a (1); render them with mhw mcp render (<HOME>/.kiro/settings/mcp.json) (MCP active set)\nOK      kiro: nothing on outside the set (0 turned off by mhw) (<HOME>/.kiro/settings/mcp.json) (MCP active set)\nABSENT  claude-code: set member(s) not configured: set-a (1); render them with mhw mcp render (<HOME>/.claude.json) (MCP active set)\nOK      claude-code: nothing on outside the set (0 turned off by mhw) (<HOME>/.claude/settings.json) (MCP active set)\n",
+  "step4 --active --mode=install --stamp=release: v0.0.0-test; commit: synthetic stdout": "NOTE    claude-code: browser tool(s) ADR-0058 withdrew, chrome-devtools being the one browser tool: claude-in-chrome off, by a deniedMcpServers entry (documented in the settings reference, not probed in a signed-in session) (<HOME>/.claude/settings.json) (MCP active set)\nABSENT  claude-code: set member(s) not configured: set-a (1); add them yourself, with claude mcp add or as connectors in your claude.ai account (<HOME>/.claude.json) (MCP active set)\nCHANGED claude-code: turned off claude-in-chrome (1) (<HOME>/.claude/settings.json) (MCP active set)\n",
   "step4 --active --mode=install --stamp=release: v0.0.0-test; commit: synthetic stderr": "",
   "step5 --active --mode=uninstall --stamp=release: v0.0.0-test; commit: synthetic": {
     "code": 0
   },
-  "step5 --active --mode=uninstall --stamp=release: v0.0.0-test; commit: synthetic stdout": "",
+  "step5 --active --mode=uninstall --stamp=release: v0.0.0-test; commit: synthetic stdout": "CHANGED claude-code: turned back on claude-in-chrome (1); previous file kept as <HOME>/.claude/settings.json.pmhwc-mcp-active-backup (<HOME>/.claude/settings.json) (MCP active set)\nREMOVED <HOME>/.local/share/personal-multi-harness-workstation-configuration/mcp-managed.json (it recorded only what the MCP active set turned off)\n",
   "step5 --active --mode=uninstall --stamp=release: v0.0.0-test; commit: synthetic stderr": "",
   "files": {
+    ".claude/settings.json": {
+      "mode": "600",
+      "text": "{}\n"
+    },
+    ".claude/settings.json.pmhwc-mcp-active-backup": {
+      "mode": "600",
+      "text": "{\n  \"deniedMcpServers\": [\n    {\n      \"serverName\": \"claude-in-chrome\"\n    }\n  ]\n}\n"
+    },
     ".claude.json": {
       "mode": "600",
       "text": "{\"mcpServers\":[\"x\"]}"

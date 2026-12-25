@@ -77,7 +77,7 @@ rendering.
 | 5 | A default model and high reasoning effort in every harness | Adapted |
 | 6 | Hooks kept to a minimum | Adopted, with a stated principle and one exception |
 | 7 | An outbound content check before anything leaves the machine | Adopted, informing only |
-| 8 | Model defaults pinned by ID, never by alias | Adopted |
+| 8 | Model defaults pinned by ID, never by alias | ~~Adopted~~ Reversed 2026-12-24 (#757) |
 | 9 | A queue of owner actions | Adopted |
 | 10 | A defined way to close a session | Adapted |
 | 11 | Version bump from Conventional Commits | Not adopted |
@@ -182,9 +182,10 @@ amendment below.)*
 
 ### 8. Model IDs, not aliases
 
-Every harness pins its model default by ID, never by alias. For example `claude-opus-5-5[1m]`, not
+~~Every harness pins its model default by ID, never by alias. For example `claude-opus-5-5[1m]`, not
 `opus[1m]`. The IDs are versioned in mhw, so a vendor alias moving to a new model shows up as a
-reviewed change instead of a silent one.
+reviewed change instead of a silent one.~~ *(Reversed 2026-12-24, [#757](https://github.com/tedeuxx/mhw/issues/757): the
+default is an alias. See the amendment of that date below.)*
 
 ### 9. Owner-action queue
 
@@ -317,13 +318,13 @@ ships its own carrier, run as one step of `global/install.sh`:
   writes only `model` and `effortLevel` (Claude Code, `~/.claude/settings.json`), `model` and
   `model_reasoning_effort` (Codex, top-level keys of `${CODEX_HOME:-~/.codex}/config.toml`) and
   `chat.defaultModel` (Kiro CLI, `~/.kiro/settings/cli.json`). The policy loader refuses any other
-  field, and refuses an alias (decision 8).
+  field~~, and refuses an alias (decision 8)~~ (struck 2026-12-24, #757: an alias is accepted).
 - **Ownership record:** the keys mhw set, with the provenance stamp, in
   `${XDG_DATA_HOME:-~/.local/share}/personal-multi-harness-workstation-configuration/model-defaults.json`.
 
 | Harness | Pinned model | Effort | Evidence |
 | --- | --- | --- | --- |
-| Claude Code | `claude-opus-5-5[1m]` | `medium` | the keys documented and read from the bundle; not checked in a new session |
+| Claude Code | ~~`claude-opus-5-5[1m]`~~ `opus[1m]` (2026-12-24) | `medium` | the keys documented and read from the bundle; not checked in a new session |
 | Codex | `gpt-5.6-sol` | `medium` | the keys read from the binary; not checked in a new session |
 | Kiro CLI | `claude-sonnet-4.5` | not set | the model list measured (`kiro-cli chat --list-models`, 2.29.0): it is the top model offered; not checked in a new session |
 
@@ -529,12 +530,54 @@ beside an outbound act, such as `git tag -a -m … && git push`. A commit alone 
 is not scanned until its push. The residuals are the verbs `rebase`, `pull`, `stash`, `tag` and
 `notes`, a git alias (`git ci`, or `git -c alias.p=push p`), a variable as the program word, a wrapper,
 function or script that commits and pushes without naming both in the command text, and a push from the owner's own
-terminal. It over-refuses on the safe side, for example: a commit message that quotes a literal
-`git push`, a `merge`, `cherry-pick` or `revert` that creates no commit, a text search for `git commit`
+terminal. It over-refuses on the safe side, for example: ~~a commit message that quotes a literal
+`git push`,~~ *(struck 2026-12-22, #759, below)* a `merge`, `cherry-pick` or `revert` that creates no commit, a text search for `git commit`
 beside a push, and, in the text after a value-taking git option, a commit verb or `push` read anywhere
 before the next `git` word, because a quoted value is cut into words there. Each costs one extra call,
 or a message moved to `git commit -F <file>`. *Written and tested* by
 calling the exported functions; not probed in a session.
+
+*Amended 2026-12-22 ([#759](https://github.com/tedeuxx/mhw/issues/759), PRD decision 62), ~~**proposed**~~ accepted with the merge of the pull request that marks it, under the owner's [standing authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547) of 2026-12-24, as it carries out decision 62 of revision 6:*
+the `PreToolUse(Bash)` check now passes a call that only **quotes** `git push` or `gh pr create`, when the
+whole call has one small shape. This narrows the control: two cases it used to scan are no longer seen
+(*What it costs*, below).
+Until now it read such a quotation as a push from the working directory, and a quoted commit then push as
+one call that does both. That over-refusal was the recorded choice above. It also stopped searches, commit
+messages and notes, so this amendment reverses it for one small shape of call, matched whole (`quotesOnly`):
+
+- every word is plain (letters, digits and `. / : @ % + , - _`) or quoted from end to end, and a double-quoted
+  word holds no `$`, backtick or backslash;
+- every command is `cat`, `echo`, `head`, `tail`, `wc`, `ls` or `cd`; `grep` or `rg` with short options other
+  than `-z` and `-Q`; or `git`, with at most one `-C DIR`, then `commit`, `add`, `status`, `log`, `show`,
+  `diff` or `grep`, each with a few listed options (never `-c`, `--ext-diff`, `--output` or `grep -O`);
+- the only redirections are `2>&1` and `2>/dev/null`, and at most one `<<'EOF'` heredoc, which must end the
+  call. `cat` may write that heredoc to a file when only `cd` comes before it, because the file could be a git
+  hook or a program that the same call runs.
+
+Any other call keeps the refusal above.
+
+*Rejected:* skipping quoted text in general (`sh -c 'git push'` is quoted text); a list of dangerous
+programs (one forgotten program is a missed push); and a reader of the shell grammar, with `$(…)`, variables
+and unquoted heredocs, which was built first and dropped: it was 300 lines to maintain in a security check, and
+bash 3.2 probably reads a heredoc inside `$(…)` differently (not verified). `printf`, `tee` and `gh` are left out: zsh evaluates a
+numeric `printf` argument, and `printf -v` assigns a variable; `tee` writes files; and `gh` sends its own
+arguments out, so its text is worth the scan.
+
+*What it costs.* Two cases the check used to scan are no longer seen:
+
+- a file written with a push in it (a script, a git hook) is no longer read as a push at that moment, and the
+  later call that runs the file names no push; that was already so for a file written by another tool;
+- a listed program can still run what was configured **before** the call: a git hook, filter, `fsmonitor`,
+  commit editor, external diff, textconv or signing program, or a shell alias or function that replaces a listed name.
+
+A call that quotes a push outside this shape is still refused when the branch or the command text holds a
+finding, when it names a commit and then a push, or when the check itself cannot run. That includes a message
+given as `git commit -m "$(cat <<'EOF' …)"` (use `git commit -F - <<'EOF'`), any `$` or backtick in double
+quotes, a comment, an unquoted `*` or `=`, a long option of `grep` or `rg`, `gh api … -f body="run git push"`,
+`sed`, and a heredoc followed by any other command.
+
+*Written and tested* by calling the exported functions; the calls that must pass were also run under bash
+with a stub git. Not probed in a session, and not installed.
 
 ## Amendment 2026-10-10: implementing decision 9 (owner-action queue)
 
@@ -548,9 +591,10 @@ of adding a line, so the summary keeps its ten-line bound. The logic is its own 
 `global/owner_actions.py`; `global/workstation.py` only imports it, stores the text in the gathered
 facts and prints it.
 
-**3. How it is read.** Read-only: `gh issue list --repo tedeuxx/mhw --label owner-action --state open
+**3. How it is read.** Read-only: ~~`gh issue list --repo tedeuxx/mhw --label owner-action --state open
 --limit 1000 --json number`, counted in Python. `--limit` is set because gh pages at 30 by default; a
-count at 1000 shows as "1000 or more". Each gh call is bounded by a 5-second timeout. The repository and
+count at 1000 shows as "1000 or more".~~ *(Struck 2026-12-21, #680: read over REST; the amendment of that
+date, below.)* Each gh call is bounded by a 5-second timeout. The repository and
 label are constants, not an overlay value.
 
 **4. Never a false 0.** When the count cannot be read the view says `not read (<reason>)`, and status
@@ -558,8 +602,8 @@ still exits 0. The reasons: gh not found, gh could not run, gh timed out, gh not
 measured with gh 2.93.0; or an HTTP 401 in gh's error text, not measured), offline, gh exited N, output not understood. gh's own error
 text is classified and never printed. **An absent label is also "not read":** `gh issue list` with a
 label that does not exist prints `[]` and exits 0 (measured), which would read as 0. So a 0 is shown
-only after a second read-only call, `gh label list --limit 1000 --json name`, finds the label by exact
-name. `gh label list --search` was not used: right after creation it did not find the new label
+only after a second read-only call, ~~`gh label list --limit 1000 --json name`,~~ *(REST since
+2026-12-21, #680)* finds the label by exact name. `gh label list --search` was not used: right after creation it did not find the new label
 (measured).
 
 **5. Declared limits.**
@@ -568,7 +612,8 @@ name. `gh label list --search` was not used: right after creation it did not fin
   action only the owner can take.
 - `mhw status` now makes one or two network calls, so it can wait up to 10 seconds when GitHub is slow
   to answer. A machine with no gh, or with gh not logged in, answers at once.
-- Pull requests carrying the label are not counted: `gh issue list` lists Issues only.
+- Pull requests carrying the label are not counted: ~~`gh issue list` lists Issues only~~ *(since
+  2026-12-21, #680)* the REST list includes them and the reader filters them out.
 - ~~On Windows, `mhw status` runs `install.ps1`'s check, which does not show the count.~~ *(Amended
   2026-12-06, below: the same status view under WSL or Git Bash.)*
 
@@ -1081,3 +1126,39 @@ owner's decision; the details below are the agents' and await his ratification a
 [ADR-0055](0055-windows-through-wsl-or-git-bash.md) removes the native Windows installer (`install.ps1`,
 then `mhw install-windows`). Windows runs the same `mhw install-user` as macOS and Linux, under WSL or Git
 Bash. What the 2026-10-11 Windows parity amendment gave Windows (the model pins and the retired-allow removal) now comes from that one installer, and that amendment's item 1 is struck; under Git Bash the installer registers no fixed-pattern hook (one `NOTE` line says so), and the model pins your overlay sets are written but not measured there. The sentences struck above describe the native path until #606.
+
+## Amendment 2026-12-21: decision 9 is read over REST ([#680](https://github.com/tedeuxx/mhw/issues/680))
+
+Decision 9 is unchanged: the same label, repository, two views and rule that a count nobody read is never
+a 0. Only the calls behind it change. `gh issue list` and `gh label list` use GitHub's GraphQL API, which a
+Claude Code cloud session refuses (HTTP 403, measured 2026-12-21), so `mhw status` there always said
+`owner actions: not read (gh exited 1)`. `gh api` (REST) is served there and on a workstation alike.
+
+- **The count:** `gh api --paginate 'repos/tedeuxx/mhw/issues?labels=owner-action&state=open&per_page=100'
+  --jq 'if type=="array" then .[]|select(.pull_request|not)|.number else error("not a list") end'`.
+  The endpoint lists pull requests too, so they are filtered out. A body that is not a list makes gh fail,
+  so it is `not read`. Every output line must be a number; anything else is `not read (gh output not
+  understood)`.
+- **The label, only when the count is zero:** `gh api repos/tedeuxx/mhw/labels/owner-action --jq .name`. An
+  absent label still lists nothing with exit 0 (measured over REST, 2026-12-21), so the second call stays.
+  Its HTTP 404 reads as `label owner-action absent`; any other failure keeps its own reason.
+- **No limit of 1000 any more**, so "1000 or more" is gone. gh follows the pages itself, through the
+  cloud session's proxy too (measured with one item per page). A proxy that dropped the page links would
+  show only the Issues among the first 100 items: an undercount, and a 0 only if all 100 were pull requests.
+- **`/need-me`** (`method/commands/need-me.md`) names the REST list for a cloud session, where its two `gh`
+  commands are refused.
+- **Evidence level.** *Written and tested* with a stand-in gh, and run once from the branch's checkout in a
+  Claude Code cloud session, where both views read `4 open`. *Not installed* anywhere: it reaches a session
+  with the next release.
+
+## Amendment 2026-12-24: decision 8 is reversed ([#757](https://github.com/tedeuxx/mhw/issues/757))
+
+- **Status:** accepted, under [the owner's authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547) (ask 60).
+
+The session-start model is set by alias, `opus[1m]`, and no longer pinned by ID. The `[1m]` keeps
+the request for the long context window that the old ID made. Against a local mock, `opus` and `opus[1m]` sent the same
+request, so the window he gets is read from `/status` in the canary. The ownership rules of slice B do not
+change: install writes the policy's value over any other, records the one it replaced, and uninstall restores it. Of
+the gaps slice B declares, the two about a pinned ID (a retired one breaks the session, and it implies a minimum
+version) now apply only to an overlay that names an ID. The reason, the cost and what was measured are in
+[ADR-0007](0007-session-start-model-and-effort-defaults.md), amendment of the same date.

@@ -9,8 +9,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { throwawayHome, which, harnessPath } from '../helpers/home.js';
-import { issues, ownerSteps, show, adminAccess, asRoot, SUDO, confirm } from '../../src/lib/lifecycle.js';
+import { throwawayHome, which } from '../helpers/home.js';
+import { issues, show, adminAccess, asRoot, SUDO, confirm } from '../../src/lib/lifecycle.js';
 import { install } from '../../src/commands/install.js';
 import { uninstall } from '../../src/commands/uninstall.js';
 import { latestRelease, updateLines, npmBinary, update } from '../../src/commands/update.js';
@@ -34,7 +34,7 @@ function box(label) {
   const h = throwawayHome(label);
   cleanups.push(h.cleanup);
   // The installers' own rule: a start-up file is written for $SHELL; /bin/sh is one they know no file for.
-  const env = { PATH: harnessPath(), HOME: h.home, TMPDIR: path.join(h.dir, 'tmp'), WORKSTATION_MANAGED_ROOT: h.root, SHELL: '/bin/sh',
+  const env = { PATH: process.env.PATH || '', HOME: h.home, TMPDIR: path.join(h.dir, 'tmp'), WORKSTATION_MANAGED_ROOT: h.root, SHELL: '/bin/sh',
     LANG: 'C.UTF-8', WORKSTATION_OVERLAY: 'none', MHW_NODE: process.execPath, MHW_CMD: './mhw' };
   return { ...h, env };
 }
@@ -42,26 +42,17 @@ function box(label) {
 /** Files under dir, relative. @param {string} dir */
 const filesUnder = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir, { recursive: true, withFileTypes: true }).filter((d) => d.isFile()) : []);
 
-test('install lines: an owner value is a pending write and no owner step; CHANGED lines are always shown (Issue #145)', () => {
+test('install lines: an owner value is a pending write; CHANGED, RETIRED and LEFT lines are always shown (Issue #145)', () => {
   const drift = ['DRIFT   /h/.claude/settings.json: install would change model "opus[1m]" -> "claude-opus-5-5[1m]" (model defaults claude-code)',
-    'OK      /h/.codex/config.toml: x (model defaults codex)'];
+    'OK      /h/.claude/settings.json: x (model defaults claude-code)'];
   assert.equal(issues(drift), 1);
   const changed = ['CHANGED /h/.claude/settings.json: model "opus[1m]" -> "claude-opus-5-5[1m]" (model defaults claude-code; previous file kept as /h/.claude/settings.json.pmhwc-models-backup)'];
   assert.equal(issues(changed), 0);
-  assert.deepEqual(ownerSteps([...drift, ...changed]), []);
   const s = sink();
-  show(['OK      /h/a', 'CHANGED /h/.zshrc: paste-wrapper start-up block present -> absent (previous file kept as /h/.zshrc.pmhwc-backup)', 'WROTE   /h/b'], false, s.io);
-  assert.deepEqual(s.text.split('\n').filter(Boolean), ['    CHANGED /h/.zshrc: paste-wrapper start-up block present -> absent (previous file kept as /h/.zshrc.pmhwc-backup)']);
-});
-
-test("owner steps: install's own acts become next steps; a start-up line is no longer one (#590)", () => {
-  const steps = ownerSteps([
-    'NOTE    automatic paste cleaning: no shell start-up file is written (--shell-rc=none); add this line to yours:',
-    '        [ -r "/h/snippet.sh" ] && . "/h/snippet.sh"',
-    'RESTART REQUIRED: open fresh Claude Code and Codex sessions before further work; Codex hook trust remains an owner action in /hooks.']);
-  // The paste wrapper is removed: even an old installer's NOTE asks the owner to add nothing.
-  assert.deepEqual(steps, ['In Codex, approve the mhw hooks once: type /hooks in a new session.']);
-  assert.deepEqual(ownerSteps(['OK      something']), []);
+  show(['OK      /h/a', 'CHANGED /h/.zshrc: paste-wrapper start-up block present -> absent (previous file kept as /h/.zshrc.pmhwc-backup)', 'WROTE   /h/b',
+    'RETIRED /h/.codex/AGENTS.md: removed', 'LEFT    /h/.kiro/settings/mcp.json: a symbolic link; nothing changed'], false, s.io);
+  assert.deepEqual(s.text.split('\n').filter(Boolean), ['    CHANGED /h/.zshrc: paste-wrapper start-up block present -> absent (previous file kept as /h/.zshrc.pmhwc-backup)',
+    '    RETIRED /h/.codex/AGENTS.md: removed', '    LEFT    /h/.kiro/settings/mcp.json: a symbolic link; nothing changed']);
 });
 
 test('sudo never runs without a terminal, and is one call that asks for the password itself (Issue #113)', () => {
@@ -115,14 +106,14 @@ test('update without git on PATH refuses with a line, before anything runs', { s
   assert.equal(s.text, '');
 });
 
-test('main refuses a bad --overlay before running anything, for install, update and uninstall', () => {
+test('main refuses a bad WORKSTATION_OVERLAY before running anything, for install, update and uninstall', () => {
   for (const cmd of ['install', 'uninstall', 'update']) {
     const s = sink();
-    assert.equal(main([cmd, '--overlay=/nonexistent/overlay/dir'], { PATH: '' }, { io: s.io }), 2);
-    assert.equal(s.err, "mhw: --overlay takes 'none' or an existing directory\n");
+    assert.equal(main([cmd], { PATH: '', WORKSTATION_OVERLAY: '/nonexistent/overlay/dir' }, { io: s.io }), 2);
+    assert.equal(s.err, "mhw: WORKSTATION_OVERLAY takes 'none' or an existing directory\n");
     assert.equal(s.text, '');
   }
-  assert.deepEqual(parse('update', ['v1.0.0', '--yes']), { command: 'update', overlay: null, verbose: false, admin: false, wanted: 'v1.0.0', method: false, yes: true, noAdmin: false, project: null });
+  assert.deepEqual(parse('update', ['v1.0.0', '--yes']), { command: 'update', verbose: false, admin: false, wanted: 'v1.0.0', yes: true, noAdmin: false, method: false });
   assert.deepEqual(parse('install', ['--yes', 'x']), { err: 'mhw: unknown argument for install: x' });
 });
 
@@ -200,11 +191,11 @@ function briefSection(section) {
 
 test("the user-level brief's session-start, goal, close and hook sections (Issues #80, #11, #65; ADR-0035)", () => {
   const cases = /** @type {Array<[string, string[]]>} */ ([
-    ['Session-start runtime summary', ['mhw status --summary', 'mhw status --verbose', 'Claude Code `/status`', 'Codex `/status`', 'Kiro `/context show` and `/tools`', 'agent harness']],
-    ['Session goal anchor', ['objective with the owner in one line', 'Claude Code `/goal`', 'Codex `/goal`', 'Kiro CLI `/goal`', 'first reply', 'not a hook']],
+    ['Session-start runtime summary', ['mhw status --summary', 'mhw status --verbose', 'Claude Code `/status`', 'agent harness']],
+    ['Session goal anchor', ['objective with the owner in one line', 'Claude Code `/goal`', 'first reply', 'not a hook']],
     ['Session close', ['`Objective reached: <objective>`', 'evidence', 'Never ask him whether to close', 'what is left', 'not a hook']],
     ['Hooks only for existential risk', ['Use hooks on this workstation only to mitigate existential risk', 'The one declared exception', '`cc-status`', 'make no permission decision',
-      "one-line output is added to the model's context on", 'each prompt submit and at session start (measured 2026-10-10)', 'leftover to remove, not an exception; `mhw status` lists it', 'not enforcement']],
+      "one-line output is added to the model's context on", 'each prompt submit and at session start.', 'leftover to remove, not an exception; `mhw status` lists it', 'not enforcement']],
   ]);
   for (const [section, needles] of cases) {
     const text = briefSection(section);
@@ -220,14 +211,14 @@ const PY = which('python3');
 const ON_CI = !!process.env.CI;
 const ptySkip = (!POSIX && 'POSIX') || (!JQ && 'needs jq') || (!PY && !ON_CI && 'needs python3 for the pty driver') || false;
 
-/** `./mhw install --overlay=none` on a pty, answering the prompt with key. @param {ReturnType<typeof box>} b @param {string} key */
+/** `./mhw install` with no overlay on a pty, answering the prompt with key. @param {ReturnType<typeof box>} b @param {string} key */
 function inTerminal(b, key) {
   assert.ok(PY, 'CI is set and python3 is not on PATH: the pty driver (test/helpers/pty-run.py) cannot run, and on CI that is a failure, not a skip');
   /** @type {Record<string, string>} */
   const env = { ...b.env, TERM: 'dumb', NO_COLOR: '1' };
-  delete env.WORKSTATION_OVERLAY;
+  env.WORKSTATION_OVERLAY = 'none';
   const p = spawnSync(/** @type {string} */ (PY), ['-I', '-B', path.join(ROOT, 'test', 'helpers', 'pty-run.py'), Buffer.from(key).toString('hex'), '120', '--',
-    process.execPath, path.join(ROOT, 'mhw'), 'install', '--overlay=none'], { cwd: b.dir, env, encoding: 'utf8', timeout: 150000 });
+    process.execPath, path.join(ROOT, 'mhw'), 'install'], { cwd: b.dir, env, encoding: 'utf8', timeout: 150000 });
   assert.equal(p.status, 0, p.stderr);
   const r = JSON.parse(p.stdout.trim().split('\n').pop() || '{}');
   assert.notEqual(r.code, null, 'no exit within 120 s: ' + String(r.text).slice(-400));
@@ -244,16 +235,13 @@ test('live: in a real terminal, RETURN installs and another key aborts (Issue #1
   const ctrlC = inTerminal(b, '\x03');
   assert.equal(ctrlC.code, 1, ctrlC.text);
   assert.ok(!fs.existsSync(brief));
-  // RETURN, then the two session-mode questions (#620): n for host, n for no runtime.
-  const yes = inTerminal(b, '\rnn');
+  // RETURN is the only answer it asks for.
+  const yes = inTerminal(b, '\r');
   assert.equal(yes.code, 0, yes.text);
   assert.ok(yes.text.includes('Installation successful!'), yes.text);
-  assert.match(yes.text, /^1\. Open new Claude Code, Codex and Kiro sessions/m);
+  assert.match(yes.text, /^1\. Open new Claude Code sessions/m);
   assert.ok(fs.existsSync(brief));
-  // Short: the result and the next steps, not the installers' lines. The session-mode exchange (#620: two
-  // questions, their two answers, the record line and its next step) is counted apart, so the bound is unchanged.
-  const session = /^(?:Default session mode: |host$|Container runtime: |none$|Session mode: |4\. Start a session )/;
-  const lines = yes.text.trim().split('\n');
-  assert.equal(lines.filter((l) => session.test(l)).length, 6, yes.text);
-  assert.ok(lines.filter((l) => !session.test(l)).length <= 20, yes.text);
+  // Short: the result and the next steps, not the installers' lines, and no question beyond the first.
+  assert.doesNotMatch(yes.text, /session mode|container/i);
+  assert.ok(yes.text.trim().split('\n').length <= 20, yes.text);
 });

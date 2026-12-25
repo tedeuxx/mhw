@@ -1,0 +1,125 @@
+# The behaviour evals of the method (#758, ADR-0062; PRD decision 59, layer 4), ONCE THE OWNER HAS MADE THE ENVIRONMENT AND STORED
+# THE TOKEN. Until then nothing is evaluated: the first job says so, and `skills-eval` is SKIPPED, which is grey and not green.
+#
+# Which copy runs is the point of the trigger, as in review-status.yml, and it is never the pull request's: `workflow_run` runs
+# the workflow, the script and the cases of the DEFAULT branch (main), after the `tests` run of a pull request has passed. The
+# pull request gives the text of its skills and agents, read from git's objects and never checked out (the script's header).
+#
+# The token is the secret CLAUDE_CODE_OAUTH_TOKEN of the ENVIRONMENT `skills-eval`, which only the branch `main` may use. So a
+# workflow edited in another branch asks for the environment and is refused. The first job looks at both halves: a secret of the
+# same name at the repository, or an environment open to more than `main`, is red, because any branch could then read it.
+# The token is made with `claude setup-token`, draws on the owner's subscription and lasts one year. It is in the environment
+# of one step; the step that installs from npm does not have it, and the job that writes to the pull request does not either.
+#
+# Open: whoever can push to main, or administer the repository, reaches the token. A change to this file, the script or a case
+# acts once it is on main.
+#
+# The result is the commit status `evals/method` on the pull request's head. It is not in the rulesets.
+name: skills-eval
+
+on:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
+
+permissions: {}
+
+# Each run spends the owner's allowance: a new push stops the run of the old head.
+concurrency:
+  group: skills-eval-${{ github.event.workflow_run.pull_requests[0].number || github.event.workflow_run.head_sha }}
+  cancel-in-progress: true
+
+jobs:
+  lookup:
+    name: skills-eval lookup (evaluates nothing)
+    if: >-
+      github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.head_repository.full_name == github.repository
+      && (github.event.workflow_run.pull_requests[0].base.ref == 'rc/next' || github.event.workflow_run.pull_requests[0].base.ref == 'main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      ready: ${{ steps.look.outputs.ready }}
+    steps:
+      - id: look
+        name: say whether the behaviour evals can run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          # Whether it exists, never its value. This job names no environment, so it sees only a secret that every branch sees.
+          EVERY_BRANCH: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+        run: |
+          ready=false
+          if [ "$EVERY_BRANCH" = true ]; then
+            say="CLAUDE_CODE_OAUTH_TOKEN is a repository secret, so a workflow in any branch can read it. Delete it there, revoke it, and store a new one in the environment skills-eval."
+          elif ! gh api "repos/$REPOSITORY/environments/skills-eval" -X GET > /dev/null 2>&1; then
+            say="The behaviour evals did NOT run: the environment skills-eval does not exist, or could not be read. No skill was evaluated."
+          else
+            allowed=$(gh api "repos/$REPOSITORY/environments/skills-eval/deployment-branch-policies" -X GET --jq '[.branch_policies[] | (.type // "branch") + " " + .name] | join(", ")' 2> /dev/null) || allowed=
+            if [ "$allowed" = "branch main" ]; then
+              ready=true
+              say="The environment is limited to main: the job skills-eval runs the behaviour evals, and its result is the one to read."
+            else
+              say="The environment skills-eval is not limited to the branch main alone, so another branch can read its token. Limit it."
+            fi
+          fi
+          echo "ready=$ready" >> "$GITHUB_OUTPUT"
+          echo "$say" >> "$GITHUB_STEP_SUMMARY"
+          case "$say" in
+            *"did NOT run"* | "The environment is limited"*) echo "::notice title=skills-eval::$say" ;;
+            *) echo "::error title=skills-eval::$say"; exit 1 ;;
+          esac
+
+  skills-eval:
+    needs: lookup
+    if: needs.lookup.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment: skills-eval
+    permissions:
+      contents: read
+    steps:
+      # actions/checkout v6.1.0 and actions/setup-node v7.1.0, the pins of tests.yml. The default branch, never the pull
+      # request's; the full history of every branch, so that both versions are there as objects.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 26.13.1
+      - name: install Claude Code and stage both versions (no token here)
+        env:
+          HEAD: ${{ github.event.workflow_run.head_sha }}
+          BASE: ${{ github.event.workflow_run.pull_requests[0].base.sha }}
+        run: node .github/scripts/skills-eval.js prepare --head="$HEAD" --base="$BASE" --work="$RUNNER_TEMP/skills-eval"
+      - name: run the cases on both versions and compare
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: node .github/scripts/skills-eval.js run --work="$RUNNER_TEMP/skills-eval"
+
+  report:
+    name: post the result on the pull request's head
+    needs: [lookup, skills-eval]
+    if: always() && needs.lookup.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      statuses: write
+    steps:
+      - name: evals/method
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          HEAD: ${{ github.event.workflow_run.head_sha }}
+          RESULT: ${{ needs.skills-eval.result }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          case "$RESULT" in
+            success) state=success; say="No case is worse than the version in force" ;;
+            failure) state=failure; say="A case is worse, or nothing could be judged: read the run" ;;
+            *) state=error; say="The evals did not finish: nothing was judged" ;;
+          esac
+          gh api "repos/$REPOSITORY/statuses/$HEAD" -X POST -f state="$state" -f context=evals/method -f description="$say" -f target_url="$RUN" > /dev/null

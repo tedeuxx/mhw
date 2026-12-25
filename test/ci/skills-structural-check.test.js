@@ -5,9 +5,10 @@
 //   calibration: on a throwaway copy of method/ and docs/adr/, each arm goes red under its own mutation and a
 //                clean copy stays green beside it: front-matter (a missing description, an unknown field, an
 //                unknown preload), references (a dangling link, an unknown /name, a stale entry of each
-//                kind), renders (a renderer corrupted per carrier, a dropped file, a lost stamp, a drifted
-//                merge-authority projection, no projection at all).
+//                kind), renders (a renderer corrupted per carrier, a dropped file, a lost stamp, a second
+//                home for the merge-authority contract, a contract that does not parse).
 //   wiring:      tests.yml runs it in its own job and delivery-ci needs that job.
+import '../helpers/isolate.js';
 import { test, after, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -15,7 +16,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import {
-  ROOT, ALLOWANCE, SCOPE, frontMatterFindings, referenceFindings, renderFindings, readAllowance, relativeLinks, slashNames, rawBody,
+  ROOT, ALLOWANCE, SCOPE, frontMatterFindings, invocationFindings, referenceFindings, renderFindings, readAllowance, relativeLinks, slashNames, rawBody,
 } from '../../.github/scripts/skills-structural-check.js';
 import { targets } from '../../src/render/method.js';
 
@@ -79,10 +80,10 @@ describe('front-matter arm', () => {
   /** @type {Array<[string, string, string, string]>} */
   const cases = [
     ['a skill without its description', 'method/skills/shell/SKILL.md', '\ndescription: ', '\nx-description: '],
-    ['a skill carrying an unknown field', 'method/skills/scm/SKILL.md', '\nname: "scm"\n', '\nname: "scm"\nversion: 1\n'],
-    ['a skill whose name differs from its directory', 'method/skills/ci/SKILL.md', '\nname: "ci"\n', '\nname: "cii"\n'],
-    ['an agent preloading a skill that does not exist', 'method/agents/developer.md', '\n  - shell\n', '\n  - no-such-skill\n'],
-    ['a command with an unterminated front matter', 'method/commands/cleanup.md', '\n---\n', '\n'],
+    ['a skill carrying an unknown field', 'method/skills/github/SKILL.md', '\nname: "github"\n', '\nname: "github"\nversion: 1\n'],
+    ['a skill whose name differs from its directory', 'method/skills/github-actions/SKILL.md', '\nname: "github-actions"\n', '\nname: "github-action"\n'],
+    ['an agent preloading a skill that does not exist', 'method/agents/software-engineer.md', '\n  - shell\n', '\n  - no-such-skill\n'],
+    ['a command with an unterminated front matter', 'method/skills/cleanup/SKILL.md', '\n---\n', '\n'],
   ];
   for (const [what, rel, from, to] of cases) {
     test('red: ' + what, () => {
@@ -96,6 +97,41 @@ describe('front-matter arm', () => {
   }
 });
 
+describe('who invokes each skill', () => {
+  /** @type {Array<[string, string, string]>} */
+  const cases = [
+    ['omitted', '\nuser-invocable: false\n', '\n'],
+    ['not a boolean', '\nuser-invocable: false\n', '\nuser-invocable: no\n'],
+    ['empty', '\nuser-invocable: false\n', '\nuser-invocable:\n'],
+    ['declared twice', '\nuser-invocable: false\n', '\nuser-invocable: false\nuser-invocable: true\n'],
+  ];
+  for (const [what, from, to] of cases) {
+    test('red: user-invocable ' + what, () => {
+      const root = copy();
+      edit(root, 'method/skills/shell/SKILL.md', from, to);
+      // Asserted on the check's own reading, so it holds even if the renderer stopped refusing.
+      const found = invocationFindings(root);
+      assert.equal(found.length, 1, found.join('\n'));
+      assert.match(found[0], /^front-matter: method\/skills\/shell\/SKILL\.md: declare `user-invocable: true`/);
+      const r = run(['--root=' + root, '--allowance=' + path.join(ROOT, ALLOWANCE)]);
+      assert.equal(r.code, 1);
+      assert.ok(r.out.includes(found[0]), r.out);
+    });
+  }
+  test('red: a field named only in the body does not count', () => {
+    const root = copy();
+    edit(root, 'method/skills/shell/SKILL.md', '\nuser-invocable: false\n', '\n');
+    fs.appendFileSync(path.join(root, 'method', 'skills', 'shell', 'SKILL.md'), '\nuser-invocable: false\n');
+    assert.equal(invocationFindings(root).length, 1);
+  });
+  test('red: a command file left in method/commands', () => {
+    const root = copy();
+    fs.mkdirSync(path.join(root, 'method', 'commands'));
+    fs.writeFileSync(path.join(root, 'method', 'commands', 'probe.md'), '---\nname: probe\ndescription: d\n---\nx\n');
+    assert.match(invocationFindings(root).join('\n'), /^front-matter: method\/commands\/probe\.md: a command is a skill/);
+  });
+});
+
 describe('references arm', () => {
   test('the link reader skips URLs, anchors, placeholders, code spans and fences', () => {
     const text = [
@@ -103,7 +139,7 @@ describe('references arm', () => {
       '```', '[f](fenced.md)', '```', '~~~~', '[g](tilde.md)', '~~~~', '[h](after.md)',
     ].join('\n');
     assert.deepEqual(relativeLinks(text), [[1, 'real.md#part'], [8, 'after.md']]);
-    assert.deepEqual(slashNames('`/ci` and `/autonomy on` and /scm and `/x-y`\n```\n`/fenced`\n```'), [[1, 'ci'], [1, 'x-y']]);
+    assert.deepEqual(slashNames('`/github-actions` and `/autonomy on` and /github and `/x-y`\n```\n`/fenced`\n```'), [[1, 'github-actions'], [1, 'x-y']]);
     assert.equal(rawBody('---\nname: x\n---\nbody\n'), 'body\n');
     assert.equal(rawBody('no front matter'), null);
   });
@@ -122,20 +158,20 @@ describe('references arm', () => {
     assert.deepEqual(referenceFindings(root, REAL), []);
   });
 
-  test('red: a backticked /name that names no method skill or command (a renamed skill left behind)', () => {
+  test('red: a backticked /name that names no method skill (a renamed skill left behind)', () => {
     const root = copy();
-    edit(root, 'method/agents/developer.md', '`/code-review`', '`/code-reviews`');
+    edit(root, 'method/agents/software-engineer.md', '- `quality-gate`, ', '- `/code-reviews`, ');
     const found = referenceFindings(root, REAL);
     assert.ok(found.length >= 1);
-    assert.ok(found.every((f) => /\/code-reviews names no method skill or command$/.test(f)), found.join('\n'));
+    assert.ok(found.every((f) => /\/code-reviews names no method skill$/.test(f)), found.join('\n'));
   });
 
   test('red: an allowance entry of either kind that no longer matches is stale', () => {
     const root = copy();
     const links = { ...REAL, links: [...REAL.links, { file: 'method/skills/shell/SKILL.md', target: '../gone.md', reason: 'r' }] };
     assert.deepEqual(referenceFindings(root, links), ['references: stale allowance entry: method/skills/shell/SKILL.md -> ../gone.md']);
-    const names = { ...REAL, names: [...REAL.names, { name: 'scm', reason: 'resolves, so the entry exempts nothing' }] };
-    assert.deepEqual(referenceFindings(root, names), ['references: stale allowance entry: /scm']);
+    const names = { ...REAL, names: [...REAL.names, { name: 'github', reason: 'resolves, so the entry exempts nothing' }] };
+    assert.deepEqual(referenceFindings(root, names), ['references: stale allowance entry: /github']);
   });
 
   test('the fence reader closes a fence only with its own character', () => {
@@ -143,11 +179,11 @@ describe('references arm', () => {
     assert.deepEqual(relativeLinks(text), [[5, 'after.md']]);
   });
 
-  test('red: an agent name is not a /name (only skills and commands are)', () => {
+  test('red: an agent name is not a /name (only skills are)', () => {
     const root = copy();
-    edit(root, 'method/skills/shell/SKILL.md', '\n## Working files', '\nAsk `/developer`.\n\n## Working files');
+    edit(root, 'method/skills/shell/SKILL.md', '\n## Working files', '\nAsk `/software-engineer`.\n\n## Working files');
     assert.deepEqual(referenceFindings(root, REAL).map((f) => f.replace(/:\d+:/, ':N:')),
-      ['references: method/skills/shell/SKILL.md:N: /developer names no method skill or command']);
+      ['references: method/skills/shell/SKILL.md:N: /software-engineer names no method skill']);
   });
 
   /** @type {Array<[string, string, RegExp]>} */
@@ -175,21 +211,23 @@ describe('references arm', () => {
     assert.ok(found.some((f) => /resolves outside the repository$/.test(f)), found.join('\n'));
   });
 
+  /** Made up: the method itself declares no link. */
+  const GONE = { file: 'method/skills/shell/SKILL.md', target: '../gone.md', reason: 'r' };
   test('red: an allowance entry declared twice', () => {
     const root = copy();
     const twice = { ...REAL, names: [...REAL.names, REAL.names[0]] };
     assert.deepEqual(referenceFindings(root, twice), ['references: the allowance declares an entry twice']);
-    const twiceLink = { ...REAL, links: [...REAL.links, REAL.links[0]] };
+    edit(root, 'method/skills/shell/SKILL.md', '\n## Working files', '\nSee [x](../gone.md).\n\n## Working files');
+    const twiceLink = { ...REAL, links: [...REAL.links, GONE, GONE] };
     assert.deepEqual(referenceFindings(root, twiceLink), ['references: the allowance declares an entry twice']);
   });
 
   test('red: a declared link stops being exempt for another file', () => {
     const root = copy();
-    const entry = REAL.links[0];
-    edit(root, 'method/skills/shell/SKILL.md', '\n## Working files', '\nSee [x](' + entry.target + ').\n\n## Working files');
-    const found = referenceFindings(root, REAL);
+    for (const f of ['shell', 'worklog']) fs.appendFileSync(path.join(root, 'method', 'skills', f, 'SKILL.md'), '\nSee [x](../gone.md).\n');
+    const found = referenceFindings(root, { ...REAL, links: [...REAL.links, GONE] });
     assert.equal(found.length, 1);
-    assert.match(found[0], /^references: method\/skills\/shell\/SKILL\.md:/);
+    assert.match(found[0], /^references: method\/skills\/worklog\/SKILL\.md:/);
   });
 });
 
@@ -209,52 +247,34 @@ describe('renders arm', () => {
         continue;
       }
       const text = f(t[1]);
-      if (text !== null) out.push([t[0], text, t[2]]);
+      if (text !== null) out.push([t[0], text]);
     }
     return out;
   };
   /** @type {Array<[string, (file: string) => boolean, (text: string) => string | null, RegExp]>} */
   const cases = [
-    ['a skill body loses its last line in the Claude Code carrier', (f) => f.endsWith('.claude/skills/shell/SKILL.md'),
+    ['a skill body loses its last line', (f) => f.endsWith('.claude/skills/shell/SKILL.md'),
       (t) => t.replace(/\n[^\n]*\n?$/, '\n'), /\.claude\/skills\/shell\/SKILL\.md \(from method\/skills\/shell\/SKILL\.md\): the body is not the source body/],
-    ['a skill description changes in the Kiro carrier', (f) => f.endsWith('.kiro/skills/scm/SKILL.md'),
-      (t) => t.replace(/^description: "/m, 'description: "X'), /\.kiro\/skills\/scm\/SKILL\.md .*the description differs/],
-    ['a skill carrier is dropped', (f) => f.endsWith('.agents/skills/ci/SKILL.md'), () => null,
-      /method\/skills\/ci\/SKILL\.md has 2 rendered files; expected 3/],
-    ['a rendered file loses its provenance stamp', (f) => f.endsWith('.claude/skills/ci/SKILL.md'),
-      (t) => t.replace(/source: method\/[^;]+;/, ''), /\.claude\/skills\/ci\/SKILL\.md carries no provenance stamp/],
-    ['a command keeps its harness token unsubstituted', (f) => f.endsWith('.claude/commands/handoff.md'),
-      (t) => t.replaceAll('claude-code', '{{agent-harness}}'), /\.claude\/commands\/handoff\.md .*the body is not the source body/],
-    ['a command body is cut in its Codex skill', (f) => f.endsWith('.agents/skills/cleanup/SKILL.md'),
-      (t) => t.slice(0, -40), /\.agents\/skills\/cleanup\/SKILL\.md .*the body is not the source body/],
-    ['a command loses implicit-invocation off', (f) => f.endsWith('.agents/skills/cleanup/agents/openai.yaml'),
-      (t) => t.replace('false', 'true'), /openai\.yaml .*implicit invocation is not off/],
-    ['an agent loses a preload in its Claude Code carrier', (f) => f.endsWith('.claude/agents/developer.md'),
-      (t) => t.replace('\n  - shell\n', '\n'), /\.claude\/agents\/developer\.md .*the preloaded skills differ/],
-    ['an agent prompt is cut in its Kiro carrier', (f) => f.endsWith('.kiro/agents/developer.json'),
-      (t) => { const d = JSON.parse(t); d.prompt = String(d.prompt).slice(0, -10); return JSON.stringify(d); },
-      /\.kiro\/agents\/developer\.json .*the prompt is not the source body/],
-    ['an agent loses a Kiro resource', (f) => f.endsWith('.kiro/agents/developer.json'),
-      (t) => { const d = JSON.parse(t); d.resources = d.resources.slice(1); return JSON.stringify(d); },
-      /\.kiro\/agents\/developer\.json .*the preloaded skills differ/],
-    ['an agent body is cut in its Codex carrier', (f) => f.endsWith('.codex/agents/developer.toml'),
-      (t) => t.replace(/[^"]{2}(?="\n$)/, ''), /\.codex\/agents\/developer\.toml .*the instructions do not end with the source body/],
-    ['an agent name changes in its Kiro carrier', (f) => f.endsWith('.kiro/agents/developer.json'),
-      (t) => { const d = JSON.parse(t); d.name = 'developerx'; return JSON.stringify(d); },
-      /\.kiro\/agents\/developer\.json .*the name differs/],
-    ['an agent description changes in its Kiro carrier', (f) => f.endsWith('.kiro/agents/developer.json'),
-      (t) => { const d = JSON.parse(t); d.description = 'X' + d.description; return JSON.stringify(d); },
-      /\.kiro\/agents\/developer\.json .*the description differs/],
-    ['an agent description changes in its Codex carrier', (f) => f.endsWith('.codex/agents/developer.toml'),
-      (t) => t.replace(/^description = "/m, 'description = "X'), /\.codex\/agents\/developer\.toml .*the description differs/],
-    ['an agent description changes in its Claude Code carrier', (f) => f.endsWith('.claude/agents/developer.md'),
-      (t) => t.replace(/^description: "/m, 'description: "X'), /\.claude\/agents\/developer\.md .*the description differs/],
-    ['a skill name changes in its Claude Code carrier', (f) => f.endsWith('.claude/skills/shell/SKILL.md'),
+    ['a skill description changes', (f) => f.endsWith('.claude/skills/github/SKILL.md'),
+      (t) => t.replace(/^description: "/m, 'description: "X'), /\.claude\/skills\/github\/SKILL\.md .*the description differs/],
+    ['a skill is dropped', (f) => f.endsWith('.claude/skills/github-actions/SKILL.md'), () => null,
+      /method\/skills\/github-actions\/SKILL\.md has 0 rendered files; expected 1/],
+    ['a rendered file loses its provenance stamp', (f) => f.endsWith('.claude/skills/github-actions/SKILL.md'),
+      (t) => t.replace(/source: method\/[^;]+;/, ''), /\.claude\/skills\/github-actions\/SKILL\.md carries no provenance stamp/],
+    ['a command body is cut', (f) => f.endsWith('.claude/skills/cleanup/SKILL.md'),
+      (t) => t.slice(0, -40), /\.claude\/skills\/cleanup\/SKILL\.md .*the body is not the source body/],
+    ['an agent loses a preload', (f) => f.endsWith('.claude/agents/software-engineer.md'),
+      (t) => t.replace('\n  - shell\n', '\n'), /\.claude\/agents\/software-engineer\.md .*the preloaded skills differ/],
+    ['an agent body is cut', (f) => f.endsWith('.claude/agents/software-engineer.md'),
+      (t) => t.slice(0, -10), /\.claude\/agents\/software-engineer\.md .*the body is not the source body/],
+    ['an agent name changes', (f) => f.endsWith('.claude/agents/software-engineer.md'),
+      (t) => t.replace(/^name: .*$/m, 'name: developerx'), /\.claude\/agents\/software-engineer\.md .*the name differs/],
+    ['an agent description changes', (f) => f.endsWith('.claude/agents/software-engineer.md'),
+      (t) => t.replace(/^description: "/m, 'description: "X'), /\.claude\/agents\/software-engineer\.md .*the description differs/],
+    ['a skill name changes', (f) => f.endsWith('.claude/skills/shell/SKILL.md'),
       (t) => t.replace(/^name: "shell"$/m, 'name: "shellx"'), /\.claude\/skills\/shell\/SKILL\.md .*the name differs/],
-    ['a command description changes in its Claude Code carrier', (f) => f.endsWith('.claude/commands/cleanup.md'),
-      (t) => t.replace(/^description: "/m, 'description: "X'), /\.claude\/commands\/cleanup\.md .*the description differs/],
-    ['a command description loses its source half in its Kiro skill', (f) => f.endsWith('.kiro/skills/cleanup/SKILL.md'),
-      (t) => t.replace(/^(description: ".*)"$/m, '$1 X"'), /\.kiro\/skills\/cleanup\/SKILL\.md .*the description differs/],
+    ['a command description changes', (f) => f.endsWith('.claude/skills/cleanup/SKILL.md'),
+      (t) => t.replace(/^description: "/m, 'description: "X'), /\.claude\/skills\/cleanup\/SKILL\.md .*the description differs/],
   ];
   for (const [what, pick, f, expected] of cases) {
     test('red: ' + what, () => {
@@ -268,28 +288,33 @@ describe('renders arm', () => {
     assert.deepEqual(renderFindings(ROOT, corrupt(() => false, (t) => t)), []);
   });
 
-  test('red: a merge-authority projection block that drifts from the contract', () => {
-    const root = copy();
-    edit(root, 'method/skills/definition-of-done/SKILL.md', 'safe class -> `APPROVE-AND-MERGE`', 'safe class -> `APPROVE-PENDING-HUMAN`');
-    assert.deepEqual(renderFindings(root), ['renders: method/skills/definition-of-done/SKILL.md: the merge-authority projection block differs from the contract']);
-  });
-
-  test('red: a second, drifted projection block in a file whose first block is current', () => {
-    const root = copy();
-    const file = path.join(root, 'method', 'agents', 'quality-assurance.md');
-    const text = fs.readFileSync(file, 'utf8').replaceAll('\r\n', '\n');
-    const at = text.indexOf('\n<!-- merge-authority:projection') + 1;
-    const block = text.slice(at, text.indexOf('<!-- merge-authority:end -->', at) + '<!-- merge-authority:end -->'.length);
-    fs.writeFileSync(file, text + '\n' + block.replace('safe class -> `APPROVE-AND-MERGE`', 'safe class -> `APPROVE-PENDING-HUMAN`') + '\n');
-    assert.deepEqual(renderFindings(root), ['renders: method/agents/quality-assurance.md: the merge-authority projection block differs from the contract']);
-  });
-
-  test('red: no source carries a projection block, so that half would check nothing', () => {
-    const root = copy();
-    for (const rel of ['method/skills/workflow/SKILL.md', 'method/skills/definition-of-done/SKILL.md', 'method/agents/quality-assurance.md']) {
-      edit(root, rel, '\n<!-- merge-authority:projection', '\n<!-- merge-authority:projectio');
+  const CONTRACT_HOME = 'method/skills/github/SKILL.md';
+  test('red: a generated copy of the merge-authority contract comes back, in any source, the home included', () => {
+    for (const rel of ['method/agents/quality-assurance.md', 'method/skills/workflow/SKILL.md', CONTRACT_HOME]) {
+      const root = copy();
+      fs.appendFileSync(path.join(root, rel), '\n<!-- merge-authority:projection v5: generated -->\n<!-- merge-authority:end -->\n');
+      assert.deepEqual(renderFindings(root), ['renders: ' + rel + ': a generated copy of the merge-authority contract; point to ' + CONTRACT_HOME + ' instead']);
     }
-    assert.deepEqual(renderFindings(root), ['renders: no source carries a merge-authority projection block']);
+  });
+
+  test('red: a second contract block, in another source and in the home', () => {
+    const block = '\n```merge-authority-contract\n{}\n```\n';
+    let root = copy();
+    fs.appendFileSync(path.join(root, 'method/skills/definition-of-done/SKILL.md'), block);
+    assert.deepEqual(renderFindings(root), ['renders: method/skills/definition-of-done/SKILL.md: a second merge-authority contract block; its one home is ' + CONTRACT_HOME]);
+    root = copy();
+    fs.appendFileSync(path.join(root, CONTRACT_HOME), block);
+    const found = renderFindings(root);
+    assert.equal(found.length, 1, found.join('\n'));
+    assert.match(found[0], /^renders: the merge-authority contract does not parse: /);
+  });
+
+  test('red: the home has no readable contract', () => {
+    const root = copy();
+    edit(root, CONTRACT_HOME, '\n```merge-authority-contract\n', '\n```json\n');
+    const found = renderFindings(root);
+    assert.equal(found.length, 1, found.join('\n'));
+    assert.match(found[0], /^renders: the merge-authority contract does not parse: /);
   });
 });
 

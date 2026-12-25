@@ -160,3 +160,12 @@ names), user otherwise; an unstamped admin layer stays user, as `mhw install` tr
 in use and its source. The admin installer's stage render passes `--hooks=user` explicitly, since it
 must render the hook files whatever this machine's admin layer holds. *Written and tested* in throwaway
 roots; not installed on the reference machine.
+
+## Amendment 2026-12-22 (~~proposed~~ accepted): the Claude Code drop-in also carries the connector acts ([Issue #755](https://github.com/tedeuxx/mhw/issues/755), [ADR-0073](0073-connector-acts-are-ruled-by-effect.md))
+
+~~Proposed, not ratified.~~ Accepted with the merge of the pull request that marks it, under the owner's [standing authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547) of 2026-12-24, as it carries out decision 60 of revision 6. The drop-in holds `permissions.ask` and `autoMode` beside the hooks and
+`permissions.deny`, both copied from `global/connector-acts.json`. The installer's validation accepts exactly
+four top-level keys (`hooks`, `permissions`, `autoMode` and the marker) and refuses the document when either part is missing or not in
+the form ADR-0073 states. The Codex `requirements.toml` and the Kiro `managed-settings.json` do not change. A
+drop-in an earlier release installed reads as `DRIFT` until the admin layer is installed again. *Written and
+tested* in throwaway roots; not installed on the reference machine.

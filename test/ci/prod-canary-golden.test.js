@@ -7,7 +7,7 @@
 //           goldens were recorded from: the original beside the Node script. MHW_UPDATE_GOLDEN=1 rewrites
 //           the goldens from the original, never from the Node side. MHW_S31_LIVE_REQUIRED=1 turns a skip
 //           into a failure while the base holds it.
-// POSIX only: the canary runs hooks through /bin/sh, and runs on ubuntu-latest and macos-latest. Each case
+// POSIX only: the canary runs hooks through /bin/sh, and runs on Linux and macOS. Each case
 // installs the fake package with npm, offline (about a minute for all of them).
 // Intended differences are in test/golden/S31/expected-differences.json, each with its reason.
 import { test, after } from 'node:test';

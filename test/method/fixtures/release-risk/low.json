@@ -1,6 +1,6 @@
 {
   "description": "A low-risk release candidate: minor and patch slices that touch the method prose, a command and its tests.",
   "labels": ["semver:minor"],
-  "paths": ["method/skills/worklog/SKILL.md", "method/commands/what-else.md", "src/commands/status.js", "test/commands/status.test.js", "docs/adr/README.md"],
+  "paths": ["method/skills/worklog/SKILL.md", "method/skills/what-else/SKILL.md", "src/commands/status.js", "test/commands/status.test.js", "docs/adr/README.md"],
   "expected": "low"
 }

@@ -1,44 +1,24 @@
-// Render the working method (method/) into each agent harness's user-level native carrier (ADR-0032), the
-// Node form of the deleted global/method/method_render.py (#489, S18 of #470). Same arguments, same output
-// lines, same exit codes, same files written byte for byte, with one intended difference: no method
-// script is installed (D9: the scripts the rites ran are mhw commands now). test/golden/S18 holds the
-// transcripts recorded from the Python original and expected-differences.json names what differs.
+// Render the working method (method/) into Claude Code's user-level directories.
 //
 //   node src/render/method.js --mode=install|check|dry-run|uninstall [--stamp="release: R; commit: C"]
-//                             [--source=DIR] [--home=DIR] [--opt-in] [--project=DIR]
+//                             [--source=DIR] [--home=DIR]
 //
-// --skip=codex,kiro names agent harnesses mhw install found absent (Issue #580, src/lib/environment.js): their
-// carriers are neither written nor checked (Codex: CODEX_HOME and ~/.agents; Kiro: ~/.kiro). Uninstall
-// ignores it and removes every file of ours.
+// Every install renders the whole method. It writes nothing into a project: a project's own agents and skills are
+// files it keeps in its .claude directory.
 //
-// --project=DIR also renders DIR/.mhw/method/{agents,skills} into DIR's project carriers, first: see
-// "The project target" below (#576).
+// mhw install-user runs this as its own rendering step and passes the provenance stamp it derived (ADR-0029), so the
+// stamp is derived once. ./mhw install, check, status and uninstall reach it through that command.
 //
-// Off by default (#61, until the plugin cutover #63 and #64): without --opt-in, and with no rendered file
-// of the method present, it writes nothing and prints one METHOD line saying so. With --opt-in, or once a
-// rendered file is present, it renders and checks every target.
-//
-// mhw install-user (install.sh until #503; mhw install-windows, install.ps1 until #497, until #606) runs this as
-// their own rendering step and pass the provenance stamp they derived (ADR-0029), so the stamp is derived
-// once. ./mhw install, check, status and uninstall reach it
-// through them.
-//
-// Carriers (ADR-0027 matrix, ADR-0032):
-//     Claude Code  ~/.claude/agents/<n>.md (tools, disallowedTools, skills), ~/.claude/skills/<n>/SKILL.md,
-//                  ~/.claude/commands/<n>.md
-//     Codex        ${CODEX_HOME:-~/.codex}/agents/<n>.toml (no tool list exists: an instruction, plus a
-//                  read-only sandbox for an agent granted no writing tool, a shell-allowlist narrowed Bash
-//                  counting as none, #437; an agent with a shell-allowlist and a writing tool, product-lead
-//                  since #699, gets the list as an instruction only), ~/.agents/skills/<n>/SKILL.md, and each
-//                  command as a skill with agents/openai.yaml policy.allow_implicit_invocation false
-//     Kiro         ~/.kiro/agents/<n>.json (tools, excludedTools, preloaded skills as files; no allowedTools,
-//                  so nothing is auto-approved: Kiro carries no deny floor). An agent declaring
-//                  shell-allowlist (#437, ADR-0052) also gets the CLI 2.x toolsSettings.execute_bash
-//                  (those prefixes in allowedCommands, denyByDefault) and the V3 permissions block (allow
-//                  the prefixes, deny every other shell command), both documented, not measured,
-//                  ~/.kiro/skills/<n>/SKILL.md, and each command as a skill (a slash command in CLI and IDE)
+// What is written:
+//     Agents       ~/.claude/agents/<n>.md (tools, disallowedTools, model, effort, skills)
+//     Skills       ~/.claude/skills/<n>/SKILL.md. Each source declares user-invocable: true (the user types
+//                  /<n>) or false (/<n> does nothing; the model still loads it). A source that omits it stops
+//                  the render, because Claude Code reads the omission as true. A file in method/commands/
+//                  stops it too: a command is a skill that declares true.
+//     Commands     none: a ~/.claude/commands/<n>.md an earlier version rendered is reported STALE by check and removed by install, as for any file no longer rendered
 //     Fields       each source kind accepts only the front-matter fields it uses; any other field stops the
-//                  render, so a retired field (deprecated-aliases, removed at #524) cannot be ignored silently
+//                  render, so a retired field (deprecated-aliases, removed at #524) cannot be ignored silently.
+//                  An agent's shell-allowlist is validated and not rendered: the agent follows it as an instruction
 //     Documents    a Markdown document one directory down (method/scripts/<dir>/<name>.md, such as a store
 //                  contract) is installed in ${XDG_DATA_HOME:-~/.local/share}/personal-multi-harness-
 //                  workstation-configuration/method/scripts/ (with --home, always under that home's
@@ -46,20 +26,14 @@
 //                  so a rite carries the contract its driver reads (#181). In a rendered body,
 //                  {{method-scripts}} becomes that directory; a {{method-scripts}}/<name> naming no such
 //                  document stops the render.
-//     Scripts      none since #489. The rites ran mhw commands (milestone until #593, rite-cadence until
-//                  #598, worklog until #594, funnel-review and launch-line until #599); they call gh api now,
-//                  and no method/scripts/*.py or *.sh
-//                  is read or installed. No method file names a document since #599 either.
-//                  A copy an earlier version installed carries the managed-by line with "source: method/",
-//                  so check reports it STALE and install removes it, as for any file no longer rendered.
-//     Harness      in a command body, {{agent-harness}} becomes the id of the agent harness that copy is for
-//                  (claude-code, codex, kiro), so /handoff defaults to its own harness's launch line (#198).
-//                  The Kiro copy serves the CLI and the IDE alike. In a skill or agent body the token stops
-//                  the render.
+//     Scripts      method/scripts/<name>.mjs is installed in the same directory, not executable, only when a rendered
+//                  body names it as {{method-scripts}}/<name>.mjs. It is copied alone, so it imports node: modules
+//                  only. No other file at that level is read: a *.py, *.sh or *.js named there stops the render, and
+//                  a script an earlier version installed carries the managed-by line with "source: method/", so
+//                  check reports it STALE and install removes it, as for any file no longer rendered.
 //
-// Every rendered file carries the managed-by line with the stamp, "source: method/...", in its own format's
-// comment (Markdown front matter, TOML, YAML, an HTML comment) or, in the Kiro agent JSON, as the first line
-// of its prompt. A file without that line is never overwritten or removed. Output lines use install.sh's
+// Every rendered file carries the managed-by line with the stamp, "source: method/...", as a comment. A file
+// without that line is never overwritten or removed. Output lines use install.sh's
 // words: OK, WROTE, RESTAMPED, STAMP, DRIFT, MISSING, STALE, REFUSE, REMOVED.
 // Exit codes: 0 ok; 1 a target differs (--check); 2 usage or invalid source; 3 an unmanaged file is in the way.
 //
@@ -67,49 +41,32 @@
 // byte-order mark kept) with \r\n and a lone \r read as \n, and written with \r\n on Windows, as Python's
 // text mode does; str(Path) spellings (no "." part, ".." kept); pathlib's glob (dot names matched, a
 // symbolic link to a directory followed) and its sort (part by part, by code point); Python's whitespace
-// set in strip() and \s; json.dumps(ensure_ascii=False) and Path.as_uri(). node: modules and the vendored
-// TOML parser only.
+// set in strip() and \s; json.dumps(ensure_ascii=False). node: modules only.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MARKER_ID } from '../lib/marker.js';
-import { loads, dumps, pyStrip, pyRepr, pyLen, isPyWs, isDict, cmpStr } from '../lib/py.js';
+import { loads, dumps, pyStrip, pyRepr, pyLen, isPyWs, cmpStr } from '../lib/py.js';
 import { pyPath } from './model-defaults.js';
-import { parse as parseToml } from '../vendor/smol-toml/dist/index.js';
-import { journaled } from '../lib/journal.js';
+import { journaled, digest, writtenDigests } from '../lib/journal.js';
+import { privateCopy } from '../lib/private-copy.js';
+import { RETIRED_DIRS } from '../lib/retired.js';
 
 const SOURCE_TAG = 'source: method/';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_SOURCE = path.join(HERE, '..', '..', 'method');
 const NAME_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const TOOL_RE = /^[A-Za-z][A-Za-z0-9_*-]*$/;
-// Claude Code tool names -> Kiro tool tags (Kiro agent configuration reference: read, write, shell, web,
-// @server). Anything not listed here stops the render rather than being dropped silently.
-/** @type {Record<string, string>} */
-export const KIRO_TOOLS = {
-  Read: 'read', Grep: 'read', Glob: 'read', Write: 'write', Edit: 'write', Bash: 'shell', WebFetch: 'web', WebSearch: 'web',
-};
-const WRITING_TOOLS = new Set(['Write', 'Edit', 'Bash']);
-// A shell-allowlist entry: plain lower-case words, so it is a literal prefix in every carrier (#437).
+// The Claude Code tools an agent may be granted, beside an MCP server's. Any other name stops the render.
+export const TOOLS = new Set(['Read', 'Grep', 'Glob', 'Write', 'Edit', 'Bash', 'WebFetch', 'WebSearch', 'Skill']);
+// The model and effort an agent may name. A model is an alias, so each family's new version arrives on its own; an ID would pin it.
+export const MODELS = ['opus', 'sonnet'];
+export const EFFORTS = ['medium', 'high'];
+// A shell-allowlist entry: plain lower-case words, so it is a literal prefix (#437).
 const SHELL_PREFIX_RE = /^[a-z][a-z0-9-]*( [a-z][a-z0-9-]*)+$/;
-// The characters a narrowed shell command's argument may carry, in the Kiro CLI 2.x pattern (#437, #635
-// lens): an allowlist, because a blocklist of shell metacharacters was bypassed by quoting, a backslash
-// and a tab ('--output=x', a backslash before --output=x, --"output=x"). '-' is listed last so the class stays literal.
-const KIRO_ARG = 'A-Za-z0-9._/:=,@%+';
-// The V3 globs cannot express a character allowlist, so V3 denies a blocklist: the shell metacharacters,
-// quotes, backslash, whitespace other than the separating space, and glob and history characters. A
-// literal '*' cannot be written in a V3 glob ('*' is the wildcard), so it is the one character the V3
-// form leaves to the 2.x-only allowlist and to the prompt.
-const KIRO_REFUSED = [';', '&', '|', '<', '>', '$', '`', '(', ')', '{', '}', '\n', '\r', '\t', "'", '"', '\\', '?', '[', ']',
-  '~', '!', '#'];
-const DESCRIPTION_MAX = 1024; // Agent Skills standard limit, read by Codex and Kiro
+const DESCRIPTION_MAX = 1024; // Agent Skills standard limit
 export const SCRIPTS_TOKEN = '{{method-scripts}}';
-// A command's body may name the agent harness its copy is rendered for (#198): each carrier writer is passed
-// its harness explicitly and substitutes this token, so one source text yields three different copies. Only
-// a command body may carry it: a skill or an agent is one text for every harness, so there it stops the render.
-export const HARNESS_TOKEN = '{{agent-harness}}';
-export const HARNESSES = ['claude-code', 'codex', 'kiro'];
 const TOKEN_REF_RE = /\{\{method-scripts\}\}\/([A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*)/g;
 const SEGMENT_HEAD = /^\w$/;
 const SEGMENT_REST = /^[\w-]*$/;
@@ -121,13 +78,11 @@ export class SourceError extends Error {}
 /**
  * @typedef {string | string[]} Field
  * @typedef {Map<string, Field>} Fields
- * @typedef {{ description: string, purpose: Field, body: string, where: string }} Skill
- * @typedef {{ description: string, purpose: Field, hint: Field, body: string, where: string }} Command
- * @typedef {{ description: string, purpose: Field, tools: string[], excluded: string[], shell: string[], skills: string[], body: string, where: string }} Agent
- * @typedef {{ claude: string, codex: string, agents: string, kiro: string, scripts: string }} Homes
- * @typedef {{ env: Record<string, string | undefined>, platform: string, cwd: string, home: string | null, skip?: string[] }} Ctx
- * @typedef {[string, string, string] | [string, string, string, string]} Target path, text, format, and the source tag
- *   a project target carries (#576); a user-level target omits it
+ * @typedef {{ description: string, purpose: Field, typed: boolean, hint: Field, body: string, where: string }} Skill typed: user-invocable
+ * @typedef {{ description: string, purpose: Field, tools: string[], excluded: string[], shell: string[], model: string, effort: string, skills: string[], body: string, where: string }} Agent
+ * @typedef {{ claude: string, scripts: string }} Homes
+ * @typedef {{ env: Record<string, string | undefined>, platform: string, cwd: string, home: string | null }} Ctx
+ * @typedef {[string, string]} Target path and text
  */
 
 // --------------------------------------------------------------------------------------------------
@@ -309,29 +264,6 @@ const basename = (p, platform) => p.slice(p.lastIndexOf(sepOf(platform)) + 1);
 /** Path.stem of a name ending in ".md". @param {string} name */
 const stemOfMd = (name) => (name.length > 3 ? name.slice(0, -3) : name);
 
-/**
- * Path.as_uri(): file:// and the path, percent-encoded as urllib's quote() does (only letters, digits,
- * "_.-~" and "/" kept). On Windows: file:///<drive>:/<path>.
- * @param {string} p an absolute str(Path) @param {string} platform
- */
-export function asUri(p, platform) {
-  /** @param {string} s */
-  const quote = (s) => {
-    let out = '';
-    for (const b of Buffer.from(s, 'utf8')) {
-      const c = String.fromCodePoint(b);
-      out += /[A-Za-z0-9_.~/-]/.test(c) && b < 0x80 ? c : '%' + b.toString(16).toUpperCase().padStart(2, '0');
-    }
-    return out;
-  };
-  if (platform === 'win32') {
-    const posix = p.replaceAll('\\', '/');
-    if (/^[A-Za-z]:/.test(posix)) return 'file:///' + posix.slice(0, 2) + quote(posix.slice(2));
-    return 'file:' + quote(posix);
-  }
-  return 'file://' + quote(p);
-}
-
 /** Python's \s, negated: one code point that is not whitespace. @param {string} ch */
 const notWs = (ch) => !isPyWs(ch);
 
@@ -408,19 +340,44 @@ function need(fields, k, where) {
 }
 
 // The front-matter fields each source kind may carry. Any other field stops the render: a field nothing
-// reads would otherwise be ignored without a word (#524 removed deprecated-aliases). A command's `example`
-// is not rendered into any carrier: the first-run tour reads it (src/render/welcome.js, #432).
+// reads would otherwise be ignored without a word (#524 removed deprecated-aliases). A skill's `example`
+// is not rendered into any carrier: the first-run tour reads it (src/render/welcome.js, #432). It and
+// `argument-hint` belong to a skill the user types; on any other skill nothing would read them.
 /** @type {Record<string, Set<string>>} */
 export const FIELDS = {
-  skills: new Set(['name', 'description', 'purpose']),
-  commands: new Set(['name', 'description', 'purpose', 'argument-hint', 'example']),
-  agents: new Set(['name', 'description', 'purpose', 'tools', 'disallowed-tools', 'shell-allowlist', 'skills']),
+  skills: new Set(['name', 'description', 'user-invocable', 'purpose', 'argument-hint', 'example']),
+  agents: new Set(['name', 'description', 'purpose', 'tools', 'disallowed-tools', 'shell-allowlist', 'model', 'effort', 'skills']),
 };
 
 /** @param {Fields} fields @param {string} kind @param {string} where */
 function knownFields(fields, kind, where) {
   const unknown = [...fields.keys()].filter((f) => !FIELDS[kind].has(f)).sort(cmpStr);
   if (unknown.length) throw new SourceError(where + ': unknown front matter field ' + unknown.join(', '));
+}
+
+/**
+ * An optional field that takes one of a few words; '' when it is absent, which leaves the session's own.
+ * @param {Fields} fields @param {string} name @param {string[]} allowed @param {string} where @param {string} [note]
+ */
+function oneOf(fields, name, allowed, where, note = '') {
+  const value = fields.get(name);
+  if (value === undefined) return '';
+  if (Array.isArray(value) || !allowed.includes(value)) throw new SourceError(where + ': ' + name + ' must be ' + allowed.join(' or ') + note);
+  return value;
+}
+
+/**
+ * Whether the user types this skill's name. The field is never defaulted: Claude Code reads an omitted one as true.
+ * @param {Fields} fields @param {string} where
+ */
+export function userInvocable(fields, where) {
+  const value = fields.get('user-invocable');
+  if (value === undefined) throw new SourceError(where + ': missing user-invocable (declare true for a skill the user types, false for any other)');
+  if (value !== 'true' && value !== 'false') throw new SourceError(where + ': user-invocable must be true or false');
+  if (value === 'false') {
+    for (const f of ['argument-hint', 'example']) if (fields.has(f)) throw new SourceError(where + ': ' + f + ' needs user-invocable: true');
+  }
+  return value === 'true';
 }
 
 /** A tool list: a list as it is, or a comma-separated string. @param {Field} raw */
@@ -441,58 +398,43 @@ export function mcpTool(t) {
  * @param {string} source the directory (a path the file system reads)
  * @param {string} shown the same path as str(Path(arg)), for the message
  * @param {string} platform
- * @param {{ prefix?: string, external?: Map<string, Skill>, project?: boolean }} [opts] a project source (#576):
- *   its own prefix for messages and markers, the user-level skills its agents may also preload, and the
- *   project rules (agents and skills only, at least one of them, no {{method-scripts}})
- * @returns {{ skills: Map<string, Skill>, agents: Map<string, Agent>, commands: Map<string, Command> }}
+ * @returns {{ skills: Map<string, Skill>, agents: Map<string, Agent> }}
  */
-export function load(source, shown, platform, opts = {}) {
-  const prefix = opts.prefix ?? 'method/';
-  /** @type {Map<string, Skill>} */
-  const external = opts.external ?? new Map();
+export function load(source, shown, platform) {
   if (!isDir(source)) throw new SourceError('source not found: ' + shown);
   /** @type {Map<string, Skill>} */
   const skills = new Map();
   /** @type {Map<string, Agent>} */
   const agents = new Map();
-  /** @type {Map<string, Command>} */
-  const commands = new Map();
+  if (glob(join(platform, source, 'commands'), '*.md', platform).length) {
+    throw new SourceError('method/commands/: a command is a skill, method/skills/<name>/SKILL.md with user-invocable: true');
+  }
   for (const file of glob(join(platform, source, 'skills'), '*/SKILL.md', platform)) {
     const name = basename(parentOf(file, platform), platform);
-    const where = prefix + 'skills/' + name + '/SKILL.md';
+    const where = 'method/skills/' + name + '/SKILL.md';
     const { fields, body } = splitFrontMatter(readText(file), where);
     if (fields.get('name') !== name || !NAME_RE.test(name) || pyLen(name) > 64) {
       throw new SourceError(where + ': name must equal the directory name (lowercase, hyphens, 64 at most)');
     }
     knownFields(fields, 'skills', where);
-    if (body.includes(HARNESS_TOKEN)) throw new SourceError(where + ': ' + HARNESS_TOKEN + ' is for command bodies only');
-    skills.set(name, { description: need(fields, 'description', where), purpose: fields.get('purpose') ?? '', body, where });
-  }
-  for (const file of glob(join(platform, source, 'commands'), '*.md', platform)) {
-    const name = stemOfMd(basename(file, platform));
-    const where = prefix + 'commands/' + name + '.md';
-    const { fields, body } = splitFrontMatter(readText(file), where);
-    if (fields.get('name') !== name || !NAME_RE.test(name)) throw new SourceError(where + ': name must equal the file name');
-    knownFields(fields, 'commands', where);
-    commands.set(name, {
+    skills.set(name, {
       description: need(fields, 'description', where), purpose: fields.get('purpose') ?? '',
-      hint: fields.get('argument-hint') ?? '', body, where,
+      typed: userInvocable(fields, where), hint: fields.get('argument-hint') ?? '', body, where,
     });
   }
   for (const file of glob(join(platform, source, 'agents'), '*.md', platform)) {
     const name = stemOfMd(basename(file, platform));
-    const where = prefix + 'agents/' + name + '.md';
+    const where = 'method/agents/' + name + '.md';
     const { fields, body } = splitFrontMatter(readText(file), where);
     if (fields.get('name') !== name || !NAME_RE.test(name)) throw new SourceError(where + ': name must equal the file name');
     knownFields(fields, 'agents', where);
     const raw = fields.get('tools');
     // Absence inherits every tool of the parent in Claude Code, so a missing key is refused.
     if (raw === undefined) throw new SourceError(where + ': tools must be declared (an explicit [] for none)');
-    if (body.includes(HARNESS_TOKEN)) throw new SourceError(where + ': ' + HARNESS_TOKEN + ' is for command bodies only');
     const tools = toolList(raw);
     for (const t of tools) {
       if (!TOOL_RE.test(t)) throw new SourceError(where + ': invalid tool name ' + repr(t));
-      if (!Object.hasOwn(KIRO_TOOLS, t) && !t.startsWith('mcp__')) throw new SourceError(where + ': tool ' + t + ' has no Kiro mapping');
+      if (!TOOLS.has(t) && !t.startsWith('mcp__')) throw new SourceError(where + ': unknown tool ' + t);
     }
     const excluded = toolList(fields.get('disallowed-tools') ?? []);
     for (const t of excluded) {
@@ -502,34 +444,22 @@ export function load(source, shown, platform, opts = {}) {
         throw new SourceError(where + ': disallowed tool ' + repr(t) + ' must be mcp__<server>__<tool> of a granted server');
       }
     }
-    // #437: the only shell command prefixes the agent may run, narrowed natively where a carrier can.
+    // #437: the only shell command prefixes the agent may run, an instruction its body states.
     // One quoted, comma-separated line, as tools is: a front-matter list item cannot hold a space.
     const shell = toolList(fields.get('shell-allowlist') ?? []);
     if (shell.length && !tools.includes('Bash')) throw new SourceError(where + ': shell-allowlist needs Bash in tools');
     for (const c of shell) if (!SHELL_PREFIX_RE.test(c)) throw new SourceError(where + ': invalid shell-allowlist entry ' + repr(c));
     const preload = fields.get('skills') ?? [];
     if (!Array.isArray(preload)) throw new SourceError(where + ': skills must be a list');
-    for (const s of preload) if (!skills.has(s) && !external.has(s)) throw new SourceError(where + ': preloads unknown skill ' + s);
+    for (const s of preload) if (!skills.has(s)) throw new SourceError(where + ': preloads unknown skill ' + s);
     agents.set(name, {
       description: need(fields, 'description', where), purpose: fields.get('purpose') ?? '',
-      tools, excluded, shell, skills: preload, body, where,
+      tools, excluded, shell, model: oneOf(fields, 'model', MODELS, where, ' (an alias, never a model ID)'),
+      effort: oneOf(fields, 'effort', EFFORTS, where), skills: preload, body, where,
     });
   }
-  const clash = [...skills.keys()].filter((s) => commands.has(s)).sort(cmpStr);
-  if (clash.length) throw new SourceError('a skill and a command share a name: ' + clash.join(', '));
-  if (opts.project) {
-    // A project source renders agents and skills only (#576); commands stay user level.
-    if (commands.size || isDir(join(platform, source, 'commands'))) throw new SourceError(prefix + 'commands/: the project target renders agents and skills only');
-    if (!skills.size && !agents.size) throw new SourceError(prefix + ' must hold agents or skills');
-    for (const group of [skills, agents]) {
-      for (const item of group.values()) {
-        if (item.body.includes(SCRIPTS_TOKEN)) throw new SourceError(item.where + ': ' + SCRIPTS_TOKEN + ' is for the user-level method only');
-      }
-    }
-    return { skills, agents, commands };
-  }
-  if (!skills.size || !agents.size || !commands.size) throw new SourceError('method/ must hold agents, skills and commands');
-  return { skills, agents, commands };
+  if (!skills.size || !agents.size) throw new SourceError('method/ must hold agents and skills');
+  return { skills, agents };
 }
 
 /** `[A-Za-z0-9_][A-Za-z0-9_-]*\/[A-Za-z0-9_][A-Za-z0-9_.-]*\.md` fullmatch. @param {string} name */
@@ -543,10 +473,13 @@ function documentName(name) {
   return SEGMENT_HEAD.test(stem[0]) && FILE_REST.test(stem.slice(1));
 }
 
+/** Whether a name is a script's: <name>.mjs, directly in method/scripts/. @param {string} name */
+export const scriptName = (name) => /^\w[\w.-]*\.mjs$/.test(name);
+
 /**
- * name -> text for the Markdown documents one directory down: method/scripts/<dir>/<name>.md. Only the
- * ones a rendered body names are installed (targets). A document that is a symbolic link, or sits in a
- * directory that is one, is not loaded, so a body naming it stops the render.
+ * name -> text for the Markdown documents one directory down, method/scripts/<dir>/<name>.md, and the scripts,
+ * method/scripts/<name>.mjs. Only the ones a rendered body names are installed (targets). One that is a
+ * symbolic link, or sits in a directory that is one, is not loaded, so a body naming it stops the render.
  * @param {string} source @param {string} platform
  * @returns {Map<string, string>}
  */
@@ -561,12 +494,16 @@ export function loadDocuments(source, platform) {
       documents.set(name, readText(file));
     }
   }
+  for (const file of glob(base, '*.mjs', platform)) {
+    const name = basename(file, platform);
+    if (isFile(file) && !isLink(file) && !isLink(base) && scriptName(name)) documents.set(name, readText(file));
+  }
   return documents;
 }
 
 /**
  * Replace {{method-scripts}} with the installed directory; every name it prefixes must be a document in
- * method/scripts/<dir>/, which is then recorded in `used` so it is installed.
+ * method/scripts/<dir>/ or a script in method/scripts/, which is then recorded in `used` so it is installed.
  * @param {string} text @param {string} where @param {string} directory
  * @param {Map<string, string>} documents @param {Set<string>} used
  */
@@ -585,173 +522,42 @@ export function resolveScripts(text, where, directory, documents, used) {
 /** @param {string} where @param {string} stamp */
 export const marker = (where, stamp) => MARKER_ID + '; source: ' + where + '; ' + stamp + '; do not edit, re-run the installer';
 
-/** The document with the managed-by line as an HTML comment first (invisible when rendered). */
+/** The document with the managed-by line first: an HTML comment (invisible when rendered), or a line comment in a script. */
 const documentFile = (/** @type {string} */ name, /** @type {string} */ text, /** @type {string} */ stamp) =>
-  '<!-- ' + marker('method/scripts/' + name, stamp) + ' -->\n' + text;
+  (scriptName(name) ? '// ' + marker('method/scripts/' + name, stamp) : '<!-- ' + marker('method/scripts/' + name, stamp) + ' -->') + '\n' + text;
 
-/**
- * @param {string} name @param {string} description @param {Field} purpose @param {string} body
- * @param {string} where @param {string} stamp
- */
-export function skillMd(name, description, purpose, body, where, stamp) {
+/** @param {string} where @param {string} description */
+function checkDescription(where, description) {
   const n = pyLen(description);
   if (n > DESCRIPTION_MAX) throw new SourceError(where + ': description is ' + n + ' characters; the limit is ' + DESCRIPTION_MAX);
-  const head = ['---', '# ' + marker(where, stamp), 'name: ' + q(name), 'description: ' + q(description)];
-  if (purpose.length) head.push('metadata:', '  purpose: ' + q(purpose));
-  return [...head, '---'].join('\n') + '\n' + body;
 }
 
-/** @param {string} invoke */
-const commandPreface = (invoke) => '> **Owner-typed command `' + invoke + '`.** Run it only when the owner invokes it by name. Its arguments are the '
-  + 'text he typed after the name; where this text says `$ARGUMENTS`, read that text.\n\n';
-
-/** The command body for one agent harness. @param {string} body @param {string} harness */
-export function forHarness(body, harness) {
-  if (!HARNESSES.includes(harness)) throw new SourceError('unknown agent harness ' + repr(harness));
-  return body.replaceAll(HARNESS_TOKEN, harness);
+/** @param {string} name @param {Skill} s @param {string} stamp */
+export function skillMd(name, s, stamp) {
+  checkDescription(s.where, s.description);
+  const head = ['---', '# ' + marker(s.where, stamp), 'name: ' + q(name), 'description: ' + q(s.description)];
+  if (s.hint.length) head.push('argument-hint: ' + q(s.hint));
+  head.push('user-invocable: ' + s.typed);
+  if (s.purpose.length) head.push('metadata:', '  purpose: ' + q(s.purpose));
+  return [...head, '---'].join('\n') + '\n' + s.body;
 }
-
-/** @param {Command} c @param {string} stamp @param {string} harness */
-export function claudeCommand(c, stamp, harness) {
-  const head = ['---', '# ' + marker(c.where, stamp), 'description: ' + q(c.description)];
-  if (c.hint.length) head.push('argument-hint: ' + q(c.hint));
-  return [...head, '---'].join('\n') + '\n' + forHarness(c.body, harness);
-}
-
-/** @param {string} s str.lstrip("\n") */
-const lstripNl = (s) => s.replace(/^\n+/, '');
-
-/** @param {Command} c @param {string} name @param {string} invoke @param {string} stamp @param {string} harness */
-export function commandAsSkill(c, name, invoke, stamp, harness) {
-  const description = 'Owner-typed command ' + invoke + '; run it only when the owner invokes it. ' + c.description;
-  const body = forHarness(c.body, harness);
-  return skillMd(name, description, c.purpose, '\n' + commandPreface(invoke) + lstripNl(body), c.where, stamp);
-}
-
-/** @param {string} where @param {string} stamp */
-export const codexPolicy = (where, stamp) => '# ' + marker(where, stamp) + '\npolicy:\n  allow_implicit_invocation: false\n';
 
 /** @param {Agent} a @param {string} name @param {string} stamp */
 export function claudeAgent(a, name, stamp) {
   const head = ['---', '# ' + marker(a.where, stamp), 'name: ' + name, 'description: ' + q(a.description)];
   head.push('tools: ' + (a.tools.length ? a.tools.join(', ') : '[]'));
   if (a.excluded.length) head.push('disallowedTools: ' + a.excluded.join(', '));
+  if (a.model) head.push('model: ' + a.model);
+  if (a.effort) head.push('effort: ' + a.effort);
   if (a.skills.length) head.push('skills:', ...a.skills.map((s) => '  - ' + s));
   return [...head, '---'].join('\n') + '\n' + a.body;
-}
-
-/** @param {string} name */
-const codexRole = (name) => name.replaceAll('-', '_');
-
-/** @param {Agent} a @param {string} name @param {string} stamp */
-export function codexAgent(a, name, stamp) {
-  const tools = a.tools.length ? a.tools.join(', ') : 'none';
-  const preload = a.skills.length ? a.skills.map((s) => '$' + s).join(', ') : 'none';
-  // A Bash narrowed by shell-allowlist counts as no writing tool here: Codex cannot narrow it, so the agent
-  // keeps the read-only sandbox, which has no network, and is handed what it would have queried (#437).
-  const readOnly = !a.tools.some((t) => WRITING_TOOLS.has(t) && !(t === 'Bash' && a.shell.length));
-  const excluded = a.excluded.length ? ' Excluded tools, even within a granted server: ' + a.excluded.join(', ') + '.' : '';
-  // An agent that also holds a writing tool (product-lead, #699) keeps no read-only sandbox, so its list is an
-  // instruction here and it may query the tracker itself.
-  const shellHow = readOnly
-    ? ' In Codex the read-only sandbox has no network, so these commands cannot reach the tracker here: the orchestrator '
-      + 'hands you their raw output instead.'
-    : ' In Codex nothing narrows the shell for an agent that also holds a writing tool, so this list is an instruction.';
-  const shell = a.shell.length ? ' Shell commands are limited to these prefixes: ' + a.shell.join(', ') + '.' + shellHow : '';
-  const instructions = 'You are the `' + name + '` agent of the owner\'s working method (source: ' + a.where + ').\n\n'
-    + 'Preloaded skills: ' + preload + '. In Claude Code and Kiro these are loaded into your context before you start. '
-    + 'A Codex custom agent has no preload field, so load each of them by name before you act and follow it.\n\n'
-    + 'Allowed tools for this agent: ' + tools + '.' + excluded + shell + ' A Codex custom agent carries no tool list (ADR-0027): here this '
-    + 'limit is an instruction, not a control. Do not use a tool outside it. Codex documents a per-agent '
-    + '`mcp_servers` narrowing that this method does not render, so you inherit the parent session\'s MCP '
-    + 'servers: use none that your tool list does not name.' + (readOnly ? ' This agent also runs in a read-only sandbox.' : '')
-    + '\n\n---\n' + a.body;
-  const lines = ['# ' + marker(a.where, stamp), 'name = ' + q(codexRole(name)), 'description = ' + q(a.description)];
-  if (readOnly) lines.push('sandbox_mode = "read-only"');
-  lines.push('developer_instructions = ' + q(instructions));
-  const text = lines.join('\n') + '\n';
-  // The original read the text back with tomllib (Python 3.11+); the vendored TOML parser does it here.
-  const parsed = /** @type {Record<string, unknown>} */ (parseToml(text));
-  if (parsed.developer_instructions !== instructions || parsed.name !== codexRole(name)) {
-    throw new SourceError(a.where + ': the Codex TOML serialisation changed the text');
-  }
-  return text;
-}
-
-/** @param {string[]} tools */
-function kiroTools(tools) {
-  /** @type {string[]} */
-  const out = [];
-  for (const t of tools) {
-    const tag = t.startsWith('mcp__') ? '@' + t.slice(5) : KIRO_TOOLS[t];
-    if (!out.includes(tag)) out.push(tag);
-  }
-  return out;
-}
-
-/**
- * @param {Agent} a @param {string} name @param {string} stamp @param {string} kiroSkills @param {string} platform
- * @param {((skill: string) => string) | null} [resource] how a preloaded skill is referenced; the default is
- *   the user-level file:// URI of kiroSkills/<skill>/SKILL.md
- */
-export function kiroAgent(a, name, stamp, kiroSkills, platform, resource = null) {
-  /** @type {Map<string, unknown>} */
-  const doc = new Map();
-  doc.set('name', name);
-  doc.set('description', a.description);
-  doc.set('prompt', '<!-- ' + marker(a.where, stamp) + ' -->\n\n' + lstripNl(a.body));
-  doc.set('tools', kiroTools(a.tools));
-  doc.set('resources', a.skills.map((s) => (resource ? resource(s) : asUri(join(platform, kiroSkills, s, 'SKILL.md'), platform))));
-  if (a.shell.length) {
-    // #437: the CLI 2.x form (regex, denyByDefault) and the V3 form (glob rules, deny overrides allow);
-    // a V3 engine skips an agent carrying 2.0 fields without a permissions block (ADR-0036).
-    // Each argument is one token of allowed characters only, separated by one literal space. Two option
-    // families are refused (#635 lens, both measured): a long option starting "--o", because git log/show
-    // --output=<file> writes a file through a read prefix; and gh's output programs --jq/-q and
-    // --template/-t, because a jq program's `env` builtin prints the process environment. The 2.x engine is
-    // Rust's regex crate, which has no lookahead, so the refusal is built into the token: a plain word; a
-    // short option (or cluster) holding neither "q" nor "t"; '-' or '--'; a long option starting with none
-    // of "o", "j", "t"; or a long option "--j" not followed by "q" (so --json passes and --jq does not). It
-    // applies to every prefix, git included: refusing git's -t or --topo-order is the safe direction.
-    const arg = '[' + KIRO_ARG + '-]';
-    const head = '[' + KIRO_ARG + ']';
-    const shortCh = '[' + KIRO_ARG.replace('a-z', 'a-pr-su-z') + ']';
-    const longHead = '[' + KIRO_ARG.replace('a-z', 'a-ik-np-su-z') + ']';
-    const notQ = '[' + KIRO_ARG.replace('a-z', 'a-pr-z') + '-]';
-    const token = '(?:' + head + arg + '*|-' + shortCh + '+|--?|--' + longHead + arg + '*|--j(?:' + notQ + arg + '*)?)';
-    const re = (/** @type {string} */ c) => '^' + c + '( ' + token + ')*$';
-    const globs = a.shell.flatMap((c) => [c, c + ' *']);
-    // A V3 glob cannot parse a short-option cluster, so 'gh * -*q*' refuses any gh command with a "q" after
-    // a "-" (-cq, -cqenv, -q, --jq; #635 lens, measured). It also refuses honest reads such as
-    // --json reviewRequests, visibly. No '-*t*' twin: it would refuse --state, --limit and title. So the
-    // template refusal stays partial on V3 (ADR-0052).
-    const refused = [...KIRO_REFUSED.map((c) => '*' + c + '*'), '*--o*', '*--jq*', '*--t*', '* -q*', '* -t*', 'gh * -*q*'];
-    doc.set('toolsSettings', new Map([['execute_bash', new Map(/** @type {Array<[string, unknown]>} */ ([
-      ['allowedCommands', a.shell.map(re)], ['denyByDefault', true], ['autoAllowReadonly', false]]))]]));
-    // V3: allow the prefixes; deny every other command; and deny, by construction, a command carrying a
-    // refused character or a "--o" option, which the first rule's exclude would otherwise leave to the
-    // engine's unmeasured default.
-    doc.set('permissions', new Map([['rules', [
-      new Map(/** @type {Array<[string, unknown]>} */ ([['capability', 'shell'], ['match', globs], ['exclude', refused], ['effect', 'allow']])),
-      new Map(/** @type {Array<[string, unknown]>} */ ([['capability', 'shell'], ['match', ['*']], ['exclude', globs], ['effect', 'deny']])),
-      new Map(/** @type {Array<[string, unknown]>} */ ([['capability', 'shell'], ['match', refused], ['effect', 'deny']])),
-    ]]]));
-  }
-  if (a.excluded.length) {
-    // mcp__<server>__<tool> -> @<server>/<tool>; documented for Kiro IDE 1.x and CLI V3.
-    doc.set('excludedTools', a.excluded.map((t) => {
-      const m = /** @type {string[]} */ (mcpTool(t));
-      return '@' + m[0] + '/' + m[1];
-    }));
-  }
-  return dumps(doc, { indent: 2, sortKeys: false }) + '\n';
 }
 
 // --------------------------------------------------------------------------------------------------
 // Targets.
 
-/** @param {Ctx} ctx @returns {Homes} */
-export function homes(ctx) {
+/** The user's home directory, as str(Path). @param {Ctx} ctx */
+function homeDir(ctx) {
   const { env, platform } = ctx;
   let raw = ctx.home || env.HOME || '';
   if (!raw) {
@@ -759,31 +565,33 @@ export function homes(ctx) {
     if (platform === 'win32') raw = env.USERPROFILE || (env.HOMEDRIVE || '') + (env.HOMEPATH || '') || os.homedir();
     else raw = env.HOME === undefined ? os.userInfo().homedir : '/';
   }
-  const home = pyAbsolute(raw, ctx);
-  const codex = pyAbsolute(env.CODEX_HOME || join(platform, home, '.codex'), ctx);
+  return pyAbsolute(raw, ctx);
+}
+
+/** @param {Ctx} ctx @returns {Homes} */
+export function homes(ctx) {
+  const { env, platform } = ctx;
+  const home = homeDir(ctx);
   const data = ctx.home ? join(platform, home, '.local', 'share') : pyAbsolute(env.XDG_DATA_HOME || join(platform, home, '.local', 'share'), ctx);
-  return {
-    claude: join(platform, home, '.claude'),
-    codex,
-    agents: join(platform, home, '.agents'),
-    kiro: join(platform, home, '.kiro'),
-    scripts: join(platform, data, 'personal-multi-harness-workstation-configuration', 'method', 'scripts'),
-  };
+  return { claude: join(platform, home, '.claude'), scripts: join(platform, data, 'personal-multi-harness-workstation-configuration', 'method', 'scripts') };
+}
+
+/** The user's directories earlier releases rendered the method into for the harnesses mhw no longer supports. @param {Ctx} ctx */
+export function retiredRoots(ctx) {
+  const { env, platform } = ctx;
+  const home = homeDir(ctx);
+  const [codex, agents, kiro] = RETIRED_DIRS.map((d) => join(platform, home, d));
+  return [env.CODEX_HOME ? pyAbsolute(env.CODEX_HOME, ctx) : codex, agents, kiro];
 }
 
 /**
- * The carrier directories of the harnesses ctx.skip names (Issue #580).
- * @param {Ctx} ctx @returns {string[]}
+ * Whether a Claude Code skill is a link of the owner's into one of those directories: retired-harnesses.js keeps the
+ * file it leads to, so it is not removed here either. mhw makes no links. An agent is a file, so its parent is the
+ * whole agents directory, and a link there says nothing about the one agent.
+ * @param {string} file @param {string[]} roots @param {string} platform
  */
-function skippedRoots(ctx) {
-  const h = homes(ctx);
-  const skip = ctx.skip || [];
-  return [...(skip.includes('codex') ? [h.codex, h.agents] : []), ...(skip.includes('kiro') ? [h.kiro] : [])];
-}
-
-/** Whether p is under a skipped harness's carrier. @param {Ctx} ctx @param {string} p */
-function skippedFile(ctx, p) {
-  return skippedRoots(ctx).some((r) => isUnder(r, p, ctx.platform));
+function linkedInto(file, roots, platform) {
+  return inLinkedDir(file, platform) && roots.some((r) => isUnder(real(r), real(file), platform));
 }
 
 /**
@@ -794,46 +602,27 @@ function skippedFile(ctx, p) {
 export function targets(src, documents, stamp, ctx) {
   const { platform } = ctx;
   const h = homes(ctx);
-  const kiroSkills = join(platform, h.kiro, 'skills');
   /** @type {Set<string>} */
   const used = new Set();
-  for (const group of [src.skills, src.commands, src.agents]) {
+  for (const group of [src.skills, src.agents]) {
     for (const item of group.values()) item.body = resolveScripts(item.body, item.where, h.scripts, documents, used);
   }
   /** @type {Target[]} */
   const out = [];
   for (const name of [...used].sort(cmpStr)) {
-    out.push([join(platform, h.scripts, ...name.split('/')), documentFile(name, /** @type {string} */ (documents.get(name)), stamp), 'doc']);
+    out.push([join(platform, h.scripts, ...name.split('/')), documentFile(name, /** @type {string} */ (documents.get(name)), stamp)]);
   }
   for (const [name, s] of src.skills) {
-    const text = skillMd(name, s.description, s.purpose, s.body, s.where, stamp);
-    out.push(
-      [join(platform, h.claude, 'skills', name, 'SKILL.md'), text, 'md'],
-      [join(platform, h.agents, 'skills', name, 'SKILL.md'), text, 'md'],
-      [join(platform, kiroSkills, name, 'SKILL.md'), text, 'md'],
-    );
+    out.push([join(platform, h.claude, 'skills', name, 'SKILL.md'), skillMd(name, s, stamp)]);
   }
-  for (const [name, c] of src.commands) {
-    out.push(
-      [join(platform, h.claude, 'commands', name + '.md'), claudeCommand(c, stamp, 'claude-code'), 'md'],
-      [join(platform, h.agents, 'skills', name, 'SKILL.md'), commandAsSkill(c, name, '$' + name, stamp, 'codex'), 'md'],
-      [join(platform, h.agents, 'skills', name, 'agents', 'openai.yaml'), codexPolicy(c.where, stamp), 'md'],
-      [join(platform, kiroSkills, name, 'SKILL.md'), commandAsSkill(c, name, '/' + name, stamp, 'kiro'), 'md'],
-    );
-  }
-  for (const [name, a] of src.agents) {
-    out.push(
-      [join(platform, h.claude, 'agents', name + '.md'), claudeAgent(a, name, stamp), 'md'],
-      [join(platform, h.codex, 'agents', name + '.toml'), codexAgent(a, name, stamp), 'md'],
-      [join(platform, h.kiro, 'agents', name + '.json'), kiroAgent(a, name, stamp, kiroSkills, platform), 'json'],
-    );
-  }
-  return out.filter(([f]) => !skippedFile(ctx, f));
+  for (const [name, a] of src.agents) out.push([join(platform, h.claude, 'agents', name + '.md'), claudeAgent(a, name, stamp)]);
+  return out;
 }
 
 /**
  * Every file in the carriers' directories that could be one of ours (for STALE and uninstall). The
- * scripts directory is still read: a script an earlier version installed there is found and removed.
+ * scripts and commands directories are still read: a script or a command file an earlier version installed
+ * there is found and removed.
  * @param {Ctx} ctx
  */
 export function candidateFiles(ctx) {
@@ -842,9 +631,7 @@ export function candidateFiles(ctx) {
   /** @type {Array<[string, string]>} */
   const patterns = [
     [join(platform, h.claude, 'agents'), '*.md'], [join(platform, h.claude, 'commands'), '*.md'],
-    [join(platform, h.claude, 'skills'), '*/SKILL.md'], [join(platform, h.agents, 'skills'), '*/SKILL.md'],
-    [join(platform, h.agents, 'skills'), '*/agents/openai.yaml'], [join(platform, h.codex, 'agents'), '*.toml'],
-    [join(platform, h.kiro, 'agents'), '*.json'], [join(platform, h.kiro, 'skills'), '*/SKILL.md'],
+    [join(platform, h.claude, 'skills'), '*/SKILL.md'],
     [h.scripts, '*'], [h.scripts, '*/*.md'],
   ];
   /** @type {string[]} */
@@ -853,148 +640,25 @@ export function candidateFiles(ctx) {
     if (!isDir(base)) continue;
     for (const p of glob(base, pattern, platform)) if (isFile(p) && !isLink(p)) found.push(p);
   }
-  return found.filter((p) => !skippedFile(ctx, p));
-}
-
-// --------------------------------------------------------------------------------------------------
-// The project target (#576): a consuming project's own agents and skills, from one source in the project,
-// <project>/.mhw/method/{agents,skills}, in the same format as method/, rendered into the project carriers
-// of all three agent harnesses. Loading was measured on each harness in a throwaway project (#576):
-//     Claude Code  <project>/.claude/agents/<n>.md, <project>/.claude/skills/<n>/SKILL.md (listed, 2.1.330)
-//     Codex        <project>/.codex/agents/<n>.toml, read ONLY in a trusted project (0.163.0), and
-//                  <project>/.agents/skills/<n>/SKILL.md (model-visible, trusted or not)
-//     Kiro         <project>/.kiro/agents/<n>.json (listed as Workspace, CLI 3.1.0) and
-//                  <project>/.kiro/skills/<n>/SKILL.md (read from binary strings, not measured)
-// A Kiro project agent references a preloaded skill by a skill:// path, never by the absolute user-level
-// file:// URI the user carrier uses, so no home path lands in a tracked project file: a project skill as
-// skill://.kiro/skills/<n>/SKILL.md (relative to the project), a user-level method skill as
-// skill://~/.kiro/skills/<n>/SKILL.md. Whether Kiro resolves either form was not measured (it needs a
-// logged-in session); the post-install canary settles it. Dispatch as a subagent is not measured on any
-// harness. Commands stay user level. A project file carries "source: .mhw/method/..." in its managed-by
-// line, so the user-level STALE and uninstall passes never treat it as theirs, and the reverse.
-
-export const PROJECT_PREFIX = '.mhw/method/';
-const PROJECT_TAG = 'source: ' + PROJECT_PREFIX;
-
-/** @param {string} project @param {string} platform */
-export function projectCarriers(project, platform) {
-  return {
-    claude: join(platform, project, '.claude'),
-    codex: join(platform, project, '.codex'),
-    agents: join(platform, project, '.agents'),
-    kiro: join(platform, project, '.kiro'),
-  };
-}
-
-/**
- * Every file the project target renders, each tagged with the project source tag.
- * @param {ReturnType<typeof load>} src the project source @param {Map<string, Skill>} userSkills
- * @param {string} stamp @param {string} project @param {string} platform
- * @returns {Target[]}
- */
-export function projectTargets(src, userSkills, stamp, project, platform) {
-  const c = projectCarriers(project, platform);
-  /** @param {string} s */
-  const resource = (s) => (src.skills.has(s) ? 'skill://.kiro/skills/' : 'skill://~/.kiro/skills/') + s + '/SKILL.md';
-  /** @type {Target[]} */
-  const out = [];
-  for (const [name, s] of src.skills) {
-    const text = skillMd(name, s.description, s.purpose, s.body, s.where, stamp);
-    out.push(
-      [join(platform, c.claude, 'skills', name, 'SKILL.md'), text, 'md', PROJECT_TAG],
-      [join(platform, c.agents, 'skills', name, 'SKILL.md'), text, 'md', PROJECT_TAG],
-      [join(platform, c.kiro, 'skills', name, 'SKILL.md'), text, 'md', PROJECT_TAG],
-    );
-  }
-  for (const [name, a] of src.agents) {
-    for (const s of a.skills) if (!src.skills.has(s) && !userSkills.has(s)) throw new SourceError(a.where + ': preloads unknown skill ' + s);
-    out.push(
-      [join(platform, c.claude, 'agents', name + '.md'), claudeAgent(a, name, stamp), 'md', PROJECT_TAG],
-      [join(platform, c.codex, 'agents', name + '.toml'), codexAgent(a, name, stamp), 'md', PROJECT_TAG],
-      [join(platform, c.kiro, 'agents', name + '.json'), kiroAgent(a, name, stamp, '', platform, resource), 'json', PROJECT_TAG],
-    );
-  }
-  return out;
-}
-
-/** Every file in the project carriers that could be one of the project target's. @param {string} project @param {string} platform */
-export function projectCandidates(project, platform) {
-  const c = projectCarriers(project, platform);
-  /** @type {Array<[string, string]>} */
-  const patterns = [
-    [join(platform, c.claude, 'agents'), '*.md'], [join(platform, c.claude, 'skills'), '*/SKILL.md'],
-    [join(platform, c.agents, 'skills'), '*/SKILL.md'], [join(platform, c.codex, 'agents'), '*.toml'],
-    [join(platform, c.kiro, 'agents'), '*.json'], [join(platform, c.kiro, 'skills'), '*/SKILL.md'],
-  ];
-  /** @type {string[]} */
-  const found = [];
-  for (const [base, pattern] of patterns) {
-    if (!isDir(base)) continue;
-    for (const p of glob(base, pattern, platform)) if (isFile(p) && !isLink(p) && ours(p, null, PROJECT_TAG)) found.push(p);
-  }
   return found;
-}
-
-/**
- * Codex reads a project's .codex/agents only when the project is trusted (measured on 0.163.0, #576), and
- * says nothing when it is not. This reads the trust entry from ${CODEX_HOME:-~/.codex}/config.toml and
- * never writes it: trusting a project is the owner's act. It matches the project's path as given and its
- * real path, not a trusted parent directory (whether Codex lets a parent's trust cover it was not measured).
- * @param {string} project @param {Ctx} ctx
- * @returns {{ trusted: boolean, config: string, why: string }}
- */
-export function codexTrust(project, ctx) {
-  const config = join(ctx.platform, homes(ctx).codex, 'config.toml');
-  let doc;
-  try {
-    doc = /** @type {Record<string, unknown>} */ (parseToml(readText(config)));
-  } catch (e) {
-    return { trusted: false, config, why: lexists(config) ? 'unreadable (' + /** @type {Error} */ (e).message.split('\n', 1)[0] + ')' : 'absent' };
-  }
-  const projects = isDict(doc.projects) ? /** @type {Record<string, unknown>} */ (doc.projects) : {};
-  // Both spellings, with and without a trailing separator: how Codex writes the key was not measured.
-  const names = new Set([project, real(project)].flatMap((n) => [n, n.replace(/[\\/]+$/, ''), n.replace(/[\\/]*$/, sepOf(ctx.platform))]));
-  for (const n of names) {
-    const entry = projects[n];
-    if (isDict(entry) && /** @type {Record<string, unknown>} */ (entry).trust_level === 'trusted') return { trusted: true, config, why: 'trusted' };
-  }
-  return { trusted: false, config, why: 'no trusted entry' };
 }
 
 // --------------------------------------------------------------------------------------------------
 // Managed detection and stamp comparison.
 
-/**
- * The first managed-by line of a file, or null. For JSON, the first line of its prompt.
- * @param {string} file @param {string | null} fmt
- */
-export function markerLine(file, fmt) {
-  let text;
+/** The first managed-by line of a file, or null. @param {string} file */
+export function markerLine(file) {
   try {
-    text = readText(file);
+    return readText(file).split('\n').slice(0, 5).find((line) => line.includes(MARKER_ID)) ?? null;
   } catch {
     return null;
   }
-  if (fmt === 'json' || (fmt === null && file.endsWith('.json'))) {
-    let doc;
-    try {
-      doc = loads(text);
-    } catch {
-      return null;
-    }
-    if (!isDict(doc)) return null;
-    const prompt = Object.hasOwn(/** @type {object} */ (doc), 'prompt') ? /** @type {Record<string, unknown>} */ (doc).prompt : '';
-    const first = typeof prompt === 'string' ? prompt.split('\n', 1)[0] : '';
-    return first.includes(MARKER_ID) ? first : null;
-  }
-  for (const line of text.split('\n').slice(0, 5)) if (line.includes(MARKER_ID)) return line;
-  return null;
 }
 
-/** @param {string} file @param {string | null} fmt @param {string} [tag] the source tag of the target's kind */
-export function ours(file, fmt, tag = SOURCE_TAG) {
-  const line = markerLine(file, fmt);
-  return line !== null && line.includes(tag);
+/** @param {string} file */
+export function ours(file) {
+  const line = markerLine(file);
+  return line?.includes(SOURCE_TAG) ?? false;
 }
 
 /** @param {string} text */
@@ -1026,42 +690,178 @@ function sourceOf(text) {
 // --------------------------------------------------------------------------------------------------
 // Modes.
 
+/** The link that leads nowhere among the directories above file, or null. Nothing can be written below one. @param {string} file */
+function deadLinkOver(file) {
+  let d = path.dirname(file);
+  while (!fs.existsSync(d) && path.dirname(d) !== d) {
+    if (isLink(d)) return d;
+    d = path.dirname(d);
+  }
+  return null;
+}
+
+/** Is file a skill whose own directory is a link? @param {string} file @param {string} platform */
+const inLinkedDir = (file, platform) => basename(file, platform) === 'SKILL.md' && isLink(parentOf(file, platform));
+
 /**
- * @param {{ status: number }} st @param {string} mode @param {Target} target @param {string} stamp
- * @param {(s: string) => void} say @param {(s: string) => void} warn @param {string} platform
+ * Where a skill's linked directory leads when it is not written through. another: it is another skill's directory, so
+ * writing there would replace that skill; otherwise it is only inside the skills directory.
+ * @typedef {{ to: string, another: boolean }} Shared
  */
-function processTarget(st, mode, [file, text, fmt, tag = SOURCE_TAG], stamp, say, warn, platform) {
-  const link = isLink(file);
-  const exists = fs.existsSync(file) || link;
-  if (exists && (link || !ours(file, fmt, tag))) {
-    warn('REFUSE  ' + file + ': exists and is NOT managed by this project\'s method step; move it aside or merge it by hand');
+
+/**
+ * The skills to render whose directory is a link to a directory under the same skills directory, or to one another
+ * rendered or former skill is linked to as well. A link that leads anywhere else is the user's own place for this
+ * skill, and is written through.
+ * @param {Target[]} wanted @param {string[]} candidates @param {string} platform @returns {Map<string, Shared>}
+ */
+function linkedToAnother(wanted, candidates, platform) {
+  const files = wanted.map(([f]) => f);
+  const all = [...files, ...candidates.filter((f) => RENAMED_SKILLS.has(renderedName(f, platform)))];
+  /** @type {Map<string, Shared>} */
+  const out = new Map();
+  for (const file of files) {
+    if (!inLinkedDir(file, platform)) continue;
+    const dir = parentOf(file, platform);
+    const to = real(dir);
+    const skills = real(parentOf(dir, platform));
+    const shared = all.some((f) => key(f, platform) !== key(file, platform) && real(parentOf(f, platform)) === to);
+    if (shared || within(skills, to)) out.set(file, { to, another: shared || (path.dirname(to) === skills && fs.existsSync(path.join(to, 'SKILL.md'))) });
+  }
+  return out;
+}
+
+/**
+ * What keeps a target from being written, or null: a link above it that leads nowhere, a file this step did not write
+ * (any link included), or its directory being a link linkedToAnother names. The user's own file comes before that last
+ * one: whatever its directory is, the file is his.
+ * @typedef {{ kind: 'dead', link: string } | ({ kind: 'shared' } & Shared) | { kind: 'other' }} Obstacle
+ * @param {string} file @param {Map<string, Shared>} shared @returns {Obstacle | null}
+ */
+function obstacleTo(file, shared) {
+  const link = deadLinkOver(file);
+  if (link !== null) return { kind: 'dead', link };
+  if (isLink(file) || (fs.existsSync(file) && !ours(file))) return { kind: 'other' };
+  const at = shared.get(file);
+  return at === undefined ? null : { kind: 'shared', ...at };
+}
+
+/**
+ * What a refused target is told: what is in the way, and what to do.
+ * @param {string} file @param {Obstacle} o @param {string | null} held the former copy of a renamed skill or agent, which stays while its new name is taken
+ * @param {string} platform
+ */
+function refusalOf(file, o, held, platform) {
+  const dir = parentOf(file, platform);
+  const isAgent = basename(file, platform) !== 'SKILL.md';
+  const say = {
+    dead: () => ({ what: DEAD, act: 'remove or repair the link', blocker: 'that link', until: 'finds no skill' }),
+    shared: (/** @type {Shared} */ { to, another }) => ({ what: ' is a link to ' + to + (another ? ', which is another skill\'s directory, so writing there would replace that skill; '
+      : ', which is inside the skills directory, so mhw does not write there; '),
+      act: 'remove the link only (what it leads to stays)' + (another ? '' : '; to keep a store of your own, move it outside the skills directory and link there'), blocker: 'that link', until: 'gets what the link leads to' }),
+  };
+  if (o.kind === 'other') return 'exists and is NOT managed by this project\'s method step; move it aside or merge it by hand';
+  const t = o.kind === 'shared' ? say.shared(o) : say.dead();
+  const what = dir + t.what;
+  const until = (isAgent ? 'a dispatch of ' : 'an agent that loads ') + renderedName(file, platform) + ' ' + t.until;
+  if (held === null) return what + 'until that is fixed ' + until + '; ' + t.act + ', then run install again';
+  return what + t.blocker + ' blocks the new name of mhw\'s ' + (isAgent ? 'agent ' : 'skill ') + renderedName(held, platform) + ', so mhw\'s copy stays in ' + held
+    + '. Until then ' + until + '. ' + t.act[0].toUpperCase() + t.act.slice(1)
+    + ', then run install again: it finishes the rename';
+}
+const DEAD = ' is a link that leads nowhere, so nothing can be written there; ';
+
+/** The word that starts the line of an agent or skill of the user's own that install leaves in place. */
+export const KEPT = 'KEPT    ';
+
+/**
+ * What is said of the user's own agent or skill under a name mhw uses: it stays, and what that means. It is not a
+ * failure: the rest of the method is installed, and the exit code does not count it.
+ * @param {string} file @param {string | null} held the former copy of a renamed skill, which stays while its new name is taken
+ * @param {string} platform
+ */
+function keptOf(file, held, platform) {
+  const name = renderedName(file, platform);
+  const what = basename(file, platform) === 'SKILL.md' ? 'skill' : 'agent';
+  const effect = what === 'agent' && name === 'quality-assurance'
+    ? 'This one decides who judges a merge: mhw\'s quality-assurance agent checks each pull request against the written criteria and merges it, and while yours is there yours does that instead, by its own rules'
+    : 'Whatever of mhw\'s names ' + name + ' gets yours';
+  return KEPT + file + ': your own ' + what + ' stays, so mhw\'s ' + name + ' is not installed. ' + effect
+    + (held === null ? '' : '. mhw\'s copy stays under its former name, in ' + held)
+    + '. To have mhw\'s, rename or move yours, then run install again';
+}
+
+/** How the text on disk compares with the wanted one. @param {string} file @param {string} text @returns {'missing' | 'same' | 'stamp' | 'drift'} */
+function stateOf(file, text) {
+  if (!fs.existsSync(file)) return 'missing';
+  const current = readText(file);
+  if (current === text) return 'same';
+  return unstamp(current) === unstamp(text) ? 'stamp' : 'drift';
+}
+
+/** The check line of a target that differs. @param {string} file @param {'missing' | 'stamp' | 'drift'} state @param {string} stamp */
+function differs(file, state, stamp) {
+  if (state === 'missing') return 'MISSING ' + file;
+  const carried = stampOf(markerLine(file));
+  if (state === 'stamp') return 'STAMP   ' + file + ': content matches, but it carries (' + carried + ') and the source is (' + stamp + ')';
+  return 'DRIFT   ' + file + ' (' + carried + ')';
+}
+
+/** Write a target through a temporary file, in the journal. @param {string} file @param {string} text @param {boolean} restamp @param {string} platform */
+function writeTarget(file, text, restamp, platform) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const tmp = file + '.new.' + process.pid;
+  journaled(restamp ? 'restamp' : 'write', file, () => {
+    writeText(tmp, text, platform);
+    fs.renameSync(tmp, file);
+  });
+}
+
+/**
+ * One run. shared: linkedToAnother's answer for the targets being written. dead: the links above whole directories
+ * already refused, each said once and not once per file. isUsers: the file is in Claude Code's own directories, where a
+ * user keeps his; one in mhw's data directory is not.
+ * @typedef {{ mode: string, stamp: string, say: (s: string) => void, warn: (s: string) => void, platform: string,
+ *   shared: Map<string, Shared>, dead: Set<string>, isUsers: (file: string) => boolean }} Run
+ */
+
+/** Say why a target is refused. @param {Run} r @param {string} file @param {Obstacle} o @param {string | null} held */
+function refuse({ warn, platform, dead }, file, o, held) {
+  if (o.kind !== 'dead' || (basename(file, platform) === 'SKILL.md' && o.link === path.dirname(file))) {
+    warn('REFUSE  ' + file + ': ' + refusalOf(file, o, held, platform));
+  } else if (!dead.has(o.link)) {
+    dead.add(o.link);
+    warn('REFUSE  ' + o.link + ':' + DEAD + 'remove or repair the link, then run install again');
+  }
+}
+
+/**
+ * @param {{ status: number, agents: number, skills: number }} st agents, skills: how many of the user's own stay @param {Run} r @param {Target} target
+ * @param {string | null} [held] the former copy of a renamed skill or agent, which stays while its new name is taken
+ */
+function processTarget(st, r, [file, text], held = null) {
+  const { mode, stamp, say, platform } = r;
+  const obstacle = obstacleTo(file, r.shared);
+  if (obstacle?.kind === 'other' && r.isUsers(file)) {
+    say(keptOf(file, held, platform));
+    st[basename(file, platform) === 'SKILL.md' ? 'skills' : 'agents']++;
+    return;
+  }
+  if (obstacle !== null) {
+    refuse(r, file, obstacle, held);
     st.status = Math.max(st.status, 3);
     return;
   }
-  let restamp = false;
-  if (exists) {
-    const current = readText(file);
-    if (current === text) {
-      say('OK      ' + file + ' (' + stamp + ')');
-      return;
-    }
-    if (unstamp(current) === unstamp(text)) restamp = true;
-  }
-  if (mode === 'check') {
-    if (restamp) say('STAMP   ' + file + ': content matches, but it carries (' + stampOf(markerLine(file, fmt)) + ') and the source is (' + stamp + ')');
-    else if (exists) say('DRIFT   ' + file + ' (' + stampOf(markerLine(file, fmt)) + ')');
-    else say('MISSING ' + file);
+  const state = stateOf(file, text);
+  if (state === 'same') say('OK      ' + file + ' (' + stamp + ')');
+  else if (mode === 'check') {
+    say(differs(file, state, stamp));
     st.status = Math.max(st.status, 1);
   } else if (mode === 'dry-run') {
     say('WOULD WRITE ' + file + ' (' + Buffer.byteLength(text, 'utf8') + ' bytes, from ' + sourceOf(text) + ')');
   } else {
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    const tmp = file + '.new.' + process.pid;
-    journaled(restamp ? 'restamp' : 'write', file, () => {
-      writeText(tmp, text, platform);
-      fs.renameSync(tmp, file);
-    });
-    say((restamp ? 'RESTAMPED' : 'WROTE  ') + ' ' + file + ' (' + stamp + ')');
+    writeTarget(file, text, state === 'stamp', platform);
+    say((state === 'stamp' ? 'RESTAMPED' : 'WROTE  ') + ' ' + file + ' (' + stamp + ')');
   }
 }
 
@@ -1078,16 +878,94 @@ function prune(file, stop, platform) {
   }
 }
 
-/** @param {string} file @param {Ctx} ctx @param {string[] | null} [stops] the carrier roots to prune up to */
-function remove(file, ctx, stops = null) {
+/** @param {string} file @param {Ctx} ctx */
+function remove(file, ctx) {
   journaled('remove', file, () => fs.unlinkSync(file), { env: ctx.env });
   const h = homes(ctx);
-  for (const stop of stops ?? [h.claude, h.codex, h.agents, h.kiro, h.scripts]) {
+  for (const stop of [h.claude, h.scripts]) {
     if (isUnder(stop, file, ctx.platform)) {
       prune(file, stop, ctx.platform);
       return;
     }
   }
+}
+
+/**
+ * The files a removal pass decides on: a skill directory that is a link to another one listed here is only a second
+ * name for it, so the pass acts on the directory itself and never through the link.
+ * @param {string[]} files @param {string} platform
+ */
+function withoutAliases(files, platform) {
+  const direct = new Set(files.filter((f) => !inLinkedDir(f, platform)).map(real));
+  return files.filter((f) => !inLinkedDir(f, platform) || !direct.has(real(f)));
+}
+
+/** The skills whose name changed: the former name, then the current one. Install removes the former copy. */
+export const RENAMED_SKILLS = new Map([
+  ['scm', 'github'], ['ci', 'github-actions'], ['provisioning', 'terraform'], ['onboard', 'repository-onboarding'],
+  ['code-review', 'quality-gate'],
+]);
+
+/** The agents whose name changed, in the same way. */
+export const RENAMED_AGENTS = new Map([['developer', 'software-engineer']]);
+
+/**
+ * What a former copy is called now, or null when its name did not change: the kind, the current name and its file.
+ * @param {string} file @param {string} platform @returns {{ kind: 'skill' | 'agent', now: string, to: string } | null}
+ */
+function renameOf(file, platform) {
+  const name = renderedName(file, platform);
+  const dir = parentOf(file, platform);
+  if (basename(file, platform) === 'SKILL.md') {
+    const now = RENAMED_SKILLS.get(name);
+    return now === undefined ? null : { kind: 'skill', now, to: join(platform, parentOf(dir, platform), now, 'SKILL.md') };
+  }
+  const now = basename(dir, platform) === 'agents' ? RENAMED_AGENTS.get(name) : undefined;
+  return now === undefined ? null : { kind: 'agent', now, to: join(platform, dir, now + '.md') };
+}
+
+/**
+ * The renamed skills and agents whose new name the user's own file or link holds: the refused target, then mhw's former copy.
+ * That copy stays, so a refusal leaves mhw's own installed under its old name; a run after the name is free moves it.
+ * @param {Target[]} wanted @param {string[]} candidates @param {Map<string, Shared>} shared @param {string} platform @returns {Map<string, string>}
+ */
+function blockedRenames(wanted, candidates, shared, platform) {
+  /** @type {Map<string, string>} */
+  const out = new Map();
+  for (const old of candidates) {
+    const renamed = renameOf(old, platform);
+    if (renamed === null || !ours(old)) continue;
+    const t = wanted.find(([f]) => key(f, platform) === key(renamed.to, platform));
+    if (t && obstacleTo(t[0], shared) !== null) out.set(t[0], old);
+  }
+  return out;
+}
+
+/**
+ * The agents and skills mhw no longer has at all: writing and publishing content is a project's own work. Install
+ * removes the user-level copy an earlier release left, always with a copy, since nothing installs them again.
+ */
+export const LEFT_THE_METHOD = new Set(['content-writer', 'content-reviewer', 'published-voice', 'content-publishing', 'positioning-sync', 'funnel-review']);
+const THEIR_PLACE = 'mhw no longer has it; a project that uses it keeps its own in its .claude directory';
+
+/**
+ * Where the text of a file being removed is kept: beside it, under a name that should not load. A file of
+ * LEFT_THE_METHOD always gets a copy. The former copy of a renamed skill or agent gets one when mhw cannot show that it
+ * wrote that text: the write journal does not hold the file's own digest, so something of the user's may be in it. Null for any
+ * other file.
+ * @param {string} file @param {Map<string, Set<string>>} written @param {string} platform
+ * @returns {string | null}
+ */
+function editedCopy(file, written, platform) {
+  if (!LEFT_THE_METHOD.has(renderedName(file, platform))) {
+    if (renameOf(file, platform) === null) return null;
+    if (written.get(path.resolve(file))?.has(String(digest(file)))) return null;
+  }
+  /** @param {number} n */
+  const nth = (n) => file + '.pmhwc-backup' + (n === 1 ? '' : '.' + n);
+  let n = 1;
+  while (lexists(nth(n))) n++;
+  return nth(n);
 }
 
 /**
@@ -1109,17 +987,11 @@ export function run(argv, opts = {}) {
   /** @type {string | null} */
   let stamp = null;
   let sourceArg = null;
-  /** @type {string | null} */
-  let projectArg = null;
-  let optIn = false;
   for (const arg of argv) {
     if (arg.startsWith('--mode=')) mode = arg.slice(7);
     else if (arg.startsWith('--stamp=')) stamp = arg.slice(8);
     else if (arg.startsWith('--source=')) sourceArg = arg.slice(9);
     else if (arg.startsWith('--home=')) ctx.home = arg.slice(7);
-    else if (arg.startsWith('--project=')) projectArg = arg.slice(10);
-    else if (arg === '--opt-in') optIn = true;
-    else if (arg.startsWith('--skip=') && arg.slice(7).split(',').every((x) => x === 'codex' || x === 'kiro')) ctx.skip = arg.slice(7).split(',');
     else {
       warn('method_render: unknown argument ' + arg);
       return 2;
@@ -1129,70 +1001,20 @@ export function run(argv, opts = {}) {
     warn('method_render: --mode must be install, check, dry-run or uninstall');
     return 2;
   }
-  /** @type {string | null} */
-  let project = null;
-  if (projectArg !== null) {
-    project = pyAbsolute(projectArg, ctx);
-    if (!projectArg || !isDir(project)) {
-      warn('method_render: --project must name an existing directory');
-      return 2;
-    }
-    // Real paths, not text (lens on PR #602): HOME/sub/.., a symbolic link to HOME, or a carrier that is a
-    // link out of the project would otherwise write project files into the user carriers.
-    const h = homes(ctx);
-    const rp = real(project);
-    const rh = real(parentOf(h.claude, platform));
-    if (within(rp, rh)) {
-      warn('method_render: --project must not be the home directory or contain it: its carriers would be the user-level ones');
-      return 2;
-    }
-    const userRoots = [h.claude, h.codex, h.agents, h.kiro].map(real);
-    const projectRoots = Object.values(projectCarriers(project, platform)).map(real);
-    if (projectRoots.some((r) => userRoots.includes(r))) {
-      warn('method_render: --project carriers resolve to the user-level ones');
-      return 2;
-    }
-  }
-  const st = { status: 0 };
-  if (project !== null) {
-    const c = projectCarriers(project, platform);
-    const dirs = [c.claude, c.codex, c.agents, c.kiro].flatMap((d) => [d, join(platform, d, 'agents'), join(platform, d, 'skills')]);
-    const out = escapes(project, [...dirs, ...projectCandidates(project, platform)]);
-    if (out !== null) {
-      warn('REFUSE  ' + out + ': resolves outside the project ' + project + '; nothing of the project was written');
-      return 2;
-    }
-  }
-  if (mode === 'uninstall' && project !== null) {
-    const stops = Object.values(projectCarriers(project, platform));
-    for (const file of projectCandidates(project, platform)) {
-      remove(file, ctx, stops);
-      say('REMOVED ' + file);
-    }
-  }
+  const st = { status: 0, agents: 0, skills: 0 };
   if (mode === 'uninstall') {
-    ctx.skip = [];
-    for (const file of candidateFiles(ctx)) {
-      if (ours(file, null)) {
+    for (const file of withoutAliases(candidateFiles(ctx), platform)) {
+      if (ours(file) && !linkedInto(file, retiredRoots(ctx), platform)) {
         remove(file, ctx);
         say('REMOVED ' + file);
       }
     }
-    for (const record of [holdsFile(ctx), movesFile(ctx)]) {
-      if (lexists(record)) {
-        fs.unlinkSync(record);
-        say('REMOVED ' + record);
-      }
+    const record = movesFile(ctx);
+    if (lexists(record)) {
+      fs.unlinkSync(record);
+      say('REMOVED ' + record);
     }
     return st.status;
-  }
-  if (!optIn && !candidateFiles(ctx).some((p) => ours(p, null))) {
-    // Off by default until the plugin cutover (#63, #64): with the plugin enabled, every agent, skill
-    // and command would appear twice, and the plugin's still-running hooks refuse the bare-named
-    // agents. Once installed by opt-in, later runs keep the files current; uninstall removes them.
-    say('METHOD  not installed (opt-in: ' + (ctx.env.MHW_CMD || './mhw') + ' install --method; '
-      + 'off by default until the plugin cutover, #63 #64)');
-    return 0;
   }
   if (!stamp || !stampShape(stamp)) {
     warn('method_render: --stamp must be \'release: R; commit: C\' as install.sh derives it');
@@ -1200,149 +1022,74 @@ export function run(argv, opts = {}) {
   }
   const shown = sourceArg === null ? DEFAULT_SOURCE : pyPath(sourceArg, platform);
   const source = sourceArg === null ? DEFAULT_SOURCE : path.resolve(ctx.cwd, sourceArg);
+  /** @type {Run} */
+  const r = { mode, stamp, say, warn, platform, shared: new Map(), dead: new Set(), isUsers: (f) => isUnder(homes(ctx).claude, f, platform) };
   /** @type {Target[]} */
   let wanted;
-  /** @type {Target[]} */
-  let projectWanted = [];
-  const counts = { agents: 0, skills: 0, commands: 0 };
-  const projectCounts = { agents: 0, skills: 0 };
-  /** @type {Set<string>} */
-  let projectAgents = new Set();
+  const counts = { agents: 0, skills: 0, typed: 0 };
   try {
     const src = load(source, shown, platform);
-    Object.assign(counts, { agents: src.agents.size, skills: src.skills.size, commands: src.commands.size });
-    if (project !== null) {
-      // Loaded before anything is written, so a bad project source writes nothing at either level.
-      const psrc = load(join(platform, project, ...PROJECT_PREFIX.slice(0, -1).split('/')), PROJECT_PREFIX.slice(0, -1), platform,
-        { prefix: PROJECT_PREFIX, external: src.skills, project: true });
-      Object.assign(projectCounts, { agents: psrc.agents.size, skills: psrc.skills.size });
-      projectWanted = projectTargets(psrc, src.skills, stamp, project, platform);
-      projectAgents = new Set(psrc.agents.keys());
-    }
+    Object.assign(counts, { agents: src.agents.size, skills: src.skills.size, typed: [...src.skills.values()].filter((s) => s.typed).length });
     wanted = targets(src, loadDocuments(source, platform), stamp, ctx);
   } catch (e) {
     if (!(e instanceof SourceError)) throw e;
     warn('REFUSE  the working method: ' + e.message + '; nothing of it was written');
     return 2;
   }
-  if (project !== null) {
-    const out = escapes(project, projectWanted.map((t) => t[0]));
-    if (out !== null) {
-      warn('REFUSE  ' + out + ': resolves outside the project ' + project + '; nothing of it was written');
-      return 2;
-    }
-  }
-  // The order a moved agent needs (#576): the project copies are in place, and the project's own stale
-  // files gone, before any user-level copy is removed. A refused project file holds every user-level removal.
-  let holdRemovals = false;
-  // Held Codex user copies outlive this run (lens on PR #602): a later run without --project reads them from
-  // the record a project run wrote, so it needs no list of projects.
-  const holds = readHolds(ctx);
-  const holdsBefore = JSON.stringify(holds);
-  if (project !== null) {
-    const pst = { status: 0 };
-    for (const t of projectWanted) processTarget(pst, mode, t, stamp, say, warn, platform);
-    const pkeep = new Set(projectWanted.map((t) => key(t[0], platform)));
-    const stops = Object.values(projectCarriers(project, platform));
-    for (const file of projectCandidates(project, platform)) {
-      if (pkeep.has(key(file, platform))) continue;
-      if (mode === 'check') {
-        say('STALE   ' + file + ': rendered by an earlier project source; install removes it');
-        pst.status = Math.max(pst.status, 1);
-      } else if (mode === 'dry-run') {
-        say('WOULD REMOVE ' + file + ' (no longer in ' + PROJECT_PREFIX + ')');
-      } else {
-        remove(file, ctx, stops);
-        say('REMOVED ' + file + ' (no longer in ' + PROJECT_PREFIX + ')');
-      }
-    }
-    holdRemovals = pst.status >= 3;
-    st.status = Math.max(st.status, pst.status);
-    if (projectCounts.agents) {
-      const t = codexTrust(project, ctx);
-      if (t.trusted) {
-        for (let i = holds.length - 1; i >= 0; i--) if (holds[i].project === project) holds.splice(i, 1);
-        say('CODEX   ' + project + ' is trusted in ' + t.config + ': Codex reads its project agents');
-      }
-      else {
-        // Codex skips an untrusted project's agents (measured), so the user copy of each agent the project
-        // defines is its only Codex copy: keep it until the owner trusts the project.
-        for (const n of projectAgents) {
-          const file = join(platform, homes(ctx).codex, 'agents', n + '.toml');
-          if (!holds.some((e) => e.file === file && e.project === project)) holds.push({ file, project });
-        }
-        say('UNTRUSTED ' + project + ' is not trusted by Codex (' + t.config + ': ' + t.why + '): Codex skips its '
-          + '.codex/agents without a word, while its .agents/skills still load. The owner trusts it: open codex in it and '
-          + 'accept, or add [projects."' + project + '"] trust_level = "trusted" to that file');
-      }
-    }
-  }
-  // An entry still holds while its project is untrusted and its project copy is there (or is written in
-  // this run); any other entry is dropped, so the next run removes that user copy as usual.
-  for (let i = holds.length - 1; i >= 0; i--) {
-    const e = holds[i];
-    const copy = join(platform, e.project, '.codex', 'agents', basename(e.file, platform));
-    const present = e.project === project ? projectWanted.some((t) => t[0] === copy) : lexists(copy) && ours(copy, null, PROJECT_TAG);
-    if (!present || codexTrust(e.project, ctx).trusted) holds.splice(i, 1);
-  }
-  const codexHeld = new Set(holds.map((e) => key(e.file, platform)));
-  if (mode === 'install' && JSON.stringify(holds) !== holdsBefore) writeHolds(ctx, holds, say);
-  // The order a moved name needs (#577): its project copy is in place before its user copy goes. A project
-  // copy counts when this run renders it, or when a recorded project still carries it as the project target's.
-  const rendered = new Set(projectWanted.map((t) => key(t[0], platform)));
-  /** @param {string} f */
-  const projectCopy = (f) => rendered.has(key(f, platform)) || (lexists(f) && ours(f, null, PROJECT_TAG));
-  const movesBefore = readMoves(ctx);
-  const moves = movesBefore.filter((pr) => pr !== project);
-  if (project !== null && projectWanted.some((t) => MOVED_TO_PROJECT.has(renderedName(t[0], platform)))) moves.push(project);
-  /** @param {string} file */
-  const placed = (file) => {
-    const m = movedOf(file, ctx);
-    return m === null || moves.some((pr) => projectCopy(m.counterpart(pr)));
-  };
-  for (const t of wanted) processTarget(st, mode, t, stamp, say, warn, platform);
+  const before = candidateFiles(ctx).some(ours);
+  r.shared = linkedToAnother(wanted, candidateFiles(ctx), platform);
+  const blocked = blockedRenames(wanted, candidateFiles(ctx), r.shared, platform);
+  for (const t of wanted) processTarget(st, r, t, blocked.get(t[0]));
+  const heldNames = new Set(blocked.values());
   const keep = new Set(wanted.map((t) => key(t[0], platform)));
-  for (const file of candidateFiles(ctx)) {
-    if (keep.has(key(file, platform)) || !ours(file, null)) continue;
-    if (holdRemovals && mode !== 'check' && mode !== 'dry-run') {
-      say('HELD    ' + file + ': a project file was refused, so this user-level copy stays until the project copy is in place');
+  // By real path too: a link can lead from a name mhw no longer carries to a file this run keeps.
+  const found = candidateFiles(ctx);
+  const kept = new Set([...wanted.map((t) => t[0]), ...heldNames].map(real));
+  const written = writtenDigests(ctx.env);
+  for (const file of withoutAliases(found, platform)) {
+    if (keep.has(key(file, platform)) || !ours(file) || linkedInto(file, retiredRoots(ctx), platform)) continue;
+    const renamed = renameOf(file, platform);
+    if (heldNames.has(file)) {
+      say('HELD    ' + file + ': the ' + renamed?.kind + ' is now ' + renamed?.now + ', a name something of yours holds, so this copy stays until that name is free');
       continue;
     }
-    if (codexHeld.has(key(file, platform))) {
-      say('HELD    ' + file + ': Codex does not trust the project, so it would not read the project copy; this user-level copy '
-        + 'stays until the owner trusts the project');
-      continue;
-    }
-    if (!placed(file)) {
-      const m = /** @type {{ name: string }} */ (movedOf(file, ctx));
-      say('HELD    ' + file + ': ' + m.name + ' moved to project level (mhw#' + MOVED_TO_PROJECT.get(m.name) + ') and no recorded '
-        + 'project carries its copy yet; this user-level copy stays until ' + (ctx.env.MHW_CMD || './mhw')
-        + ' install --project=<dir> renders it there');
-      continue;
-    }
+    if (kept.has(real(file))) continue;
+    const bak = editedCopy(file, written, platform);
+    const gone = LEFT_THE_METHOD.has(renderedName(file, platform));
+    const why = gone ? '; ' + THEIR_PLACE + '. Install will keep a copy in ' : '; mhw has no record that it wrote this text, so install will keep a copy in ';
+    const copied = bak === null ? '' : why + bak;
     if (mode === 'check') {
-      say('STALE   ' + file + ': rendered by an earlier method; install removes it');
+      say('STALE   ' + file + ': rendered by an earlier method; install removes it' + copied);
       st.status = Math.max(st.status, 1);
     } else if (mode === 'dry-run') {
-      say('WOULD REMOVE ' + file + ' (no longer in method/)');
+      say('WOULD REMOVE ' + file + ' (no longer in method/)' + copied);
     } else {
+      if (bak !== null) {
+        journaled('backup', bak, () => privateCopy(file, bak, { platform, env: ctx.env }), { env: ctx.env });
+        if (gone) say('LEFT    ' + bak + ': the text of ' + file + '; ' + THEIR_PLACE);
+        else say('LEFT    ' + bak + ': the text of ' + file + ', which mhw has no record of writing; the ' + renamed?.kind + ' is now ' + renamed?.now + ', so move what is yours to ' + (renamed?.kind === 'agent' ? 'an agent' : 'a skill') + ' of your own');
+      }
       remove(file, ctx);
       say('REMOVED ' + file + ' (no longer in method/)');
     }
   }
-  if (mode === 'install') {
-    const live = moves.filter((pr) => pr === project || projectCandidates(pr, platform).some((f) => MOVED_TO_PROJECT.has(renderedName(f, platform))));
-    if (JSON.stringify(live) !== JSON.stringify(movesBefore)) writeMoves(ctx, live, say);
+  const record = movesFile(ctx);
+  if (lexists(record)) {
+    if (mode === 'check') {
+      say('STALE   ' + record + ': a record of an earlier release; install removes it');
+      st.status = Math.max(st.status, 1);
+    } else if (mode === 'dry-run') say('WOULD REMOVE ' + record);
+    else {
+      journaled('remove', record, () => fs.unlinkSync(record), { env: ctx.env });
+      say('REMOVED ' + record);
+    }
   }
-  say('METHOD  installed: ' + counts.agents + ' agents, ' + counts.skills + ' skills, ' + counts.commands + ' commands from method/ into '
-    + 'Claude Code (agents, skills, commands), '
-    + 'Codex (custom agents without a tool list, skills; commands as skills with implicit invocation off) '
-    + 'and Kiro (agents, skills; commands as skills); the documents its rites name in ' + homes(ctx).scripts
-    + ' (no scripts: the rites run mhw commands)');
-  if (project !== null) {
-    say('PROJECT installed: ' + projectCounts.agents + ' agents, ' + projectCounts.skills + ' skills from ' + PROJECT_PREFIX + ' into '
-      + project + ' (.claude, .codex and .agents, .kiro); commands stay user level');
-  }
+  const scripts = wanted.filter((t) => scriptName(basename(t[0], platform))).length;
+  const carried = scripts === 1 ? ', with 1 script' : ', with ' + scripts + ' scripts';
+  const absent = !before && (mode === 'check' || mode === 'dry-run');
+  say('METHOD  ' + (absent ? 'not installed: ' : 'installed: ') + (counts.agents - st.agents) + ' agents, ' + (counts.skills - st.skills) + ' skills (' + counts.typed + ' typed by the user as /<name>) from method/ ' + (absent ? 'go ' : '') + 'into '
+    + 'Claude Code; the documents its rites name in ' + homes(ctx).scripts
+    + (scripts ? carried : ' (no scripts: the rites run mhw commands)'));
   return st.status;
 }
 
@@ -1366,124 +1113,17 @@ const within = (d, r) => {
   return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
 };
 
-/** The record of held Codex user copies, beside the documents directory. @param {Ctx} ctx */
-const holdsFile = (ctx) => join(ctx.platform, parentOf(homes(ctx).scripts, ctx.platform), 'project-holds.json');
-
-/**
- * The held entries, [{file, project}]; an absent or unreadable record holds nothing.
- * @param {Ctx} ctx @returns {Array<{ file: string, project: string }>}
- */
-function readHolds(ctx) {
-  try {
-    const doc = /** @type {unknown} */ (JSON.parse(readText(holdsFile(ctx))));
-    const list = isDict(doc) ? /** @type {Record<string, unknown>} */ (doc).holds : null;
-    if (!Array.isArray(list)) return [];
-    return list.filter((e) => isDict(e) && typeof e.file === 'string' && typeof e.project === 'string')
-      .map((e) => ({ file: String(e.file), project: String(e.project) }));
-  } catch {
-    return [];
-  }
-}
-
-/** @param {Ctx} ctx @param {Array<{ file: string, project: string }>} holds @param {(s: string) => void} say */
-function writeHolds(ctx, holds, say) {
-  const file = holdsFile(ctx);
-  if (!holds.length) {
-    if (lexists(file)) journaled('remove', file, () => fs.unlinkSync(file), { env: ctx.env });
-    say('HOLDS   ' + file + ': no Codex user copy is held');
-    return;
-  }
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  const tmp = file + '.new.' + process.pid;
-  journaled('write', file, () => {
-    writeText(tmp, JSON.stringify({ holds }, null, 2) + '\n', ctx.platform);
-    fs.renameSync(tmp, file);
-  }, { env: ctx.env });
-  say('HOLDS   ' + file + ': ' + holds.length + ' Codex user copies held until their project is trusted');
-}
-
-// Moved to project level (#577): an agent or skill that left method/ for one consuming project's own
-// .mhw/method/. Its user-level copy is the only copy until that project's copy is rendered, so a run removes
-// it only when a project recorded in project-moves.json (or this run's --project) carries the counterpart
-// file in the same harness carrier; otherwise it is HELD. A full uninstall removes it and the record.
-export const MOVED_TO_PROJECT = new Map([
-  ['content-writer', 577], ['content-reviewer', 577], ['published-voice', 577], ['content-publishing', 577],
-  ['positioning-sync', 577], ['funnel-review', 577],
-]);
-
-/** The record of projects that carry a moved name, beside the documents directory. @param {Ctx} ctx */
+/** The record earlier releases kept of the projects they rendered into, beside the documents directory. @param {Ctx} ctx */
 const movesFile = (ctx) => join(ctx.platform, parentOf(homes(ctx).scripts, ctx.platform), 'project-moves.json');
-
-/** The recorded projects; an absent or unreadable record names none. @param {Ctx} ctx @returns {string[]} */
-function readMoves(ctx) {
-  try {
-    const doc = /** @type {unknown} */ (JSON.parse(readText(movesFile(ctx))));
-    const list = isDict(doc) ? /** @type {Record<string, unknown>} */ (doc).projects : null;
-    return Array.isArray(list) ? list.filter((e) => typeof e === 'string').map(String) : [];
-  } catch {
-    return [];
-  }
-}
-
-/** @param {Ctx} ctx @param {string[]} projects @param {(s: string) => void} say */
-function writeMoves(ctx, projects, say) {
-  const file = movesFile(ctx);
-  if (!projects.length) {
-    if (lexists(file)) journaled('remove', file, () => fs.unlinkSync(file), { env: ctx.env });
-    say('MOVES   ' + file + ': no project carries a moved agent or skill');
-    return;
-  }
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  const tmp = file + '.new.' + process.pid;
-  journaled('write', file, () => {
-    writeText(tmp, JSON.stringify({ projects }, null, 2) + '\n', ctx.platform);
-    fs.renameSync(tmp, file);
-  }, { env: ctx.env });
-  say('MOVES   ' + file + ': ' + projects.length + ' project(s) carry a moved agent or skill');
-}
 
 /**
  * The agent or skill name a rendered file carries: the directory of a SKILL.md, else the file name without
- * its extension; '' for a Codex policy file (openai.yaml), which names no agent or skill.
+ * its extension.
  * @param {string} file @param {string} platform
  */
 function renderedName(file, platform) {
   const base = basename(file, platform);
-  if (base === 'openai.yaml') return '';
-  return base === 'SKILL.md' ? basename(parentOf(file, platform), platform) : base.replace(/\.(md|toml|json)$/, '');
-}
-
-/**
- * The moved name a user-level file renders, and its counterpart path inside a project, or null.
- * @param {string} file @param {Ctx} ctx @returns {{ name: string, counterpart: (project: string) => string } | null}
- */
-export function movedOf(file, ctx) {
-  const { platform } = ctx;
-  const sep = sepOf(platform);
-  const h = homes(ctx);
-  const name = renderedName(file, platform);
-  if (!MOVED_TO_PROJECT.has(name)) return null;
-  for (const k of /** @type {const} */ (['claude', 'codex', 'agents', 'kiro'])) {
-    const root = h[k].endsWith(sep) ? h[k] : h[k] + sep;
-    if (!file.startsWith(root)) continue;
-    const rel = file.slice(root.length);
-    return { name, counterpart: (project) => join(platform, projectCarriers(project, platform)[k], rel) };
-  }
-  return null;
-}
-
-/**
- * The first path whose nearest existing part (itself or an ancestor) resolves outside the project, or null.
- * @param {string} project @param {string[]} paths
- */
-function escapes(project, paths) {
-  const rp = real(project);
-  for (const p of paths) {
-    let q = path.resolve(p);
-    while (!lexists(q) && path.dirname(q) !== q) q = path.dirname(q);
-    if (!within(rp, real(q))) return p;
-  }
-  return null;
+  return base === 'SKILL.md' ? basename(parentOf(file, platform), platform) : base.replace(/\.md$/, '');
 }
 
 if (process.argv[1] && real(process.argv[1]) === real(fileURLToPath(import.meta.url))) {

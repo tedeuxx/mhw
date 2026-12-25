@@ -50,6 +50,9 @@ function project(w, name, key) {
   const d = proj(w, name);
   fs.mkdirSync(d, { recursive: true });
   if (key !== null) put(path.join(d, '.workstation-version'), key);
+  // Recorded with --project=<the directory>; status now reads the repository it runs in, so each is one.
+  const git = which('git');
+  if (!git || spawnSync(git, ['-C', d, 'init', '-q']).status !== 0) throw new Error('needs git on PATH');
   return d;
 }
 
@@ -63,14 +66,15 @@ const withProjects = (more) => (/** @type {Where} */ w) => {
   more?.(w);
 };
 
-/** The stand-in gh: it answers per STUB_* variables (by default: no open issue, the label present). */
+/** The stand-in gh: it answers per STUB_* variables (by default: no open issue, the label present). The first line of a page is its size. */
 export const STUB_GH = `#!/bin/sh
-[ -n "\${STUB_ISSUES+x}" ] || STUB_ISSUES='[]'
-[ -n "\${STUB_LABELS+x}" ] || STUB_LABELS='[{"name":"owner-action"}]'
-case "$1" in
-  issue) [ -n "$STUB_ERR" ] && printf '%s\\n' "$STUB_ERR" >&2
+[ -n "\${STUB_ISSUES+x}" ] || STUB_ISSUES=0
+[ -n "\${STUB_LABEL+x}" ] || STUB_LABEL='owner-action'
+case "$*" in
+  api*/issues\\?*) [ -n "$STUB_ERR" ] && printf '%s\\n' "$STUB_ERR" >&2
          printf '%s' "$STUB_ISSUES"; exit "\${STUB_CODE:-0}" ;;
-  label) printf '%s' "$STUB_LABELS"; exit "\${STUB_LABEL_CODE:-0}" ;;
+  api*/labels/*) [ -n "$STUB_LABEL_ERR" ] && printf '%s\\n' "$STUB_LABEL_ERR" >&2
+         printf '%s' "$STUB_LABEL"; exit "\${STUB_LABEL_CODE:-0}" ;;
 esac
 exit 99
 `;
@@ -87,7 +91,7 @@ export const CASES = [
     name: 'nothing-installed',
     setup: withProjects(),
     steps: [S([NONE]), S(['--summary', NONE]), S(['--verbose', NONE]), S(['--summary', NONE, '-v']),
-      S([NONE, '--project=work/key']), S(['--summary', NONE, '--project=work/missing'])],
+      S([NONE, '--project=work/key'])],
   },
   {
     name: 'user-only',
@@ -206,16 +210,16 @@ export const CASES = [
     name: 'owner-actions',
     setup: withProjects(),
     steps: [
-      S(['--summary', NONE], { env: { STUB_ISSUES: '[{"number":1},{"number":7},{"number":9}]' } }),
-      S([NONE], { env: { STUB_ISSUES: '[]' } }),
-      S(['--summary', NONE], { env: { STUB_ISSUES: '[]', STUB_LABELS: '[{"name":"owner-actions"}]' } }),
+      S(['--summary', NONE], { env: { STUB_ISSUES: '3\n1\n7\n9\n' } }),
+      S([NONE]),
+      S(['--summary', NONE], { env: { STUB_LABEL: '', STUB_LABEL_CODE: '1', STUB_LABEL_ERR: 'gh: Not Found (HTTP 404)' } }),
       S(['--summary', NONE], { env: { STUB_CODE: '4', STUB_ERR: 'synthetic: please run gh auth login' } }),
       S(['--summary', NONE], { env: { STUB_CODE: '1', STUB_ERR: 'HTTP 401: Bad credentials (synthetic)' } }),
       S(['--summary', NONE], { env: { STUB_CODE: '1', STUB_ERR: 'error connecting to api.github.com' } }),
       S(['--summary', NONE], { env: { STUB_CODE: '1', STUB_ERR: 'secret-ish synthetic detail' } }),
       S(['--summary', NONE], { env: { STUB_ISSUES: 'not json' } }),
       S(['--summary', NONE], { env: { STUB_ISSUES: '{"number": 1}' } }),
-      S(['--summary', NONE], { env: { STUB_ISSUES: '[]', STUB_LABEL_CODE: '1' } }),
+      S(['--summary', NONE], { env: { STUB_LABEL_CODE: '1' } }),
     ],
   },
   {
@@ -248,8 +252,7 @@ export const CASES = [
     steps: [S([NONE])], // the two --mcp-connect steps moved to mhw mcp check (#595, test/mcp/check.test.js)
   },
   {
-    // PR #535 (QA B1, lens finding 3): an empty --project= is no --project, as workstation.py's `if project:`
-    // read it: from a subdirectory of a repository the workspace is its git root, where the version key is.
+    // Recorded with an empty --project=: from a subdirectory of a repository the workspace is its git root.
     name: 'empty-project-value',
     setup: withProjects((w) => {
       const git = which('git');
@@ -264,7 +267,7 @@ export const CASES = [
   },
   {
     name: 'usage-errors',
-    steps: [S(['--bogus']), S(['--mcp-connect=0']), S(['--mcp-connect=99999']), S(['--mcp-connect=x']), S(['--overlay=/nonexistent/s22']),
-      S(['--overlay=-x']), S(['--overlay=']), S(['--yes']), S(['--project'])],
+    // The refusal of each option that left status (#751) is test/cli-surface.test.js's.
+    steps: [S(['--bogus']), S(['--yes'])],
   },
 ];

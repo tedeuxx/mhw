@@ -20,8 +20,11 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { readGolden, writeGolden, UPDATE } from '../helpers/golden.js';
 import { throwawayHome, which } from '../helpers/home.js';
-import { copyRecordedTree, snapshotTree } from '../helpers/parity.js';
+import { copyWorkingTree, snapshotTree } from '../helpers/parity.js';
 import { goldenName, differences as diffsOf, baseTree } from '../helpers/mcp-golden.js';
+import { stripStream } from '../helpers/s700.js';
+import { played } from '../helpers/removed-args.js';
+import { stripMcpStream } from '../helpers/s759.js';
 import { CASES, STUB_GH } from './cases.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -42,7 +45,7 @@ after(() => h.cleanup());
 
 /** Why the cases cannot run here, or ''. */
 function missing() {
-  if (!POSIX) return 'POSIX only: the throwaway trees of this suite are POSIX; Windows (WSL or Git Bash since #606) is measured by the Git Bash leg of the windows job';
+  if (!POSIX) return 'POSIX only: the throwaway trees of this suite are POSIX; Windows is not tested by CI';
   for (const t of TOOLS) if (!which(t)) return t + ' is not on PATH';
   return '';
 }
@@ -59,7 +62,7 @@ function archive(tree, describe) {
  */
 function prepare(from, label) {
   const tree = path.join(fs.mkdtempSync(path.join(h.dir, label + '-')), 'tree');
-  if (from === ROOT) copyRecordedTree(ROOT, tree);
+  if (from === ROOT) copyWorkingTree(ROOT, tree);
   else fs.cpSync(from, tree, { recursive: true, verbatimSymlinks: true });
   archive(tree, 'v3.1.0');
   fs.mkdirSync(path.join(tree, '.git'));
@@ -120,7 +123,9 @@ function play(c, tree, o = {}) {
       const args = step.args.map((a) => (a.startsWith('<P:') ? '--project=' + path.join(base, 'work', a.slice(3, -1)) : a === '<OVERLAY>' ? '--overlay=' + path.join(base, 'overlay') : a));
       /** @type {string} */
       const before = !step.setup && o.readOnly ? JSON.stringify([tree0(home), tree0(root)]) : '';
-      const p = spawnSync(NODE, [path.join(tree, 'bin', 'mhw.js'), ...args], { env, cwd: step.cwd ? path.join(base, step.cwd) : base, encoding: 'utf8', timeout: 600000 });
+      const now = played(tree, args);
+      const cwd = now.cwd ? path.resolve(base, now.cwd) : path.join(base, step.cwd ?? '');
+      const p = spawnSync(NODE, now.argv, { env: { ...env, ...now.env }, cwd, encoding: 'utf8', timeout: 600000 });
       const label = 'step' + i + ' ' + step.args.join(' ');
       out[label] = { code: p.status };
       if (step.setup) {
@@ -141,7 +146,7 @@ function play(c, tree, o = {}) {
 }
 
 /** @param {string} name @param {Record<string, any>} base @param {Record<string, any>} head */
-const differences = (name, base, head) => diffsOf(expected, name, base, head);
+const differences = (name, base, head) => diffsOf(expected, name, base, head, (t, s) => stripMcpStream(stripStream(t, s), s));
 
 test('every case has a golden transcript, every golden a case, and every expected difference names a case and says why', () => {
   const names = new Set(CASES.map((c) => c.name));
@@ -156,7 +161,7 @@ test('every case has a golden transcript, every golden a case, and every expecte
   }
 });
 
-test('golden: the Node status view matches the transcripts of workstation.py', { skip: (!DARWIN && 'the transcripts were recorded on macOS; the live arm runs on Linux') || missing() || (UPDATE && 'MHW_UPDATE_GOLDEN=1') }, () => {
+test('golden: the Node status view matches the transcripts of workstation.py', { skip: (!DARWIN && 'the transcripts were recorded on macOS; these cases run in CI on the release candidate only') || missing() || (UPDATE && 'MHW_UPDATE_GOLDEN=1') }, () => {
   const tree = prepare(ROOT, 'head');
   /** @type {string[]} */
   const diffs = [];

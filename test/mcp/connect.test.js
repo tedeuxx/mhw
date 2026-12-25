@@ -10,13 +10,13 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { throwawayHome } from '../helpers/home.js';
 import { mcpHomes } from '../helpers/mcp-home.js';
 import * as M from '../../src/render/mcp.js';
 import * as C from '../../src/commands/mcp-connect.js';
 import { ActiveSet } from '../../src/commands/mcp-active.js';
-import { put, putJson, policyCopy } from '../render/mcp-cases.js';
+import { put, putJson, policyCopy, configureByHand } from '../render/mcp-cases.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const RENDER = path.join(ROOT, 'src', 'render', 'mcp.js');
@@ -29,7 +29,9 @@ after(() => box.cleanup());
 const BASE = box.dir;
 const synth = () => 'synthetic-' + crypto.randomBytes(12).toString('hex');
 
-const { mkHome, targets, writeSource, cleanEnv } = mcpHomes(BASE, RENDER);
+const { mkHome, targets, writeSource, cleanEnv, data } = mcpHomes(BASE, RENDER);
+/** @param {string} h */
+const configure = (h) => configureByHand(path.join(data(h), 'local-overlay', 'mcp-servers.json'), Object.values(targets(h)));
 /** @param {string} p */
 const jload = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
 /** A child run while this process keeps serving the HTTP stub. @param {string[]} args @param {Record<string, string>} env */
@@ -149,22 +151,21 @@ group('the behaviour table', { skip: POSIX_ONLY }, () => {
     assert.equal(await C.probeStdio([NODE, STUB, 'ok', path.join(d, 'ok')], env, 5, missingHome), 'fail: could not start', 'it starts in HOME, and a missing HOME cannot start it');
   });
 
-  test('${VAR} expansion: Claude Code and Kiro expand command, args and env; Codex does not', async () => {
+  test('${VAR} expansion: command, args and env are expanded', async () => {
     const d = fs.mkdtempSync(path.join(BASE, 'expand-'));
     const ctx = ctxOf(d, { SYNTH_X: 'expanded-value' });
     const entry = new Map(Object.entries({ command: NODE, args: [STUB, 'argcheck', path.join(d, 'argcheck'), '${SYNTH_X}'], env: new Map([['SYNTH_E', '${SYNTH_X}']]) }));
-    for (const [surface, want] of [['claude-code', 'ok'], ['kiro', 'ok'], ['codex', 'fail: exited 5']]) assert.equal(await C.probe(surface, entry, 10, ctx), want, surface);
+    assert.equal(await C.probe('claude-code', entry, 10, ctx), 'ok');
     assert.equal(C.expand('${SYNTH_UNSET_X:-value}', {}), 'value');
     assert.equal(C.expand('${SYNTH_SET_X:-value}', { SYNTH_SET_X: 'mine' }), 'mine');
     assert.equal(C.expand('${SYNTH_EMPTY:-value}', { SYNTH_EMPTY: '' }), 'value', 'an empty value takes the default, as the original read it');
     assert.equal(C.expand('${SYNTH_UNSET_X}|$SYNTH_X|${1BAD}', { SYNTH_X: 'x' }), '|$SYNTH_X|${1BAD}');
     // A later env value sees an earlier one; a value that is not a string is its Python str().
-    const later = C.stdioCommand('kiro', new Map(Object.entries({ command: 'c', args: [1, true, null], env: new Map(Object.entries({ A: 'a', B: '${A}b', N: 2.5 })) })), {});
+    const later = C.stdioCommand('claude-code', new Map(Object.entries({ command: 'c', args: [1, true, null], env: new Map(Object.entries({ A: 'a', B: '${A}b', N: 2.5 })) })), {});
     assert.deepEqual(later?.[0], ['c', '1', 'True', 'None']);
     assert.equal(later?.[1].B, 'ab');
-    assert.equal(C.stdioCommand('codex', new Map(Object.entries({ command: 'c', env: new Map([['B', '${A}']]) })), { A: 'a' })?.[1].B, '${A}');
-    assert.equal(C.stdioCommand('kiro', new Map(Object.entries({ command: '' })), {}), null);
-    assert.equal(C.stdioCommand('kiro', new Map(Object.entries({ command: 'c', args: 'x' })), {}), null);
+    assert.equal(C.stdioCommand('claude-code', new Map(Object.entries({ command: '' })), {}), null);
+    assert.equal(C.stdioCommand('claude-code', new Map(Object.entries({ command: 'c', args: 'x' })), {}), null);
   });
 
   test('no configured header is sent (a header can carry a credential); the probe names itself', async () => {
@@ -208,7 +209,7 @@ group('the behaviour table', { skip: POSIX_ONLY }, () => {
     // Through the CLI on Claude Code: a ${VAR} expanded into userinfo stays on this machine.
     const h = mkHome('home-connect-userinfo');
     writeSource(h, { version: 1, active_set: {}, servers: { 'h-u': { command: '/bin/echo' } } });
-    assert.equal(spawnSync(NODE, [RENDER], { env: cleanEnv(h), cwd: BASE }).status, 0);
+    configure(h);
     const cc = jload(targets(h)['claude-code']);
     cc.mcpServers['h-u'] = { type: 'http', url: URL_BASE.replace('//', '//${SYNTH_SECRET_VAR}@') + '/ok' };
     putJson(targets(h)['claude-code'], cc);
@@ -248,10 +249,10 @@ group('the behaviour table', { skip: POSIX_ONLY }, () => {
     assert.equal(C.credentialFree(new URL('http:\\\\U:P@h/x')), false, 'the spelling with no //');
   });
 
-  test('Codex URLs are never ${VAR}-expanded; Claude Code and Kiro URLs are (QA B2, PR #530)', async () => {
+  test('URLs are ${VAR}-expanded (QA B2, PR #530)', async () => {
     const ctx = ctxOf(BASE, { SYNTH_PATH: 'ok' });
     const entry = new Map(Object.entries({ type: 'http', url: URL_BASE + '/${SYNTH_PATH}' }));
-    for (const [surface, want] of [['codex', 'fail: http 404'], ['claude-code', 'ok'], ['kiro', 'ok']]) assert.equal(await C.probe(surface, entry, 5, ctx), want, surface);
+    assert.equal(await C.probe('claude-code', entry, 5, ctx), 'ok');
   });
 
   test('the proxy environment is not used, on the engine this runs on (declared difference 6)', async () => {
@@ -297,55 +298,41 @@ group('the behaviour table', { skip: POSIX_ONLY }, () => {
     assert.equal(C.INITIALIZE_TEXT, JSON.stringify(C.INITIALIZE).replaceAll('":', '": ').replaceAll(',"', ', "'), 'json.dumps of the initialize request');
   });
 
-  test('configured(): enabled only per agent harness; unreadable is null', () => {
+  test('configured(): every server object; absent is empty, unreadable is null', () => {
     const h = mkHome('home-configured');
     const ctx = ctxOf(h);
-    put(targets(h).codex, '[mcp_servers.on-a]\ncommand = "/bin/echo"\n\n[mcp_servers.off-b]\nenabled = false\ncommand = "/bin/echo"\n');
-    assert.deepEqual([...(C.configured('codex', ctx)?.keys() ?? [])], ['on-a']);
-    putJson(targets(h).kiro, { mcpServers: { a: {}, b: { disabled: true }, c: 3 } });
-    assert.deepEqual([...(C.configured('kiro', ctx)?.keys() ?? [])], ['a']);
-    putJson(targets(h)['claude-code'], { mcpServers: { a: { disabled: true } } });
+    assert.deepEqual(C.configured('claude-code', ctx), new Map());
+    putJson(targets(h)['claude-code'], { mcpServers: { a: { disabled: true }, c: 3 } });
     assert.deepEqual([...(C.configured('claude-code', ctx)?.keys() ?? [])], ['a'], 'Claude Code has no per-server switch in this file');
-    put(targets(h).codex, '﻿x = 1\n');
-    assert.equal(C.configured('codex', ctx), null, 'a byte-order mark is not TOML');
-    put(targets(h).codex, 'mcp_servers = 3\n');
-    assert.equal(C.configured('codex', ctx), null);
-    put(targets(h).kiro, '{');
-    assert.equal(C.configured('kiro', ctx), null);
-    fs.rmSync(targets(h).kiro);
-    assert.deepEqual(C.configured('kiro', ctx), new Map());
+    put(targets(h)['claude-code'], '{');
+    assert.equal(C.configured('claude-code', ctx), null);
   });
 });
 
 group('the connection check, through the CLI', { skip: POSIX_ONLY }, () => {
-  test('stdio members are started as each harness has them, nothing is printed but names, every server is killed', async () => {
+  test('stdio members are started as Claude Code has them, nothing is printed but names, every server is killed', async () => {
     const canary = synth();
     const h = mkHome('home-connect');
     const pids = path.join(h, 'pids');
     fs.mkdirSync(pids);
     const server = (/** @type {string} */ m, more = {}) => ({ command: NODE, args: [STUB, m, path.join(pids, m)], ...more });
     writeSource(h, { version: 1, active_set: {}, servers: { 's-ok': server('ok'), 's-err': server('error'), 's-hang': server('hang'), 's-secret': server('needenv', { secrets: { SYNTH_TOKEN: 'env:SYNTH_SRC' } }), 's-web': { command: '/bin/echo' } } });
-    assert.equal(spawnSync(NODE, [RENDER], { env: cleanEnv(h), cwd: BASE }).status, 0, 'the renderer writes every surface');
+    configure(h);
     const started = path.join(h, 'not-a-member-started');
     const cc = jload(targets(h)['claude-code']);
     cc.mcpServers['s-web'] = { type: 'http', url: URL_BASE + '/login' };
     cc.mcpServers['chrome-devtools'] = { command: '/usr/bin/touch', args: [started] };
     cc.mcpServers['claude-in-chrome'] = { command: '/usr/bin/touch', args: [started] };
-    delete cc.mcpServers['s-hang'];
     putJson(targets(h)['claude-code'], cc);
-    const kiro = jload(targets(h).kiro);
-    kiro.mcpServers['s-hang'].disabled = true;
-    putJson(targets(h).kiro, kiro);
     const p = await runAsync(['--active', '--mode=connect', '--timeout=2'], cleanEnv(h, { SYNTH_SRC: 'synthetic-token-' + canary, SYNTH_CANARY: canary }));
     const out = p.stdout + p.stderr;
     assert.equal(p.code, 1, out);
-    for (const surface of ['codex', 'claude-code', 'kiro']) {
+    for (const surface of ['claude-code']) {
       assert.ok(p.stdout.includes('OK      ' + surface + ': s-ok: ok (MCP connect)'), surface);
       assert.ok(p.stdout.includes('FAIL    ' + surface + ': s-err: fail: error response (MCP connect)'), surface);
       assert.ok(p.stdout.includes('OK      ' + surface + ': s-secret: ok (MCP connect)'), surface + ': the secret reaches the server through the launcher');
     }
-    assert.ok(p.stdout.includes('FAIL    codex: s-hang: fail: timeout (MCP connect)'));
-    assert.ok(!p.stdout.includes('kiro: s-hang'), 'a member turned off on an agent harness is not checked there');
+    assert.ok(p.stdout.includes('FAIL    claude-code: s-hang: fail: timeout (MCP connect)'));
     assert.ok(p.stdout.includes('OK      claude-code: s-web: needs login (MCP connect)'));
     assert.ok(!out.includes(canary), 'neither stderr nor a value is printed');
     assert.ok(!out.includes('127.0.0.1') && !out.includes(STUB), 'no URL and no command is printed');
@@ -357,36 +344,33 @@ group('the connection check, through the CLI', { skip: POSIX_ONLY }, () => {
   test('all ok exits 0 at the default timeout; an undeclared set checks nothing', async () => {
     const h = mkHome('home-connect-ok');
     writeSource(h, { version: 1, active_set: {}, servers: { 's-ok': { command: NODE, args: [STUB, 'ok', path.join(h, 'pid')] } } });
-    assert.equal(spawnSync(NODE, [RENDER], { env: cleanEnv(h), cwd: BASE }).status, 0);
+    configure(h);
     let p = await runAsync(['--active', '--mode=connect'], cleanEnv(h));
     assert.equal(p.code, 0, p.stdout + p.stderr);
-    // Codex, Claude Code and Kiro, and the Claude desktop app where it is published (macOS here).
-    assert.equal(p.stdout.split(': s-ok: ok (MCP connect)').length - 1, process.platform === 'darwin' ? 4 : 3);
+    // Claude Code, and the Claude desktop app where it is published (macOS here).
+    assert.equal(p.stdout.split(': s-ok: ok (MCP connect)').length - 1, process.platform === 'darwin' ? 2 : 1);
     writeSource(h, { version: 1, servers: { 's-ok': { command: '/bin/echo' } } });
     p = await runAsync(['--active', '--mode=connect'], cleanEnv(h));
     assert.equal(p.code, 0);
     assert.match(p.stdout, /SKIP {4}MCP connect: no active set is declared/);
   });
 
-  test('connect starts a policy server in the set where each harness has it', async () => {
+  test('connect starts a policy server in the set where Claude Code has it', async () => {
     const h = mkHome('home-ext-connect');
     const ok = { command: NODE, args: [STUB, 'ok', path.join(h, 'pid')] };
-    // Since ADR-0058 the policy names Claude Code, Codex and Kiro, so a stub stands in for the policy's copy on
-    // each of the three, and the local definition names the server as the policy has it (a set member).
+    // A stub stands in for the policy's copy, and the local definition names the server as the policy has it (a set member).
     writeSource(h, { version: 1, active_set: {}, servers: { 'chrome-devtools': policyCopy() } });
-    fs.writeFileSync(targets(h).codex, '[mcp_servers.chrome-devtools]\ncommand = ' + JSON.stringify(ok.command) + '\nargs = ' + JSON.stringify(ok.args) + '\n');
-    putJson(targets(h).kiro, { mcpServers: { 'chrome-devtools': ok } });
     putJson(targets(h)['claude-code'], { mcpServers: { 'chrome-devtools': { ...ok, type: 'stdio' } } });
     const p = await runAsync(['--active', '--mode=connect', '--timeout=5'], cleanEnv(h));
     assert.equal(p.code, 0, p.stdout + p.stderr);
-    for (const surface of ['codex', 'kiro', 'claude-code']) assert.ok(p.stdout.includes('OK      ' + surface + ': chrome-devtools: ok (MCP connect)'), surface);
+    for (const surface of ['claude-code']) assert.ok(p.stdout.includes('OK      ' + surface + ': chrome-devtools: ok (MCP connect)'), surface);
   });
 });
 
 test('Windows: the connection check is not available, and says so', async () => {
   const lines = /** @type {string[]} */ ([]);
   const ctx = { env: {}, platform: 'win32', cwd: BASE, out: (/** @type {string} */ s) => { lines.push(s); }, err: () => {} };
-  const aset = new ActiveSet(M.activeFacts(null, ctx));
+  const aset = new ActiveSet(M.activeFacts(null));
   assert.equal(await C.connect(aset, 30, ctx), 0);
   assert.deepEqual(lines, ['SKIP    MCP connect: not available on Windows (MCP connect)\n']);
 });

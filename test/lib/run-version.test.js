@@ -1,4 +1,5 @@
 // runAbsolute (process run by absolute path) and the version helpers behind the NODE line (D11).
+import '../helpers/isolate.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';

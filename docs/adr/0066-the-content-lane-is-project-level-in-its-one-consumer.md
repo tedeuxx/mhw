@@ -109,6 +109,19 @@ Option 1.
 - Neutral: `positioning-sync` and `funnel-review` were already conditional on a project rule (ADR-0065);
   they now exist only where that rule does.
 
+## Amendment 2026-12-24: mhw installs nothing into a project, and the held copies go ([#700](https://github.com/tedeuxx/mhw/issues/700))
+
+**Status of this amendment: accepted 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547), at the merge of the pull request that carries it).**
+
+- **`mhw install --project` and the `.mhw/method/` source are removed**, as the ratification of 2026-12-19 decided:
+  a project that uses the lane keeps its own files in its `.claude/`, maintained there.
+- **A user-level copy of one of the six names is no longer held.** install and uninstall remove it, with a copy of it beside
+  it, readable by the owner only, and say that a project keeps its own. The record of projects (`project-moves.json`) goes.
+- **Files mhw rendered into a project stay where they are.** They are the project's.
+- *Cost:* a machine whose project does not carry the lane yet loses the installed copy; the copy beside it has the text.
+
+*Evidence level:* written and tested; not installed.
+
 ## Links
 
 - [#577](https://github.com/tedeuxx/mhw/issues/577), [#571](https://github.com/tedeuxx/mhw/issues/571)

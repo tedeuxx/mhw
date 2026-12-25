@@ -40,7 +40,7 @@
       "stdout": "OK: valid preference profile; no installation or permission grant\n",
       "stderr": "",
       "tree": [
-        "profile.json file 644 decdcdf0f400a4d046c0cb94012263fb50eb88d290f41129eda39ecff37f038c"
+        "profile.json file 644 32f9531f2bea9b1916e2924e12de2b922d0e6afd8b592150e0c3d01899c5847c"
       ]
     },
     {
@@ -54,7 +54,7 @@
       "stdout": "",
       "stderr": "REFUSE: profile exceeds the size limit; contents omitted\n",
       "tree": [
-        "profile.json file 644 d872da125425b89072a5c5437ec9574e9cea99b443ee1357ecb1e41ee7b1855b"
+        "profile.json file 644 2961232b21ee33a747b86f3f9d806b4e577f910319ccbafb58940fae5390e463"
       ]
     },
     {
@@ -68,7 +68,7 @@
       "stdout": "",
       "stderr": "REFUSE: profile.conversation.language: unsupported choice\n",
       "tree": [
-        "profile.json file 644 88e931db845f0ed1096ebb5c4e029f3faa0fd8c8eb599b5fddb143263c9b3cbe"
+        "profile.json file 644 cd86246d5b064ee86d1ebc386d44b640058fe647895cd451857c220b00408af8"
       ]
     }
   ]

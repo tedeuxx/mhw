@@ -1,12 +1,11 @@
-// The S23 parity cases (#494, convention 3 of #470): `mhw check`, `--prerequisites` and `--project=DIR`,
-// each case on a fresh throwaway HOME and admin root, every step through `node <tree>/bin/mhw.js`. At the
+// The S23 parity cases (#494, convention 3 of #470): `mhw check` and its prerequisites section (recorded as
+// `--prerequisites`: test/helpers/removed-args.js), each case on a fresh throwaway HOME and admin root, every step through `node <tree>/bin/mhw.js`. At the
 // base revision check ran global/workstation.py (prerequisites.py, merge_authority.py); at the head it runs
 // src/commands/check.js. Steps marked setup run the same code on both sides and record only their exit code.
 // Every name, value, token and file here is SYNTHETIC; gh is always a stand-in, never the real one, and the
 // services are test/check/fake-service.js on 127.0.0.1.
 import fs from 'node:fs';
 import path from 'node:path';
-import { BLOCK, CORRECTED_SECTION, HISTORY, LEGACY_SECTION, RC_BRIEF, brief } from './briefs.js';
 
 export const NAME = 'personal-multi-harness-workstation-configuration';
 export const LOGIN = 'fake-login-never-printed';
@@ -14,7 +13,7 @@ export const TOKEN = 'fake-token-for-tests-0000';
 
 /**
  * @typedef {{ home: string, root: string, dir: string, tree: string }} Where
- * @typedef {{ args: string[], setup?: boolean, env?: Record<string, string>, archive?: string, cwd?: string,
+ * @typedef {{ args: string[], setup?: boolean, env?: Record<string, string>, archive?: string,
  *   pre?: (w: Where) => void, post?: (w: Where) => string }} Step
  * @typedef {{ name: string, mode: 'bare' | 'full', package?: boolean, service?: boolean, proxy?: boolean, pathPrefix?: string, stubs?: Record<string, string>,
  *   env?: Record<string, string>, setup?: (w: Where) => void, steps: Step[] }} Case
@@ -33,8 +32,6 @@ const darwin = process.platform === 'darwin';
 const adminDir = (w) => w.root + (darwin ? '/Library/Application Support/' : '/etc/') + NAME;
 /** @param {Where} w */
 const dropin = (w) => w.root + (darwin ? '/Library/Application Support/ClaudeCode' : '/etc/claude-code') + '/managed-settings.d/50-' + NAME + '.json';
-/** @param {Where} w @param {string} name */
-const proj = (w, name) => path.join(w.dir, 'work', name);
 
 const NONE = '--overlay=none';
 const OVERLAY = '<OVERLAY>';
@@ -80,12 +77,13 @@ printf '%s\\n' "$*" >> "$STUB_LOG"
 case "$1 $2" in
   "--version "*) echo "gh version 2.40.1 (2024-01-01)"; exit 0 ;;
   "auth status") echo "\${FAKE_GH_MSG:-Logged in to github.com account} $FAKE_LOGIN"; exit "\${FAKE_GH_AUTH:-0}" ;;
-  "repo view") [ -n "\${FAKE_VIEW_FAIL:-}" ] && { cat "$STUB_REPO"; exit 1; }; cat "$STUB_REPO"; exit 0 ;;
+  "api rate_limit") exit "\${FAKE_API:-3}" ;;
+  "api repos/"*) [ -n "\${FAKE_VIEW_FAIL:-}" ] && { cat "$STUB_REPO"; exit 1; }; cat "$STUB_REPO"; exit 0 ;;
 esac
 exit 3
 `;
 
-const MATCHING = { mergeCommitAllowed: true, squashMergeAllowed: false, rebaseMergeAllowed: false };
+const MATCHING = { allow_merge_commit: true, allow_squash_merge: false, allow_rebase_merge: false };
 /** The GitHub cases' common setup: the gh shim, the gh item, an overlay repository, a matching repository. @param {(w: Where) => void} [more] */
 const github = (more) => (/** @type {Where} */ w) => {
   shim(w, 'gh', GH_SHIM);
@@ -112,32 +110,7 @@ const tfenvShim = (w) => shim(w, 'terraform', '#!/bin/sh\n'
   + "  echo x >> '" + path.join(w.dir, 'installed') + "'; echo 'Installing now as TFENV_AUTO_INSTALL==true'; exit 126\nfi\n"
   + "echo 'Terraform v1.5.0'\n");
 
-// ---------------------------------------------------------------------------------------------------
-// The merge-authority project briefs (global/merge_authority_test.py).
-
-/** The installed skill copies, from the tree under test, behind a managed-by front matter. @param {Where} w @param {string[]} [harnesses] */
-function installCopies(w, harnesses = ['.claude', '.agents', '.kiro']) {
-  // #698: the contract lives in the scm skill (the merge-authority skill until then); the reader reads skills/scm.
-  const skill = fs.readFileSync(path.join(w.tree, 'method', 'skills', 'scm', 'SKILL.md'), 'utf8');
-  for (const h of harnesses) put(path.join(w.home, h, 'skills', 'scm', 'SKILL.md'), '---\nmanaged-by: x\n---\n' + skill);
-}
-/** @param {Where} w */
-const kiroCopy = (w) => path.join(w.home, '.kiro', 'skills', 'scm', 'SKILL.md');
-/** A step that writes the project brief and checks it. @param {string} text @param {Partial<Step>} [more] */
-const B = (text, more = {}) => C(['--prerequisites', NONE, '<P:p>'], { pre: (w) => put(path.join(proj(w, 'p'), 'AGENTS.md'), brief(text)), ...more });
-/** @param {string} line */
-const withLine = (line) => CORRECTED_SECTION.replace('- loop-model:', line + '\n- loop-model:');
-const RC = CORRECTED_SECTION.replace('- loop-model: trunk-single-env\n', '- loop-model: trunk-single-env\n- integration-branch: rc/next\n');
-/** @param {string} line */
-const rcWith = (line) => RC.replace('- loop-model:', line + '\n- loop-model:');
 const EMPTY_DECL = { WORKSTATION_PREREQUISITES: '<BASE>/empty.json' };
-/** @param {(w: Where) => void} [more] */
-const projectSetup = (more) => (/** @type {Where} */ w) => {
-  put(path.join(w.dir, 'empty.json'), '{"lanes": {}, "items": []}');
-  fs.mkdirSync(proj(w, 'p'), { recursive: true });
-  installCopies(w);
-  more?.(w);
-};
 
 /** @type {Case[]} */
 export const CASES = [
@@ -247,13 +220,13 @@ export const CASES = [
     steps: [
       P({ post: ghLog }),
       // Squash on is drift, and never applied.
-      P({ pre: (w) => repoJson(w, { mergeCommitAllowed: true, squashMergeAllowed: true, rebaseMergeAllowed: false }), post: (w) => ghLog(w) + '\nrepo.json: ' + fs.readFileSync(path.join(w.dir, 'repo.json'), 'utf8') }),
+      P({ pre: (w) => repoJson(w, { allow_merge_commit: true, allow_squash_merge: true, allow_rebase_merge: false }), post: (w) => ghLog(w) + '\nrepo.json: ' + fs.readFileSync(path.join(w.dir, 'repo.json'), 'utf8') }),
       // #206: an unreadable repository is not credited, even when gh printed a matching document.
       P({ pre: (w) => repoJson(w, MATCHING), env: { FAKE_VIEW_FAIL: '1' } }),
       // An absent or non-boolean field reads unknown and is drift.
-      P({ pre: (w) => repoJson(w, { mergeCommitAllowed: true, squashMergeAllowed: null }) }),
+      P({ pre: (w) => repoJson(w, { allow_merge_commit: true, allow_squash_merge: null }) }),
       P({ pre: (w) => put(path.join(w.dir, 'repo.json'), '[1, 2]') }),
-      P({ pre: (w) => repoJson(w, { mergeCommitAllowed: 1, squashMergeAllowed: false, rebaseMergeAllowed: false }) }),
+      P({ pre: (w) => repoJson(w, { allow_merge_commit: 1, allow_squash_merge: false, allow_rebase_merge: false }) }),
       // Unauthenticated: no repository read.
       P({ pre: (w) => repoJson(w, MATCHING), env: { FAKE_GH_AUTH: '1', FAKE_GH_MSG: 'You are not logged into any GitHub hosts.' }, post: ghLog }),
       // Offline, gh auth status fails like a rejected token: not a claim of no login.
@@ -399,110 +372,6 @@ export const CASES = [
     setup: (w) => put(path.join(w.dir, 'empty.json'), '{"lanes": {}, "items": []}'),
     steps: [C([NONE]), U(['install', '--yes', '--no-admin', NONE]), C([NONE]),
       C([NONE], { archive: 'v3.2.0' })],
-  },
-  {
-    name: 'project-briefs',
-    mode: 'bare',
-    env: EMPTY_DECL,
-    setup: projectSetup(),
-    steps: [
-      B(LEGACY_SECTION + '\n' + BLOCK), B(LEGACY_SECTION), B(CORRECTED_SECTION),
-      ...['- executor: owner', '- merged-by: developer', '- merges: orchestrator'].map((l) => B(withLine(l))),
-      ...['- hold: owner ratification for all published content', '- holds-removed: iac', '- holds: (1) iac (2) articles',
-        '- verdict: APPROVE-PENDING-HUMAN for boundary', '- boundary: owner',
-        '- boundary-trigger: published content, which the owner ratifies before merge', '- reviewer: product-lead',
-        '- boundary-trigger:', 'not a key value line', '* contract: merge-authority v1'].map((l) => B(withLine(l))),
-      B(CORRECTED_SECTION.replace('<!-- merge-authority:end -->', '- boundary-trigger: any change under `apps/edge/` or to a public route\'s metadata\n<!-- merge-authority:end -->')),
-      B(CORRECTED_SECTION.replaceAll('trunk-single-env', 'gitflow-multi-env')),
-      B(CORRECTED_SECTION.replace('- loop-model: trunk-single-env', '- loop-model: trunk-multi-env')),
-      B(CORRECTED_SECTION.replace('- loop-model: trunk-single-env', '- loop-model: gitflow-multi-env')),
-      B(CORRECTED_SECTION + HISTORY),
-      B(CORRECTED_SECTION + HISTORY + '\nThe gate escalates the **boundary class** to the owner.\n'),
-      B(CORRECTED_SECTION + '\nEvery boundary diff waits for the owner\'s own click.\n'),
-      B(CORRECTED_SECTION.replace(BLOCK, '')),
-      B(CORRECTED_SECTION + '\n' + BLOCK),
-      B(CORRECTED_SECTION.replace('<!-- merge-authority:end -->', '')),
-      B(CORRECTED_SECTION.replace('- contract: merge-authority v1\n', '')),
-      B(CORRECTED_SECTION.replace('- contract: merge-authority v1\n', '- contract: merge-authority v1\n- contract: merge-authority v1\n')),
-      B(CORRECTED_SECTION.replace('merge-authority v1', 'merge-authority one')),
-      B(CORRECTED_SECTION + '\n- an example, quoted:\n\n    ```\n' + BLOCK + '    ```\n'),
-      B(CORRECTED_SECTION.replace(BLOCK, BLOCK.split('\n').map((l) => '  ' + l).join('\n'))),
-      B(RC_BRIEF + '\n' + BLOCK.replace('- loop-model: trunk-single-env\n', '- loop-model: trunk-single-env\n- integration-branch: rc/next\n')),
-      B(RC_BRIEF + '\n' + BLOCK),
-      ...['- rc-hold: none', '- promotion-executor: quality-assurance', '- integration-branch: rc/other', '- integration-branch: `not a branch!`'].map((l) => B(rcWith(l))),
-      B(RC.replaceAll('trunk-single-env', 'gitflow-multi-env')),
-      B(RC + '\nSlices merge into rc/next; the release candidate waits for the owner.\n'),
-      B(CORRECTED_SECTION + '\nWhere the method and this file disagree, this file wins.\n'),
-      B(CORRECTED_SECTION + '\nOn merge authority this file wins? No.\n'),
-      B(CORRECTED_SECTION + '\nThe gate never merges the boundary; the boundary class is held for review. It does not merge boundary diffs.\n'),
-      B(CORRECTED_SECTION + '\nLoop model: gitflow-multi-env, says «loop model: trunk-other» in a quote.\n'),
-      B(CORRECTED_SECTION + '\n~~~\nThe gate escalates the boundary class.\n~~~\n'),
-      B(CORRECTED_SECTION.replace('merge-authority v1', 'merge-authority v0')),
-    ],
-  },
-  {
-    name: 'project-fail-closed',
-    mode: 'bare',
-    env: EMPTY_DECL,
-    setup: projectSetup((w) => put(path.join(proj(w, 'p'), 'AGENTS.md'), brief(CORRECTED_SECTION))),
-    steps: [
-      C(['--prerequisites', NONE, '<P:p>']),
-      C(['--prerequisites', NONE, '<P:p>'], { pre: (w) => {
-        const t = fs.readFileSync(kiroCopy(w), 'utf8');
-        put(kiroCopy(w) + '.s23', t);
-        put(kiroCopy(w), t.replace(/"version": \d+/, '"version": 0'));
-      } }),
-      C(['--prerequisites', NONE, '<P:p>'], { pre: (w) => put(kiroCopy(w), fs.readFileSync(kiroCopy(w) + '.s23', 'utf8').replace('```merge-authority-contract', '```json')) }),
-      C(['--prerequisites', NONE, '<P:p>'], { pre: (w) => put(kiroCopy(w), Buffer.from([0xff, 0xfe, 0x00, 0x6e])) }),
-      C(['--prerequisites', NONE, '<P:p>'], { pre: (w) => put(kiroCopy(w), fs.readFileSync(kiroCopy(w) + '.s23', 'utf8').replace('"declaration-versions": [1]', '"declaration-versions": []')) }),
-      C(['--prerequisites', NONE, '<P:p>'], { pre: (w) => put(kiroCopy(w), fs.readFileSync(kiroCopy(w) + '.s23', 'utf8').replace('"contract": "merge-authority"', '"contract": "merge-authority",,')) }),
-      C(['--prerequisites', NONE, '<P:p>'], { pre: (w) => put(kiroCopy(w), fs.readFileSync(kiroCopy(w) + '.s23', 'utf8').replace('"safe": "APPROVE-AND-MERGE"', '"safe": "APPROVE-SOMETHING"')) }),
-      C(['--prerequisites', NONE, '<P:p>'], { pre: (w) => put(kiroCopy(w), fs.readFileSync(kiroCopy(w) + '.s23', 'utf8')) }),
-      C(['--prerequisites', NONE, '<P:p>'], { pre: (w) => put(path.join(proj(w, 'p'), 'AGENTS.md'), brief(CORRECTED_SECTION.replace('merge-authority v1', 'merge-authority v2'))) }),
-      C(['--prerequisites', NONE, '<P:p>'], { pre: (w) => {
-        for (const h of ['.claude', '.agents', '.kiro']) fs.rmSync(path.join(w.home, h, 'skills'), { recursive: true, force: true });
-      } }),
-      C(['--prerequisites', NONE, '<P:p>'], { pre: (w) => installCopies(w, ['.agents']) }),
-    ],
-  },
-  {
-    name: 'project-paths',
-    mode: 'bare',
-    env: EMPTY_DECL,
-    setup: projectSetup((w) => {
-      put(path.join(proj(w, 'p'), 'AGENTS.md'), brief(CORRECTED_SECTION));
-      fs.mkdirSync(proj(w, 'none'), { recursive: true });
-      fs.mkdirSync(path.join(proj(w, 'dir'), 'AGENTS.md'), { recursive: true });
-      put(path.join(w.home, 'proj', 'AGENTS.md'), brief(CORRECTED_SECTION));
-      put(path.join(proj(w, 'file')), 'x');
-      fs.symlinkSync(proj(w, 'p'), proj(w, 'link'));
-    }),
-    steps: [
-      C(['--prerequisites', NONE, '<P:none>']),
-      C(['--prerequisites', NONE, '<P:dir>']),
-      C(['--prerequisites', NONE, '<P:file>']),
-      C(['--prerequisites', NONE, '<P:missing>']),
-      C(['--prerequisites', NONE, '<P:link>']),
-      C(['--prerequisites', NONE, '--project=~/proj']),
-      C(['--prerequisites', NONE, '--project=']),
-      C(['--prerequisites', NONE, '--project=.'], { cwd: 'work/p' }),
-      C(['--prerequisites', NONE, '--project=../p/'], { cwd: 'work/none' }),
-    ],
-  },
-  {
-    name: 'project-not-utf8',
-    mode: 'bare',
-    env: EMPTY_DECL,
-    setup: projectSetup((w) => put(path.join(proj(w, 'p'), 'AGENTS.md'), Buffer.from([0x23, 0x20, 0xff, 0x0a]))),
-    steps: [C(['--prerequisites', NONE, '<P:p>'])],
-  },
-  {
-    name: 'usage-errors',
-    mode: 'bare',
-    env: EMPTY_DECL,
-    setup: (w) => put(path.join(w.dir, 'empty.json'), '{"lanes": {}, "items": []}'),
-    steps: [C(['--bogus']), C(['--verbose']), C(['-v']), C(['--yes']), C(['--overlay=/nonexistent/s23']), C(['--overlay=-x']),
-      C(['--overlay=']), C(['--project']), C(['--prerequisites', '--summary']), C(['--prerequisites', '--overlay=work'])],
   },
 ];
 

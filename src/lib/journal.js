@@ -201,6 +201,34 @@ export function readRun(file) {
 }
 
 /**
+ * Every digest the kept runs recorded for a file mhw wrote, per path. A path with digests whose content now
+ * has none of them was changed by someone else since; a path with none is unknown.
+ * @param {Env} env
+ * @returns {Map<string, Set<string>>}
+ */
+export function writtenDigests(env) {
+  /** @type {Map<string, Set<string>>} */
+  const out = new Map();
+  const dir = journalDir(env);
+  /** @type {string[]} */
+  let names = [];
+  try {
+    names = fs.readdirSync(dir).filter((n) => RUN_FILE.test(n));
+  } catch {
+    return out;
+  }
+  for (const n of names) {
+    for (const e of readRun(path.join(dir, n))) {
+      if (e.event !== 'done' || typeof e.path !== 'string' || typeof e.after !== 'string') continue;
+      const p = path.resolve(e.path);
+      const seen = out.get(p) || new Set();
+      out.set(p, seen.add(e.after));
+    }
+  }
+  return out;
+}
+
+/**
  * The newest run when it stopped part-way: no "end" line, or an end whose outcome is "incomplete". Null when
  * there is no run, the newest one finished, a roll-back restored all of it (#551) or an uninstall superseded
  * it. A run still going reads as incomplete too. pid is the run's process; left, the files a partial roll-back

@@ -1,17 +1,12 @@
-// S18 parity (#489, convention 3 of #470): src/render/method.js against the deleted
-// global/method/method_render.py, on the cases of test/helpers/s18-cases.js (a synthetic method source and
-// throwaway homes). Every run is on a throwaway directory: HOME, CODEX_HOME, XDG_DATA_HOME and every path
-// the renderer can reach are under it.
-//   golden: the Node renderer in this process against the transcripts recorded from the Python original
-//           (exit code, stdout, stderr and every entry under the case's directory after each run: path,
-//           kind, mode, content). Every OS; the cases marked posix (symbolic links) on POSIX only.
-//   live:   where the base revision still holds method_render.py and the recorded CPython is on PATH, the
-//           Python original and the Node renderer side by side, on the golden cases and on this
-//           repository's own method/. POSIX only. MHW_UPDATE_GOLDEN=1 rewrites the golden transcripts from
-//           the Python side, never from the Node side.
-//   entry:  cases through `node src/render/method.js`, the form mhw install-user runs (and mhw install-windows ran until #606).
-// The intended differences are test/golden/S18/expected-differences.json; each is applied to both sides,
-// so everything around it is still compared.
+// S18 (#489, convention 3 of #470): src/render/method.js on the cases of test/helpers/s18-cases.js (a synthetic
+// method source and throwaway homes). Every run is on a throwaway directory: HOME, XDG_DATA_HOME and every
+// path the renderer can reach are under it.
+//   golden: the renderer in this process against the recorded transcripts (exit code, stdout, stderr and every
+//           entry under the case's directory after each run: path, kind, mode, content). Every OS; the cases
+//           marked posix (symbolic links) on POSIX only. They were first recorded from the deleted Python
+//           original; since #756 they are recorded from the Node renderer, and test/golden/S18/recorded-from.json
+//           says what was compared then. MHW_UPDATE_GOLDEN=1 rewrites them.
+//   entry:  cases through `node src/render/method.js`, the form mhw install-user runs.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -19,28 +14,20 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { run, asUri } from '../../src/render/method.js';
+import { run } from '../../src/render/method.js';
 import { readGolden, writeGolden, UPDATE } from '../helpers/golden.js';
-import { which } from '../helpers/home.js';
-import { extractRevision } from '../helpers/parity.js';
 import { CASES, FIXTURE, STAMP } from '../helpers/s18-cases.js';
-import { parityBase } from '../helpers/parity-base.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SLICE = 'S18';
 const POSIX = process.platform !== 'win32';
 const WIN = !POSIX;
 const SCRIPT = path.join(ROOT, 'src', 'render', 'method.js');
-const declared = readGolden(SLICE, 'expected-differences.json');
-/** @type {Array<{ case: string, stream: string, pattern?: string, flags?: string, replace?: string, path?: string, node?: { code: number, stderr: string }, why: string }>} */
-const expected = declared.differences;
-const recordedFrom = readGolden(SLICE, 'recorded-from.json');
-const GIT = which('git');
 const cleanups = /** @type {Array<() => void>} */ ([]);
 after(() => cleanups.forEach((c) => c()));
 
 /**
- * @typedef {{ run?: string, args?: string[], optIn?: boolean, home?: string, stamp?: string, env?: Record<string, string>,
+ * @typedef {{ run?: string, args?: string[], home?: string, stamp?: string, env?: Record<string, string>,
  *   write?: string, text?: string, bytes?: string, hex?: string, edit?: string, from?: string, to?: string, rm?: string,
  *   mkdir?: string, symlink?: string, target?: string, crlf?: boolean }} Step
  * @typedef {{ name: string, posix?: boolean, steps: Step[] }} Case
@@ -101,14 +88,13 @@ function snapshot(dir, norm) {
 }
 
 /**
- * The normaliser: the case directory becomes <BASE> (also in its file-URI and JSON-escaped forms); on
+ * The normaliser: the case directory becomes <BASE> (also in its JSON-escaped form); on
  * Windows the separators of a path under it become /, so one golden serves every OS.
  * @param {string} base
  */
 function normaliser(base) {
-  const uri = asUri(base, process.platform);
   return (/** @type {string} */ s) => {
-    let out = s.split(uri).join('file://<BASE>');
+    let out = s;
     if (WIN) {
       out = out.split(base.replaceAll('\\', '\\\\')).join('<BASE>').split(base).join('<BASE>');
       out = out.replace(/<BASE>[^\s"',;()`]*/g, (p) => p.replaceAll('\\\\', '/').replaceAll('\\', '/'));
@@ -197,7 +183,7 @@ function transcript(c, runner, sourceDir) {
         ? s.args.map(fill)
         : [
           '--mode=' + s.run, '--stamp=' + (s.stamp || STAMP), '--source=' + src,
-          ...(s.optIn === false ? [] : ['--opt-in']), ...(s.home === undefined ? [] : ['--home=' + fill(s.home)]),
+          ...(s.home === undefined ? [] : ['--home=' + fill(s.home)]),
         ];
       /** @type {Record<string, string>} */
       const env = { PATH: process.env.PATH || '', HOME: home, USERPROFILE: home };
@@ -219,57 +205,31 @@ const nodeRunner = (args, env, cwd) => {
 };
 
 /**
- * The declared differences of one case and stream, applied to text from either side.
- * @param {string} name @param {string} stream @param {string} text
+ * A dry-run's byte count includes the case directory's path wherever a rendered text names the scripts
+ * directory, and that path's length differs between the recording machine and this one, so it is folded.
+ * @param {string} text
  */
-function fold(name, stream, text, recorded = false) {
-  // A dry-run's byte count includes the case directory's path wherever a rendered text names the scripts
-  // directory, and that path's length differs between the recording machine and this one. Against a
-  // recording the count is folded; the live arm, both sides on one directory, compares it.
-  let out = recorded && stream === 'stdout' ? text.replace(/ \(\d+ bytes, from /g, ' (<N> bytes, from ') : text;
-  for (const e of expected) {
-    if ((e.case === name || e.case === '*') && e.stream === stream && e.pattern) {
-      out = out.replace(new RegExp(e.pattern, e.flags || 'g'), e.replace ?? '<DECLARED>');
-    }
-  }
-  return out;
-}
-
-/** The tree without the entries a declared difference names. @param {string} name @param {Entry[]} tree */
-function foldTree(name, tree) {
-  const drop = expected.filter((e) => e.case === name && e.stream === 'tree' && e.path).map((e) => new RegExp(/** @type {string} */ (e.path)));
-  return tree.filter((e) => !drop.some((r) => r.test(e.path)));
-}
+const fold = (text) => text.replace(/ \(\d+ bytes, from /g, ' (<N> bytes, from ');
 
 /**
  * @param {Transcript} original
  * @param {Transcript} head
- * @param {boolean} [recorded] original is a golden recorded on another machine
  */
-function differences(original, head, recorded = false) {
+function differences(original, head) {
   /** @type {string[]} */
   const diffs = [];
-  const override = expected.find((e) => e.case === head.name && e.node);
-  if (override && override.node) {
-    // A case whose Node outcome is declared, not compared: the declared exit and refusal, and nothing written.
-    const last = head.runs[head.runs.length - 1];
-    if (last.code !== override.node.code) diffs.push(head.name + ': exit ' + last.code + ', declared ' + override.node.code);
-    if (!last.stderr.includes(override.node.stderr)) diffs.push(head.name + ': stderr lacks the declared refusal\n' + last.stderr);
-    if (last.tree.some((e) => e.path.startsWith('home/'))) diffs.push(head.name + ': the refused run wrote under home/');
-    return diffs;
-  }
   if (original.runs.length !== head.runs.length) return [head.name + ': ' + original.runs.length + ' runs -> ' + head.runs.length];
   original.runs.forEach((o, i) => {
     const h = head.runs[i];
     const at = head.name + ' run ' + (i + 1);
     if (o.code !== h.code) diffs.push(at + ': exit ' + o.code + ' -> ' + h.code);
     for (const stream of /** @type {const} */ (['stdout', 'stderr'])) {
-      if (fold(head.name, stream, o[stream], recorded) !== fold(head.name, stream, h[stream], recorded)) {
+      if (fold(o[stream]) !== fold(h[stream])) {
         diffs.push(at + ': ' + stream + ' differs\n--- original\n' + o[stream] + '\n--- head\n' + h[stream]);
       }
     }
     /** @param {Entry[]} t */
-    const tree = (t) => JSON.stringify(foldTree(head.name, t).map((e) => (WIN ? { ...e, mode: '-' } : e)), null, 1);
+    const tree = (t) => JSON.stringify(t.map((e) => (WIN ? { ...e, mode: '-' } : e)), null, 1);
     if (tree(o.tree) !== tree(h.tree)) diffs.push(at + ': tree differs\n--- original\n' + tree(o.tree) + '\n--- head\n' + tree(h.tree));
   });
   return diffs;
@@ -281,19 +241,14 @@ const goldenName = (name) => 'transcripts/' + name + '.json';
 /** @param {Case} c */
 const skipReason = (c) => (c.posix && !POSIX ? 'POSIX only (symbolic links, or a path the Windows normaliser cannot fold)' : '');
 
-test('every case has a golden transcript and every expected difference names a case', () => {
+test('every case has a golden transcript, and every golden a case', () => {
   const names = new Set(CASES.map((c) => c.name));
   assert.equal(names.size, CASES.length, 'case names are unique');
   for (const c of CASES) assert.ok(fs.existsSync(path.join(ROOT, 'test', 'golden', SLICE, goldenName(c.name))), 'no golden for ' + c.name);
-  for (const e of expected) {
-    assert.ok(e.case === '*' || names.has(e.case), 'unknown case ' + e.case);
-    assert.ok(e.why && e.why.length > 40, 'an expected difference states why');
-    if (e.pattern) new RegExp(e.pattern, e.flags || 'g');
-  }
-  for (const r of declared.residuals) assert.ok(r.what && r.why && r.why.length > 40, 'a residual states why');
+  for (const f of fs.readdirSync(path.join(ROOT, 'test', 'golden', SLICE, 'transcripts'))) assert.ok(names.has(f.replace(/\.json$/, '')), 'golden without a case: ' + f);
 });
 
-test('golden: the Node renderer matches the Python original\'s transcripts', { skip: UPDATE && 'MHW_UPDATE_GOLDEN=1' }, (t) => {
+test('golden: the renderer matches the recorded transcripts', (t) => {
   const diffs = [];
   for (const c of /** @type {Case[]} */ (CASES)) {
     const why = skipReason(c);
@@ -301,88 +256,11 @@ test('golden: the Node renderer matches the Python original\'s transcripts', { s
       t.diagnostic(c.name + ' skipped: ' + why);
       continue;
     }
-    diffs.push(...differences(readGolden(SLICE, goldenName(c.name)), transcript(c, nodeRunner), true));
+    const head = transcript(c, nodeRunner);
+    if (UPDATE) writeGolden(SLICE, goldenName(c.name), head);
+    diffs.push(...differences(readGolden(SLICE, goldenName(c.name)), head));
   }
   assert.deepEqual(diffs, []);
-});
-
-test('golden: the declared difference is real in the recording, so it is not masking a no-op', () => {
-  // The Python original installed a source script and accepted a token naming it; the Node renderer does neither.
-  const held = readGolden(SLICE, goldenName('a-source-that-holds-scripts'));
-  assert.ok(held.runs[0].tree.some((/** @type {Entry} */ e) => e.path.endsWith('/method/scripts/tool.py') && e.mode === '700'));
-  assert.ok(held.runs[0].stdout.includes('; 2 scripts in '));
-  const named = readGolden(SLICE, goldenName('a-token-naming-a-shipped-script'));
-  assert.equal(named.runs[0].code, 0);
-});
-
-// CI sets MHW_S18_LIVE_REQUIRED=1 in a step that installs the recorded CPython: there, a base that still
-// holds method_render.py with any other python3 (or none) is a failure, not a skip.
-const LIVE_REQUIRED = process.env.MHW_S18_LIVE_REQUIRED === '1';
-
-/**
- * The base revision's method_render.py and the recorded CPython; or why they are not here, and whether
- * that is a failure (MHW_S18_LIVE_REQUIRED=1 and the base still holds the script).
- * @returns {{ py?: string, script?: string, why?: string, fail?: boolean }}
- */
-function pythonBase() {
-  if (!POSIX) return { why: 'POSIX only' };
-  if (!GIT) return { why: 'needs git on PATH', fail: LIVE_REQUIRED };
-  const base = parityBase(GIT, ROOT);
-  if (!base) return { why: 'no base revision (MHW_PARITY_BASE unset, no merge-base with origin/rc/next)', fail: LIVE_REQUIRED };
-  const dest = path.join(freshDir('base'), 'tree');
-  if (!extractRevision(ROOT, base, dest)) return { why: 'base revision ' + base + ' is not readable here', fail: LIVE_REQUIRED };
-  const script = path.join(dest, 'global', 'method', 'method_render.py');
-  if (!fs.existsSync(script)) return { why: 'the base revision no longer holds method_render.py (this slice has merged)' };
-  const py = which('python3');
-  if (!py) return { why: 'needs python3 on PATH', fail: LIVE_REQUIRED };
-  const version = spawnSync(py, ['-c', 'import platform; print(platform.python_version())'], { encoding: 'utf8' }).stdout.trim();
-  if (version !== recordedFrom.cpython) {
-    return { why: 'the goldens were recorded from CPython ' + recordedFrom.cpython + ', python3 here is ' + version, fail: LIVE_REQUIRED };
-  }
-  return { py, script };
-}
-
-/** @param {string} py @param {string} script @returns {Runner} */
-const pythonRunner = (py, script) => (args, env, cwd) => {
-  const p = spawnSync(py, ['-B', script, ...args], { env: { ...env, PYTHONIOENCODING: 'utf-8' }, cwd, encoding: 'utf8' });
-  return { code: p.status ?? 1, stdout: p.stdout, stderr: p.stderr };
-};
-
-test('live: the Python original and the Node renderer side by side', (t) => {
-  const b = pythonBase();
-  if (!b.script || !b.py) {
-    if (b.fail) assert.fail('MHW_S18_LIVE_REQUIRED=1: ' + b.why);
-    t.skip(b.why);
-    return;
-  }
-  const python = pythonRunner(b.py, b.script);
-  const diffs = [];
-  for (const c of /** @type {Case[]} */ (CASES)) {
-    if (skipReason(c)) continue;
-    const original = transcript(c, python);
-    if (UPDATE) writeGolden(SLICE, goldenName(c.name), original);
-    diffs.push(...differences(original, transcript(c, nodeRunner)));
-  }
-  assert.deepEqual(diffs, []);
-});
-
-test('live: this repository\'s method/ renders the same tree from both', (t) => {
-  const b = pythonBase();
-  if (!b.script || !b.py) {
-    if (b.fail) assert.fail('MHW_S18_LIVE_REQUIRED=1: ' + b.why);
-    t.skip(b.why);
-    return;
-  }
-  const python = pythonRunner(b.py, b.script);
-  /** @type {Case} */
-  const c = {
-    name: 'the-repository-method',
-    steps: [{ run: 'install' }, { run: 'check' }, { run: 'dry-run' }, { run: 'uninstall', args: ['--mode=uninstall'] }],
-  };
-  const original = transcript(c, python, path.join(ROOT, 'method'));
-  const head = transcript(c, nodeRunner, path.join(ROOT, 'method'));
-  assert.ok(original.runs[0].tree.length > 100, 'the Python original rendered the method');
-  assert.deepEqual(differences(original, head), []);
 });
 
 test('a dry-run counts the bytes install writes', () => {
@@ -394,10 +272,10 @@ test('a dry-run counts the bytes install writes', () => {
   fs.mkdirSync(home, { recursive: true });
   writeFixture(src);
   const env = { PATH: process.env.PATH || '', HOME: home, USERPROFILE: home };
-  const dry = nodeRunner(['--mode=dry-run', '--stamp=' + STAMP, '--source=' + src, '--opt-in'], env, base);
-  assert.equal(nodeRunner(['--mode=install', '--stamp=' + STAMP, '--source=' + src, '--opt-in'], env, base).code, 0);
+  const dry = nodeRunner(['--mode=dry-run', '--stamp=' + STAMP, '--source=' + src], env, base);
+  assert.equal(nodeRunner(['--mode=install', '--stamp=' + STAMP, '--source=' + src], env, base).code, 0);
   const lines = dry.stdout.split('\n').filter((l) => l.startsWith('WOULD WRITE '));
-  assert.ok(lines.length > 20);
+  assert.equal(lines.length, 9);
   for (const l of lines) {
     const m = /** @type {RegExpExecArray} */ (/^WOULD WRITE (.+) \((\d+) bytes, from /.exec(l));
     assert.equal(Number(m[2]), Buffer.byteLength(fs.readFileSync(m[1], 'utf8').replaceAll('\r\n', '\n')), m[1]);
@@ -413,7 +291,7 @@ test('entry: node src/render/method.js runs the same renderer', () => {
   const diffs = [];
   for (const name of ['dry-run-install-check', 'usage-errors', 'check-names-each-difference', 'invalid-source-no-front-matter']) {
     const c = /** @type {Case} */ (CASES.find((x) => x.name === name));
-    diffs.push(...differences(readGolden(SLICE, goldenName(name)), transcript(c, entry), true));
+    diffs.push(...differences(readGolden(SLICE, goldenName(name)), transcript(c, entry)));
   }
   assert.deepEqual(diffs, []);
 });

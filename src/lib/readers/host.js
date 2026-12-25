@@ -10,7 +10,7 @@ import { pyStrip } from '../py.js';
 
 /** @typedef {import('./common.js').Env} Env */
 
-export const HARNESSES = /** @type {const} */ ([['Claude Code', 'claude'], ['Codex', 'codex'], ['Kiro', 'kiro-cli']]);
+export const HARNESSES = /** @type {const} */ ([['Claude Code', 'claude']]);
 
 /**
  * {agent harness: first line of `<cli> --version`, 'version unknown', or null when not on PATH}.

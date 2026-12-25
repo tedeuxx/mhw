@@ -1,6 +1,6 @@
 // The rite record (#598, CLI native baseline PRD section 5): `mhw rite-cadence` left the CLI. Each rite's skill
 // writes a dated line into the `## Rites ran` section of its iteration's milestone description, and session
-// check 3 of workflow reads those lines across the repository's milestones (owner, 2026-11-23:
+// check 3 of workflow sends to `github-milestones`, whose block reads those lines across the repository's milestones (owner, 2026-11-23:
 // «Seção no milestone»). This suite runs the skills' own blocks, read out of SKILL.md, under sh and jq with
 // a stub gh on PATH that serves synthetic milestones (no network, no real gh). Every value is synthetic.
 //
@@ -40,9 +40,10 @@ const skillText = (skill) => readRepo(path.join('method', 'skills', skill, 'SKIL
 const cleanups = /** @type {Array<() => void>} */ ([]);
 after(() => cleanups.forEach((c) => c()));
 
-const READ = () => block(skillText('workflow'), '# rite-cadence: read');
-/** @param {string} rite */
-const WRITE = (rite) => block(skillText(rite), '# rite-record: ' + rite);
+const HOME = 'github-milestones';
+const READ = () => block(skillText(HOME), '# rite-cadence: read');
+/** The one write block, filled for a rite. @param {string} rite */
+const WRITE = (rite) => block(skillText(HOME), '# rite-record: write').split('<rite> ').join(rite + ' ');
 
 function fresh() {
   const d = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-598-')));
@@ -52,13 +53,14 @@ function fresh() {
 
 // The stub gh: it logs its arguments, fails on request, serves one milestone for `milestones/<n>`, and for
 // the list serves every milestone only when asked for state=all (the open ones otherwise), as the real
-// endpoint does. The list file holds two pages concatenated, as `gh api --paginate` prints them.
+// endpoint does. The list file holds an array of pages, and each call gets the one it names.
 const STUB = `#!/bin/sh
 printf '%s\\n' "$*" >> "$GH_LOG"
 if [ -n "$GH_EXIT" ]; then printf '%s' "$GH_FAIL_TEXT"; exit "$GH_EXIT"; fi
+a="$*"; p=\${a##* page=}
 case "$2" in
   */milestones/[0-9]*) cat "$GH_ONE" ;;
-  */milestones) case " $* " in *" state=all "*) cat "$GH_ALL" ;; *) cat "$GH_OPEN" ;; esac ;;
+  */milestones) case " $* " in *" state=all "*) f=$GH_ALL ;; *) f=$GH_OPEN ;; esac; jq --argjson p "$p" '.[$p - 1] // []' "$f" ;;
   *) echo "stub gh: unexpected $*" >&2; exit 1 ;;
 esac
 `;
@@ -69,7 +71,7 @@ esac
  */
 function run(script, world) {
   const dir = fresh();
-  const pages = (/** @type {unknown[][] | undefined} */ p) => (p || [[]]).map((x) => JSON.stringify(x)).join('\n') + '\n';
+  const pages = (/** @type {unknown[][] | undefined} */ p) => JSON.stringify(p || [[]]);
   fs.writeFileSync(path.join(dir, 'all.json'), pages(world.all));
   fs.writeFileSync(path.join(dir, 'open.json'), pages(world.open));
   fs.writeFileSync(path.join(dir, 'one.json'), JSON.stringify(world.one ?? {}) + '\n');
@@ -103,7 +105,7 @@ test('the read block: last ran across open and closed milestones and pages, neve
   };
   const none = { title: 'sprint-03', state: 'open', description: null };
   // The closed milestone sits on the second page.
-  const r = run(fill(READ()), { all: [[open, none], [closed]], open: [[open, none]] });
+  const r = run(fill(READ()), { all: [[open, none, ...Array.from({ length: 98 }, () => none)], [closed]], open: [[open, none]] });
   assert.equal(r.status, 0, r.stderr);
   assert.equal(r.stdout, [
     'sprint-review: last ran 2026-12-01 (sprint-02, https://github.com/acme/site/blob/b1/r.md)',
@@ -113,7 +115,7 @@ test('the read block: last ran across open and closed milestones and pages, neve
     '',
   ].join('\n'));
   // Endpoint first, as the gh api rule set pre-authorises it, and every page of every state.
-  assert.match(r.log, /^api repos\/acme\/site\/milestones -X GET -f state=all -f per_page=100 --paginate$/m);
+  assert.match(r.log, /^api repos\/acme\/site\/milestones -X GET -f state=all -f per_page=100 -f page=1\n.* -f page=2\n$/);
 });
 
 test('the read block: no milestone at all is never ran for every rite', { skip: NEED }, () => {
@@ -159,13 +161,12 @@ test('every write block: a failed milestone read exits non-zero and prints nothi
   }
 });
 
-test('each rite skill carries the same write block, differing only in its own rite name', () => {
-  // Only the two places that name the skill's own rite; the fixed alternation of every rite name stays.
-  const norm = (/** @type {string} */ rite) => WRITE(rite).replace('# rite-record: ' + rite + '\n', '# rite-record: <RITE>\n')
-    .replace(' --arg rite ' + rite + ' ', ' --arg rite <RITE> ');
+test('one skill holds the write block, and a rite skill that has a copy has the same one', () => {
   for (const rite of RITES) {
-    assert.equal(norm(rite), norm('sprint-review'), rite);
     assert.match(WRITE(rite), new RegExp('^gh api repos/<owner>/<repo>/milestones/<number> \\| jq -rs --arg rite ' + rite + ' ', 'm'), rite);
+    if (skillText(rite).includes('# rite-record: ' + rite)) {
+      assert.equal(block(skillText(rite), '# rite-record: ' + rite), WRITE(rite).replace('# rite-record: write', '# rite-record: ' + rite), rite);
+    } else assert.ok(skillText(rite).includes('`github-milestones`, *Rites ran*'), rite);
   }
 });
 

@@ -30,14 +30,14 @@
       "schema_version": 1, "event_id": "skills-7-handoff", "issue": "acme/skills#7",
       "timestamp": "2026-09-02T10:00:00Z", "event_type": "handoff", "stage": "review",
       "run_id": "run-b", "attempt_id": "attempt-b", "predecessor_event_id": "skills-7-start",
-      "attribution": {"harness": "Codex", "runtime_version": "unknown", "plugin": {"version": "2.0.71", "source_revision": "bbbbbbb"}, "persona": "quality-assurance", "provenance": "declared"},
+      "attribution": {"harness": "Harness B", "runtime_version": "unknown", "plugin": {"version": "2.0.71", "source_revision": "bbbbbbb"}, "persona": "quality-assurance", "provenance": "declared"},
       "revision": {"repository": "acme/skills", "branch": "feat/7", "commit": "bbbbbbb"},
       "evidence": ["https://example.test/pr/1#review"], "handoff": {"state": "handed_off", "to": "quality-assurance"}
     },
     {
       "schema_version": 1, "event_id": "skills-7-accepted", "issue": "acme/skills#7",
       "timestamp": "2026-09-03T10:00:00Z", "event_type": "outcome", "stage": "complete",
-      "run_id": "run-b", "attempt_id": "attempt-b", "attribution": {"harness": "Codex", "runtime_version": "unknown", "plugin": {"version": "2.0.71", "source_revision": "bbbbbbb"}, "persona": "quality-assurance", "provenance": "declared"},
+      "run_id": "run-b", "attempt_id": "attempt-b", "attribution": {"harness": "Harness B", "runtime_version": "unknown", "plugin": {"version": "2.0.71", "source_revision": "bbbbbbb"}, "persona": "quality-assurance", "provenance": "declared"},
       "revision": {"repository": "acme/skills", "branch": "feat/7", "commit": "bbbbbbb"},
       "evidence": ["https://example.test/pr/1#gate"], "handoff": {"state": "complete", "to": null},
       "outcome": "accepted", "completion_sprint": "sprint-fixture", "acceptance_evidence": ["gatekeeper verdict"]
@@ -45,7 +45,7 @@
     {
       "schema_version": 1, "event_id": "site-7-start", "issue": "acme/site#7",
       "timestamp": "2026-09-01T11:00:00Z", "event_type": "implementation_start", "stage": "build",
-      "run_id": "run-c", "attempt_id": "attempt-c", "attribution": {"harness": "Kiro", "runtime_version": "1.0.437", "plugin": {"version": "2.0.70", "source_revision": "ccccccc"}, "persona": "developer", "provenance": "observed"},
+      "run_id": "run-c", "attempt_id": "attempt-c", "attribution": {"harness": "Harness C", "runtime_version": "1.0.437", "plugin": {"version": "2.0.70", "source_revision": "ccccccc"}, "persona": "developer", "provenance": "observed"},
       "revision": {"repository": "acme/site", "branch": "feat/7", "commit": "ccccccc"},
       "evidence": ["https://example.test/pr/2"], "handoff": {"state": "active", "to": null},
       "frozen_estimate": {"points": 5, "provenance": "intake median", "commitment_points": 5}
@@ -53,7 +53,7 @@
     {
       "schema_version": 1, "event_id": "site-7-accepted", "issue": "acme/site#7",
       "timestamp": "2026-09-04T11:00:00Z", "event_type": "outcome", "stage": "complete",
-      "run_id": "run-c", "attempt_id": "attempt-c", "attribution": {"harness": "Kiro", "runtime_version": "1.0.437", "plugin": {"version": "2.0.70", "source_revision": "ccccccc"}, "persona": "quality-assurance", "provenance": "observed"},
+      "run_id": "run-c", "attempt_id": "attempt-c", "attribution": {"harness": "Harness C", "runtime_version": "1.0.437", "plugin": {"version": "2.0.70", "source_revision": "ccccccc"}, "persona": "quality-assurance", "provenance": "observed"},
       "revision": {"repository": "acme/site", "branch": "feat/7", "commit": "ccccccc"},
       "evidence": ["https://example.test/pr/2#gate"], "handoff": {"state": "complete", "to": null},
       "outcome": "accepted", "completion_sprint": "sprint-fixture", "acceptance_evidence": ["gatekeeper verdict"]

@@ -4,6 +4,7 @@
 // code reads a term list or a salt. The sweep runs over the tracked JavaScript of the npm package and the CI
 // scripts (bin/, src/, .github/scripts/), and it is calibrated: its patterns are first shown to match the
 // readers the base revision carried, so a dead pattern cannot pass silently.
+import '../helpers/isolate.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -94,5 +95,5 @@ test('every sentence placing the term check or the pattern hook carries its OS s
   const brief = fs.readFileSync(path.join(ROOT, 'global', 'AGENTS.md'), 'utf8').replace(/\s+/g, ' ');
   assert.match(brief, /lets a prompt through when it cannot run/, 'the brief states fail open');
   assert.match(brief, /never print or quote any value of the settings `env`/, 'the brief keeps the term list out of inference (#733)');
-  assert.match(brief, /Codex, Kiro, the desktop apps and Windows have no carrier for the list checked/);
+  assert.match(brief, /The desktop apps and Windows have no carrier for the list checked/);
 });

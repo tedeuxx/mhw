@@ -1,4 +1,3 @@
 {
-  "cpython": "3.14.6",
-  "why": "The CPython the S18 golden transcripts were recorded from (python3 -B global/method/method_render.py at the base revision, macOS). The goldens are the binding oracle; the live arm compares only against this exact version, because tomllib's acceptance of the rendered Codex TOML and json's error paths can change between CPython releases."
+  "comment": "The S18 transcripts were first recorded from CPython 3.14.6 running the deleted global/method/method_render.py, with the declared differences of #489 and #503. Since #756 they are recorded from src/render/method.js: the Codex and Kiro files and lines are gone, the declared differences are in the recording itself, and every other line of a kept case was compared with the CPython recording. At #757 they were recorded again from src/render/method.js: the two command sources of the fixture are skills that declare user-invocable: true, every other skill declares false, and the two cases about a commands/ source (a name shared with a skill, no command at all) gave way to four about the refusals that replaced them."
 }

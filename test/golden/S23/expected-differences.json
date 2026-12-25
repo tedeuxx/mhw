@@ -37,30 +37,6 @@
   },
   {
     "case": [
-      "project-not-utf8"
-    ],
-    "stream": [
-      "stderr"
-    ],
-    "base": "^<traceback>\\n$",
-    "head": "^$",
-    "replace": "<a project AGENTS.md that is not UTF-8: reported, not a traceback>",
-    "why": "merge_authority.check_project read the project's AGENTS.md with read_text(encoding='utf-8') and caught only OSError, so a brief that is not UTF-8 raised UnicodeDecodeError (a ValueError) out of mhw check: a Python traceback on stderr and exit 1, with no PROJECT line. The Node check catches the decode error and reports it as a finding on stdout (next entry). The exit code is 1 on both sides and is compared."
-  },
-  {
-    "case": [
-      "project-not-utf8"
-    ],
-    "stream": [
-      "stdout"
-    ],
-    "base": "(?<=nothing was applied\\n)$",
-    "head": "PROJECT merge authority: FAIL the AGENTS\\.md at <TMP>/work/p is not readable UTF-8; the project brief must declare its merge-authority block\\n$",
-    "replace": "<the PROJECT line for an AGENTS.md that is not UTF-8>",
-    "why": "The other half of the entry above: where workstation.py stopped with a traceback, the Node check prints one PROJECT FAIL line naming the brief as not readable UTF-8, after the prerequisites section, in the place every other project finding is printed. It is a finding (exit 1), not a fail-closed exit 2, because the installed contract was read and only the project's own file is at fault, as a missing AGENTS.md already was."
-  },
-  {
-    "case": [
       "*"
     ],
     "stream": [
@@ -242,21 +218,10 @@
     "stream": [
       "*"
     ],
-    "head": "[^\\n]*personal-multi-harness-workstation-configuration/session[/ ][^\\n]*\\n",
-    "replace": "",
-    "why": "#620 (ADR-0067, the container session mode): mhw install-user also places the session launcher, its two modules, the container definition and their package.json under <data dir>/session, and --check names each (OK, MISSING, DRIFT or STAMP). Each line the head prints that names one of those files is taken out of the head side, so every other line is still compared. The files themselves are held by test/session/install-session.test.js."
-  },
-  {
-    "case": [
-      "*"
-    ],
-    "stream": [
-      "*"
-    ],
     "base": "skills/merge-authority/SKILL\\.md",
-    "head": "skills/scm/SKILL\\.md",
+    "head": "skills/github/SKILL\\.md",
     "replace": "skills/<the skill carrying the contract>/SKILL.md",
-    "why": "#698 (PRD revision 5, decision 16): the merge-authority contract moved from the merge-authority skill into the scm skill, so mhw check --project reads the installed copies at skills/scm/SKILL.md and names that path where the recorded base named skills/merge-authority/SKILL.md. The reader, its findings and its exit codes are unchanged; #700 removes it."
+    "why": "#698 (PRD revision 5, decision 16): the merge-authority contract moved from the merge-authority skill into the scm skill, named github since #757 (PRD revision 6, decision 51), so mhw check --project reads the installed copies at skills/github/SKILL.md and names that path where the recorded base named skills/merge-authority/SKILL.md. The reader, its findings and its exit codes are unchanged; #700 removes it."
   },
   {
     "case": [
@@ -280,5 +245,63 @@
     "head": "(?:  \\| )?HOOKS   [^\\n]*\\n",
     "replace": "",
     "why": "#714 (fix A, the owner's decision on the Issue): install-user --check now prints one HOOKS line naming the hooks mode in use and where it came from, and mhw check relays install-user's check output, so the line appears in its stdout too. The transcripts were recorded before the line existed, so it is taken out of the head side only (the base never carries it); every other line is still compared. test/install/install-user.test.js (14b) holds the line and the derivation."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "head": "CONNECTOR ACTS  [^\\n]*\\n",
+    "replace": "",
+    "why": "#755 (ADR-0073, proposed): mhw check prints one CONNECTOR ACTS line saying how many of the connector acts the admin layer's Claude Code drop-in carries, or that the admin layer is not installed. The transcripts were recorded before the line existed, so it is taken out of the head side only; every other line is still compared. test/install/connector-acts.test.js holds the line."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "head": "(?!)",
+    "replace": "",
+    "why": "#756: mhw no longer supports Codex and Kiro, so check compares no file of theirs and prints no FLOOR line for them, and a project's merge authority is read against Claude Code's copy of the contract alone. The case project-fail-closed breaks that copy where it broke Kiro's. Both sides are compared without the material of those two (test/helpers/s756.js); test/install/retired-harnesses.test.js pins the STALE line that replaced it."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "head": "(?!)",
+    "replace": "",
+    "why": "#759, #749 and #701: every install writes the credential launcher (mcp-launch.mjs) and the deniedMcpServers entry for claude-in-chrome, whether or not a definition or an active set exists, and check reports each when it is missing. Both sides are compared without that material (test/helpers/s759.js), so every other line and file is still held to the recording; test/render/mcp.test.js and test/mcp/active.test.js pin it."
+  },
+  {
+    "case": [
+      "prereq-github",
+      "prereq-github-origin"
+    ],
+    "stream": [
+      "*"
+    ],
+    "base": "repo view ([\\w./-]+) --json mergeCommitAllowed,rebaseMergeAllowed,squashMergeAllowed",
+    "head": "api repos/([\\w./-]+) -X GET",
+    "replace": "<one read of the merge settings of $1>",
+    "why": "#680: a Claude Code cloud session refuses gh repo view, which needs GraphQL; the same three settings are read with gh api."
+  },
+  {
+    "case": [
+      "prereq-github"
+    ],
+    "stream": [
+      "*"
+    ],
+    "base": "\\{\"mergeCommitAllowed\":true,\"squashMergeAllowed\":true,\"rebaseMergeAllowed\":false\\}",
+    "head": "\\{\"allow_merge_commit\":true,\"allow_squash_merge\":true,\"allow_rebase_merge\":false\\}",
+    "replace": "<the stand-in's answer>",
+    "why": "#680: the stand-in for gh answers in the REST field names; it is still unchanged after the check, which never edits."
   }
 ]

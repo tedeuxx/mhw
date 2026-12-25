@@ -26,9 +26,11 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { readGolden, writeGolden, goldenPath, UPDATE } from '../helpers/golden.js';
 import { patternPath, stripFile, stripOutput } from '../helpers/s588.js';
+import { parse as jqParse, stringify as jqStringify } from '../../src/lib/jq-json.js';
 import { baseRevision, assertTranscriptInventory } from '../helpers/install-golden.js';
 import { extractRevision, normalise } from '../helpers/parity.js';
 import { which } from '../helpers/home.js';
+import { stripRetired } from '../helpers/s756.js';
 import { SCENARIOS, stageDigest, targetsOf } from './admin-cases.js';
 
 const SLICE = 'S26';
@@ -54,11 +56,25 @@ function assemble(source, dest, shell) {
   for (const p of ['src', 'bin', 'method', 'package.json', '.bumpversion.toml']) fs.cpSync(path.join(source, p), path.join(dest, p), { recursive: true });
   fs.cpSync(path.join(INPUTS, 'global'), path.join(dest, 'global'), { recursive: true });
   fs.mkdirSync(path.join(dest, 'overlay'));
-  // #620: the admin layer renders its hook files with a full mhw install-user into a throwaway home, which now
-  // also places the session launcher and the container definition; the definition is not in the frozen inputs,
-  // so it is the checkout's own. Nothing of it reaches the admin targets this golden compares.
-  if (fs.existsSync(path.join(source, 'global', 'container'))) fs.cpSync(path.join(source, 'global', 'container'), path.join(dest, 'global', 'container'), { recursive: true });
+  // #755: the connector acts are not in the frozen inputs, so they are the checkout's own; adminTree
+  // takes them out of the drop-in again.
+  const acts = path.join(source, 'global', 'connector-acts.json');
+  if (fs.existsSync(acts)) fs.copyFileSync(acts, path.join(dest, 'global', 'connector-acts.json'));
   if (shell) fs.copyFileSync(path.join(source, 'global', 'install-managed.sh'), path.join(dest, 'global', 'install-managed.sh'));
+}
+
+/**
+ * #755: the Claude Code drop-in without the connector acts (permissions.ask and autoMode), which these goldens
+ * predate; expected-differences.json declares it and test/install/connector-acts.test.js holds them. Every
+ * other byte is still compared, through the recorded hash.
+ * @param {string} label @param {string} text
+ */
+function stripConnectorActs(label, text) {
+  if (!label.startsWith('<CLAUDE_DIR>/') || !text.includes('"autoMode"')) return text;
+  const doc = /** @type {Map<string, any>} */ (jqParse(text));
+  doc.delete('autoMode');
+  doc.get('permissions').delete('ask');
+  return jqStringify(/** @type {any} */ (doc)) + '\n';
 }
 
 /**
@@ -83,7 +99,7 @@ function adminTree(t, treeDir, norm) {
         out.push({ path: r, kind: 'dir', mode, data: '' });
         walk(p, r);
       } else {
-        const text = stripFile(r, fs.readFileSync(p, 'utf8'));
+        const text = stripConnectorActs(r, stripFile(fs.readFileSync(p, 'utf8')));
         const m = /^<BASE>\/bin\/hook\/(src\/.+\.js)$/.exec(r);
         const nl = text.indexOf('\n');
         if (m && nl > 0 && text.slice(nl + 1) === fs.readFileSync(path.join(treeDir, m[1]), 'utf8')) {
@@ -207,7 +223,8 @@ test('golden: mhw install-admin matches the transcripts recorded from install-ma
     // A declared scenario (#600) has its Node transcript as <scenario>.node.json; expected-differences.json says why.
     const want = readGolden(SLICE, 'transcripts/' + sc.name + (sc.declared ? '.node.json' : '.json'));
     const node = runScenario(sc, ROOT, 'node');
-    assert.deepEqual(fold(node.runs, sc.name), fold(want, sc.name), sc.name);
+    // #756: Codex and Kiro, taken out of both sides (test/helpers/s756.js).
+    assert.deepEqual(stripRetired(fold(node.runs, sc.name)), stripRetired(fold(want, sc.name)), sc.name);
     assert.ok(node.digests.every(Boolean), sc.name + ': a RUN line names a hash that is not its stage\'s digest');
   }
 });

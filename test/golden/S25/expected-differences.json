@@ -315,5 +315,32 @@
     "stream": "stdout",
     "pattern": null,
     "why": "#733 (ADR-0072): the model term judge is retired, so install merges no prompt-type UserPromptSubmit entry and removes one an earlier install left, and the notice for an earlier install's hashed term list names it as hashed and no longer says terms are judged by the model. With no entry of ours left in the settings document, test/helpers/s588.js no longer rewrites it, so its sha256 and a dry run's semantic diff change; the runs of this scenario that changed were recorded again at this slice's head (only the runs that differed after the declared folds). test/hooks/pattern-check-install.test.js and test/render/settings-merge.test.js hold the removal."
+  },
+  {
+    "name": "#756: Codex and Kiro leave the user layer",
+    "stream": "stdout",
+    "pattern": null,
+    "why": "#756: Codex and Kiro are no longer supported, so nothing is rendered, reported or checked for either. The transcripts were recorded while they were, from originals that are gone. test/helpers/s756.js takes both harnesses' files, records and lines out of BOTH sides before they are compared, so every exit code, line and file of Claude Code and of mhw itself is still held to the recording. test/install/retired-harnesses.test.js holds what replaced them."
+  },
+  {
+    "name": "#757: the owner's commands are skills",
+    "case": "hooks-managed-and-method",
+    "stream": "stdout",
+    "pattern": null,
+    "why": "#757 (PRD decisions 42 and 47): every method source is a skill that declares user-invocable, and the renderer refuses one that does not, so the frozen method of test/golden/S25/inputs was brought to that form: each commands/<name>.md moved to skills/<name>/SKILL.md with user-invocable: true, and every other skill given user-invocable: false; no other line of it changed. The three runs of this scenario that carry the method were recorded again at this slice's head: the nine command files and their lines are skill files and lines, each skill's sha256 changes by its new user-invocable line, and the METHOD line counts the skills the user types. The other four runs keep their recording."
+  },
+  {
+    "name": "uninstall takes the method's empty directories and the data directory above them",
+    "case": "hooks-managed-and-method",
+    "stream": "stdout",
+    "pattern": "^REMOVED  ?<T>/home/\\.local/share/personal-multi-harness-workstation-configuration \\(empty\\)\\n",
+    "replace": "",
+    "why": "#751: the uninstall removed the method's files after the step that removes the data directory, so it left method/scripts/ and method/ empty and the data directory with them. Every install brings the method now, so every uninstall would leave them. The method goes first, and the data directory goes with it, as it does in a home that never had the method (lifecycle-generic)."
+  },
+  {
+    "name": "#759: the launcher and the claude-in-chrome entry on every install",
+    "stream": "stdout",
+    "pattern": null,
+    "why": "#759, #749 and #701: every install writes the credential launcher (mcp-launch.mjs) and the deniedMcpServers entry for claude-in-chrome, whether or not a definition or an active set exists, and check reports each when it is missing. Both sides are compared without that material (test/helpers/s759.js), so every other line and file is still held to the recording; test/render/mcp.test.js and test/mcp/active.test.js pin it."
   }
 ]

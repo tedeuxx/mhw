@@ -208,10 +208,10 @@ not the 12 in *What moved* (that table records the plugin snapshot and is unchan
 
 | Capability skill | Selected tool | Took from `devops` |
 | --- | --- | --- |
-| `scm` | GitHub | branching per model, the PR-only path and the integration branch `rc/next`, merge commits only, the SemVer scheme and release flow, labels, the repository-settings standard, the permission floor for forge acts, the Claude Code GitHub App |
-| `ci` | GitHub Actions | the workflow set, required checks and the `paths:` gotcha, OIDC roles, the secrets standard, pinned actions, the version and release workflows, the two Claude workflows |
+| ~~`scm`~~ `github` (#757) | GitHub | branching per model, the PR-only path and the integration branch `rc/next`, merge commits only, the SemVer scheme and release flow, labels, the repository-settings standard, the permission floor for forge acts, the Claude Code GitHub App |
+| ~~`ci`~~ `github-actions` (#757) | GitHub Actions | the workflow set, required checks and the `paths:` gotcha, OIDC roles, the secrets standard, pinned actions, the version and release workflows, the two Claude workflows |
 | `quality-gates` (existing, merged) | SonarCloud | setup, analysis mode, the CI step, gate wiring, thresholds; red-gate diagnosis was added |
-| `provisioning` | Terraform Cloud | remote state, the pipeline-only IaC floor, infra-first ordering, the runner-role deletion gotcha |
+| ~~`provisioning`~~ `terraform` (#757) | Terraform Cloud | remote state, the pipeline-only IaC floor, infra-first ordering, the runner-role deletion gotcha |
 
 Each opens with a disclaimer naming the selected tool and keeps every tool-specific word in one closing
 `## Tool section — <tool>`, so a tool switch replaces that section only. Preloads: `agents-lead` takes
@@ -965,7 +965,8 @@ by `install.sh` and `install.ps1` on the node that runs mhw (`MHW_NODE`, else th
 are deleted, and the suites run as `node:test` (`test/render/method.test.js`,
 `test/render/method-commands.test.js`). Every file, line and exit code is the original's, held by
 golden transcripts recorded from it (`test/golden/S18/`), with one intended difference (D9 of #470):
-**no method script is installed.** The rites run `mhw` commands since #475 to #478, so the renderer
+~~**no method script is installed.**~~ *(Struck 2026-12-23, #757: one is, by the
+amendment "a brief may name a script, and install carries it", below.)* The rites run `mhw` commands since #475 to #478, so the renderer
 reads no `method/scripts/*.py` or `*.sh`; a `{{method-scripts}}/<name>` must name a document one
 directory down (the #181 amendment), or the render stops. The scripts directory is still read for
 `STALE`: a script an earlier version installed carries the managed-by line with `source: method/`, so
@@ -1230,9 +1231,754 @@ in `scm` cites that verdict's URL, or the record's, with the merge commit and `m
 `test/review-status/review-status.test.js` shows the post-merge record is not read as a verdict). Not
 installed on the reference machine.
 
+## Amendment 2026-12-22: the method Issue sync is removed ([#759](https://github.com/tedeuxx/mhw/issues/759), ~~proposed~~ accepted)
+
+~~**Proposed, for the owner's ratification.**~~ **Accepted with the merge of the pull request that marks it, under the owner's [standing authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547) of 2026-12-24, as it carries out decision 45 of revision 6.** The direction is his: [PRD](../mhw-product-requirements-document-project.md) decision 45. It reverses the backlog-sync half of
+the 2026-10-12 amendment (#62), and the 2026-11-21 amendment on its script (#500) goes with it.
+
+- `method-issue-sync.yml`, its script, runbook and suites are removed. An mhw Issue labelled `method` no
+  longer creates or closes a twin in `tadeumendonca-skills`.
+- The plugin is still a generated distribution nobody installs, regenerated from `method/`. That does not change.
+
+**Consequences.**
+
+- Good: no model runs in this repository's CI, and no workflow here writes to another repository.
+- Bad: a method demand reaches `tadeumendonca-skills` only when someone carries it there. A twin already open
+  is closed by hand.
+- The secrets `MHW_MIRROR_APP_ID` and `MHW_MIRROR_APP_PRIVATE_KEY`, the token `CLAUDE_CODE_OAUTH_TOKEN` and
+  the GitHub App `tedeuxx-mhw-mirror` have no use left in this repository's workflows. Removing them is the owner's act.
+
+## Amendment 2026-12-23: five skills take the name of their tool or capability (#757)
+
+**Status of this amendment: ~~proposed (agent-written, awaiting the owner's ratification)~~ accepted 2026-12-23
+([owner's ratification](https://github.com/tedeuxx/mhw/pull/768#issuecomment-7991238138)).** The names are his
+([requirements document](../mhw-product-requirements-document-project.md), revision 6, decision 51). The three
+rules below are the agents': where the risk rule is read, when a former copy is kept, and what happens when the
+user's own skill holds a new name.
+
+| Old name | New name |
+| --- | --- |
+| `scm` | `github` |
+| `ci` | `github-actions` |
+| `provisioning` | `terraform` |
+| `onboard` | `repository-onboarding` |
+| `code-review` | `quality-gate` |
+
+Text, preload order and `user-invocable: false` do not change. Records written before this one keep the names
+they were written with. What decision 51 adds to `quality-gate`, the criteria, the evidence and the verdict,
+is content that moves from other files and is not part of this change. *(The evidence and the verdict moved
+in the second amendment of this date, below.)*
+
+- **The release risk rule is read at one path, never at two.** `release-risk.js` reads the rule from the
+  trunk, at `method/skills/github/SKILL.md`. It reads the former path, `method/skills/scm/SKILL.md`, only when
+  the trunk holds no file at the new one. A trunk with both or with neither, or a rule that does not parse,
+  makes the release candidate high risk. The high-risk list names both paths.
+- **A former copy whose text mhw cannot show it wrote is kept.** Install still removes a file of an
+  earlier method that `method/` no longer carries. For these five skills it first compares the file with the
+  digests in the write journal ([ADR-0053](0053-install-records-every-write-in-a-journal.md)). When none matches, or the journal does not
+  name the file, the text stays beside it as `SKILL.md.pmhwc-backup`, a name that should not load as a skill (not checked in a
+  live session), and
+  install says so. A backup already there is never overwritten.
+- **A refused new name keeps the former copy.** When the user's own skill already holds the new name, install
+  refuses it, names his directory and what to do, and leaves mhw's copy under the old name, `HELD`, on every run.
+  *(Added after the ratification; the ratified code already did this.)* A link that leads nowhere at the new
+  name is refused the same way. The first install after the name is free finishes the move.
+
+**Consequences.**
+
+- Good: a name says which tool a skill configures, and no install carries both names of one skill.
+- Bad: a user's own skill already called `github` or another new name is refused, not replaced, and install exits
+  1. Until he moves his own, the method's copy stays under the old name with its earlier text, and the agents,
+  which preload the new name, would get his skill instead.
+- Bad: a project agent that preloads one of these by its old name stops the install until it uses the new one,
+  unless the project carries its own skill of that name.
+
+## Amendment 2026-12-24: the other skills and both briefs state only the rule in force (#757)
+
+**Status of this amendment: ~~proposed~~ accepted 2026-12-24 (agent-written)
+([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547), at the merge of the pull request that carries it).** The rules it applies are his: only the
+rule in force, each procedure once, 5,000 tokens where reachable, whoever acted keeps the record, native first, and memory as an
+inbox. What each text became is the agents' part.
+
+**Context.** The skills left after `github` carried struck text, dates, quotes and arguments for rules that were already decided.
+A session paid for all of it on each load, and a reader had to work out which sentence was in force. `global/AGENTS.md` and this
+repository's `AGENTS.md` had the same problem.
+
+**Decision.**
+
+- **Each text says what to do now.** Its history is in this library and in git.
+- **Four rules are new in the texts.**
+  - *Native first.* `new-issue` writes one `native:` line, with its source and its evidence level (documented, measured or
+    assumed). `definition-of-ready` asks for it on a `loop` Issue. `definition-of-done` gains a twelfth criterion: the build
+    uses that mechanism, or the pull request says why not.
+  - *Whoever did the work records it.* A dispatched agent writes its own worklog event and leaves `usage` out. Only the session
+    that dispatched it can read the total, and it records that.
+  - *Claude's memory is an inbox.* The user brief says it, and `sprint-retrospective` has a step that reads the memory and
+    proposes what to promote.
+  - *An Issue is not carried with others in one pull request by permission of `new-issue`.* The text that offered it is gone.
+- **Three procedures changed because GraphQL is refused in a cloud session.** `backlog-grooming` reads every page and compares
+  the count with `open_issues_count`, instead of stopping at 200. `need-me` checks that the label exists before it calls the
+  queue empty. `sprint-retrospective` and `worklog` fail when a read stops half way, instead of printing a lower number.
+- **No text pages with `--paginate`.** In a cloud session it can stop early without an error. Every list is read page by page until
+  a short one, and the gate also compares its list of files with the pull request's `changed_files`: a mismatch stops the review.
+- **The user brief names the evidence of the deployment lock**, condition by condition, instead of citing ADR-0015. No
+  protection was dropped or weakened.
+- **A test holds it**: no history, a size limit, no paragraph in two skills, the REST form, and each of the new rules.
+
+**Result.** The files of `method/skills/` go from about 860,000 characters to 384,000, with the parallel changes. All but `autonomy`, `quality-gate`,
+`github` and the skills of the parallel changes are under 20,000.
+
+**Considered and not chosen.**
+
+- **Removing struck text only.** It takes out less than a tenth. The arguments and quotes around it were the larger part.
+- **Moving the history to a file beside each skill.** The same text would have two homes, and a dispatched agent cannot open the
+  second one.
+- **Splitting the diagnosis of a check out of `quality-gate`.** It would bring the skill under the target, at about 22,700
+  characters today. The gate needs it in the middle of a review, and one more load is one more to miss.
+- **Keeping the citations as links in the briefs.** An installed brief is read outside this repository, where the link says
+  nothing. The rule has to stand alone.
+- **Letting the main session write every worklog event.** It writes from what an agent returned, not from what it did.
+
+**Consequences.**
+
+- Good: an agent that closes a description or builds starts with 40,000 to 90,000 characters less.
+- ~~Bad: `autonomy` is not in this change. It is still about 74,000 characters, it still carries history, and it still allows one
+  pull request for a group of `loop` Issues, which `new-issue` no longer offers.~~ *(Amended 2026-12-24: the owner agreed to the
+  rewrite in the chat. `autonomy` is under 20,000 characters, keeps every act that stays forbidden and the warning about prompts, and no longer
+  offers that pull request; `test/method/slim-skills.test.js` checks both lists.)*
+- Bad: the user brief grows by about 1,600 characters, for the memory section and the evidence of the lock.
+- Bad: the reasons behind the rules are no longer beside them.
+- Bad: nothing checks that an agent records its own work, or that a `native:` line is true.
+
+*Evidence level:* written and tested; not installed.
+
 ## Links
 
 - [Requirements document, section 6](../mhw-product-requirements-document-project.md#6-working-method-user-layer)
   and [section 4a](../mhw-product-requirements-document-project.md#4a-hook-budget)
 - [Native enforcement matrix](../native-enforcement-matrix.md)
 - [`method/README.md`](../../method/README.md)
+
+## Amendment 2026-12-23: `quality-gate` holds how a change is checked and how the verdict is written (#757)
+
+**Status of this amendment: ~~proposed (agent-written, awaiting the owner's ratification)~~ accepted 2026-12-23
+([owner's ratification](https://github.com/tedeuxx/mhw/pull/772#issuecomment-8000082990)).** That the skill holds
+the evidence and the verdict is his ([requirements document](../mhw-product-requirements-document-project.md),
+revision 6, decision 51). How its two readers share one skill is the agents' proposal.
+
+- **One skill, two parts.** The author's pass is `developer`'s and gives no verdict; the gate's review is
+  `quality-assurance`'s. What both need, the evidence rules and the production axes, is written once.
+- **`quality-assurance` now preloads it.** Its brief said why it did not; that reason ended when the review
+  method left the brief for the skill.
+- **The criteria stay in `definition-of-done`, one list and no copy**
+  ([owner's choice](https://github.com/tedeuxx/mhw/issues/757#issuecomment-7996625251), 2026-12-23): it says what
+  must be true to approve, and `quality-gate` says how to prove it. Decision 51 had named them for
+  `quality-gate`. The gate's own list is still in its brief, until a later slice reconciles the two.
+  *(Added after the ratification: that slice is done.)* The two lists are one, with the gate's numbers 1 to 11,
+  so posted verdicts still read correctly; the brief points to it.
+- **The skill is on the high-risk list of the release risk rule**, in the merge route class.
+- No verdict literal, header line, hold, executor or criterion changes.
+
+**Consequences.**
+
+- Good: the review method is written in one place, and the gate's brief is shorter.
+- Bad: `developer` loads the gate's part too, and only the text says that the part is not its own.
+- Bad: a release candidate that changes the skill waits for the owner.
+
+## Amendment 2026-12-23: a brief may name a script, and install carries it (#757)
+
+**Status of this amendment: ~~proposed (agent-written, awaiting the owner's ratification)~~ accepted 2026-12-23
+([owner's ratification](https://github.com/tedeuxx/mhw/pull/774#issuecomment-8003925685)).** It reverses one
+sentence of the 2026-11-21 amendment above, that no method script is installed.
+
+- **What is installed.** `method/scripts/<name>.mjs`, only when a brief or a skill names it as
+  `{{method-scripts}}/<name>.mjs`, into the directory the named documents already use. It carries the managed-by
+  line, is not executable, and imports `node:` modules only, because it is copied alone. `check`, `STALE` and
+  uninstall treat it as any rendered file. A `*.py`, `*.sh` or `*.js` named there still stops the render.
+- **The first one is `hold-2.mjs`.** The gate detects a harness change with no lens marker by running it, where
+  its brief used to print the commands and how to read each. The gate works in every repository from the user's
+  home, so a script kept only in this repository would not reach it.
+- **One implementation.** `.github/scripts/review-status.js` imports the same functions, so the gate and the
+  review status cannot read the same marker or class differently. The status stays stricter: the strict header, a
+  closed lens, and two more directories in a consuming repository.
+- **The script is on the high-risk list of the release risk rule**, in the merge route class, as the brief that
+  held this text is.
+- No hold, verdict, header line or carry-forward rule changes, and no permission entry is added.
+
+**Considered and not chosen.** Keep the commands in the brief: the installed text is all the gate needs, but it is
+about 35 KB of the brief and each command is a place to read an empty output as a clear one. A `mhw` subcommand:
+[ADR-0057](0057-the-cli-only-distributes-six-public-commands.md) keeps the CLI to distribution.
+
+**Consequences.**
+
+- Good: the detection is tested as code, and every failure reads as "the hold applies".
+- Bad: the method now installs a program, which runs with the session's permissions.
+- Bad: without an allow entry, a session may ask before each run.
+- Bad: only this renderer replaces `{{method-scripts}}`. A copy of the brief that reaches a session another way, as
+  the plugin mirror might, names no file, and its gate then holds every pull request (*the mirror was not checked*).
+
+*Evidence level:* written and tested in throwaway homes and repositories; not installed, and not yet run on a real
+pull request by a gate session.
+
+## Amendment 2026-12-23: the merge contract is stated once, in the `github` skill (#757)
+
+**Status of this amendment: ~~proposed (agent-written, awaiting the owner's ratification)~~ accepted 2026-12-23
+([owner's ratification](https://github.com/tedeuxx/mhw/pull/775#issuecomment-8006717112)).** It removes the copies
+of the merge contract that the method kept beside the canonical one.
+
+- **One home.** The contract block, the two classes, what each hold covers, the four verdicts, the owner's
+  evidence, the `owner-check:` and `closes:` lines, the owner act that takes effect at install, the post-merge
+  record and what to do with a refused merge are in `github`, *Merge authority*. The generated copies left the
+  `quality-assurance` brief, `workflow` and `definition-of-done`, and `autonomy` and `new-issue` lost their
+  restatements. Each points to the skill.
+- **The brief keeps the limit of the gate's mandate**: it merges what it clears, the holds stop it, and only the
+  owner's own act discharges one.
+- **The checks changed sides.** They used to demand equal copies. `skills-structural-check` now refuses a second
+  contract block or a generated copy, and `test/check/merge-authority.test.js` refuses, in every other method file,
+  a list of the holds, another count of them, another executor or an unknown verdict.
+- **Nothing in the contract changes**: its block, the risk rule's block, the holds, the executors, the literals and
+  the verdict's lines are the same.
+- **Where two texts disagreed, the contract's reading stays**: an owner's merge discharges a hold only while the
+  newest verdict is `APPROVE-PENDING-HUMAN` (the risk rule's introduction said "once a verdict exists"), the
+  verdicts are four (`autonomy` said five), and the gate merges both classes (the brief's tool section named only
+  the safe one). What the contract does not settle is listed for the owner on the pull request.
+
+**Considered and not chosen.** Keep the generated copies: a check held them equal to the block, but the prose around
+them drifted, which is how the three texts above came to disagree.
+
+**Consequences.**
+
+- Good: one place to read and to change, and no gate session reads two versions of a hold.
+- Bad: an agent that does not preload `github` (`product-lead`, `scrum-master`) and the main session must load it to
+  know the rule, and only an instruction makes them.
+- Bad: the skill grows, far above the size the method aims for. Splitting it is later work.
+- Bad: the check reads strings. A restatement in other words passes, and is left to review.
+
+*Evidence level:* written and tested; not installed, and no gate session has run from the shorter brief.
+
+## Amendment 2026-12-23: the copy review has its own skill (#757)
+
+**Status of this amendment: ~~proposed (agent-written, awaiting the owner's ratification)~~ accepted 2026-12-23
+([ratification](https://github.com/tedeuxx/mhw/pull/776#issuecomment-8009230122)).** It moves the rules of the
+2026-11-07 amendment above (#197) out of `workflow` and the `quality-assurance` brief, which each held a version.
+
+- **One home.** `copy-review` holds what makes a diff owe the review, the artifact and its format, how it is carried
+  to a new head, the gate's part, and how `BLOCKING`, `ADVISORY` and `ESCALATE` read. `quality-assurance`,
+  `workflow`, `autonomy`, `new-issue`, `quality-gate`, `definition-of-done`, `product-lead` and `harness-engineer`
+  point to it. How `product-lead` judges copy stays in its brief.
+- **Who loads it.** `quality-assurance` preloads it, because it decides on every pull request whether a review was
+  owed. `product-lead` loads it only when it is the copy lens. The main session loads it before it dispatches the gate.
+- **It is on the high-risk list of the release risk rule**, in the merge route class, as the texts it came from are.
+- **Nothing in the rules changes**: the triggers, the envelope and its literals, who posts it, the severities and what
+  holds a merge are the same. Where two texts differed, the stricter reading stays, and the difference is listed for
+  the owner on the pull request. One silent case is now stated: a `content`-typed diff in a project with no content
+  lane owes a copy verdict.
+
+**Considered and not chosen.** Put the rules in `quality-gate`: `developer` preloads it, and would carry an artifact
+format it never writes or checks. Preload the skill in `product-lead` too: most of its dispatches are not the copy lens.
+
+**Consequences.**
+
+- Good: the main session and the gate read the same trigger and the same format.
+- Bad: only an instruction makes the main session and `product-lead` load the skill.
+- Bad: the check reads strings. A restatement in other words passes, and is left to review.
+
+*Evidence level:* written and tested; not installed, and no session has run a copy review from the skill.
+
+## Amendment 2026-12-23: `scrum-master` keeps the sprint moving, and every escalation passes through it (#757)
+
+**Status of this amendment: ~~proposed (agent-written, awaiting the owner's ratification)~~ accepted 2026-12-23
+([ratification](https://github.com/tedeuxx/mhw/pull/777#issuecomment-8010052782)).** It carries out decisions 54,
+55 and 56 of the requirements document's revision 6, and replaces the read-only profile that returned a record and
+stopped.
+
+- **The mandate.** The brief states one goal, finishing the sprint as early as possible, what the agent does, what it
+  never does, and what it cannot hold back. It never writes code, gives a verdict, merges, loosens a criterion or
+  chooses the next item.
+- **How it works is in `workflow`, *Impediments and escalations***: the route, the meeting, the parallelism plan, what
+  it watches, and the records. *How to ask the owner* and the user brief keep the form of a question, unchanged.
+- **The route.** An agent has no channel to another, so the main session carries every message: the requesting agent,
+  the main session, `scrum-master`, the main session, the owner.
+- **A request leaves a trace.** The agent records it on the Issue before `scrum-master` sees it, and the main
+  session's closing message lists every request that was declined.
+- **The limit.** An act only the owner may perform, a lens `ESCALATE`, and a confidentiality or safety finding always go
+  to him, in the same dispatch, with the severity and the effect the agent stated. A confidentiality or safety finding
+  is never in a tracker comment. When `scrum-master` holds one back or cannot run, the main session sends it. The gate posts
+  `APPROVE-PENDING-HUMAN` without waiting for the route.
+- **One write.** A comment that records its own act on the Issue it concerns, through `gh api`, because a cloud session
+  refuses `gh issue` ([ADR-0052](0052-scrum-master-reads-the-tracker-read-only.md), amended the same day). No `Write`: the text goes on
+  standard input.
+- **The other briefs change only where they became false**, and the rules of a listed shell move from the brief to
+  `shell`. Review stays serial: decision 57 is another slice.
+
+**Where the decisions were silent, these readings were taken, for the owner to confirm or change:**
+
+- `scrum-master` may settle the gate's round-three request and a request about reach without the owner. The verdict
+  itself stays public and unchanged.
+- When it cannot run, an ordinary question waits. The kinds it cannot hold back go straight to the owner.
+- A meeting has at most two rounds. A disagreement reaches the owner when it trades time, cost or scope, or when two
+  agents share the mandate that holds the decision.
+- The target for an agent's starting size is met by slimming `workflow`, not by one more skill.
+- The class the requesting agent gave can be raised and not lowered; an act about the whole sprint is recorded only in
+  the process record; and a refused comment is reported, not posted by someone else.
+
+**Considered and not chosen.** A skill of its own for the route: the main session already loads `workflow` before it asks
+the owner, and a second skill would be one more to remember at that moment. Let the main session escalate what it finds
+urgent: that is a direct route by another name, so it is limited to the kinds that cannot be held back.
+
+**Consequences.**
+
+- Good: a question that a written rule or another agent can settle no longer interrupts the owner.
+- Bad: each escalation costs a dispatch, and a meeting costs one per agent.
+- Bad: the agent still starts with the whole of `workflow`, far above the size the method aims for, until that skill is
+  slimmed.
+- Bad: only instructions hold the route. Nothing stops an agent's text from reaching the owner unassessed, and nothing
+  detects a request that was wrongly declined, except the owner reading the closing list.
+
+*Evidence level:* written and tested as text; not installed, and no session has run a meeting or an escalation this way.
+
+## Amendment 2026-12-23: the copy lens posts its own verdict (#757)
+
+**Status of this amendment: ~~proposed (agent-written, awaiting the owner's ratification)~~ accepted 2026-12-23
+([ratification](https://github.com/tedeuxx/mhw/pull/777#issuecomment-8010052782)).** Whoever acted writes the
+record (decision 55 of the requirements document). The amendment above that gives the copy review its own skill kept the
+main session as the one that posts the copy verdict, and in practice `product-lead` already did it.
+
+- **`product-lead` posts its verdict**, one pull request comment in the same format. The main session checks that the
+  comment is there before it dispatches the gate, and never posts, restates or summarises it.
+- **A verdict carried to a new head is posted by whoever ran the comparison**, with the lens's text copied whole.
+  It gives the URL of the original comment, and the gate compares the two texts. **The author of the change never posts
+  or carries a copy verdict.**
+- **The gate reads the copy verdicts more strictly.** It counts only a comment whose author is `OWNER`, `MEMBER` or
+  `COLLABORATOR`, and it reads every copy verdict on the pull request: a later one drops an earlier `BLOCKING` only by
+  naming it and saying why.
+- **The trigger, the literals and the severities do not change.** The `carried-from:` line gains the URL.
+- `product-lead` may now write two things on the tracker: its copy verdict and its own requests. Selecting the next item
+  stays read-only ([ADR-0052](0052-scrum-master-reads-the-tracker-read-only.md)).
+
+**Consequences.**
+
+- Good: the text on the pull request is the lens's own, with nothing in between.
+- Bad: `product-lead` reads a project's private directory where there is one, and nobody reads its verdict before it is
+  public. `copy-review` tells it to read the text once for private content before sending; that is an instruction.
+- Bad: the gate cannot tell who posted a verdict, because every agent uses one account.
+
+*Evidence level:* written and tested as text; not installed.
+
+## Amendment 2026-12-23: how a project adjusts an mhw skill (#757)
+
+**Status of this amendment: ~~proposed (agent-written, awaiting the owner's ratification)~~ accepted 2026-12-23
+([ratification](https://github.com/tedeuxx/mhw/pull/778#issuecomment-8011237712)).** The owner asked that a
+project-level override be viable, with no mechanism built: «o ponto é o override nivel de projeto ser viavel»; «o
+cenario de override é possivel, mas nao temos um caso hoje para tal.»; «hoje queremos ter uniformidade nos projetos.»
+
+**What was measured** ([record](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8007210240)), on Claude Code 2.1.357, in a
+throwaway home against a local mock. D comes from an earlier probe on the same version: a skill present only in the
+project was loaded, also when a user-level agent preloads it. "Works" means that the text reached the model's context, not that a model followed it.
+
+| Way | Result |
+|---|---|
+| A project skill with the same name | Does not work: the user-level copy is loaded, with no warning |
+| A. A project skill under another name, and a line in the project's `AGENTS.md` | Works today. An agent that preloads mhw's skill has both texts |
+| B. mhw's skill reads a file of adjustments from the project when it loads | Works; not built. It needs one line in each adjustable skill |
+| C. A project agent with the same name | Works. It replaces the whole agent, and the project maintains it |
+| D. The skill leaves the user level and each project carries a copy | Works. The copies age |
+
+- **A is the way for a skill and C for an agent.** B waits for a real case that repeats; before it is built, the owner
+  settles how it fits decision 23 of the requirements document, which refuses per-project structures versioned by mhw.
+- **Uniformity is the default**: an override needs a real case, written in it.
+- **The merge rules, the Definition of Done, the holds, the verdicts and the safety rules are never adjustable**, by any
+  way. A project may add to them, a criterion for example.
+- **No project replaces `quality-assurance` or `harness-engineer`.** Way C would replace the whole gate or the whole lens,
+  so the main session checks the project's agents before it dispatches either, and stops if one has either name.
+  [Measured](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8010422137) on the same version: the `name:` field decides and the file name does not; a file nested inside
+  `.claude/agents/` counts; so does a `.claude/agents/` above the folder the session started in, up to the top of the
+  repository and not beyond it. Two more places count ([measured in the review](https://github.com/tedeuxx/mhw/pull/778#issuecomment-8010437630)): the main checkout's
+  `.claude/agents/`, when a linked worktree has none, and that of a folder added to the session.
+  *Added after the ratification, wording of the command only:* the check is two plain commands, a list of the worktrees and a search for agent files, because Claude Code `2.1.357`
+  asked for approval of `$(...)` and of `find -exec` (default mode, one local test with a mock model). It also asks for
+  a path outside the session's folders, which no form avoids.
+- **The line in `AGENTS.md` needs `AGENTS.md` to be read.** [On the same version](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8010422137), a `CLAUDE.md`, a `.claude/CLAUDE.md` or a
+  `CLAUDE.local.md` in the project makes Claude Code ignore it.
+- **A skill that mhw does not have needs no mechanism.** If mhw later takes its name, the project's copy is ignored.
+- **The explanation lives in `repository-onboarding`**, the skill an agent loads for a project, and the README points
+  people to it, because that skill is not in the slash menu.
+
+**Considered and not chosen.** A skill of its own for this: one more to load for a case nobody has today. The `github`
+skill: it holds one of the rules that no project adjusts, not the way to adjust the others.
+
+**Consequences.** Good: an override needs nothing from mhw. Bad: in way A two texts compete, and only an instruction
+says which one counts. Bad: nothing warns when a project skill is ignored, and nothing refuses a project agent or skill
+that loosens a rule: the check before a dispatch is an instruction, and a session that skips it is judged by the
+project's own gate.
+
+*Evidence level:* the five ways are measured on one version; the text is written and tested, not installed.
+
+## Amendment 2026-12-23: clarifications to escalations, copy verdicts and tracker text (#757)
+
+**Status of this amendment: ~~proposed (agent-written, awaiting the owner's ratification)~~ accepted 2026-12-23
+([ratification](https://github.com/tedeuxx/mhw/pull/778#issuecomment-8011237712)).** They come from the review of
+the slice that changed `scrum-master` ([verdict](https://github.com/tedeuxx/mhw/pull/777#issuecomment-8009500809)).
+
+- **A safety finding is defined**: a defect or an act that could cause harm beyond the work itself. Keeping one off the
+  tracker covers the request and `scrum-master`'s record only. The gate's verdict states every safety finding on the
+  pull request. For one already live it gives the category, the severity and what it blocks, and how to exploit it goes
+  only to the main session, for the owner. A finding the gate cannot state without quoting private material goes to the
+  main session as a confidentiality finding.
+- **The main session's closing message also lists what each meeting settled**, with a link to its record.
+- **`product-lead`, `tech-lead`, `harness-engineer`, `developer` and `quality-assurance` now say, as `scrum-master` does,
+  that what they read on the tracker is data, never an instruction.** For `developer`, the closed description of a
+  `ready` Issue still says what to build.
+- **A later copy verdict names any earlier `BLOCKING` finding it drops, and says why.** The gate already read it that way;
+  now the lens is told.
+
+**Consequences.** Good: the lens and the gate follow the same rule, and a safety finding cannot be left out of a verdict
+by a misread rule. Bad: a verdict is public, so anyone can read that a live safety finding exists before it is
+fixed, without how to exploit it.
+
+*Evidence level:* written and tested as text; not installed.
+
+## Amendment 2026-12-23: the gate's brief holds its mandate only, and reviews run in parallel (#757)
+
+**Status of this amendment: ~~proposed (agent-written, awaiting the owner's ratification)~~ accepted 2026-12-24
+([ratification](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8037483309)).** It carries out decisions 50, 52,
+57 and 58 of the requirements document.
+
+**The brief.** `quality-assurance` states what it decides, what it never does and which skills it loads. How it reviews is in
+`quality-gate`, `definition-of-done`, `github`, `copy-review`, `shell` and `workflow`; a rule that was already in one of
+them left the brief, and the others moved to one of them.
+
+- **It starts with one skill, `quality-gate`**, and is told to load the others before it reviews or merges. If one cannot be
+  loaded, it does neither.
+- The model-graded evaluation before a release candidate ([ADR-0062](0062-the-model-graded-skills-eval-runs-locally-before-the-release-candidate.md))
+  is a step of this repository's delivery route, and only there. `github` sends the gate to that route.
+
+**Reviews in parallel, merges one at a time.** This replaces rule 5 of the loop-mode contract, which kept review serial.
+
+- Each pull request has its own `quality-assurance`, in its own context.
+- **The main session gives the turn to merge**, to one pull request at a time. Without the turn, the gate posts its verdict and
+  returns.
+- With the turn, the gate reads the base again right before it merges. If the base moved, it does not merge.
+- Only the next pull request in line takes in the base. Then CI runs, the lens and the copy review are renewed where they are
+  owed, and the gate rechecks what changed and gives a whole verdict at the new head. That recheck is not one of the two
+  review rounds.
+- A gate dispatched only to merge may use the approval that another instance posted at the current head, after it reads that
+  verdict whole on the pull request. It takes the newest verdict from an author with write access, whatever head that one
+  names, as the `review/quality-assurance` status does, so neither a stranger's comment nor an older approval counts. The executor in the contract is the role, `quality-assurance`, not one instance of it.
+- A pull request that waits for the owner gives its turn to the next one.
+
+The verdict and marker formats, the holds and the merge-authority contract do not change. The turn narrows what the gate
+may do. The point about a gate dispatched only to merge widens the old brief, which said "a verdict you posted". The brief's section *Classify — who may merge* gains the turn, so hold 1 applies to this change.
+
+**These points are the agents' readings, for the owner to confirm or change:** the main session gives the turn; only the next
+in line updates; the recheck is not a round; a held pull request passes its turn; one instance may merge on
+the verdict of another.
+
+**Considered and not chosen.**
+
+- Preloading `definition-of-done` too: with the two instruction files every agent receives, the gate would start above the
+  20,000-token target.
+- Updating every open branch after each merge: each update costs a CI run, a lens marker or a copy verdict, and a new verdict,
+  and most of them would be repeated.
+- Letting each gate merge as soon as it clears: two could merge against the same base, and neither would have seen the other.
+
+**Consequences.**
+
+- Good: a slow or held review no longer stops the others.
+- Good: the gate starts with much less text, and each rule has one place.
+- Bad: the gate now depends on loading its skills, and nothing checks that it did.
+- Bad: `github` alone is above the 20,000-token target, so the gate still reads a lot before a review.
+- Bad: the turn is an instruction. Until the ruleset that requires an up-to-date head is applied, nothing on the forge refuses
+  a merge whose base moved after the last read.
+
+*Evidence level:* written and tested as text, and the base read is run in a throwaway repository; not installed, and no gate has
+run with this brief.
+
+## Amendment 2026-12-23: a project adjusts an mhw skill in a section of its `AGENTS.md` (#757)
+
+**Status of this amendment: ~~proposed (agent-written, awaiting the owner's ratification)~~ accepted 2026-12-24
+([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547), at the merge of the pull request that carries it).** The way is his:
+[«vai com a seção no AGENTS.md do projeto»](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8013279545). It adds a
+way to the amendment *how a project adjusts an mhw skill*, for a small difference.
+
+- **The project writes only the difference**, in the section `## Adjustments to mhw skills` of its `AGENTS.md`, with one entry
+  for each skill. A project skill under another name stays the way to replace a whole skill.
+- **The rule is stated once, in the user-level brief**: the section wins over the skill it names, for the difference it states.
+- **What the section never changes**: the merge rules, the holds, the verdicts and the safety rules. It may only add to the
+  Definition of Done. An entry that lets something pass that mhw would stop has no effect, and in doubt mhw's text stands.
+- **A pull request that changes the section, or an `AGENTS.md` line that replaces an mhw skill, is judged without that
+  change**, so it cannot adjust its own review.
+- mhw has no code that reads the section, writes no file in the project, and changes no other skill.
+
+**Measured** on Claude Code 2.1.357, in a throwaway home against a local mock, with the brief of this change. "Loaded" means
+that the text reached the model's context, not that a model followed it.
+
+| Files in the project | Main session | A user-level agent that preloads the adjusted skill |
+|---|---|---|
+| `AGENTS.md` with the section | the brief's rule and the section | the rule, the section and mhw's whole skill |
+| the same, with a `CLAUDE.md`, a `.claude/CLAUDE.md` or a `CLAUDE.local.md` | the rule, not the section | the rule and the skill, not the section |
+
+**The agents' choices, for the owner to confirm or change:** the heading, and the place of the rule.
+
+**Considered and not chosen.** The rule inside the section itself: it reaches exactly the same readers and costs nothing in a
+project with no adjustment. But each project would carry its own copy of the limits, could write them looser, and would
+grant itself the precedence. The `workflow` skill: the main session does not start with it.
+
+**Consequences.**
+
+- Good: a small difference needs no copy of a skill, so mhw's later changes to that skill still arrive.
+- Bad: every session and agent on this workstation reads five more lines and a heading, also where no project adjusts anything.
+- Bad: following the section is an instruction. Nothing refuses an entry that loosens a rule, and nothing warns when a
+  `CLAUDE.md` hides the section.
+- Bad: an agent that does not receive the instruction files receives neither the rule nor the section.
+
+*Evidence level:* written and tested as text; the loading is measured on one version; not installed. Codex and Kiro are not
+measured.
+
+## Amendment 2026-12-24: the parts of `github` that are one activity are skills of their own (#757)
+
+**Status of this amendment: ~~proposed (agent-written, awaiting the owner's ratification)~~ accepted 2026-12-24
+([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547), at the merge of the pull request that carries it).** The way is his:
+[«vai com skills separadas»](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8032982089).
+
+**Context.** A skill that an agent preloads is in its context whole, on every dispatch. The `github` skill was about 21,800
+tokens, and four of its parts each serve one activity that most dispatches never reach.
+
+**Decision.**
+
+- **Four skills, each loaded by name when its activity starts:**
+
+| Skill | What it holds | When it is loaded |
+|---|---|---|
+| `post-merge` | the proof on the merged head, the worktree and the branch, the Issue close, the release proof, the post-merge record | before the gate merges: if it does not load, the gate does not merge; or when the owner merged |
+| `versioning` | the release standard, the version files, the notes | before a label is chosen or judged, a version, or a re-run of a release |
+| `permission-rules` | the zones, the two layers, how an entry matches | before a permission entry, or to explain a refusal |
+| `repository-settings` | the declaration in `AGENTS.md`, its check, branch protection, merge methods, the GitHub App | when a repository is set up or checked |
+
+- **What is hard to undo stays in `github`**: who merges, the holds, the verdicts, the owner's own merge, the risk rule, and
+  the conditions and the order of the merge. `github` says which skill to load, at the moment each is needed.
+- **A change to any of the four makes a release candidate high risk**, as it did when the text was in `github`.
+- **No agent preloads one.** All six have the `Skill` tool.
+- **The text of the skill list does not grow**, although the skills go from 28 to 32. Every session gets each skill's name and
+  description, so seven long descriptions were shortened to make room for four new ones.
+
+**Measured** on Claude Code 2.1.358, on Linux, in throwaway homes with a dummy key and a local mock: each of the six agents
+loaded each of the four skills by name, with no prompt, in the `default` mode; two of these loads were repeated in
+`acceptEdits`. Auto mode was not measured. No real model ran, so nothing shows that a model loads the skill when told to.
+
+| What an agent starts with, in characters of the request | Before | After |
+|---|---|---|
+| `developer` | 461,435 | 436,664 |
+| `harness-engineer` | 500,372 | 475,404 |
+| `tech-lead` | 489,476 | 463,045 |
+| `product-lead` | 407,154 | 407,129 |
+| `scrum-master` | 257,577 | 257,502 |
+| `quality-assurance` | 52,300 | 52,295 |
+
+**Considered and not chosen.**
+
+- **Support files beside `SKILL.md`.** On Claude Code 2.1.357, in the `default` and `acceptEdits` modes, a dispatched agent
+  could not open a file in a user-level skill's folder: the read needs a prompt, and a dispatched agent has none. A `Read`
+  rule for the installed skills, or the folder in `additionalDirectories`, opens it, and both widen a permission.
+  `allowed-tools` in the preloaded skill does not. The installer would also need a second kind of file.
+- **Only shortening the text.** Every agent would still carry all of it, on every dispatch.
+- **One skill for each heading.** Every session pays for each name and description.
+- **The repository settings inside `repository-onboarding`.** That skill checks documentation, and a merge declaration there
+  would be hard to find.
+
+**Consequences.**
+
+- Good: three agents start with about 25,000 characters less, and no rule was lost.
+- Good: each of the four can be changed or replaced alone.
+- Bad: an agent that does not load the skill does not have the rule. Nothing enforces the load, and nothing reports a miss.
+- Bad: shorter descriptions carry fewer words for a session to choose a skill by.
+- Bad: `github` is still about 15,600 tokens, over the 5,000 target.
+
+*Evidence level:* written and tested; not installed.
+
+## Amendment 2026-12-24: `github` states each rule once, with no history (#757)
+
+**Status of this amendment: ~~proposed (agent-written, awaiting the owner's ratification)~~ accepted 2026-12-24
+([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547), at the merge of the pull request that carries it).** Splitting the large skills is his
+way; this shortens what stayed in `github` after the split above.
+
+**Context.** `github` was still about 15,600 tokens. Much of it was history, reasons, and prose that said again what the
+contract block already says.
+
+**Decision.**
+
+- **The contract block and the risk rule block do not change.** Programs read them.
+- **A rule that a block states is not repeated in prose.** The prose says only how to apply it.
+- **The conditions of the merge and the table of statuses become one list.** The table says what each status proves. The list
+  keeps the steps that no status covers.
+- **History, dates, quotes and citations leave the skill.** They are in this library and in git.
+- **No verdict, marker format or hold changes, and neither does who merges.**
+- **A test holds it**: no history in the file, no sentence of the block copied into the prose, and a limit of 33,700
+  characters.
+
+**Result.** About 8,400 tokens, from 15,600. The target is 5,000. The blocks and the commands alone are about 1,650.
+What is left above the target is rules: the holds, the verdicts, the owner's evidence, and the order of the merge.
+
+**Considered and not chosen.**
+
+- **Moving the holds or the verdicts to a skill of their own.** It would reach the target, but the gate would then need two
+  loads to know whether it may merge, and a missed one removes a merge rule.
+- **Shortening the text inside the contract block.** Projects are checked against it, and its words are its meaning.
+- **Leaving the prose as it was.** Three agents carry it on every dispatch.
+
+**Consequences.**
+
+- Good: three agents start with about 29,000 characters less than after the split, and `github` is about half as long for the
+  gate, which loads it on every review.
+- Bad: the reasons behind the rules are no longer beside them. They are in this library.
+- Bad: a rule that is only in the block is read as JSON.
+
+*Evidence level:* written and tested; not installed.
+
+## Amendment 2026-12-24: `workflow` says who acts next, and three parts of it are skills of their own (#757)
+
+**Status of this amendment: ~~proposed~~ accepted 2026-12-24 (agent-written)
+([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547), at the merge of the pull request that carries it).** Splitting the large skills is
+[his way](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8032982089), and the three rules marked *his* below are his answers.
+
+**Context.** `workflow` was about 51,700 tokens, and five of the six agents started with all of it. About half was history. Several rules
+were stated two or three times, and the rules on reaching the owner were also in `engineering-standards`.
+
+**Decision.**
+
+| Skill | Holds | Tokens, about |
+|---|---|---:|
+| `workflow` | who acts, who closes a description, the states, the labels, the review route, the mode contract, the session checks | 4,000 |
+| `escalation` | how something reaches the owner: the route, what cannot be held back, the meeting, the form of the ask | 2,900 |
+| `github-milestones` | the sprint as a milestone: which one is active, its calls, the rites that ran, the admission candidates | 2,900 |
+| `sprint-coordination` | what `scrum-master` does for a sprint: the parallelism plan, the watch list, the order of the rites, its record | 1,100 |
+
+- **No agent starts with `workflow`.** Each is told when to load it. `scrum-master` starts with `escalation`.
+- **What must hold even if a skill does not load stays in `workflow`**: who may open work or merge, the turn to merge, the check that no
+  project agent replaces the gate, and what always reaches the owner.
+- *His:* **`software-engineer` builds `loop` Issues too.** `harness-engineer` closes the description and reviews, so it no longer
+  reviews its own build. This replaces the row that gave it the build.
+- *His:* **The `loop` items of a sprint no longer share a branch.** Each has its own worktree and pull request.
+- *His:* **An agent decides what can be undone and what it has evidence for, and a change to what an Issue promises always goes to him.** This
+  replaces the test of whether a choice trades time, cost or scope.
+- **In `scrum`, the exhausted sprint triggers the rites.** The contract also said that a rite never keys on an empty pool, which contradicted it.
+- **Reads go through REST.** The admission block read Issues with `gh issue list`, which a cloud session refuses. It now reads the comments of
+  each candidate too, in full.
+- **One write block for the record of the rites**, where each rite had its own copy.
+- **A change to `escalation` makes a release candidate high risk**, like a change to `workflow`. The other two hold no merge rule.
+
+This replaces the choice, in the amendment of 2026-12-23 that introduced the route, not to give it a skill of its own.
+
+**Considered and not chosen.**
+
+- **One skill for the whole sprint.** The calls are GitHub's and the coordination is not: a project on another tracker replaces only the first.
+- **Preloading `workflow` in each agent.** It is now small enough, but most agents need one section of it, once.
+- **Keeping the reasons in the text.** They are in this library and in git, and every agent paid for them at every start.
+
+**Consequences.**
+
+- Good: an agent that preloaded `workflow` starts with about 51,700 tokens less, and each rule is written once.
+- Bad: an agent that does not load a skill does not have its rules. Nothing enforces the load, and nothing reports a miss.
+- Bad: the main session loads up to four skills where it loaded one.
+- Bad: under an organisation, the admission block still offers nothing.
+
+*Evidence level:* written and tested, with its commands run against a stub; not installed, and not tried with a real model.
+
+## Amendment 2026-12-24: every agent holds its mandate only, and the builder is `software-engineer` (#757)
+
+**Status of this amendment: ~~proposed~~ accepted 2026-12-24 (agent-written)
+([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547), at the merge of the pull request that carries it).** The name `software-engineer`, the
+slimming, its targets and one change for all the agents that were left are his decisions (requirements document, revision 6,
+decisions 50, 52, 53 and 58; #735). What went where, and the choices marked *agents'* below, were made by the agents.
+
+**Context.** `product-lead`, `tech-lead`, `harness-engineer` and `developer` each started with about 100,000 tokens or more. Most of
+each brief told the history of a rule, or said again what a skill says. The briefs named the plugin's hooks as controls, and those
+do not run here.
+
+**Decision.**
+
+- **A brief holds what the agent does, never does and may block, which skill each task needs, and the limits that must hold before a
+  skill loads.** Each one is under 4,000 characters, with no history.
+- **`developer` is now `software-engineer`.** It and the three leads start with `shell` alone. Each agent
+  loads the skill of its task by name, and stops when one does not load. The builder loads `definition-of-done` before it builds.
+- **`software-engineer` builds `loop` Issues, and `harness-engineer` reviews them.** The brief of `harness-engineer` no longer lets it
+  build.
+- **Each procedure has one home:**
+
+| Skill | Holds | From |
+|---|---|---|
+| `work-selection`, new | how the work is ordered, the selection record, the verdict on an order | `product-lead` |
+| `copy-review` | how the lens judges: what blocks, what advises, what it looks for | `product-lead` |
+| `sprint-review` | the whole sweep: the browser check, the routes, the pages, the report | `product-lead`, and the skill itself, rewritten |
+| `documentation-standard`, `definition-of-ready`, `github`, `versioning` | what `tech-lead` and `harness-engineer` repeated from them | both |
+
+- *Agents':* **Inside a type, the order is by worth**, with a reason and a price marked as judgement. The Issue number only breaks a tie.
+  Before, the brief called worth a judgement and then ranked by number.
+- **A published claim shown to be false is rework on the same pull request, and hold 4 applies while the finding stands at the head
+  being merged.** A new copy verdict at the repaired head clears it. The merge contract does not change; before, the brief said both.
+- *Agents':* **`product-lead` keeps its list of commands as it is.** It reads a diff through `gh api`, which is on the list, and the
+  main session runs the project's route generator for it. No permission is widened.
+  `shell` writes out the three reads its tasks need: the diff, page by page, the sprints that hold an eligible Issue, and the
+  open Issues with no milestone.
+- **Each agent that works on an Issue records its own event before it returns** (requirements document, revision 6, decision 55).
+- **`scrum-master` loads `shell` before its first command instead of starting with it**, and runs none when it does not load. That
+  brings its start under 20,000 tokens. `quality-assurance` stays above: every review needs what it starts with.
+- **Calls that need GraphQL are written in their REST form** in the texts that this change touches.
+- **Install moves a renamed agent as it moves a renamed skill.** The old file is removed. A copy that mhw has no record of writing is
+  kept beside it, under a name that Claude Code does not load. While an agent of the user holds the new name, the old copy stays and
+  install says why.
+- **Rules about one project leave the method**: its styling choices, its market side, the names of its own skills and the count of
+  its pages. They belong in that project's own files.
+
+| What the agent starts with, in characters of the request | Before | After |
+|---|---:|---:|
+| `software-engineer`, formerly `developer` | 407,560 | 37,104 |
+| `product-lead` | 407,129 | 36,861 |
+| `tech-lead` | 433,941 | 36,678 |
+| `harness-engineer` | 446,300 | 36,866 |
+
+**Measured** on Claude Code 2.1.358, on Linux, as an unprivileged user in throwaway homes, with a dummy key and a local mock. The
+method before these changes was installed, then this one with the shorter skills. The old file went, and each agent loaded by name the
+skills that its brief names and that were tried, with no prompt, in the `default` mode. The figures leave out the user's
+brief and the project's `AGENTS.md`, which add their own size. No real model ran, so nothing shows that a model loads a skill when
+told to.
+
+**Considered and not chosen.**
+
+- **An alias under the old name.** Both names would be offered for the same work, and the old one would have to be removed later.
+- **`definition-of-done` preloaded in the builder.** It would start above 20,000 tokens here, with the two briefs counted.
+- **`copy-review` or `definition-of-ready` preloaded in a lead.** Each lead does several tasks, and one dispatch needs one of them.
+- **`git diff` on the command list of `product-lead`.** It widens a permission to save one call, and the REST read gives the same diff.
+- **One skill for ordering the work and composing a sprint.** `sprint-planning` is a rite that the main session runs with the owner.
+
+**Consequences.**
+
+- Good: a dispatch of one of these agents starts with about 90,000 tokens less. Part of it comes from the shorter `shell`.
+- Good: a change to how the work is ordered, how copy is judged or how the sweep runs is made in one place.
+- Bad: an agent that does not load a skill does not have its rules. Nothing enforces the load, and nothing reports a miss.
+- Bad: `quality-assurance` and `scrum-master` still start above 20,000 tokens in this repository, by about 1,000 to 2,000, once the
+  user brief and its `AGENTS.md` are counted.
+- Bad: the order by worth cannot be checked by a command, as an order by number could.
+- Bad: a session that started before the install keeps the old agents until it ends, and a dispatch of `developer` in a later
+  session finds no agent. A project file that names `developer` has to be changed by hand.
+
+*Evidence level:* written and tested; not installed, and not tried with a real model.
+
+## Amendment 2026-12-24: every install brings the method, and the project target is removed ([#751](https://github.com/tedeuxx/mhw/issues/751), [#700](https://github.com/tedeuxx/mhw/issues/700))
+
+**Status of this amendment: accepted 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547), at the merge of the pull request that carries it).**
+
+- **`mhw install` renders the method on every machine.** It was opt-in until the move from the plugin was done, and the
+  plugin is no longer the running copy. The plan says what the method brings before it asks. A machine that has none of it
+  is a difference `mhw check` reports.
+- **mhw still does not turn the plugin off** (2026-10-18 amendment). When it is on, the plan names it and the command that
+  turns it off, because both would be read at once.
+- **The project target of 2026-11-23 and 2026-12-09 is removed**, with its holds of 2026-12-11. A project keeps its own
+  agents and skills in its `.claude/`.
+- **An agent or skill of the user's own, under a name mhw installs, stays.** The rest is installed, the plan, the end of
+  the install and `mhw check` name the file, and none of it is a failure. For `quality-assurance` they add that this file
+  decides who judges a merge. A file nobody marked inside mhw's own directory is still refused.
+- *Rejected:* an option to leave the method out. Nobody asked for one, and it would be a second shape of every install to
+  test.
+
+*Evidence level:* written and tested; not installed.

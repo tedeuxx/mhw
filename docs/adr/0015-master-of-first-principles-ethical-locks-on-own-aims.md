@@ -3,7 +3,8 @@
 - **Status:** ~~accepted for the framing (the owner's words, 2026-10-01). Two operating rules below are
   marked **proposed (agent-written, awaiting owner ratification)**. **Concrete locks: pending owner
   interview.** None is proposed in this record.~~ **Accepted.** The owner ratified the operating rules
-  and the first concrete lock on 2026-10-17 after the interview in Issue #25.
+  and the first concrete lock on 2026-10-17 after the interview in Issue #25. ~~The 2026-12-24 amendment is proposed.~~
+  The 2026-12-24 amendment is accepted ([the owner's comment](https://github.com/tedeuxx/mhw/issues/700#issuecomment-8047509846)).
 - **Date:** 2026-10-01
 - **Deciders:** the owner
 
@@ -206,7 +207,7 @@ append. His choice, verbatim: *"Seção no project-policy"* ("a section in proje
   project adds on top of mhw's baseline. It has no key that lowers, removes or waives anything in the
   floor above. Its fields are in [the contract](../project-policy-contract.md).~~ *(Struck
   2026-12-19, #692: the section leaves with `project-policy.json`; a project adds rules through its
-  harness's own agent and skill hierarchy. See the 2026-12-19 amendment.)*
+  harness's own agent and skill hierarchy. See the 2026-12-19 amendment, corrected on 2026-12-23.)*
 - **Evidence level: written and tested.** No project declares the contract (the carriers section
   above), so none of this is installed, loaded or enforced in any project.
 
@@ -235,9 +236,10 @@ versioned mhw"* and *"I always want to use each harness's standard mechanisms"*.
   the delivery gates Action, `mhw policy check` until then) and the `baseline_override` section of
   2026-11-20 leave in the final version (#700).
 - **What they carried moves to native elements.** The risk model and the high-risk approval rule live
-  in a global skill, `scm`, with the merge rules (#698). High risk is `semver:major`, or a change to
-  the deny floor, the hooks, the global brief, the admin installer or the merge route (decision 7). A
-  repository overrides the skill through its harness's own agent and skill hierarchy (decision 10).
+  in a global skill, ~~`scm`~~ `github` (renamed 2026-12-23, #757), with the merge rules (#698). High risk is `semver:major`, or a change to
+  the deny floor, the hooks, the global brief, the admin installer or the merge route (decision 7). ~~A
+  repository overrides the skill through its harness's own agent and skill hierarchy (decision 10).~~ *(Struck
+  2026-12-23, #757: a project skill of the same name is ignored. See the amendment of that date.)*
 - **What does not change.** The refusal to materially advance a violation; PROD as the harm perimeter,
   with STG as its checkpoint; risk-based authorization (a low-risk change may promote automatically
   after every gate passes, a high-risk PROD deployment needs the owner's explicit approval for the exact
@@ -265,6 +267,58 @@ validator; the floor stays in the method's Definition of Done, checked by each p
 **Evidence level: written.** Nothing is implemented: the removal is #700 and the skill rule with its
 test is #698. Until both merge, `project-policy.json` and its gate stay in the tree, and no project
 declares them.
+
+#### Amendment — no project overrides the risk rule (2026-12-23, Issue #757)
+
+- **Status of this amendment: ~~proposed (agent-written, awaiting the owner's ratification)~~ accepted 2026-12-23
+  ([ratification](https://github.com/tedeuxx/mhw/pull/778#issuecomment-8011237712)).** It corrects a claim of the
+  amendment above and narrows what a project may change. The lock does not change.
+- **The claim was false for skills.** On Claude Code 2.1.357 a project skill with the name of a user-level skill is
+  ignored, with no warning ([measured in a throwaway home](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8007210240)). A
+  project agent of the same name does replace the user-level one.
+- **The risk rule and the owner's approval of a high-risk deployment are not adjustable by a project**, by any route. A
+  project may add to them and may not loosen them. The paths the `github` skill lists are mhw's own, so in any
+  other repository every release candidate is high risk.
+- **Considered and not chosen.** Let each project declare its own paths: that is the per-project structure the owner
+  refused, and no project needs it today. Treat the listed paths as complete everywhere: a project's own protections
+  would then read as low risk.
+- **Consequences.** Good: the safe answer needs no declaration. Bad: every other project that has a release
+  candidate sends each one to the owner, a harmless one included. Bad: it is an instruction, and nothing refuses a
+  project agent that loosens the rule.
+- *Evidence level:* the precedence is measured on one version; the rule is written, not installed.
+
+#### Amendment — the contract is removed, and the gates that read it go with it (2026-12-24, Issue #700)
+
+- **Status of this amendment: ~~proposed; it waits for the owner's own comment on
+  [#700](https://github.com/tedeuxx/mhw/issues/700).~~ accepted 2026-12-24, ratified by the owner in
+  [his own comment](https://github.com/tedeuxx/mhw/issues/700#issuecomment-8047509846).** In the session of 2026-12-24 he chose *"Remover tudo agora"*
+  ("remove everything now"), and an agent [recorded it](https://github.com/tedeuxx/mhw/issues/700#issuecomment-8042926286).
+  An agent's record is not his ratification, and his general
+  [authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547) does not cover this, so he ratified it
+  by name: the removal of `project-policy.json` and of the gates, with the lock unchanged.
+- **Removed, as the 2026-12-19 amendment decided:** `project-policy.json`, its schema and examples,
+  `docs/project-policy-contract.md`, its validator (the `contract` gate) and `baseline_override`.
+- **Removed with it, which that amendment does not name:** the `container`, `installed-stg`, `classify`,
+  `recovery-plan` and `prod-validation` gates of the delivery gates Action. Each one began by validating the contract
+  and took from it what it checked: the image, the journeys, the risk scenarios, the thresholds, the risk rules and
+  the recovery mode. Without the contract none of them can run. Neither of the owner's other two repositories names
+  `project-policy.json` or the delivery gates Action on its default branch (code search, 2026-12-24). A copy
+  somewhere else was not looked for.
+- **The lock does not change.** What STG and PROD need before a revision reaches them is what the 2026-10-17 amendment
+  says. A project holds it with its own workflow, required checks and protected environments. The `environment` gate
+  stays: it checks that an environment has a required reviewer.
+- **A step that still names a removed gate fails**, with exit 2 and the gate's name. It never passes.
+
+Options considered: (1) **remove them with the contract (chosen)**. (2) Rewrite each to take its values as inputs: a
+new interface that no project asked for, to test and to version. (3) Keep the contract for these gates alone: the
+per-project structure the owner refused.
+
+Bad: **the lock stays a rule, and no mhw gate checks it; each project's own pipeline must.** mhw no longer checks, in any repository, that evidence is complete and bound to the exact revision.
+Neither of the owner's other two repositories names `project-policy.json` or the delivery gates Action on its default
+branch (code search, 2026-12-24). A copy somewhere else was not looked for.
+A project that adopts the lock writes these checks itself.
+
+**Evidence level.** The refusal of a removed gate is written and tested. The rest is a removal.
 
 ## Consequences
 
@@ -312,3 +366,9 @@ declares them.
   `global/project-policy/project-policy.schema.json`.
 - The carrier moves to native elements (2026-12-19, ~~proposed~~ accepted): Issue #692, implementation #700
   (removal) and #698 (the risk rule in the `scm` skill); requirements document revision 5, section 0a.
+- mhw's own PROD test on macOS (2026-12-22, ~~proposed~~ accepted 2026-12-24, [authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)): [#759](https://github.com/tedeuxx/mhw/issues/759), [PRD](../mhw-product-requirements-document-project.md) decision 45. The canary runs on Linux on every pull
+  request and on macOS, as `macos-canary`, on the release candidate only. The lock's reference workflows are
+  removed ([ADR-0046](0046-delivery-gates-as-a-reusable-github-action.md), 2026-12-22 amendment); the lock
+  itself does not change.
+- No project overrides the risk rule (2026-12-23, [ratified](https://github.com/tedeuxx/mhw/pull/778#issuecomment-8011237712)): [#757](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8007210240),
+  the `github` and `repository-onboarding` skills, requirements document section 0a.

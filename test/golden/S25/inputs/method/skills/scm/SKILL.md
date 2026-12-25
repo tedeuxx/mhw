@@ -1,6 +1,7 @@
 ---
 name: "scm"
 description: "Run source control for a `<project>` repo — PRs, merge commits only, PR-only path to main, rc/next integration, labels, numeric SemVer releases, repo settings, the forge-act permission floor, the AI assistant app. Use when branching, opening or merging a PR, labelling, releasing, checking repo settings, or deciding if a forge act may run. Not for workflow wiring (see ci), the quality gate (see quality-gates), infrastructure (see provisioning), or the state machine (see agents-configuration)."
+user-invocable: false
 purpose: "hold the path a change takes into the trunk, so every change reaches main through a reviewed pull request and lands as a real merge commit"
 ---
 

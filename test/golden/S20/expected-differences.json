@@ -52,11 +52,5 @@
     "stream": "stdout",
     "pattern": null,
     "why": "Exercised by the declared scenarios jq-only-* (their report runs). report_floor counted a user or admin Claude Code file with jq, so a file jq reads and strict JSON does not (a byte-order mark, NaN, several documents) was credited: after the merge refused such a file, the same run printed 'user layer 185/185 rules' and 'carried by: the user layer only' (PR #539 lens F2). floor-report.js now reads both files with the merge's own reader: such a file counts 0 and the line says so, 'user layer 0/185 rules (not read: not strict JSON)' (or 'admin layer ...'), and the carrier line follows from that count. Of several documents jq printed one count per document; nesting past 256 counted 0 on Apple's jq and still does. Narrower only: the report never credits a floor from a file the merge would not read."
-  },
-  {
-    "name": "no Codex or Kiro allow list beside a refused Codex or Kiro floor",
-    "stream": "stderr",
-    "pattern": null,
-    "why": "Not exercised by a golden scenario (the allow step is not in the driver); pinned in settings-merge.test.js. Base behaviour, measured on PR #539 (lens F3): an unmanaged ~/.codex/rules/workstation-deny-floor.rules was refused (exit 3) and the Codex allow rules and profile were written anyway; an unreadable ~/.kiro/settings/permissions.yaml was refused and the Kiro allow agent was written anyway. Now install.sh records a refused Codex floor (process codexrules) and a Kiro floor step that did not end in 0, and passes --refused-floor=codex,kiro to the allow step outside --check, which prints 'REFUSE  the Codex allow list: its deny floor was not written (see above), and an allow list never lands without it; nothing written for Codex' (or Kiro), raises 2 and writes nothing for that harness. The other harnesses are written as before, each beside its own floor. Narrower only."
   }
 ]

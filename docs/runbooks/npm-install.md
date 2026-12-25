@@ -18,20 +18,18 @@ which is a separate step.
   #496 neither installer runs it, and none runs `jq`).~~ No Python since #502 (S32 of #470, ADR-0050).
 - Windows: nothing beyond Node and git (~~Windows PowerShell 5.1 or PowerShell 7~~, which install.ps1 needed until #497).
 
-## Install: one command (v11, not released)
+## Install: one command
 
-**Not in any release yet.** [#584](https://github.com/tedeuxx/mhw/issues/584) is on `rc/next` for v11.
-From v11 on, one command installs mhw and sets up the workstation (macOS and Linux):
+Since v11.0.0, one command installs mhw and sets up the workstation (macOS and Linux;
+[#584](https://github.com/tedeuxx/mhw/issues/584)):
 
 ```sh
 npx -y github:tedeuxx/mhw#vX.Y.Z install   # X.Y.Z: v11.0.0 or later
 ```
 
 Pin the release. The bare form, `npx -y github:tedeuxx/mhw install`, takes the default branch, `main`,
-which holds the newest release: until v11 ships that is v10.1.1, which has no npx route, so the bare form
-runs v10.1.1's `mhw install` from npx's cache and does not put `mhw` on PATH (inferred from v10.1.1's
-code; not measured). **Until v11 ships, use the
-two-step route below.** The first installable tag is the first release that carries `package.json`.
+which holds the newest release, a new major included.
+The first installable tag is the first release that carries `package.json`.
 Older tags fail with `Could not read package.json` (measured on `v4.0.0`).
 
 npx downloads mhw into its own cache and runs `mhw install` from there. That copy is temporary (npm may
@@ -82,17 +80,16 @@ nothing for it.*
 `mhw install` is the one door, in the style of Homebrew's installer (the npx route runs the same
 conversation, with the confirmation moved before the npm step):
 
-1. it lists what will change: your settings in Claude Code, and in Codex and Kiro when it finds them
-   (since [#580](https://github.com/tedeuxx/mhw/issues/580): a program on PATH, or the harness's home
-   directory; an absent one gets none of its files), and the system-wide protections no session can switch
-   off (the admin layer);
+1. it lists what will change: your settings in Claude Code, what an earlier release left for Codex, Kiro
+   and local container sessions, of which it removes what it can tell is its own, with a copy of each, and names what it leaves
+   ([#756](https://github.com/tedeuxx/mhw/issues/756), [#79](https://github.com/tedeuxx/mhw/issues/79)), and the system-wide protections no session can
+   switch off (the admin layer);
 2. it waits for RETURN (any other key aborts and changes nothing);
 3. when the system-wide protections change, it says why it needs administrator access and lets `sudo`
    ask for your password, once. You never type a `sudo` line yourself;
 4. it installs the system-wide protections, then your settings, and checks both;
 5. it ends with `Installation successful!` (or `Installation incomplete:` and what to fix) and numbered
-   next steps: open new sessions, the paste-cleaning line for your shell startup file when it is not
-   there yet, approving the hooks in Codex's `/hooks`, `mhw status`.
+   next steps: open new sessions, and `mhw status`.
 
 `--verbose` shows every line the installers print. `--no-admin` installs your settings only, with no
 password. Without a terminal (CI, a pipe, an agent's shell) `mhw install` only says what it would do;
@@ -101,8 +98,8 @@ password. Without a terminal (CI, a pipe, an agent's shell) `mhw install` only s
 reads `Partly installed:` (exit 1), not `Installation successful!`. **Already root** (a Claude Code cloud
 VM's setup script, #580), there is no `sudo` and no password: with `--yes` the system-wide protections are
 installed directly. In a cloud VM (`CLAUDE_CODE_REMOTE=true`) no shell start-up file is read or changed.
-`mhw install --method` also renders the working method; once rendered, every later install keeps it
-current.
+Since v12.0.0 every install brings the working method, its agents and skills, and keeps it current; a v11 release
+brings it only with the option `--method`.
 
 ## Update
 
@@ -110,6 +107,8 @@ current.
 mhw update            # the newest release in the installed major (major means breaking)
 mhw update vX.Y.Z     # a release you name
 ```
+
+From v11 to v12, name the tag: `mhw update v12.0.0`, or a later one.
 
 `mhw update` runs the npm update itself (`npm install -g github:tedeuxx/mhw#semver:^X.Y.Z`, with the npm
 that sits beside the `node` running `mhw`), then `mhw install` from the new package: the same
@@ -182,12 +181,8 @@ runs there through the same commands as on macOS and Linux, and `mhw install-win
 naming WSL and Git Bash. Under WSL everything above applies (it is Linux; the Ubuntu CI runners stand in
 for it, no WSL distribution is started in CI). Under Git Bash the node is the Windows node: `mhw install`
 writes the user layer and registers no fixed-pattern hook (one `NOTE` line says so), there is no admin
-layer, and `uninstall` works. The windows CI job measures the brief, the deny floor, the working method
-(`install --method`), the absent hook and admin offer, `check`, `status` and `uninstall`, with a throwaway
-HOME and no overlay; it does not measure the model pins (no overlay sets them), `mhw update` or the harness checks of
-~~`verify`~~ `check --verify` (`mhw verify` until #596; it asserts only that command's one `prompt hooks` line, which
-says the prompt-hook items do not apply there).
-The npx route is not measured there. What follows is the route until #606.
+layer, and `uninstall` is available. CI has no Windows runner: nothing under Git Bash is tested there, the npx route
+included. What follows is the route until #606.
 
 ~~`mhw` runs `global\install.ps1`. `install`, `install --method` and `--overlay=DIR|none` map onto
 `install.ps1`, `-Method` and `-Overlay`. `check` and `status` both run `install.ps1 -Check`.~~ *Since

@@ -17,12 +17,14 @@
 //   - the title: the first line `# ...`, without its `NNNN — ` or `ADR-NNNN: ` prefix;
 //   - the status: the `- **Status:**` bullet with its indented continuation lines, or the paragraph under a
 //     `## Status` heading. Struck text (`~~...~~`) is removed first, so a struck "proposed" does not count.
-//     The cell is the first lifecycle word left (accepted, proposed, superseded, rejected), and, when that
+//     The cell is the first lifecycle word left (accepted, proposed, superseded, rejected), and the amendment when the
+//     field opens with "accepted; amended <date>: <what changed>.", and, when that
 //     word is not "superseded" but the field still says "superseded", a second part: "superseded", or
 //     "parts superseded" when "part" or "parts" comes earlier in the same clause (a clause ends at ";" or "."). A record
 //     named as ADR-NNNN after "superseded", in the same clause, is added as "by NNNN". A link counts by its
-//     text, never its target.
-// The cell does not carry dates, scope or the status of an amendment: those stay in the record, which wins.
+//     text, never its target. A live sentence "The [second] YYYY-MM-DD amendment is proposed" adds
+//     "YYYY-MM-DD amendment proposed", so an accepted record does not hide a decision still open.
+// The cell carries no other date, scope or amendment status: those stay in the record, which wins.
 // Everything outside the markers (the introduction and the owner asks) is hand-written and kept byte for
 // byte. node: modules only.
 import fs from 'node:fs';
@@ -94,13 +96,19 @@ export function statusOf(file, text) {
     .replace(/~~[\s\S]*?~~/g, ' ')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/[*_`]/g, '');
+  const open = [...live.matchAll(/\b(\d{4}-\d{2}-\d{2}) amendment is proposed\b/gi)].map((m) => `; ${m[1]} amendment proposed`).join('');
+  return lifecycle(file, live) + open;
+}
+
+/** @param {string} file @param {string} live the Status field without struck text, link targets and emphasis */
+function lifecycle(file, live) {
   const first = LIFECYCLE.exec(live);
   if (!first) throw new IndexError(`${file}: no lifecycle word (accepted, proposed, superseded, rejected) in the Status field`);
   const word = first[1].toLowerCase();
   // The first "superseded" is the lifecycle word itself when that comes first, and later in the field
   // otherwise, since the lifecycle word is the earliest of the four.
   const at = live.search(/\bsuperseded\b/i);
-  if (at < 0) return word;
+  if (at < 0) return word + (/^\s*accepted(; amended \d{4}-\d\d-\d\d: [^.;|]+)\./.exec(live)?.[1] ?? '');
   const by = /^superseded\b([^;.]*)/i.exec(live.slice(at));
   const target = by && /\bADR-(\d{4})\b/.exec(by[1]);
   const suffix = target ? ` by ${target[1]}` : '';

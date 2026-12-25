@@ -4,20 +4,21 @@
 // mode); the installed launcher is recorded as its header plus whether the rest is the side's own
 // src/commands/mcp-launch.js.
 //   golden: each case runs on the head and is compared with the transcript recorded from the original.
-//   live:   where the base revision still holds mcp_render.py, the original runs beside the head on the
-//           same case. MHW_UPDATE_GOLDEN=1 rewrites the golden transcripts from the original side only.
 // POSIX only: the original's active set and policy modes do not run on Windows, and the cases use
 // POSIX modes. Since #485 the head's active set is Node (src/commands/mcp-active.js), so its four cases
-// here need no python3; the S14 transcripts (test/golden/S14) hold the rest. The intended differences are in test/golden/S13/expected-differences.json, with reasons.
+// here need no python3; the S14 transcripts (test/golden/S14) hold the rest.
+// Since #756 the transcripts are recorded from the Node side: the Codex and Kiro cases, lines and files are gone,
+// and every other line of a kept case was compared with the recording of the original and is unchanged, but for
+// the differences that slice's expected-differences.json used to declare (git history holds them).
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { readGolden, writeGolden, UPDATE } from '../helpers/golden.js';
+import { readGolden } from '../helpers/golden.js';
 import { throwawayHome, which } from '../helpers/home.js';
-import { goldenName, differences as diffsOf, catalogueTests, baseTree as baseTreeOf, recordedPolicyRoot, python311 } from '../helpers/mcp-golden.js';
+import { goldenName, differences, catalogueTests } from '../helpers/mcp-golden.js';
 import { CASES, CANARY, PROJECT } from './mcp-cases.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -28,8 +29,6 @@ const PATH_NODE = which('node');
 const STABLE_NODE = PATH_NODE && PATH_NODE !== NODE && fs.realpathSync(PATH_NODE) === fs.realpathSync(NODE) ? PATH_NODE : null;
 const h = throwawayHome('mcp-render-golden');
 after(() => h.cleanup());
-/** @type {Array<{ case: string[], stream: string[], base?: string, head: string, replace: string, why: string }>} */
-const expected = readGolden(SLICE, 'expected-differences.json');
 const STAMP_RE = /release: [^;\n]*; commit: [^;\n")]*/g;
 
 /** @param {string} text @param {Array<[string, string]>} subs */
@@ -74,7 +73,7 @@ function play(c, side) {
   const base = fs.mkdtempSync(path.join(h.dir, 'case-'));
   const home = path.join(base, 'home');
   const data = path.join(home, '.local', 'share', PROJECT);
-  for (const d of c.dirs ?? ['.codex', '.claude', '.kiro']) fs.mkdirSync(path.join(home, d), { recursive: true });
+  for (const d of c.dirs ?? ['.claude']) fs.mkdirSync(path.join(home, d), { recursive: true });
   fs.mkdirSync(home, { recursive: true });
   const w = { home, data, base };
   c.setup?.(w);
@@ -109,36 +108,13 @@ function play(c, side) {
   return out;
 }
 
-// The head runs against the policy servers file the transcripts were recorded with (recordedPolicyRoot).
-const HEAD_ROOT = recordedPolicyRoot(ROOT, h.dir);
-const HEAD = { argv: [NODE, path.join(HEAD_ROOT, 'src', 'render', 'mcp.js')], root: HEAD_ROOT };
+const HEAD = { argv: [NODE, path.join(ROOT, 'src', 'render', 'mcp.js')], root: ROOT };
 
-/** @param {string} name @param {Record<string, any>} base @param {Record<string, any>} head */
-const differences = (name, base, head) => diffsOf(expected, name, base, head);
+catalogueTests({ root: ROOT, slice: SLICE, cases: CASES, expected: [], canary: CANARY });
 
-catalogueTests({ root: ROOT, slice: SLICE, cases: CASES, expected, canary: CANARY });
-
-test('golden: src/render/mcp.js matches the transcripts of mcp_render.py', { skip: (!POSIX && 'POSIX only') || (UPDATE && 'MHW_UPDATE_GOLDEN=1') }, () => {
+test('golden: src/render/mcp.js matches the transcripts of mcp_render.py', { skip: !POSIX && 'POSIX only' }, () => {
   /** @type {string[]} */
   const diffs = [];
-  for (const c of CASES) diffs.push(...differences(c.name, readGolden(SLICE, goldenName(c.name)), play(c, HEAD)));
-  assert.deepEqual(diffs, []);
-});
-
-test('live: mcp_render.py of the base revision, side by side with the head', (t) => {
-  const tree = baseTreeOf({ root: ROOT, dir: h.dir, holds: path.join('global', 'mcp', 'mcp_render.py') });
-  if (!path.isAbsolute(tree)) {
-    if (process.env.MHW_S13_LIVE_REQUIRED === '1' && !tree.includes('has merged')) assert.fail('the live arm is required here: ' + tree);
-    t.skip(tree);
-    return;
-  }
-  const original = { argv: [/** @type {string} */ (python311()), '-B', path.join(tree, 'global', 'mcp', 'mcp_render.py')], root: tree };
-  /** @type {string[]} */
-  const diffs = [];
-  for (const c of CASES) {
-    const was = play(c, original);
-    if (UPDATE) writeGolden(SLICE, goldenName(c.name), was);
-    diffs.push(...differences(c.name, was, play(c, HEAD)));
-  }
+  for (const c of CASES) diffs.push(...differences([], c.name, readGolden(SLICE, goldenName(c.name)), play(c, HEAD)));
   assert.deepEqual(diffs, []);
 });

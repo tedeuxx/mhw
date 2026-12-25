@@ -17,7 +17,7 @@
         "other file 644 d59c2a5f721ce135ce54628b1ad8ad8b8eb26c8bbe2e2abe1cdca97e2d6ab446",
         "output dir 755",
         "output/clipboard.conf link ../other",
-        "profile.json file 644 d1429a0196748af9f2ddfad3b96014ddb37187ebb3505269d1dbfca6e471a609"
+        "profile.json file 644 5f832bc18ba4259bc14621cc031bedeb393253d3f7051b720a3b7621e0a38a0c"
       ]
     },
     {
@@ -37,7 +37,7 @@
         "output dir 755",
         "output/AGENTS.md link missing-target",
         "output/clipboard.conf link ../other",
-        "profile.json file 644 d1429a0196748af9f2ddfad3b96014ddb37187ebb3505269d1dbfca6e471a609"
+        "profile.json file 644 5f832bc18ba4259bc14621cc031bedeb393253d3f7051b720a3b7621e0a38a0c"
       ]
     }
   ]

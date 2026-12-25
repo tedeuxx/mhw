@@ -10,9 +10,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import * as st from '../../src/commands/status.js';
-import { keyVerdict, readKey, mismatchLine } from '../../src/lib/readers/version-key.js';
-import { readHooks, hooksText, LEFTOVER, GUARD, OLD_PASTE, KIRO_HOOK, OLD_KIRO_HOOK, oldPasteLeftover, hookPromptLeftover, hookNodeText, termListsState } from '../../src/lib/readers/hooks.js';
+import { readHooks, hooksText, LEFTOVER, GUARD, OLD_PASTE, oldPasteLeftover, hookPromptLeftover, hookNodeText, termListsState } from '../../src/lib/readers/hooks.js';
 import { adminState, adminInstalled, adminDropin, adminStamp, adminPresent, issues } from '../../src/lib/readers/admin.js';
+import { USER_LEFT, ADMIN_LEFT } from '../../src/lib/retired.js';
 import { readSettings, methodState, permissionsText, unreadSources } from '../../src/lib/readers/settings.js';
 import { rootBriefFindings, mainCheckoutOf, workspace } from '../../src/lib/readers/workspace.js';
 import * as oa from '../../src/lib/readers/owner-actions.js';
@@ -43,12 +43,12 @@ function write(file, text) {
 /** @param {Partial<st.Facts>} [over] @returns {st.Facts} */
 function facts(over = {}) {
   return /** @type {st.Facts} */ ({
-    source: STAMP, user_stamps: { 'Claude Code': STAMP, Codex: STAMP }, admin: false, admin_stamp: 'none', user_issues: 0,
+    source: STAMP, user_stamps: { 'Claude Code': STAMP }, admin: false, admin_stamp: 'none', user_issues: 0,
     admin_issues: 0, user_lines: ['OK      /h/.claude/CLAUDE.md (x)'], admin_lines: [],
-    harnesses: { 'Claude Code': '2.1.0', Codex: null, Kiro: null },
-    workspace: { name: 'proj', root: '/proj', carriers: ['.workstation-version'] }, plugins: [],
-    brief: 'installed in 2/3 agent harnesses (an instruction)', floor: USER_FLOOR, admin_state: 'absent',
-    hooks: 'user layer (paste filter)', key: { required: '>=3.1 <4', state: 'match', line: '' },
+    harnesses: { 'Claude Code': '2.1.0' },
+    workspace: { name: 'proj', root: '/proj', carriers: ['AGENTS.md'] }, plugins: [],
+    brief: 'installed (an instruction)', floor: USER_FLOOR, admin_state: 'absent',
+    hooks: 'user layer (paste filter)',
     runtime: 'host (Linux x86_64; no container marker found)',
     chrome_debugging: 'off (devtools.remote_debugging.user-enabled absent; no DevToolsActivePort)', ...over,
   });
@@ -61,45 +61,6 @@ function row(out, label) {
   return hits[0].slice(19);
 }
 
-describe('version key', () => {
-  /** @param {string} r @param {string} rel */
-  const verdict = (r, rel) => keyVerdict(r, rel)[0];
-  test('range bounds', () => {
-    for (const [r, rel, want] of [['>=3.1 <4', 'v3.1.0', 'match'], ['>=3.1 <4', 'v3.9.12', 'match'], ['>=3.1 <4', 'v3.0.9', 'mismatch'],
-      ['>=3.1 <4', 'v4.0.0', 'mismatch'], ['>=3.1,<4', 'v3.2.0', 'match'], ['>3.1 <=3.2', 'v3.1.0', 'mismatch'], ['>3.1 <=3.2', 'v3.2.0', 'match'],
-      ['>3.1 <=3.2', 'v3.2.1', 'mismatch'], ['=3.1.2', 'v3.1.2', 'match'], ['=3.1.2', 'v3.1.3', 'mismatch'], ['>=v3', 'v3.0.0', 'match']]) {
-      assert.equal(verdict(r, rel), want, r + ' ' + rel);
-    }
-  });
-  test('installed release forms', () => {
-    assert.equal(verdict('>=3.1 <4', 'unreleased, after v3.1.0'), 'match');
-    assert.equal(verdict('>=3.1 <4', 'unreleased, after v3.0.0'), 'mismatch');
-    for (const rel of ['none', '', 'unreleased, no tag reachable', 'mixed', 'unknown, not a git checkout (.bumpversion.toml says 3.1.0)',
-      'v3.1', '3.1.0', 'v3.1.0-rc1', 'not v3.1.0']) assert.equal(verdict('>=0', rel), 'mismatch', rel);
-  });
-  test('invalid ranges', () => {
-    for (const r of ['', '~3.1', '>=a', '3.1', '>= 3.1', '>=3.1.2.4']) assert.equal(verdict(r, 'v3.1.0'), 'invalid', r);
-    assert.equal(keyVerdict('', 'v3.1.0')[1], 'Workstation version key: .workstation-version holds no valid range (empty range).');
-    assert.equal(keyVerdict('~3.1', 'v3.1.0')[1], 'Workstation version key: .workstation-version holds no valid range (not a comparator: ~3.1).');
-  });
-  test('Unicode decimal digits count, as Python\'s \\d and int() read them', () => {
-    assert.equal(verdict('>=٣', 'v3.0.0'), 'match');
-    assert.equal(verdict('>=3', 'v٣.0.0'), 'match');
-  });
-  test('the key file: its first meaningful line', () => {
-    assert.equal(readKey('# comment\n\n  >=3.1 <4  # why\n<9\n'), '>=3.1 <4');
-    assert.equal(readKey('# only a comment\n'), '');
-  });
-  test('the mismatch line is the brief\'s line', () => {
-    const brief = fs.readFileSync(path.join(ROOT, 'global', 'AGENTS.md'), 'utf8');
-    const m = /^`(Workstation version key: required <range>.*)`$/m.exec(brief);
-    assert.ok(m);
-    const want = m[1].replace('<range>', '>=3.1 <4').replace('<release>', 'v3.0.0');
-    assert.deepEqual(keyVerdict('>=3.1 <4', 'v3.0.0'), ['mismatch', want]);
-    assert.deepEqual(keyVerdict('>=3.1 <4', 'v3.1.0'), ['match', '']);
-  });
-});
-
 describe('the status view', () => {
   test('short view', () => {
     const out = st.renderStatus(facts());
@@ -108,31 +69,24 @@ describe('the status view', () => {
     assert.ok(out.includes('  installed        user: v3.1.0 @ aaaaaaa · admin: not installed'));
     assert.ok(out.includes('  check            matches this checkout'));
     assert.ok(out.includes('  agent harnesses  Claude Code'));
-    assert.ok(out.includes('  version key      >=3.1 <4: match'));
-    assert.ok(out.some((l) => l.startsWith('  layers           managed: absent · user: installed · workspace: proj (.workstation-version) · plugin: none')));
+    assert.ok(!out.join('\n').includes('version key'));
+    assert.ok(out.some((l) => l.startsWith('  layers           managed: absent · user: installed · workspace: proj (AGENTS.md) · plugin: none')));
     assert.ok(!out.some((l) => l.startsWith('  |')));
   });
-  test('a mismatch prints the line', () => {
-    const line = mismatchLine('>=3.1 <4', 'v3.0.0');
-    const out = st.renderStatus(facts({ key: { required: '>=3.1 <4', state: 'mismatch', line } }));
-    assert.ok(out.includes('  version key      >=3.1 <4: mismatch'));
-    assert.ok(out.includes('                   ' + line));
-  });
-  test('differences, the admin layer and an absent key', () => {
-    const out = st.renderStatus(facts({ admin: true, admin_stamp: STAMP, user_issues: 1, admin_issues: 2, key: null }));
+  test('differences, and the admin layer', () => {
+    const out = st.renderStatus(facts({ admin: true, admin_stamp: STAMP, user_issues: 1, admin_issues: 2 }));
     assert.ok(out.includes('  check            3 target(s) differ (admin layer: 2); run ./mhw install'));
     assert.ok(out.includes('  installed        user: v3.1.0 @ aaaaaaa · admin: v3.1.0 @ aaaaaaa'));
     assert.ok(out.some((l) => l.includes('managed: installed')));
-    assert.ok(out.includes('  version key      none (.workstation-version absent in the workspace)'));
   });
   test('two user stamps are both shown', () => {
     const other = 'release: unreleased, after v3.0.0; commit: ' + 'b'.repeat(40) + '-dirty';
-    const out = st.renderStatus(facts({ user_stamps: { 'Claude Code': STAMP, Codex: other } }));
+    const out = st.renderStatus(facts({ user_stamps: { 'Claude Code': STAMP, 'Another harness': other } }));
     assert.ok(out.includes('  installed        user: unreleased, after v3.0.0 @ bbbbbbb-dirty / v3.1.0 @ aaaaaaa · admin: not installed'));
   });
   test('verbose adds detail', () => {
+    assert.ok(st.renderStatus(facts({ harnesses: { 'Claude Code': null } }), true).includes('  agent harness    Claude Code: not on PATH'));
     const out = st.renderStatus(facts({ plugins: ['p@m'] }), true);
-    assert.ok(out.includes('  agent harness    Codex: not on PATH'));
     assert.ok(out.includes('  plugin           p@m'));
     assert.ok(out.includes('  | OK      /h/.claude/CLAUDE.md (x)'));
   });
@@ -169,10 +123,10 @@ describe('the status view', () => {
 
 describe('the runtime summary', () => {
   const OTHER = 'release: v3.0.0; commit: ' + 'b'.repeat(40);
-  const STAMP_LINE = 'STAMP   /h/.codex/AGENTS.md: content matches, but it carries (' + OTHER + ') and the source is (' + STAMP + ')';
+  const STAMP_LINE = 'STAMP   /h/.claude/agents/x.md: content matches, but it carries (' + OTHER + ') and the source is (' + STAMP + ')';
   const brief = st.briefPaths(ENV)['Claude Code'];
   test('user drift is named by category with the next step', () => {
-    const lines = ['SOURCE  release: v3.1.0; commit: aaaaaaa', 'OK      /h/.codex/AGENTS.md (x)', 'DRIFT   ' + brief + ' (release: v3.0.0; commit: bbbbbbb)', 'FLOOR   carried by: the user layer only'];
+    const lines = ['SOURCE  release: v3.1.0; commit: aaaaaaa', 'OK      /h/.claude/agents/x.md (x)', 'DRIFT   ' + brief + ' (release: v3.0.0; commit: bbbbbbb)', 'FLOOR   carried by: the user layer only'];
     const out = st.renderSummary(facts({ user_lines: lines, user_issues: 1 }), ENV);
     assert.ok(out.length <= 10);
     const r = row(out, 'protections');
@@ -188,18 +142,18 @@ describe('the runtime summary', () => {
     assert.equal(st.driftText([STAMP_LINE], [], 0, ENV), 'stamp: 1 target(s) from v3.0.0 @ bbbbbbb, content matches — next: ' + W.cmd + ' install');
     const r = row(st.renderSummary(facts({ user_lines: ['OK      /h/x (y)', STAMP_LINE] }), ENV), 'protections');
     assert.ok(r.includes(' · stamp: 1 target(s) from v3.0.0 @ bbbbbbb'));
-    assert.ok(!r.includes('/h/.codex'));
+    assert.ok(!r.includes('/h/.claude/agents'));
     const drift = 'DRIFT   ' + brief + ' (' + OTHER + ')';
-    assert.equal(st.driftText([drift, STAMP_LINE, STAMP_LINE.replace('codex', 'kiro')], [], 0, ENV),
+    assert.equal(st.driftText([drift, STAMP_LINE, STAMP_LINE.replace('x.md', 'y.md')], [], 0, ENV),
       'drift: 1 target(s) in brief; stamp: 2 target(s) from v3.0.0 @ bbbbbbb, content matches — next: ' + W.cmd + ' install');
   });
   test('the summary names the compared source', () => {
-    const out = st.renderSummary(facts({ user_stamps: { Codex: OTHER } }), ENV);
-    assert.equal(row(out, 'workstation'), 'v3.0.0 @ bbbbbbb · source: checkout v3.1.0 @ aaaaaaa · version key: >=3.1 <4 match');
+    const out = st.renderSummary(facts({ user_stamps: { 'Claude Code': OTHER } }), ENV);
+    assert.equal(row(out, 'workstation'), 'v3.0.0 @ bbbbbbb · source: checkout v3.1.0 @ aaaaaaa');
     assert.equal(st.sourceText(STAMP), 'checkout v3.1.0 @ aaaaaaa');
   });
   test('an admin STAMP is a stamp, not admin drift', () => {
-    const admin = [STAMP_LINE.replace('/h/.codex/AGENTS.md', '/Library/x/managed-settings.d/50-x.json')];
+    const admin = [STAMP_LINE.replace('/h/.claude/agents/x.md', '/Library/x/managed-settings.d/50-x.json')];
     for (const code of [0, 1]) assert.equal(st.driftText([], admin, code, ENV), 'stamp: 1 target(s) from admin v3.0.0 @ bbbbbbb, content matches — next: ' + W.cmd + ' install');
     assert.equal(st.stampOrigin('STAMP   /h/x: other'), 'another source');
     assert.equal(st.stampOrigin('STAMP   /h/.claude.json: policy MCP server(s) match, but recorded under (' + OTHER + ') and the source is (' + STAMP + ')'), 'v3.0.0 @ bbbbbbb');
@@ -209,11 +163,11 @@ describe('the runtime summary', () => {
     const user = ['MISSING /h/.zshrc: no paste-wrapper start-up block; install adds it',
       'DRIFT   /h/.claude/settings.json (2 deny-floor rule(s) missing; or a hook entry is missing)',
       'STALE   /h/.local/share/x/restart-state: the removed restart guard\'s baselines',
-      'REFUSE  /h/.codex/hooks.json: exists and is NOT managed by this project',
+      'REFUSE  /h/x/hooks.json: exists and is NOT managed by this project',
       'MISSING /h/.claude/skills/shell/SKILL.md', 'DRIFT   /h/somewhere/else.txt'];
     const admin = ['DRIFT   /Library/Application Support/ClaudeCode/managed-settings.d/50-x.json (stamp)'];
     assert.ok(row(st.renderSummary(facts({ user_lines: user, admin_lines: admin, admin_code: 1 }), ENV), 'protections')
-      .includes('drift: 7 target(s) in paste wrapper, deny floor, removed controls, hooks, method, other, admin deny floor — next: ' + W.cmd + ' install'));
+      .includes('drift: 7 target(s) in paste wrapper, deny floor, removed controls, hooks, method, other, admin deny floor or connector acts — next: ' + W.cmd + ' install'));
     assert.equal(st.driftText([], ['NOTE    could not read'], 3, ENV), 'drift: 1 target(s) in admin layer — next: ' + W.cmd + ' install');
     assert.equal(st.driftText([], [], 0, ENV), '');
   });
@@ -222,11 +176,11 @@ describe('the runtime summary', () => {
     assert.ok(out.length <= 10);
     assert.equal(row(out, 'agent harness'), 'Claude Code 2.1.0');
     assert.equal(row(out, 'model, effort'), 'Claude Code: default; the session\'s own values: Claude Code /status');
-    assert.equal(row(out, 'workstation'), 'v3.1.0 @ aaaaaaa · source: checkout v3.1.0 @ aaaaaaa · version key: >=3.1 <4 match');
+    assert.equal(row(out, 'workstation'), 'v3.1.0 @ aaaaaaa · source: checkout v3.1.0 @ aaaaaaa');
     assert.equal(row(out, 'layers'), 'managed: absent · user: installed · workspace: proj · plugin: none');
     assert.equal(row(out, 'overrides'), 'no workspace setting overrides a user default');
     assert.equal(row(out, 'cannot override'), 'nothing (no admin layer) · deny floor NOT locked: ' + USER_FLOOR);
-    assert.ok(row(out, 'protections').includes('brief installed in 2/3 agent harnesses (an instruction)'));
+    assert.ok(row(out, 'protections').includes('brief installed (an instruction)'));
     assert.ok(row(out, 'protections').includes('evidence: installed; loaded and enforced need a session canary'));
     assert.equal(row(out, 'permission mode'), 'Claude Code: default; session flags: Claude Code /status');
     assert.equal(row(out, 'runtime'), 'host (Linux x86_64; no container marker found)');
@@ -234,12 +188,11 @@ describe('the runtime summary', () => {
   test('a workspace value overrides the user one, and hooks off is named', () => {
     /** @type {import('../../src/lib/readers/settings.js').Setting[]} */
     const settings = [['Claude Code', 'user', 'permissions.defaultMode', 'default'], ['Claude Code', 'workspace', 'permissions.defaultMode', 'acceptEdits'],
-      ['Claude Code', 'user', 'model', 'opus'], ['Claude Code', 'user', 'disableAllHooks', 'true'], ['Codex', 'user', 'approval_policy', 'on-request'],
-      ['Codex', 'workspace', 'sandbox_mode', 'workspace-write'], ['Codex', 'user', 'model_reasoning_effort', 'high']];
-    const out = st.renderSummary(facts({ settings, admin: true, harnesses: { 'Claude Code': '2.1.0', Codex: '0.1', Kiro: null } }), ENV);
-    assert.equal(row(out, 'overrides'), 'HOOKS OFF: disableAllHooks in Claude Code user; Claude Code permissions.defaultMode = acceptEdits; Codex sandbox_mode = workspace-write');
-    assert.equal(row(out, 'permission mode'), 'Claude Code: permissions.defaultMode acceptEdits (workspace) · Codex: approval_policy on-request (user), sandbox_mode workspace-write (workspace); session flags: Claude Code /status, Codex /status');
-    assert.equal(row(out, 'model, effort'), 'Claude Code: model opus (user) · Codex: model_reasoning_effort high (user); the session\'s own values: Claude Code /status, Codex /status');
+      ['Claude Code', 'user', 'model', 'opus'], ['Claude Code', 'user', 'disableAllHooks', 'true']];
+    const out = st.renderSummary(facts({ settings, admin: true }), ENV);
+    assert.equal(row(out, 'overrides'), 'HOOKS OFF: disableAllHooks in Claude Code user; Claude Code permissions.defaultMode = acceptEdits');
+    assert.equal(row(out, 'permission mode'), 'Claude Code: permissions.defaultMode acceptEdits (workspace); session flags: Claude Code /status');
+    assert.equal(row(out, 'model, effort'), 'Claude Code: model opus (user); the session\'s own values: Claude Code /status');
     assert.equal(row(out, 'cannot override'), 'managed layer (admin-owned) · deny floor NOT locked: ' + USER_FLOOR);
   });
   test('the floor is locked only in the admin layer', () => {
@@ -256,14 +209,11 @@ describe('the runtime summary', () => {
     assert.ok(st.renderStatus(facts({ admin_state: 'legacy' })).includes('  installed        user: v3.1.0 @ aaaaaaa · admin: installed (legacy, pre-#66; reinstall to update)'));
     assert.ok(row(st.renderSummary(facts({ admin_state: 'legacy' }), ENV), 'cannot override').startsWith('managed layer (admin-owned) · deny floor NOT locked: '));
   });
-  test('a mismatch and no agent harness', () => {
-    const line = mismatchLine('>=3.1 <4', 'v3.0.0');
-    const out = st.renderSummary(facts({ key: { required: '>=3.1 <4', state: 'mismatch', line }, harnesses: { 'Claude Code': null, Codex: null, Kiro: null } }), ENV);
-    assert.equal(out[out.length - 1], '  ' + line);
-    assert.ok(out.length <= 11);
+  test('no agent harness', () => {
+    const out = st.renderSummary(facts({ harnesses: { 'Claude Code': null } }), ENV);
+    assert.ok(out.length <= 10);
     assert.equal(row(out, 'agent harness'), 'none detected on PATH');
-    assert.ok(row(out, 'model, effort').includes('Kiro: default'));
-    assert.ok(row(out, 'model, effort').includes('Kiro /context show, /tools'));
+    assert.equal(row(out, 'model, effort'), 'Claude Code: default; the session\'s own values: Claude Code /status');
   });
 });
 
@@ -285,55 +235,71 @@ describe('the models and MCP lines', () => {
     assert.equal(mcp([])[0], 'not read (the check printed no MCP active-set line)');
     const skip = 'SKIP    MCP active set: not declared in /d/mcp-servers.json (no "active_set"), so nothing is turned off';
     assert.equal(mcp([skip + tag])[0], 'not declared in /d/mcp-servers.json (no "active_set"), so nothing is turned off');
-    const ok = ['OK      codex: nothing on outside the set (2 turned off by mhw) (/h/.codex/config.toml)' + tag];
+    const ok = ['OK      claude-code: nothing on outside the set (2 turned off by mhw) (/h/.claude/settings.json)' + tag];
     assert.deepEqual(mcp(ok), ['declared; nothing on outside the set and no set member missing', []]);
     const lines = [...ok,
-      'DRIFT   kiro: on outside the set: synth-b (1); install turns them off (/h/.kiro/settings/mcp.json)' + tag,
-      'ABSENT  claude-code: set member(s) not configured: synth-a (1); render them with mhw mcp render (/h/.claude.json)' + tag,
+      'DRIFT   claude-code: on outside the set: synth-b (1); install turns them off (/h/.claude/settings.json)' + tag,
+      'ABSENT  claude-code: set member(s) not configured: synth-a (1); add them yourself, with claude mcp add or as connectors in your claude.ai account (/h/.claude.json)' + tag,
       'REPORT  claude-desktop: on outside the set, no native switch for one server (remove it by hand): synth-c (1) (/h/Library/Application Support/Claude/claude_desktop_config.json)' + tag,
       'NOTE    claude-code: 1 claude.ai connector(s) declared on (/h/.claude/settings.json)' + tag];
     const [head, rest] = mcp(lines);
     assert.equal(head, '3 finding(s); ' + W.fix + ' turns off what is on outside the set in 1 agent harness(es)');
     assert.equal(mcp(lines.slice(2, 4))[0], '2 finding(s)');
-    assert.deepEqual(rest, ['kiro: on outside the set: synth-b (1); install turns them off',
-      'claude-code: set member(s) not configured: synth-a (1); render them with mhw mcp render',
+    assert.deepEqual(rest, ['claude-code: on outside the set: synth-b (1); install turns them off',
+      'claude-code: set member(s) not configured: synth-a (1); add them yourself, with claude mcp add or as connectors in your claude.ai account',
       'claude-desktop: on outside the set, no native switch for one server (remove it by hand): synth-c (1)']);
     assert.equal(issues(lines), 1);
   });
-  test('the active set never reads clean when an agent harness was not read', () => {
-    const skip = 'SKIP    codex: needs Python 3.11+ (tomllib) to edit config.toml (/h/.codex/config.toml)' + tag;
-    const absent = 'SKIP    kiro: not installed (/h/.kiro absent)' + tag;
-    const ok = 'OK      claude-code: nothing on outside the set (0 turned off by mhw) (/h/.claude/settings.json)' + tag;
-    assert.deepEqual(mcp([skip, absent, ok]), ['declared; not read for codex', ['codex: not read: needs Python 3.11+ (tomllib) to edit config.toml']]);
-    assert.equal(mcp([absent, ok])[0], 'declared; nothing on outside the set and no set member missing');
-    assert.ok(mcp([skip, 'DRIFT   kiro: on outside the set: synth-b (1); install turns them off (/h/k.json)' + tag])[0].startsWith('not read for codex; 1 finding(s); '));
+  test('an undeclared set shows the pending turn-off of claude-in-chrome under its line (#701)', () => {
+    const skip = 'SKIP    MCP active set: not declared in /d/mcp-servers.json (no "active_set"), so no server but claude-in-chrome is turned off' + tag;
+    assert.deepEqual(mcp([skip, 'DRIFT   claude-code: on: claude-in-chrome (1); install turns them off (/h/.claude/settings.json)' + tag]),
+      ['not declared in /d/mcp-servers.json (no "active_set"), so no server but claude-in-chrome is turned off', ['claude-code: on: claude-in-chrome (1); install turns them off']]);
   });
-  test('--mcp-connect is an unknown option of status, in every form, and names mhw mcp check (#595)', () => {
+  test('a missing declared secret is named in the view and counted in the summary; none declared, no line (#749)', () => {
+    const bare = st.renderStatus(facts({}));
+    assert.ok(!bare.some((l) => l.includes('mcp secrets')));
+    const f = facts({ mcp_secrets: { missing: 1, unread: 0, lines: ['1 declared, 1 missing', 'a: K MISSING (x); fix: y'] } });
+    const out = st.renderStatus(f);
+    const i = out.indexOf('  mcp secrets      1 declared, 1 missing');
+    assert.ok(i > 0);
+    assert.equal(out[i + 1], st.MCP_INDENT + 'a: K MISSING (x); fix: y');
+    assert.match(row(st.renderSummary(f, ENV), 'protections'), / · MCP SECRETS 1 missing \(.* status\) · evidence/);
+    assert.equal(st.renderSummary(f, ENV).length, st.renderSummary(facts({}), ENV).length);
+    const u = facts({ mcp_secrets: { missing: 0, unread: 1, lines: ['0 declared, none missing, 1 server(s) not read', 'a: NOT READ'] } });
+    assert.match(row(st.renderSummary(u, ENV), 'protections'), / · MCP SECRETS 1 not read \(.* status\) · evidence/);
+  });
+  test('the active set never reads clean when an agent harness was not read', () => {
+    const skip = 'SKIP    claude-desktop: not readable JSON (/h/claude_desktop_config.json)' + tag;
+    const absent = 'SKIP    claude-desktop: not installed (/h/Claude absent)' + tag;
+    const ok = 'OK      claude-code: nothing on outside the set (0 turned off by mhw) (/h/.claude/settings.json)' + tag;
+    assert.deepEqual(mcp([skip, ok]), ['declared; not read for claude-desktop', ['claude-desktop: not read: not readable JSON']]);
+    assert.equal(mcp([absent, ok])[0], 'declared; nothing on outside the set and no set member missing');
+    assert.ok(mcp([skip, 'DRIFT   claude-code: on outside the set: synth-b (1); install turns them off (/h/k.json)' + tag])[0].startsWith('not read for claude-desktop; 1 finding(s); '));
+  });
+  test('--mcp-connect is refused by status, in every form, and names mhw mcp check (#595)', () => {
     // The connection test moved to mhw mcp check (test/mcp/check.test.js): status starts no process.
     for (const bad of ['--mcp-connect', '--mcp-connect=2', '--mcp-connect=30', '--mcp-connect=0', '--mcp-connect=x', '--mcp-connect=99999']) {
       /** @type {string[]} */
       const err = [];
       /** @type {string[]} */
       const out = [];
-      assert.equal(st.main(['--overlay=none', bad], {}, { err: (l) => err.push(l), out: (l) => out.push(l) }), 2, bad);
-      assert.deepEqual(err, ['mhw: unknown argument for status: ' + bad + ' (the MCP connection test is now mhw mcp check [--timeout=SECONDS])']);
+      assert.equal(st.main([bad], { WORKSTATION_OVERLAY: 'none' }, { err: (l) => err.push(l), out: (l) => out.push(l) }), 2, bad);
+      assert.deepEqual(err, ['mhw: status --mcp-connect was removed: the MCP connection test is now `mhw mcp check [--timeout=SECONDS]`']);
       assert.deepEqual(out, [], bad + ': nothing is printed or run');
     }
     assert.equal(typeof (/** @type {Record<string, unknown>} */ (st)).mcpConnectStatus, 'undefined', 'status no longer carries the connection test');
   });
   const SETTINGS = /** @type {import('../../src/lib/readers/settings.js').Setting[]} */ ([['Claude Code', 'user', 'model', 'claude-opus-5-5[1m]'],
-    ['Claude Code', 'user', 'effortLevel', 'medium'], ['Codex', 'user', 'model', 'gpt-5.6-sol'], ['Codex', 'user', 'model_reasoning_effort', 'high'],
-    ['Kiro', 'user', 'chat.defaultModel', 'claude-sonnet-4.5']]);
+    ['Claude Code', 'user', 'effortLevel', 'medium']]);
   /** @param {string[]} lines @param {typeof SETTINGS} [settings] */
   const models = (lines, settings = SETTINGS) => row(st.renderStatus(facts({ settings, user_lines: lines })), 'models');
-  const values = 'Claude Code: model claude-opus-5-5[1m] (user), effortLevel medium (user) · Codex: model gpt-5.6-sol (user), model_reasoning_effort high (user) · Kiro: chat.defaultModel claude-sonnet-4.5 (user)';
+  const values = 'Claude Code: model claude-opus-5-5[1m] (user), effortLevel medium (user)';
   const ok = ['OK      /h/.claude/settings.json: x (model defaults claude-code)'];
   test('values and the policy state', () => {
     assert.equal(models([]), values + '; policy: none (no model-defaults.json in the overlay)');
     assert.equal(models(ok), values + '; policy: matches');
-    const differ = [...ok, 'DRIFT   /h/.codex/config.toml: install would change model_reasoning_effort "high" -> "medium" (model defaults codex)',
-      'MISSING /h/.kiro/settings/cli.json: install would change (model defaults kiro-cli)'];
-    assert.equal(models(differ), values + '; policy: 2 harness(es) differ; mhw install sets them');
+    const differ = ['DRIFT   /h/.claude/settings.json: install would change effortLevel "high" -> "medium" (model defaults claude-code)'];
+    assert.equal(models(differ), values + '; policy: 1 harness(es) differ; mhw install sets them');
   });
   test('a workspace override is never reported as matching', () => {
     const line = models(ok, [...SETTINGS, ['Claude Code', 'workspace', 'model', 'claude-haiku-x']]);
@@ -382,18 +348,17 @@ describe('the root brief', () => {
     write(path.join(home, '.claude', 'CLAUDE.md'), 'x\n');
     assert.deepEqual(rootBriefFindings(top, { HOME: home, PATH: process.env.PATH || '' }).filter((f) => f.includes(home + path.sep)), []);
   });
-  test('the Codex limit is exclusive, and no AGENTS.md is no size finding', () => {
+  test('a long AGENTS.md is no finding, and neither is none', () => {
     assert.deepEqual(local(), []);
-    agents(32768);
+    agents(40000);
     assert.deepEqual(local(), []);
-    agents(32769);
-    assert.deepEqual(local(), ['AGENTS.md is 32769 bytes, over 32768: Codex truncates it']);
   });
-  test('the workspace carries the findings; status and summary report them', () => {
+  test('the workspace carries the findings; status and summary report them', { skip: !which('git') && 'needs git' }, () => {
     agents(100);
+    assert.equal(spawnSync(/** @type {string} */ (which('git')), ['-C', top, 'init', '-q']).status, 0);
     write(path.join(top, 'CLAUDE.md'), 'x\n');
-    assert.ok(/** @type {string[]} */ (workspace(top, env(), dir).brief).includes(SHADOW('CLAUDE.md')));
-    const found = [SHADOW('CLAUDE.md'), 'AGENTS.md is 40000 bytes, over 32768: Codex truncates it'];
+    assert.ok(/** @type {string[]} */ (workspace(env(), top).brief).includes(SHADOW('CLAUDE.md')));
+    const found = [SHADOW('CLAUDE.md'), SHADOW('CLAUDE.local.md')];
     const space = { name: 'proj', root: '/proj', carriers: ['AGENTS.md', 'CLAUDE.md'], brief: found };
     assert.deepEqual(st.renderStatus(facts({ workspace: space })).filter((l) => l.startsWith('  root brief       ')).map((l) => l.slice(19)), found);
     const summary = st.renderSummary(facts({ workspace: space }), ENV);
@@ -465,42 +430,31 @@ describe('the settings readers', () => {
     write(path.join(dir, 'proj', '.claude', 'settings.json'), JSON.stringify({ disableAllHooks: true }));
     write(path.join(home, '.codex', 'config.toml'), 'model = "gpt-x"  # note\napproval_policy = \'never\'\n[profiles.a]\nsandbox_mode = "x"\n');
     assert.deepEqual(readSettings({ HOME: home }, path.join(dir, 'proj')), [['Claude Code', 'user', 'model', 'opus'],
-      ['Claude Code', 'user', 'permissions.defaultMode', 'plan'], ['Claude Code', 'workspace', 'disableAllHooks', 'true'],
-      ['Codex', 'user', 'approval_policy', 'never'], ['Codex', 'user', 'model', 'gpt-x']]);
+      ['Claude Code', 'user', 'permissions.defaultMode', 'plan'], ['Claude Code', 'workspace', 'disableAllHooks', 'true']], 'his Codex file is not read');
   });
-  test('the Kiro default model, and values as json.dumps printed them', () => {
+  test('values as json.dumps printed them', () => {
     const home = path.join(dir, 'home');
-    write(path.join(home, '.kiro', 'settings', 'cli.json'), JSON.stringify({ 'chat.defaultModel': 'claude-sonnet-4.5', 'chat.enableThinking': true }));
     write(path.join(home, '.claude', 'settings.json'), '{"model": "café\\"", "effortLevel": 1.0, "disableAllHooks": [1]}');
     const got = readSettings({ HOME: home }, null);
-    assert.ok(got.some((s) => JSON.stringify(s) === JSON.stringify(['Kiro', 'user', 'chat.defaultModel', 'claude-sonnet-4.5'])));
     assert.ok(got.some((s) => s[2] === 'model' && s[3] === 'caf\\u00e9\\'));
     assert.ok(got.some((s) => s[2] === 'effortLevel' && s[3] === '1.0'));
     assert.ok(!got.some((s) => s[2] === 'disableAllHooks'));
   });
-  test('the permissions line counts each agent harness\'s allow rules', () => {
+  test('the permissions line counts Claude Code\'s allow rules, and no other harness\'s', () => {
     const home = path.join(dir, 'home');
     write(path.join(home, '.claude', 'settings.json'), JSON.stringify({ permissions: { allow: ['a', 'b'], defaultMode: 'acceptEdits' } }));
     write(path.join(home, '.codex', 'rules', 'workstation-allow-list.rules'), 'x(decision="allow")\ny(decision="forbidden")\nz(decision="allow")\n');
-    write(path.join(home, '.codex', 'workstation.config.toml'), 'a = 1\nsandbox_mode = "read-only"\n');
-    write(path.join(home, '.kiro', 'agents', 'workstation.json'), JSON.stringify({ toolsSettings: { execute_bash: { allowedCommands: 'abc' } } }));
     assert.equal(permissionsText({ HOME: home, WORKSTATION_MANAGED_ROOT: path.join(dir, 'root') }, null),
-      'Claude Code: acceptEdits (user), 2 allow rules · Codex: profile workstation (on-request, read-only; with --profile workstation), 2 allow rules · Kiro: agent workstation, 3 trusted commands');
+      'Claude Code: acceptEdits (user), 2 allow rules');
   });
-  test('the method: opt-in, and a duplicate named per agent harness', () => {
-    const home = path.join(dir, 'home');
-    const env = { HOME: home };
-    const m = methodState(env, ['METHOD  not installed (opt-in: ...)'], ['tadeumendonca-skills@tadeumendonca']);
+  test('the method: not installed, and a duplicate named', () => {
+    const m = methodState(['METHOD  not installed: 6 agents'], ['tadeumendonca-skills@tadeumendonca']);
     assert.deepEqual(m, { installed: false, duplicate: [] });
-    assert.ok(st.methodText(m).includes('opt-in: ./mhw install --method'));
-    write(path.join(home, '.codex', 'config.toml'), '[plugins."tadeumendonca-skills@tadeumendonca"]\nenabled = true\n');
-    const d = methodState(env, ['METHOD  installed: 8 agents'], ['tadeumendonca-skills@tadeumendonca']);
-    assert.deepEqual(d.duplicate, ['Claude Code', 'Codex']);
-    assert.ok(st.methodText(d).includes('DUPLICATE'));
-    write(path.join(home, '.codex', 'config.toml'), '[plugins."tadeumendonca-skills@tadeumendonca"]\nenabled = false\n');
-    assert.deepEqual(methodState(env, ['METHOD  installed: 8 agents'], []).duplicate, []);
-    write(path.join(home, '.codex', 'config.toml'), '[plugins.tadeumendonca-skills]\nenabled = falsey\n');
-    assert.deepEqual(methodState(env, ['METHOD  installed: 8 agents'], []).duplicate, ['Codex']);
+    assert.equal(st.methodText(m), 'not installed; next: ' + W.cmd + ' install');
+    const d = methodState(['METHOD  installed: 8 agents'], ['tadeumendonca-skills@tadeumendonca']);
+    assert.deepEqual(d.duplicate, ['Claude Code']);
+    assert.ok(st.methodText(d).includes('DUPLICATE') && st.methodText(d).includes('disable it with /plugin in Claude Code'));
+    assert.deepEqual(methodState(['METHOD  installed: 8 agents'], []).duplicate, []);
     assert.equal(st.methodText(undefined), 'not reported');
   });
 });
@@ -545,7 +499,7 @@ describe('the hooks reader', () => {
     assert.match(hooksText(readHooks(env)), /user: fixed-pattern check \(Claude Code\) FAIL: .*pattern-check\.js not found/);
     write(mhw, '#\n');
     write(path.join(env.HOME, '.codex', 'hooks.json'), JSON.stringify(entry('UserPromptSubmit', nodeCmd(node, mhw, 'codex'))));
-    assert.deepEqual(readHooks(env).user, ['fixed-pattern check (Claude Code)', 'fixed-pattern check (Codex)']);
+    assert.deepEqual(readHooks(env).user, ['fixed-pattern check (Claude Code)'], 'a Codex entry is a leftover, never a hook in force');
     assert.ok(hookNodeText(env).startsWith(node + ' ('), hookNodeText(env));
     if (process.getuid && process.getuid() !== 0) assert.match(hookNodeText(env), /owner-writable: a process running as you can replace it, or the libraries it loads/);
     fs.unlinkSync(node);
@@ -562,53 +516,20 @@ describe('the hooks reader', () => {
     fs.unlinkSync(mhw);
     assert.match(String(readHooks(env).user), /FAIL: .*pattern-check\.js not found/);
   });
-  test('a `mhw hook prompt` entry or Kiro file an earlier install left is named as a leftover, never as the prompt hook (#600)', () => {
+  test('a `mhw hook prompt` entry an earlier install left is named as a leftover, never as the prompt hook (#600)', () => {
     const node = path.join(data, 'node');
     const mhw = path.join(data, 'pkg', 'bin', 'mhw.js');
     write(node, '#\n');
     write(mhw, '#\n');
     write(path.join(env.HOME, '.claude', 'settings.json'), JSON.stringify(entry('UserPromptSubmit', oldCmd(node, mhw, 'claude'))));
-    write(path.join(env.HOME, '.codex', 'hooks.json'), JSON.stringify(entry('UserPromptSubmit', "/bin/sh -c '" + oldCmd(node, mhw, 'codex') + " || exit 0'")));
-    assert.deepEqual(readHooks(env).user, [hookPromptLeftover('Claude Code'), hookPromptLeftover('Codex')]);
+    assert.deepEqual(readHooks(env).user, [hookPromptLeftover('Claude Code')]);
     assert.equal(hookNodeText(env), 'no prompt hook registered');
-    fs.rmSync(path.join(env.HOME, '.claude'), { recursive: true });
-    fs.rmSync(path.join(env.HOME, '.codex'), { recursive: true });
-    const old = path.join(env.HOME, '.kiro', 'hooks', OLD_KIRO_HOOK);
-    write(old, '{"description": "someone else"}');
-    assert.deepEqual(readHooks(env).user, [], 'a file of that name that is not ours is not named');
-    write(old, '{"description": "' + MARKER + '; old"}');
-    assert.deepEqual(readHooks(env).user, [hookPromptLeftover('Kiro CLI V3')]);
   });
   test('the Python hook an earlier install left registered is named (#488)', () => {
     write(path.join(env.HOME, '.claude', 'settings.json'), JSON.stringify(entry('UserPromptSubmit', 'python3 ' + path.join(data, OLD_PASTE) + ' prompt-hook')));
     write(path.join(data, OLD_PASTE), '#\n');
     assert.deepEqual(readHooks(env).user, [oldPasteLeftover('Claude Code')]);
     assert.equal(hookNodeText(env), 'no prompt hook registered');
-  });
-  test('the Kiro hook file is present, modified or absent', () => {
-    const kiro = path.join(env.HOME, '.kiro', 'hooks', KIRO_HOOK);
-    const node = path.join(data, 'node');
-    const mhw = script();
-    const cmd = nodeCmd(node, mhw, 'kiro');
-    // The fixed-pattern check's file (#600): its prompt half, then its outbound half, which status does not read.
-    const doc = { version: 'v1', hooks: [{ description: MARKER + '; source: src/hooks/pattern-check.js', name: 'fixed-pattern check, prompt', trigger: 'UserPromptSubmit', action: { type: 'command', command: cmd }, timeout: 30 },
-      { description: MARKER + '; source: src/hooks/pattern-check.js', name: 'fixed-pattern check, outbound', trigger: 'PreToolUse', action: { type: 'command', command: cmd.replace('" prompt --harness', '" pre-tool --harness') }, timeout: 30 }] };
-    write(kiro, JSON.stringify(doc));
-    assert.deepEqual(readHooks(env).user, ['fixed-pattern check (Kiro CLI V3) FAIL: ' + node + ' and ' + mhw + ' not found, the prompt hook cannot start'], 'its node and entry are missing');
-    write(node, '#\n');
-    write(mhw, '#\n');
-    assert.deepEqual(readHooks(env).user, ['fixed-pattern check (Kiro CLI V3)']);
-    doc.hooks[0].action.command = cmd.replace('--harness kiro', '--harness codex');
-    write(kiro, JSON.stringify(doc));
-    assert.deepEqual(readHooks(env).user, ['fixed-pattern check (Kiro CLI V3, modified)']);
-    write(kiro, '{not json');
-    assert.deepEqual(readHooks(env).user, ['fixed-pattern check (Kiro CLI V3, modified: not JSON)', 'a file not read']);
-    write(kiro, '[1]');
-    assert.deepEqual(readHooks(env).user, ['fixed-pattern check (Kiro CLI V3, modified)']);
-    fs.unlinkSync(kiro);
-    assert.deepEqual(readHooks(env).user, []);
-    assert.equal(KIRO_HOOK, NAME + '-pattern-check.json');
-    assert.equal(OLD_KIRO_HOOK, NAME + '-paste-filter.json');
   });
   // #589: no term list and no salt is read any more; what an earlier install left is named until install
   // moves it aside, in both views, and never read (only its presence counts).
@@ -660,20 +581,15 @@ describe('the hooks reader', () => {
     Object.assign(doc.hooks, entry('UserPromptSubmit', adminCmd).hooks);
     doc[NAME] = 'stamp';
     write(adminDropin(env), JSON.stringify(doc));
-    const req = env.WORKSTATION_MANAGED_ROOT + '/etc/codex/requirements.toml';
-    const codexCmd = JSON.stringify(adminCmd.replace('--harness claude', '--harness codex'));
-    write(req, '[[hooks.UserPromptSubmit]]\ncommand = ' + codexCmd + '\n');
     write(node, '#\n');
     write(entryJs, '#\n');
     assert.deepEqual(readHooks(env).admin, [LEFTOVER, 'fixed-pattern check (Claude Code)']);
-    write(req, '# ' + MARKER + '\n[[hooks.UserPromptSubmit]]\ncommand = ' + codexCmd + '\n');
-    assert.deepEqual(readHooks(env).admin, [LEFTOVER, 'fixed-pattern check (Claude Code)', 'fixed-pattern check (Codex)']);
     // #600: an admin layer from before #600 still registers hook-entry.js; it is a leftover, not the prompt hook.
     const oldEntry = path.join(bin, 'hook', 'src', 'commands', 'hook-entry.js');
-    const oldAdmin = '/usr/bin/env -u NODE_OPTIONS -u NODE_ICU_DATA -u NODE_PATH -u NODE_COMPILE_CACHE "' + node + '" "' + oldEntry + '" --harness codex --config "x"';
     write(oldEntry, '#\n');
-    write(req, '# ' + MARKER + '\n[[hooks.UserPromptSubmit]]\ncommand = ' + JSON.stringify(oldAdmin) + '\n');
-    assert.deepEqual(readHooks(env).admin, [LEFTOVER, 'fixed-pattern check (Claude Code)', hookPromptLeftover('Codex')]);
+    Object.assign(doc.hooks, entry('UserPromptSubmit', adminCmd.replace(entryJs + '" prompt', oldEntry + '"')).hooks);
+    write(adminDropin(env), JSON.stringify(doc));
+    assert.deepEqual(readHooks(env).admin, [LEFTOVER, hookPromptLeftover('Claude Code')]);
   });
 });
 
@@ -710,56 +626,39 @@ describe('inputs on which workstation.py stopped with a traceback read as unread
     assert.equal(adminPresent(env), false);
   });
   test('the permissions line says not read for a file that is there and cannot be read, never 0 (PR #535 lens 1)', () => {
-    const codex = path.join(env.HOME, '.codex');
-    write(path.join(codex, 'rules', 'workstation-allow-list.rules'), Buffer.concat([Buffer.from('x(decision="allow")\n'), Buffer.from([0xff, 0x0a])]));
-    write(path.join(codex, 'workstation.config.toml'), Buffer.concat([Buffer.from('sandbox_mode = "read-only"\n'), Buffer.from([0xff])]));
     write(path.join(env.HOME, '.claude', 'settings.json'), 'not json');
-    write(path.join(env.HOME, '.kiro', 'agents', 'workstation.json'), '{');
     const line = permissionsText(env, null);
     assert.equal(line, 'Claude Code: mode not read (' + path.join(env.HOME, '.claude', 'settings.json') + ' is not readable UTF-8 JSON), allow rules not read (' +
-      path.join(env.HOME, '.claude', 'settings.json') + ' is not readable UTF-8 JSON) · Codex: workstation profile not read (' + path.join(codex, 'workstation.config.toml') +
-      ' is not readable UTF-8), allow rules not read (' + path.join(codex, 'rules', 'workstation-allow-list.rules') + ' is not readable UTF-8) · Kiro: agent workstation, trusted commands not read (' +
-      path.join(env.HOME, '.kiro', 'agents', 'workstation.json') + ' is not readable UTF-8 JSON)');
-    assert.ok(!/\b0 (allow rules|trusted commands)|no workstation profile|default \(none set\)/.test(line), line);
+      path.join(env.HOME, '.claude', 'settings.json') + ' is not readable UTF-8 JSON)');
+    assert.ok(!/\b0 allow rules|default \(none set\)/.test(line), line);
   });
   test('a setting source that is there and cannot be read never reads as default (PR #535 lens 1)', () => {
-    write(path.join(env.HOME, '.codex', 'config.toml'), Buffer.from([0x6d, 0x3d, 0xff, 0x0a]));
     write(path.join(env.HOME, '.claude', 'settings.json'), '{');
     const unread = unreadSources(env, null);
-    assert.deepEqual(unread.map((u) => u.harness + ' ' + u.layer), ['Claude Code user', 'Codex user']);
-    const f = facts({ settings: [], unread, harnesses: { 'Claude Code': '1', Codex: '1', Kiro: '1' }, plugins: [] });
+    assert.deepEqual(unread.map((u) => u.harness + ' ' + u.layer), ['Claude Code user']);
+    const f = facts({ settings: [], unread, plugins: [] });
     const models = row(st.renderStatus(f), 'models');
-    assert.ok(models.startsWith('Claude Code: not read (' + path.join(env.HOME, '.claude', 'settings.json') + ' is not readable UTF-8 JSON) · Codex: not read ('), models);
-    assert.ok(models.includes('Kiro: default'), models);
+    assert.ok(models.startsWith('Claude Code: not read (' + path.join(env.HOME, '.claude', 'settings.json') + ' is not readable UTF-8 JSON)'), models);
     assert.ok(row(st.renderStatus(f), 'layers').endsWith('plugin: not read (' + path.join(env.HOME, '.claude', 'settings.json') + ' is not readable UTF-8 JSON)'));
     assert.ok(row(st.renderSummary(f, ENV), 'permission mode').startsWith('Claude Code: not read ('));
     assert.ok(!row(st.renderSummary(f, ENV), 'model, effort').includes('Claude Code: default'));
     const ws = path.join(dir, 'proj');
-    write(path.join(ws, '.codex', 'config.toml'), Buffer.from([0xff]));
+    write(path.join(ws, '.claude', 'settings.json'), Buffer.from([0xff]));
     const wsUnread = unreadSources(env, ws).filter((u) => u.layer === 'workspace');
     assert.equal(row(st.renderSummary(facts({ settings: [], unread: wsUnread }), ENV), 'overrides'),
-      'Codex not read (' + path.join(ws, '.codex', 'config.toml') + ' is not readable UTF-8)');
-    const m = methodState(env, ['METHOD  installed: 1'], []);
-    assert.ok(st.methodText(m).endsWith('; whether the plugin is also enabled in Codex is not read (' + path.join(env.HOME, '.codex', 'config.toml') + ' is not readable UTF-8)'));
-    assert.equal(methodState(env, ['METHOD  not installed'], []).unread, undefined);
+      'Claude Code not read (' + path.join(ws, '.claude', 'settings.json') + ' is not readable UTF-8 JSON)');
   });
   test('a hooks value that is truthy but not an object counts no hook', () => {
     write(path.join(env.HOME, '.claude', 'settings.json'), JSON.stringify({ hooks: ['x'] }));
     assert.deepEqual(readHooks(env).user, []);
-  });
-  test('a Codex config.toml that is not UTF-8 is not read', () => {
-    write(path.join(env.HOME, '.codex', 'config.toml'), Buffer.from([0x6d, 0x6f, 0x64, 0x65, 0x6c, 0x20, 0x3d, 0x20, 0x22, 0xff, 0x22, 0x0a]));
-    assert.deepEqual(readSettings(env, null).filter((s) => s[0] === 'Codex'), []);
-    assert.deepEqual(methodState(env, ['METHOD  installed: 1'], []).duplicate, []);
   });
   test('settings nested past any recursion limit are not read', () => {
     write(path.join(env.HOME, '.claude', 'settings.json'), '['.repeat(200000));
     assert.deepEqual(readSettings(env, null), []);
     assert.equal(readHooks(env).user, 'not read');
   });
-  test('no git on PATH and no --project: not in a git repository', () => {
-    assert.deepEqual(workspace(null, { PATH: path.join(dir, 'nothing') }, dir), { name: '', root: null, carriers: [] });
-    assert.deepEqual(workspace('', { PATH: path.join(dir, 'nothing') }, dir), { name: '', root: null, carriers: [] });
+  test('no git on PATH: not in a git repository', () => {
+    assert.deepEqual(workspace({ PATH: path.join(dir, 'nothing') }, dir), { name: '', root: null, carriers: [] });
   });
   test('QA ST2: an admin --check that fails with no counted line is still a difference, never `matches`', () => {
     const out = st.renderStatus(facts({ admin_code: 3, admin_issues: 0, admin_lines: ['NOTE    could not read'] }));
@@ -767,12 +666,11 @@ describe('inputs on which workstation.py stopped with a traceback read as unread
     assert.ok(!out.some((l) => l.includes('matches this checkout')));
     assert.ok(st.renderStatus(facts({ admin_code: 0, admin_issues: 0 })).includes('  check            matches this checkout'));
   });
-  test('QA ST7: briefs carrying different stamps compare as mixed, which matches no range', () => {
+  test('QA ST7: briefs carrying different stamps read as mixed, which is no release', () => {
     const other = 'release: v3.2.0; commit: ' + 'b'.repeat(40);
-    assert.equal(st.keyRelease({ 'Claude Code': STAMP, Codex: other }), 'mixed');
-    assert.equal(keyVerdict('>=3.1 <4', st.keyRelease({ 'Claude Code': STAMP, Codex: other }))[0], 'mismatch');
-    assert.equal(st.keyRelease({ 'Claude Code': STAMP, Codex: STAMP }), 'v3.1.0');
-    assert.equal(st.keyRelease({}), 'none');
+    assert.equal(st.installedRelease({ 'Claude Code': STAMP, 'Another harness': other }), 'mixed');
+    assert.equal(st.installedRelease({ 'Claude Code': STAMP, 'Another harness': STAMP }), 'v3.1.0');
+    assert.equal(st.installedRelease({}), 'none');
   });
   test('QA AD3: a requirements.toml without our managed-by line is not an admin layer of ours', () => {
     write(env.WORKSTATION_MANAGED_ROOT + '/etc/codex/requirements.toml', '[hooks]\n# someone else\'s\n');
@@ -780,26 +678,20 @@ describe('inputs on which workstation.py stopped with a traceback read as unread
     write(env.WORKSTATION_MANAGED_ROOT + '/etc/codex/requirements.toml', '# ' + MARKER + '\n');
     assert.equal(adminPresent(env), true);
   });
-  test('QA B1: --project= reads as no --project, outside a git repository too', () => {
-    const outside = { PATH: process.env.PATH || '', HOME: env.HOME };
-    assert.deepEqual(workspace('', outside, dir), workspace(null, outside, dir));
-  });
-  test('an empty --project= is unset: the git root of the current directory, as Python read it (PR #535 lens 3)', { skip: (!POSIX && 'POSIX only: the readers name paths as pathlib does on POSIX, and on Windows mhw status is install.ps1 -Check') || (!which('git') && 'needs git') }, () => {
+  test('the workspace is the git root of the current directory', { skip: (!POSIX && 'POSIX only: the readers name paths as pathlib does on POSIX, and on Windows mhw status is install.ps1 -Check') || (!which('git') && 'needs git') }, () => {
     const repo = path.join(dir, 'repo');
     const sub = path.join(repo, 'src', 'lib');
     fs.mkdirSync(sub, { recursive: true });
     assert.equal(spawnSync(/** @type {string} */ (which('git')), ['-C', repo, 'init', '-q']).status, 0);
     const wenv = { PATH: process.env.PATH || '', HOME: env.HOME };
-    const top = workspace('', wenv, sub);
+    const top = workspace(wenv, sub);
     assert.equal(top.name, 'repo');
     assert.equal(fs.realpathSync.native(/** @type {string} */ (top.root)), fs.realpathSync.native(repo));
-    assert.deepEqual(workspace('', wenv, sub), workspace(null, wenv, sub));
-    assert.equal(workspace('.', wenv, sub).name, 'lib');
   });
 });
 
 describe('the command', () => {
-  test('--overlay takes none or an existing directory, and refuses before anything runs', () => {
+  test('WORKSTATION_OVERLAY takes none or an existing directory, and refuses before anything runs', () => {
     const dir = tmp('overlay');
     try {
       fs.mkdirSync(path.join(dir, 'prof'));
@@ -812,8 +704,8 @@ describe('the command', () => {
       const err = [];
       /** @type {string[]} */
       const out = [];
-      assert.equal(st.main(['--overlay=/nonexistent/overlay/dir'], {}, { err: (l) => err.push(l), out: (l) => out.push(l) }), 2);
-      assert.deepEqual([err, out], [["mhw: --overlay takes 'none' or an existing directory"], []]);
+      assert.equal(st.main([], { WORKSTATION_OVERLAY: '/nonexistent/overlay/dir' }, { err: (l) => err.push(l), out: (l) => out.push(l) }), 2);
+      assert.deepEqual([err, out], [["mhw: WORKSTATION_OVERLAY takes 'none' or an existing directory"], []]);
       assert.equal(st.main(['--yes'], {}, { err: (l) => err.push(l), out: (l) => out.push(l) }), 2);
       assert.equal(err[1], 'mhw: unknown argument for status: --yes');
     } finally {
@@ -837,9 +729,9 @@ describe('the command', () => {
       const pkg = path.join(dir, 'node_modules', 'mhw');
       write(path.join(pkg, 'package.json'), '{}');
       assert.deepEqual(st.npmNotes(STAMP, {}, pkg), [st.NOT_RUN + ': this package is v3.1.0 @ aaaaaaa, the user layer carries nothing; run mhw install']);
-      assert.deepEqual(st.npmNotes(STAMP, { Codex: STAMP }, pkg), []);
+      assert.deepEqual(st.npmNotes(STAMP, { 'Claude Code': STAMP }, pkg), []);
       write(path.join(dir, 'node_modules', NAME, 'package.json'), '{"version": "4.1.0"}');
-      assert.deepEqual(st.npmNotes(STAMP, { Codex: STAMP }, pkg), ['the v4.1.0 package (the name before mhw) is still installed beside mhw; ' + st.UPGRADE_FIRST + ', then run mhw update (the user layer stays)']);
+      assert.deepEqual(st.npmNotes(STAMP, { 'Claude Code': STAMP }, pkg), ['the v4.1.0 package (the name before mhw) is still installed beside mhw; ' + st.UPGRADE_FIRST + ', then run mhw update (the user layer stays)']);
       fs.mkdirSync(path.join(pkg, '.git'));
       assert.deepEqual(st.npmNotes(STAMP, {}, pkg), []);
     } finally {
@@ -852,14 +744,18 @@ describe('the command', () => {
 // real gh, never the network. `exec sleep` so a timeout kills the process holding the pipes.
 const STUB_GH = `#!/bin/sh
 printf '%s\\n' "$*" >> "$STUB_LOG"
-case "$1" in
-  issue) [ -n "$STUB_SLEEP" ] && exec sleep "$STUB_SLEEP"
+case "$*" in
+  api*/issues\\?*) [ -n "$STUB_SLEEP" ] && exec sleep "$STUB_SLEEP"
          [ -n "$STUB_ERR" ] && printf '%s\\n' "$STUB_ERR" >&2
          [ -n "$STUB_DEPTH" ] && { head -c "$STUB_DEPTH" /dev/zero | tr '\\0' '['; exit 0; }
-         [ -n "$STUB_BYTES" ] && { printf '\\377\\376[]'; exit 0; }
+         [ -n "$STUB_BYTES" ] && { printf '\\377\\376'; exit 0; }
+         p=\${2##*&page=}
+         [ "$p" = "$STUB_FAIL_PAGE" ] && { echo 'error connecting to api.github.com' >&2; exit 1; }
+         [ -n "$STUB_PAGES" ] && { cat "$STUB_PAGES/$p" 2>/dev/null || echo 0; exit 0; }
          printf '%s' "$STUB_ISSUES"; exit "\${STUB_CODE:-0}" ;;
-  label) printf '%s' "\${STUB_LABELS:-[]}"; exit "\${STUB_LABEL_CODE:-0}" ;;
-  api) [ -n "$STUB_SLEEP" ] && exec sleep "$STUB_SLEEP"
+  api*/labels/*) [ -n "$STUB_LABEL_ERR" ] && printf '%s\\n' "$STUB_LABEL_ERR" >&2
+         printf '%s' "$STUB_LABEL"; exit "\${STUB_LABEL_CODE:-0}" ;;
+  api*/releases/latest*) [ -n "$STUB_SLEEP" ] && exec sleep "$STUB_SLEEP"
        [ -n "$STUB_ERR" ] && printf '%s\\n' "$STUB_ERR" >&2
        printf '%s\\n' "$STUB_LATEST"; exit "\${STUB_CODE:-0}" ;;
 esac
@@ -887,20 +783,22 @@ function stubGh(prefix) {
 describe('the owner-action count: read with gh, read-only; not read (<reason>) and never a false 0', { skip: !POSIX && 'the stand-in gh is a POSIX sh script' }, () => {
   const g = stubGh('owner');
   /** @param {Record<string, string>} stub @param {number} [timeout] */
-  const read = (stub, timeout) => oa.read({ gh: g.gh, timeout, env: { PATH: '/usr/bin:/bin', STUB_LOG: g.log, STUB_ISSUES: '', ...stub } });
+  const read = (stub, timeout) => oa.read({ gh: g.gh, timeout, env: { PATH: '/usr/bin:/bin', STUB_LOG: g.log, STUB_ISSUES: '0', ...stub } });
+  const LIST = 'api repos/tedeuxx/mhw/issues?labels=owner-action&state=open&per_page=100&page=1 --jq if type=="array" then length,(.[]|select(.pull_request|not)|.number) else error("not a list") end';
+  const ABSENT = { STUB_LABEL: '{"message":"Not Found","status":"404"}', STUB_LABEL_CODE: '1', STUB_LABEL_ERR: 'gh: Not Found (HTTP 404)' };
   const calls = () => (fs.existsSync(g.log) ? fs.readFileSync(g.log, 'utf8').split('\n').filter(Boolean) : []);
   test('a count above zero reads open issues with the label only', () => {
-    const r = read({ STUB_ISSUES: '[{"number":1},{"number":7},{"number":9}]' });
+    const r = read({ STUB_ISSUES: '4\n1\n7\n9\n' });
     assert.deepEqual(r, [3, '']);
     assert.equal(oa.text(r), '3 open');
-    assert.deepEqual(calls(), ['issue list --repo tedeuxx/mhw --label owner-action --state open --limit 1000 --json number']);
+    assert.deepEqual(calls(), [LIST]);
   });
   test('zero only after the label is confirmed; an absent label is not a zero', () => {
-    const r = read({ STUB_ISSUES: '[]', STUB_LABELS: '[{"name":"loop"},{"name":"owner-action"}]' });
+    const r = read({ STUB_LABEL: 'owner-action\n' });
     assert.deepEqual(r, [0, '']);
     assert.equal(oa.text(r), '0 open');
-    assert.equal(calls()[1], 'label list --repo tedeuxx/mhw --limit 1000 --json name');
-    assert.equal(oa.text(read({ STUB_ISSUES: '[]', STUB_LABELS: '[{"name":"owner-actions"},{"name":"loop"}]' })), 'not read (label owner-action absent in tedeuxx/mhw)');
+    assert.deepEqual(calls(), [LIST, 'api repos/tedeuxx/mhw/labels/owner-action --jq .name']);
+    assert.equal(oa.text(read(ABSENT)), 'not read (label owner-action absent in tedeuxx/mhw)');
   });
   test('gh missing from PATH', () => {
     assert.equal(oa.text(oa.read({ env: { PATH: path.join(g.dir, 'nothing') } })), 'not read (gh not found)');
@@ -909,13 +807,20 @@ describe('the owner-action count: read with gh, read-only; not read (<reason>) a
   test('gh errors are classified, never printed', () => {
     for (const [stub, reason] of /** @type {Array<[Record<string, string>, string]>} */ ([
       [{ STUB_CODE: '4', STUB_ERR: 'To get started with GitHub CLI, please run: gh auth login' }, 'gh not authenticated'],
-      [{ STUB_CODE: '1', STUB_ERR: 'HTTP 401: Bad credentials (https://api.github.com/graphql)' }, 'gh not authenticated'],
+      [{ STUB_CODE: '1', STUB_ERR: 'HTTP 401: Bad credentials (https://api.github.com/repos)' }, 'gh not authenticated'],
       [{ STUB_CODE: '1', STUB_ERR: 'error connecting to api.github.com' }, 'offline, GitHub unreachable'],
       [{ STUB_CODE: '1', STUB_ERR: 'secret-ish detail' }, 'gh exited 1'],
       [{ STUB_ISSUES: 'not json' }, 'gh output not understood'],
       [{ STUB_ISSUES: '{"number": 1}' }, 'gh output not understood'],
       [{ STUB_ISSUES: '[1]' }, 'gh output not understood'],
-      [{ STUB_ISSUES: '[]', STUB_LABEL_CODE: '1' }, 'gh exited 1'],
+      [{ STUB_ISSUES: '2\n1\nnull\n' }, 'gh output not understood'],
+      [{ STUB_ISSUES: '' }, 'gh output not understood'],
+      [{ STUB_ISSUES: '1\n7\n9\n' }, 'gh output not understood'],
+      [{ STUB_ISSUES: '101\n7\n' }, 'gh output not understood'],
+      [{ STUB_CODE: '1', STUB_ERR: 'gh: Not Found (HTTP 404)' }, 'gh exited 1'],
+      [{ STUB_LABEL_CODE: '1' }, 'gh exited 1'],
+      [{ STUB_LABEL: 'owner-actions' }, 'gh output not understood'],
+      [{}, 'gh output not understood'],
       [{ STUB_BYTES: '1' }, 'gh output not understood'],
       [{ STUB_DEPTH: '1000000' }, 'gh output not understood']])) {
       const r = read(stub);
@@ -924,11 +829,47 @@ describe('the owner-action count: read with gh, read-only; not read (<reason>) a
       assert.ok(!oa.text(r).includes('secret-ish'));
     }
   });
-  test('the timeout is bounded; an unrunnable gh; the limit says or more', () => {
+  /** Page files for the stand-in gh, each led by its size; `prs` of the entries are pull requests. @param {Array<{ from: number, size: number, prs?: number }>} pages */
+  const pages = (pages) => {
+    const dir = path.join(g.dir, 'pages');
+    fs.mkdirSync(dir, { recursive: true });
+    pages.forEach((p, i) => fs.writeFileSync(path.join(dir, String(i + 1)), [p.size, ...Array.from({ length: p.size - (p.prs ?? 0) }, (_, k) => p.from + k)].join('\n') + '\n'));
+    return dir;
+  };
+  test('every page is read until a short one, whatever share of a page is pull requests', () => {
+    const paged = (/** @type {number[]} */ ns) => ns.map((n) => LIST.replace('&page=1 ', '&page=' + n + ' '));
+    assert.deepEqual(read({ STUB_PAGES: pages([{ from: 1, size: 100 }, { from: 201, size: 5 }]) }), [105, '']);
+    assert.deepEqual(calls(), paged([1, 2]));
+    fs.rmSync(g.log);
+    // A full first page of pull requests only is not the end, and not a zero.
+    assert.deepEqual(read({ STUB_PAGES: pages([{ from: 1, size: 100, prs: 100 }, { from: 201, size: 100, prs: 1 }, { from: 401, size: 1 }]) }), [100, '']);
+    assert.deepEqual(calls(), paged([1, 2, 3]));
+    // An issue that moved to the next page between two reads counts once.
+    assert.deepEqual(read({ STUB_PAGES: pages([{ from: 1, size: 100 }, { from: 100, size: 2 }, { from: 401, size: 1 }]) }), [101, '']);
+  });
+  test('a page that fails gives no count, whatever the pages before it held', () => {
+    const three = pages([{ from: 1, size: 100 }, { from: 201, size: 100 }, { from: 401, size: 1 }]);
+    for (const p of ['1', '2', '3']) assert.equal(oa.text(read({ STUB_PAGES: three, STUB_FAIL_PAGE: p })), 'not read (offline, GitHub unreachable)', 'page ' + p);
+    fs.writeFileSync(path.join(three, '2'), '');
+    assert.equal(oa.text(read({ STUB_PAGES: three })), 'not read (gh output not understood)');
+  });
+  test('a gh that never serves a short page ends as not read', () => {
+    const many = pages(Array.from({ length: oa.MAX_PAGES + 1 }, (_, i) => ({ from: 1 + 100 * i, size: 100 })));
+    assert.equal(oa.text(read({ STUB_PAGES: many })), 'not read (more than 20 pages of issues)');
+    assert.equal(calls().length, oa.MAX_PAGES);
+  });
+  test('no program of mhw lets gh page by itself', () => {
+    const at = path.join(import.meta.dirname, '..', '..');
+    const files = ['src', 'actions', '.github', 'method', 'global', 'bin'].filter((d) => fs.existsSync(path.join(at, d)))
+      .flatMap((d) => fs.readdirSync(path.join(at, d), { withFileTypes: true, recursive: true }))
+      .filter((e) => e.isFile() && /\.(?:m?js|sh|ya?ml|py)$/.test(e.name)).map((e) => path.join(e.parentPath, e.name));
+    assert.ok(files.length > 40, String(files.length));
+    assert.deepEqual(files.filter((f) => /--paginate|--slurp\b/.test(fs.readFileSync(f, 'utf8'))).map((f) => path.relative(at, f)), []);
+  });
+  test('the timeout is bounded; an unrunnable gh; an unknown reason', () => {
     assert.equal(oa.text(read({ STUB_SLEEP: '5' }, 0.5)), 'not read (gh timed out after 0.5s)');
     fs.chmodSync(g.gh, 0o644);
-    assert.equal(oa.text(read({ STUB_ISSUES: '[]' })), 'not read (gh could not run)');
-    assert.equal(oa.text([oa.LIMIT, '']), '1000 or more open');
+    assert.equal(oa.text(read({})), 'not read (gh could not run)');
     assert.equal(oa.text([null, '']), 'not read (unknown)');
   });
   test('both views show it, and a not read never shows a zero', () => {
@@ -945,22 +886,121 @@ describe('the owner-action count: read with gh, read-only; not read (<reason>) a
 });
 
 // Under Git Bash the node is the Windows node, and the installer's --check prints brief paths with `\` and `/`
-// mixed (windows job at e056d80: status said 0/3 while check found all three briefs OK). #606, ADR-0055.
-describe('brief count across path separators (#606)', () => {
-  const env = { HOME: 'D:\\a\\home', CODEX_HOME: 'D:\\a\\home\\.codex' };
+// mixed (windows job at e056d80: status counted no brief while check found them OK). #606, ADR-0055.
+describe('the brief across path separators (#606)', () => {
+  const env = { HOME: 'D:\\a\\home' };
   const ok = (/** @type {string} */ p) => 'OK      ' + p + ' (release: v1.0.0; commit: abc)';
-  test('mixed and backslash-only check lines count every brief', () => {
-    const lines = [ok('D:\\a\\home/.claude/CLAUDE.md'), ok('D:\\a\\home\\.codex/AGENTS.md'),
-      ok('D:\\a\\home\\.kiro\\steering\\workstation-global-brief.md')];
-    assert.match(st.summariseProtections(lines, env).brief, /^installed in 3\/3 /);
-    assert.equal(st.driftCategory('DRIFT   D:\\a\\home\\.codex/AGENTS.md: differs', env), 'brief');
+  test('a mixed or backslash-only check line names the brief', () => {
+    for (const p of ['D:\\a\\home/.claude/CLAUDE.md', 'D:\\a\\home\\.claude\\CLAUDE.md']) {
+      assert.equal(st.summariseProtections([ok(p)], env).brief, 'installed (an instruction)', p);
+      assert.equal(st.driftCategory('DRIFT   ' + p + ': differs', env), 'brief', p);
+    }
   });
-  test('a SKIP line with the other separator is named, not counted', () => {
-    const lines = [ok('D:\\a\\home\\.claude\\CLAUDE.md'), 'SKIP    D:\\a\\home\\.codex\\AGENTS.md: codex not found'];
-    assert.match(st.summariseProtections(lines, env).brief, /^installed in 1\/2 agent harness\(es\) found .*Codex not found/);
+  test('control: a line for another file is not the brief', () => {
+    assert.equal(st.summariseProtections([ok('D:\\a\\home\\.claude\\settings.json')], env).brief, 'NOT installed as this copy renders it');
   });
-  test('control: a line for another file counts nothing', () => {
-    assert.match(st.summariseProtections([ok('D:\\a\\home\\.claude\\settings.json')], env).brief, /^installed in 0\/3 /);
+});
+
+// Several controls write ~/.claude/settings.json. Each row: the writer, words its source still prints (so a row whose
+// line is no longer real goes red), a whole line of it, and the category.
+describe('the drift category is what the line says it is, not the file several controls share', () => {
+  const S = '/h/.claude/settings.json';
+  const MERGE = 'src/render/settings-merge.js';
+  const ALLOW = 'src/render/allow-list.js';
+  const MODELS = 'src/render/model-defaults.js';
+  const ACTIVE = 'src/commands/mcp-active.js';
+  const env = { HOME: '/h' };
+  const rows = /** @type {Array<[string, string, string, string]>} */ ([
+    // A real floor drift is always called one.
+    [MERGE, ' deny-floor rule(s) missing; or a hook entry is missing or stale; ', 'DRIFT   ' + S + ' (185 deny-floor rule(s) missing; or a hook entry is missing or stale; none)', 'deny floor'],
+    [MERGE, ' deny-floor rule(s) missing; or a hook entry is missing or stale; ', 'DRIFT   ' + S + ' (1 deny-floor rule(s) missing; or a hook entry is missing or stale; release: v9.9.9; commit: aaaaaaa)', 'deny floor'],
+    [MERGE, ' deny-floor rule(s) missing; or a hook entry is missing or stale; ', 'DRIFT   ' + S + ' (10 deny-floor rule(s) missing; or a hook entry is missing or stale; none)', 'deny floor'],
+    [MERGE, "'MISSING ' + f.settings", 'MISSING ' + S, 'deny floor'],
+    [MERGE, ': not a readable JSON object; left untouched', 'REFUSE  ' + S + ': not a readable JSON object; left untouched', 'deny floor'],
+    [MERGE, ': not readable by the settings merge (jq reads it, strict JSON does not: ', 'REFUSE  ' + S + ': not readable by the settings merge (jq reads it, strict JSON does not: NaN, a byte-order mark, several documents, nesting past 256 levels or the like); left untouched', 'deny floor'],
+    [MERGE, ': its hooks or permissions section has an unexpected shape; left untouched', 'REFUSE  ' + S + ': its hooks or permissions section has an unexpected shape; left untouched', 'deny floor'],
+    [MERGE, 'REFUSE  the deny floor ', 'REFUSE  the deny floor /tmp/paste/floor cannot be read; ' + S + ' left untouched', 'deny floor'],
+    ['src/commands/install-user.js', ' to merge the hook entry and the deny floor; left untouched', 'REFUSE  ' + S + ': MHW_NODE (/opt/paste/model) is not an executable file to merge the hook entry and the deny floor; left untouched', 'deny floor'],
+    // The same writer with every floor rule present, and its removed guard.
+    [MERGE, ' deny-floor rule(s) missing; or a hook entry is missing or stale; ', 'DRIFT   ' + S + ' (0 deny-floor rule(s) missing; or a hook entry is missing or stale; none)', 'hooks or a retired deny rule'],
+    [MERGE, ": the removed HITL picker guard's PreToolUse(AskUserQuestion) entry; install removes it", 'STALE   ' + S + ": the removed HITL picker guard's PreToolUse(AskUserQuestion) entry; install removes it", 'removed controls'],
+    // The allow list, whose tier also carries the gh api and credential-file denies, and the gh api rules.
+    [ALLOW, ' (allow list or permission mode differs from the ', 'DRIFT   ' + S + ' (allow list or permission mode differs from the narrow tier)', 'allow list with its denies or permission mode'],
+    [ALLOW, ': install would change permissions.allow ', 'DRIFT   ' + S + ': install would change permissions.allow Bash(find:*) present -> absent (retired, ADR-0035 decision 4)', 'allow list with its denies or permission mode'],
+    [ALLOW, ': its permissions section has an unexpected shape; allow list not merged', 'REFUSE  ' + S + ': its permissions section has an unexpected shape; allow list not merged', 'allow list with its denies or permission mode'],
+    [ALLOW, ': not readable by the allow-list step (', 'REFUSE  ' + S + ': not readable by the allow-list step (jq reads it, strict JSON does not: NaN, a byte-order mark, several documents or the like); left untouched', 'allow list with its denies or permission mode'],
+    [ALLOW, ' (moved into the baseline, ADR-0048)', 'DRIFT   ' + S + ': install would change permissions.deny Bash(gh api:*) present -> absent (moved into the baseline, ADR-0048)', 'gh api rules'],
+    // The model defaults.
+    [MODELS, ': install would change ', 'DRIFT   ' + S + ': install would change model "a" -> "b" (model defaults claude-code)', 'models'],
+    [MODELS, ': install would change ', 'STALE   ' + S + ': install would change effortLevel "a" -> (absent) (model defaults claude-code)', 'models'],
+    [MODELS, ': not readable as its format; model defaults left untouched', 'REFUSE  ' + S + ': not readable as its format; model defaults left untouched', 'models'],
+    [MODELS, ' holds a value mhw cannot read, the policy says ', 'REFUSE  ' + S + ': model holds a value mhw cannot read, the policy says "b" (model defaults claude-code); not readable, so not overwritten', 'models'],
+    // The MCP active set, with server names that look like another control.
+    [ACTIVE, 'turned off by mhw and no longer outside the set: ', 'DRIFT   claude-code: turned off by mhw and no longer outside the set: plugin:data:definite (1); install turns them back on (' + S + ') (MCP active set)', 'MCP servers'],
+    [ACTIVE, 'on outside the set: ', 'DRIFT   claude-code: on outside the set: paste-model, 3 deny-floor rule(s) missing, hook (3); install turns them off (' + S + ') (MCP active set)', 'MCP servers'],
+    [ACTIVE, "'REFUSE  ' + surface + ': ' + msg", 'REFUSE  claude-code: not readable JSON (JSONDecodeError); left untouched (' + S + ') (MCP active set)', 'MCP servers'],
+  ]);
+  for (const [writer, words, line, category] of rows) {
+    test(category + ': ' + line.slice(0, 110), () => {
+      assert.ok(fs.readFileSync(path.join(ROOT, writer), 'utf8').replaceAll("\\'", "'").includes(words), writer + ' no longer prints: ' + words);
+      assert.equal(st.driftCategory(line, env), category);
+    });
+  }
+  test('other files with the same confusion', () => {
+    for (const [line, category] of [
+      ['REFUSE  /h/.claude.json: server(s) paste-x, model-hook already exist and were not written by mhw (by hand, or by `claude mcp add`). Remove them, then re-run; nothing was written', 'MCP servers'],
+      ['DRIFT   /h/.claude.json: install would change paste absent -> /bin/hook (policy MCP servers, ADR-0038)', 'MCP servers'],
+      ['DRIFT   /h/.codex/config.toml: install would change paste absent -> /bin/hook (policy MCP servers, ADR-0038)', 'MCP servers'],
+      ['REFUSE  the Kiro deny floor: MHW_NODE (/opt/paste/node) is not an executable file; nothing written', 'deny floor'],
+      ['MISSING /h/.claude/skills/model-hook/SKILL.md', 'method'],
+      ['STALE   /h/.claude/skills/old-one/SKILL.md: rendered by an earlier method; install removes it', 'method'],
+      ['REFUSE  the working method: method/agents/hooks.md: skills must be a list; nothing of it was written', 'method'],
+      ['REFUSE  paste filter: node (26 or later) not found; the hook is not registered', 'hooks'],
+      ['STALE   /h/.claude/commands/breaking-glass.md: the removed /breaking-glass command (ADR-0028); install removes it', 'removed controls'],
+      ['MISSING /h/.local/share/personal-multi-harness-workstation-configuration/model-defaults.json', 'models'],
+      ['DRIFT   /h/.local/share/personal-multi-harness-workstation-configuration/pattern-check/lib/clean.js (none)', 'hooks'],
+      ['DRIFT   /h/.claude/CLAUDE.md (none)', 'brief'],
+      ['DRIFT   /h/.kiro/settings/permissions.yaml (none)', 'deny floor'],
+      ['MISSING /h/.local/share/personal-multi-harness-workstation-configuration/mcp-managed.json', 'MCP servers'],
+      ['MISSING /h/.codex/rules/workstation-allow-list.rules', 'allow list with its denies or permission mode'],
+      ['MISSING /etc/personal-multi-harness-workstation-configuration/bin/hook/src/commands/hook-entry.js', 'hooks'],
+      ['DRIFT   /h/.codex/rules/workstation-deny-floor.rules (none)', 'deny floor'],
+      ['REFUSE  the deny floor /tmp/method/hooks/floor cannot be read; /h/.claude/settings.json left untouched', 'deny floor'],
+    ]) assert.equal(st.driftCategory(line, env), category, line);
+  });
+  test('a missing gh api or credential-file deny is not called the allow list alone', () => {
+    const line = 'DRIFT   ' + S + ' (allow list or permission mode differs from the narrow tier)';
+    assert.equal(st.driftText([line], [], 0, env), 'drift: 1 target(s) in allow list with its denies or permission mode — next: ' + W.cmd + ' install');
+  });
+  test('an admin document that does not validate is the admin deny floor', () => {
+    const words = 'REFUSE  the rendered admin document does not validate';
+    assert.ok(fs.readFileSync(path.join(ROOT, 'src/commands/install-admin.js'), 'utf8').includes(words));
+    assert.equal(st.driftText([], [words], 1, env), 'drift: 1 target(s) in admin deny floor — next: ' + W.cmd + ' install');
+  });
+  test('the name of the home directory never decides, and a line no writer claims on settings.json is the deny floor', () => {
+    for (const home of ['/Users/paste', '/Users/hook-model', 'D:\\allow-list\\mcp']) {
+      const line = 'DRIFT   ' + home + '/.claude/settings.json (2 deny-floor rule(s) missing; or a hook entry is missing or stale; none)';
+      assert.equal(st.driftCategory(line, { HOME: home }), 'deny floor', line);
+      assert.equal(st.driftCategory('MISSING ' + home + '/.claude/settings.json', { HOME: home }), 'deny floor', home);
+      assert.equal(st.driftCategory('DRIFT   ' + home + '/elsewhere.txt', { HOME: home }), 'other', home);
+    }
+    assert.equal(st.driftCategory('DRIFT   ' + S + ': a new control nobody listed', env), 'deny floor');
+  });
+});
+
+describe('what an earlier release left for Codex and Kiro (#756)', () => {
+  const user = 'STALE   ' + USER_LEFT + '3 file(s) an earlier release wrote are still there; ./mhw install removes them';
+  test('one line of its own, no drift count twice, and none when nothing is left', () => {
+    const f = facts({ user_lines: [user], user_issues: 1 });
+    const out = st.renderStatus(f).filter((l) => /Codex|Kiro/.test(l));
+    assert.equal(out.length, 1, out.join('\n'));
+    assert.match(out[0], /^ {2}leftovers {8}.*mhw install/);
+    // One line for each layer, and a file left for the owner (a NOTE) is shown too.
+    const both = st.renderStatus(facts({ user_lines: [user], user_issues: 1, admin_lines: ['NOTE    ' + ADMIN_LEFT + '1 file(s) left for you: /a'] })).filter((l) => /Codex|Kiro/.test(l));
+    assert.deepEqual(both.map((l) => l.slice(0, 19)), ['  leftovers        ', '  leftovers        ']);
+    assert.ok(both[1].endsWith('left for you: /a'));
+    assert.ok(!st.renderStatus(facts()).some((l) => /leftovers|Codex|Kiro/.test(l)));
+    assert.ok(row(st.renderSummary(f, ENV), 'protections').includes('Codex and Kiro leftovers'));
   });
 });
 
@@ -999,12 +1039,15 @@ describe('the latest release: read with gh api, compared with the installed one,
     assert.deepEqual(lr.verdict('v11.0.0', [null, 'gh exited 1']), { state: 'not read', text: 'not read (gh exited 1)' });
   });
   test('the fix: the setup script in the cloud, the update command or the install line locally, nothing when current', () => {
-    const script = "npx -y 'github:tedeuxx/mhw#semver:>=11.1.0' install --yes --method";
-    for (const state of ['behind', 'absent']) {
-      const cloud = lr.fixText(state, 'v11.1.0', { remote: true, cmd: 'mhw' });
-      assert.ok(cloud.startsWith('cloud: set the environment setup script to `' + script + '`'), cloud);
-      assert.ok(cloud.includes('clears the cached setup'));
-    }
+    const script = "npx -y 'github:tedeuxx/mhw#semver:>=11.1.0' install --yes";
+    const runbook = 'https://github.com/tedeuxx/mhw/blob/main/docs/runbooks/cloud-environment.md';
+    const behind = lr.fixText('behind', 'v11.1.0', { remote: true, cmd: 'mhw' });
+    assert.ok(behind.startsWith('cloud: in the environment setup script, set the install line to `' + script + '`'), behind);
+    assert.ok(behind.includes('keep the lines before it that put Node.js 26 and mhw on PATH (' + runbook + ')'), behind);
+    // With no mhw there may be no script at all (#711): the whole runbook block, not the install line alone.
+    const absent = lr.fixText('absent', 'v11.1.0', { remote: true, cmd: 'mhw' });
+    assert.ok(absent.startsWith('cloud: set the environment setup script to the block in ' + runbook + ', with its install line `' + script + '`'), absent);
+    for (const cloud of [behind, absent]) assert.ok(cloud.includes('clears the cached setup'), cloud);
     assert.equal(lr.fixText('behind', 'v11.1.0', { remote: false, cmd: './mhw' }), 'run `./mhw update`');
     assert.equal(lr.fixText('absent', 'v11.1.0', { remote: false, cmd: 'mhw' }), 'run `' + script + '`');
     for (const state of ['current', 'not a release', 'not read']) assert.equal(lr.fixText(state, 'v11.1.0', { remote: true, cmd: 'mhw' }), '');

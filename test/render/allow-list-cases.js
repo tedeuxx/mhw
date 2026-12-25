@@ -17,7 +17,7 @@ export const OTHER = 'release: v9.9.8; commit: ' + 'b'.repeat(40);
  *   | { chmod: string, mode: number } | { admin: string }} Change
  * @typedef {{ phase: 'parse' | 'step' | 'uninstall', mode?: 'install' | 'check' | 'dry-run', stamp?: string,
  *   overlay?: boolean, before?: Change[], label?: string }} Run
- * @typedef {{ name: string, layout?: 'plain' | 'npm', codexHome?: string, cmd?: string, admin?: string,
+ * @typedef {{ name: string, layout?: 'plain' | 'npm', cmd?: string, admin?: string,
  *   setup?: Change[], runs: Run[], declared?: boolean, shellActs?: boolean }} Scenario
  */
 
@@ -45,10 +45,7 @@ export const SCENARIOS = [
     { ...dry, label: 'dry run of the widening' }, { ...install, label: 'install widens' },
     { ...check, before: [{ admin: 'none' }], label: 'check without the floor is drift' },
     { ...install, label: 'install narrows again' }] },
-  { name: 'admin-claude-only', admin: 'claude', runs: [install, check] },
-  { name: 'admin-codex-only', admin: 'codex', runs: [install, check] },
   { name: 'admin-claude-missing-one-entry', admin: 'claude-missing', runs: [install] },
-  { name: 'admin-codex-unmanaged', admin: 'codex-unmanaged', runs: [install] },
   { name: 'admin-claude-not-json', admin: 'claude-bad', runs: [install] },
   { name: 'owner-settings-wide', admin: 'full', setup: [{ write: 'H/.claude/settings.json', text: OWNER }],
     runs: [check, dry, install, check, { phase: 'uninstall' }] },
@@ -65,15 +62,8 @@ export const SCENARIOS = [
     runs: [install] },
   { name: 'retired-source-missing', setup: [{ rm: 'P/global/allow-retired.conf' }, { write: 'H/.claude/settings.json', text: RETIRED }],
     runs: [install] },
-  { name: 'unmanaged-profile-refused', setup: [{ write: 'H/.codex/workstation.config.toml', text: 'sandbox_mode = "read-only"\n' }],
-    runs: [install, check, { phase: 'uninstall' }] },
-  { name: 'directory-at-the-kiro-agent', setup: [{ mkdir: 'H/.kiro/agents/workstation.json' }], runs: [install] },
   { name: 'stale-stamp', runs: [install, { ...check, stamp: OTHER, label: 'check with another stamp' },
     { ...dry, stamp: OTHER, label: 'dry run with another stamp' }, { ...install, stamp: OTHER, label: 'install with another stamp' }] },
-  { name: 'drifted-rules', runs: [install,
-    { ...check, before: [{ write: 'H/.codex/rules/workstation-allow-list.rules', text: '# managed-by: personal-multi-harness-workstation-configuration; ' + STAMP + ';\nprefix_rule(pattern=["sh"], decision="allow")\n' }], label: 'check a drifted rules file' },
-    { ...install, label: 'install rewrites it' }] },
-  { name: 'missing-file-check', runs: [install, { ...check, before: [{ rm: 'H/.kiro/agents/workstation.json' }], label: 'check a missing agent' }] },
   { name: 'permissions-not-an-object', setup: [{ write: 'H/.claude/settings.json', text: '{"permissions": "x"}\n' }], runs: [install, check] },
   { name: 'allow-not-an-array', setup: [{ write: 'H/.claude/settings.json', text: '{"permissions": {"allow": "x"}}\n' }], runs: [install] },
   { name: 'hooks-not-an-object', setup: [{ write: 'H/.claude/settings.json', text: '{"hooks": []}\n' }], runs: [install] },
@@ -83,16 +73,13 @@ export const SCENARIOS = [
     runs: [install] },
   { name: 'settings-a-symbolic-link', setup: [{ write: 'H/real-settings.json', text: '{"permissions": {"allow": ["Bash(find:*)"]}}\n' },
     { symlink: 'H/.claude/settings.json', to: '../real-settings.json' }], runs: [install] },
-  { name: 'codex-home-inside-home', codexHome: 'H/codex-here', runs: [install, { phase: 'uninstall' }] },
-  { name: 'codex-home-outside-home', codexHome: 'T/elsewhere-codex', runs: [install] },
   { name: 'mhw-command-named', cmd: 'mhw', admin: 'full', runs: [{ ...install, before: [{ admin: 'none' }] }, { ...check, before: [{ admin: 'full' }] }] },
   { name: 'npm-layout', layout: 'npm', runs: [install] },
   { name: 'npm-layout-with-git', layout: 'npm', setup: [{ write: 'P/.git', text: 'gitdir: /nowhere\n' }], runs: [install] },
   { name: 'no-overlay', runs: [{ ...install, overlay: false }] },
   { name: 'uninstall-keeps-the-backup-note', setup: [{ write: 'H/.claude/settings.json', text: RETIRED }],
     runs: [install, { phase: 'uninstall' }, { ...install, label: 'install after uninstall' }] },
-  { name: 'uninstall-unmanaged-files', setup: [{ write: 'H/.kiro/agents/workstation.json', text: '{}\n' }],
-    runs: [{ phase: 'uninstall' }] },
+  { name: 'uninstall-with-nothing-installed', runs: [{ phase: 'uninstall' }] },
   // PR #519 QA B1 a: a settings.json every jq 1.7.1 build refuses: the shell said nothing and touched
   // nothing, and so does the Node step.
   { name: 'jq-refuses-lone-high-surrogate', setup: [{ write: 'H/.claude/settings.json',
@@ -128,6 +115,3 @@ export const SCENARIOS = [
     { write: 'P/global/allow-list.conf', text: 'narrow cmd git status\nnarrow cmd git rev-parse' },
     { write: 'P/overlay/allow-list.conf', text: '\nnarrow cmd gh pr view\n' }] }] },
 ];
-
-/** The four admin fixtures besides 'none'. @type {string[]} */
-export const ADMIN_KINDS = ['full', 'claude', 'codex', 'claude-missing', 'codex-unmanaged', 'claude-bad'];

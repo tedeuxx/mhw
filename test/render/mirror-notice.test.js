@@ -13,7 +13,7 @@ import { SOURCE, read, methodFiles } from '../helpers/method-home.js';
 const under = (/** @type {string} */ dir) => methodFiles('.md', path.join(SOURCE, dir)).map((rel) => path.join(SOURCE, dir, ...rel.split('/')));
 const AGENTS = under('agents');
 // The owner extended #579 to the skills and commands on PR #601 ("Estender o #601", 2026-11-23).
-const OTHERS = [...under('skills'), ...under('commands')];
+const OTHERS = under('skills');
 
 /** A brief as one line: blockquote markers dropped, whitespace collapsed, so a rewrap cannot hide a phrase. */
 const flat = (/** @type {string} */ text) => text.split('\n').map((l) => l.replace(/^>\s?/, '')).join(' ').replace(/\s+/g, ' ');
@@ -99,8 +99,10 @@ describe('the plugin mirror notice in the method files (#579)', () => {
     assert.deepEqual(missing, []);
     // Seven briefs carried the notice on 2026-11-23 (tech-lead never did), and thirteen skills and
     // commands; #577 moved two of each (content-writer, content-reviewer, content-publishing, funnel-review)
-    // to project level, so five and eleven. Fewer means one lost it.
-    assert.ok(noticed.agents >= 5, String(noticed.agents));
-    assert.ok(noticed.others >= 11, String(noticed.others));
+    // to project level, so five and eleven. #757: definition-of-done names no plugin hook any more, and nor does github, so nine, and nor do scrum-master and
+    // quality-assurance, and nor do software-engineer and the other three, so none. The skills stopped naming plugin hooks (#757), autonomy last.
+    // A file that names them again needs the notice, which the check above holds.
+    assert.equal(noticed.agents, 0);
+    assert.equal(noticed.others, 0);
   });
 });

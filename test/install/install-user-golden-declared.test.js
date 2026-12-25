@@ -113,7 +113,7 @@ test('a file is managed only with the marker in its first five lines', () => {
 
 test('the deny floor parser renders and refuses as install.sh\'s awk did', () => {
   const ok = parseFloor('# c\n\ncmd git push --force\r\nglob terraform -chdir=*\nfile ~/.ssh/id_*\n');
-  assert.deepEqual(ok, { claude: ['Bash(git push --force:*)', 'Bash(terraform -chdir=*)', 'Read(~/.ssh/id_*)', 'Edit(~/.ssh/id_*)'], codex: ['git push --force'], errors: [] });
+  assert.deepEqual(ok, { claude: ['Bash(git push --force:*)', 'Bash(terraform -chdir=*)', 'Read(~/.ssh/id_*)', 'Edit(~/.ssh/id_*)'], words: ['git push --force'], errors: [] });
   assert.deepEqual(parseFloor('# only\n').errors, ['the deny floor has no entry']);
   // QA F8 on PR #546: the kind list is exactly cmd, file and glob; every other first word is refused.
   for (const kind of ['deny', 'allow', 'path', 'read', 'edit', 'Cmd', 'CMD', 'File', 'GLOB', 'cmd:', 'cmds', 'globs', '-', '#cmd']) {
@@ -132,15 +132,11 @@ test('the deny floor parser renders and refuses as install.sh\'s awk did', () =>
     'invalid deny-floor entry (a glob may not end in :* (that is a cmd entry)): glob a b:*']);
 });
 
-test('the start fallback means the same through a shell: Kiro exits 2 with the notice, the others print it and exit 0', { skip }, () => {
-  for (const [harness, code, out, err] of [['kiro', 2, '', 'NOT checked'], ['claude', 0, 'systemMessage', '']]) {
-    const p = spawnSync('/bin/sh', ['-c', pasteWrap(/** @type {string} */ (harness), '/nonexistent/node')], { encoding: 'utf8' });
-    assert.equal(p.status, code, String(harness));
-    if (out) assert.equal(JSON.parse(p.stdout).systemMessage, 'Paste filter (ADR-0033): internal error (HookStartError); this prompt was NOT checked.');
-    else assert.equal(p.stdout, '');
-    if (err) assert.ok(p.stderr.includes(String(err)));
-  }
-  const pass = spawnSync('/bin/sh', ['-c', pasteWrap('kiro', 'exit 2')], { encoding: 'utf8' });
+test('the start fallback through a shell: the notice is printed and the exit is 0; a block (exit 2) is kept', { skip }, () => {
+  const p = spawnSync('/bin/sh', ['-c', pasteWrap('/nonexistent/node')], { encoding: 'utf8' });
+  assert.equal(p.status, 0);
+  assert.equal(JSON.parse(p.stdout).systemMessage, 'Paste filter (ADR-0033): internal error (HookStartError); this prompt was NOT checked.');
+  const pass = spawnSync('/bin/sh', ['-c', pasteWrap('exit 2')], { encoding: 'utf8' });
   assert.equal(pass.status, 2);
   assert.equal(pass.stderr, '');
 });

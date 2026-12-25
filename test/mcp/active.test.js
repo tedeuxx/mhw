@@ -1,5 +1,5 @@
 // src/commands/mcp-active.js (#485, S14 of #470): the cases the deleted mcp_render_test.py and S13's
-// test/render/mcp.test.js held for global/mcp/mcp_active.py, now on the Node form, per agent harness, on
+// test/render/mcp.test.js held for global/mcp/mcp_active.py, now on the Node form, on
 // throwaway HOMEs: switch on, switch off, check. Every server, command and value is SYNTHETIC. No test runs
 // the real `security` binary, reads a real Keychain or a real HOME. The parity transcripts are
 // test/mcp/active-golden.test.js; this file holds the behaviour rows and the unit rows behind them.
@@ -13,8 +13,7 @@ import { throwawayHome, which } from '../helpers/home.js';
 import { mcpHomes } from '../helpers/mcp-home.js';
 import * as M from '../../src/render/mcp.js';
 import * as A from '../../src/commands/mcp-active.js';
-import { loads } from '../../src/lib/py.js';
-import { PROJECT, put, putJson, activeHome, policyCopy } from '../render/mcp-cases.js';
+import { put, putJson, activeHome, policyCopy } from '../render/mcp-cases.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const RENDER = path.join(ROOT, 'src', 'render', 'mcp.js');
@@ -37,29 +36,12 @@ const read = (p) => fs.readFileSync(p, 'utf8');
 /** @param {string} p */
 const jload = (p) => JSON.parse(read(p));
 /** @param {string} p */
-const tload = (p) => /** @type {any} */ (M.tomlLoads(read(p)));
-/** @param {string} p */
 const mode = (p) => fs.statSync(p).mode & 0o777;
-/** @param {string} h */
-function fingerprint(h) {
-  /** @type {Record<string, string>} */
-  const out = {};
-  /** @param {string} d */
-  const walk = (d) => {
-    for (const n of fs.readdirSync(d)) {
-      const p = path.join(d, n);
-      if (fs.lstatSync(p).isDirectory()) walk(p);
-      else out[p] = fs.readFileSync(p).toString('base64');
-    }
-  };
-  walk(h);
-  return out;
-}
 /** An ordered dict, as the renderer reads JSON. @param {Array<[string, any]>} pairs @returns {Map<string, any>} */
 const map = (pairs) => new Map(pairs);
 /** A Map tree as plain JSON. @param {unknown} v */
 const plain = (v) => JSON.parse(JSON.stringify(v, (_k, x) => (x instanceof Map ? Object.fromEntries(x) : x)));
-const policyEntry = () => M.entry('claude-code', M.get(M.loadPolicy(), 'servers').get('chrome-devtools'), null);
+const policyEntry = () => M.entry('claude-code', M.get(M.loadPolicy(), 'servers').get('chrome-devtools'));
 /** A Ctx on a throwaway HOME whose output is collected. @param {string} h @param {Partial<M.Ctx>} [over] */
 function ctxOf(h, over = {}) {
   const out = { stdout: '', stderr: '' };
@@ -68,7 +50,7 @@ function ctxOf(h, over = {}) {
   return { ctx, out };
 }
 
-// ------------------------------------------------------------------------------- per agent harness
+// ------------------------------------------------------------------------------- through the CLI
 
 group('the active set, through the CLI', { skip: POSIX_ONLY }, () => {
   /** @param {string} name */
@@ -79,35 +61,42 @@ group('the active set, through the CLI', { skip: POSIX_ONLY }, () => {
     return { h, settings: path.join(h, '.claude', 'settings.json') };
   };
 
-  test('validation: parity and connectors', () => {
+  test('validation: the surface the set is on, and connectors', () => {
     const base = { version: 1, servers: { a: { command: 'x' } } };
     assert.deepEqual(M.validate({ ...base, active_set: {} }, 'darwin'), []);
     assert.deepEqual(M.validate({ ...base, active_set: { connectors: { Synth: 'on', Other: 'off' } } }, 'darwin'), []);
-    const narrow = { version: 1, servers: { a: { command: 'x', surfaces: ['codex', 'claude-code'] } } };
+    const narrow = { version: 1, servers: { a: { command: 'x', surfaces: ['claude-desktop'] } } };
     assert.deepEqual(M.validate(narrow, 'darwin'), []);
-    assert.ok(M.validate({ ...narrow, active_set: {} }, 'darwin').some((e) => e.includes('parity')));
+    assert.ok(M.validate({ ...narrow, active_set: {} }, 'darwin').some((e) => e.includes('the active set is on in Claude Code')));
     for (const bad of [[], { connectors: [] }, { connectors: { Synth: 'maybe' } }, { connectors: { ' Synth': 'on' } }, { connectors: { '': 'on' } }, { unknown: 1 }, { description: 3 }]) {
       assert.notDeepEqual(M.validate({ ...base, active_set: bad }, 'darwin'), [], JSON.stringify(bad));
     }
-    const doc = { version: 1, active_set: {}, servers: { 'chrome-devtools': policyCopy({ surfaces: ['codex', 'kiro', 'claude-desktop'] }) } };
-    assert.ok(M.validate(doc, 'darwin').some((e) => e.includes('parity')));
+    const doc = { version: 1, active_set: {}, servers: { 'chrome-devtools': policyCopy({ surfaces: ['claude-desktop'] }) } };
+    assert.ok(M.validate(doc, 'darwin').some((e) => e.includes('the active set is on in Claude Code')));
     assert.deepEqual(M.validate(doc, 'darwin', M.policySurfaces(M.loadPolicy())), []);
   });
 
-  test('undeclared turns nothing off; no definition turns nothing off', () => {
+  test('undeclared, or with no definition, only claude-in-chrome is turned off, and uninstall turns it back on (#701)', () => {
     const { h } = home('home-active-undeclared');
     writeSource(h, { version: 1, servers: { 'set-a': { command: '/bin/echo' } } });
-    const before = fingerprint(h);
-    for (const m of ['check', 'install']) {
-      const p = active(h, m);
-      assert.equal(p.code, 0, p.all);
-      assert.match(p.stdout, /SKIP {4}MCP active set: not declared/);
-    }
-    assert.deepEqual(fingerprint(h), before);
+    const file = path.join(h, '.claude', 'settings.json');
+    const seed = jload(file);
+    const c = active(h, 'check');
+    assert.equal(c.code, 1, c.all);
+    assert.match(c.stdout, /SKIP {4}MCP active set: not declared .* so no server but claude-in-chrome is turned off/);
+    assert.ok(c.stdout.includes('DRIFT   claude-code: on: claude-in-chrome (1); install turns them off'), c.stdout);
+    assert.deepEqual(jload(file), seed);
+    assert.equal(active(h, 'install').code, 0);
+    const denied = [...seed.deniedMcpServers, { serverName: 'claude-in-chrome' }];
+    assert.deepEqual(jload(file).deniedMcpServers, denied);
+    assert.equal(active(h, 'check').code, 0);
     fs.rmSync(path.join(data(h), 'local-overlay', 'mcp-servers.json'));
     const p = active(h, 'install');
     assert.equal(p.code, 0);
     assert.match(p.stdout, /no local MCP definition/);
+    assert.deepEqual(jload(file).deniedMcpServers, denied);
+    assert.equal(active(h, 'uninstall').code, 0);
+    assert.deepEqual(jload(file), seed);
   });
 
   test('switch off, check, switch on: install turns off, check is clean, uninstall restores byte for byte', () => {
@@ -117,14 +106,12 @@ group('the active set, through the CLI', { skip: POSIX_ONLY }, () => {
     const seedSettings = read(settings);
     let p = active(h, 'check');
     assert.equal(p.code, 1, p.all);
-    assert.ok(p.stdout.includes('DRIFT   codex: on outside the set: out-b, out-c (2)'));
-    assert.ok(p.stdout.includes('DRIFT   kiro: on outside the set: out-k, out-k2 (2)'));
     assert.ok(p.stdout.includes('DRIFT   claude-code: on outside the set: claude-in-chrome, out-u, plugin:plug2:local, plugin:plug1:web, claude.ai Synth Off (5)'));
     assert.ok(p.stdout.includes('NOTE    claude-code: browser tool(s) ADR-0058 withdrew, chrome-devtools being the one browser tool: claude-in-chrome on, install denies it'));
     assert.ok(p.stdout.includes('NOTE    claude-code: claude.ai connector(s) declared off: claude.ai Synth Off on, install denies it (documented'), 'ADR-0059: the connector is named before install');
     assert.ok(!p.stdout.includes('claude.ai Synth On'), 'a connector declared on is not named as off');
     if (DARWIN) assert.ok(p.stdout.includes('desk-out (1)'));
-    for (const kept of ['node_repl', 'own-off', 'owners-own']) assert.ok(!p.stdout.includes(kept), kept);
+    for (const kept of ['owners-own']) assert.ok(!p.stdout.includes(kept), kept);
     assert.ok(!p.stdout.replaceAll('chrome-devtools being the one browser tool', '').includes('chrome-devtools'), 'the policy server is kept');
     p = active(h, 'dry-run');
     assert.ok(p.stdout.includes('claude.ai connector(s) declared off: claude.ai Synth Off on, install denies it ('), 'ADR-0059: a dry run reads the file and writes nothing, so it never says off');
@@ -133,13 +120,10 @@ group('the active set, through the CLI', { skip: POSIX_ONLY }, () => {
     assert.equal(p.code, 0, p.all);
     assert.ok(p.stdout.includes('claude.ai connector(s) declared off: claude.ai Synth Off off, by a deniedMcpServers entry ('), 'ADR-0059: install names the entry it writes');
     assert.ok(!p.all.includes('synth.example'));
-    const codex = tload(t.codex).mcp_servers;
-    assert.deepEqual(Object.fromEntries(Object.entries(codex).map(([n, s]) => [n, /** @type {any} */ (s).enabled])), { 'set-a': undefined, 'out-b': false, 'out-c': false, 'own-off': false, node_repl: undefined });
-    assert.equal(jload(t.kiro).mcpServers['out-k'].disabled, true, 'Kiro: the server is switched off');
     assert.deepEqual(jload(settings).deniedMcpServers, [{ serverName: 'owners-own' }, { serverName: 'claude-in-chrome' }, { serverName: 'out-u' }, { serverCommand: ['/bin/cat', '-u'] }, { serverUrl: 'https://synth.example/mcp' }, { serverName: 'claude.ai Synth Off' }]);
     assert.equal(read(t['claude-code']), seed['claude-code'], '~/.claude.json is read, never written');
-    for (const f of [t.codex, t.kiro, settings]) assert.equal(mode(f + '.pmhwc-mcp-active-backup'), 0o600, f);
-    assert.deepEqual(plain(loads(read(manifest(h)), { ordered: true })).active.codex, { 'out-b': null, 'out-c': 'enabled = true # kept as written' });
+    assert.equal(mode(settings + '.pmhwc-mcp-active-backup'), 0o600);
+    assert.deepEqual(jload(manifest(h)).active['claude-code'].map((/** @type {any} */ x) => x.label), ['claude-in-chrome', 'out-u', 'plugin:plug2:local', 'plugin:plug1:web', 'claude.ai Synth Off']);
     p = active(h, 'check');
     assert.ok(!p.stdout.includes('DRIFT'));
     assert.ok(p.stdout.includes('claude-in-chrome off, by a deniedMcpServers entry (documented in the settings reference, not probed'));
@@ -148,38 +132,23 @@ group('the active set, through the CLI', { skip: POSIX_ONLY }, () => {
     p = active(h, 'uninstall');
     assert.ok(!p.stdout.includes('NOTE'), 'uninstall reports no browser state');
     assert.equal(p.code, 0, p.all);
-    assert.equal(read(t.codex), seed.codex);
-    assert.deepEqual(jload(t.kiro), JSON.parse(seed.kiro));
     assert.deepEqual(jload(settings), JSON.parse(seedSettings));
     assert.ok(!fs.existsSync(manifest(h)));
   });
 
   test('a server that joins the set, or an undeclared set, is turned back on', () => {
     const { h, settings } = home('home-active-join');
-    const seedCodex = read(targets(h).codex);
     assert.equal(active(h, 'install').code, 0);
-    writeSource(h, { version: 1, active_set: {}, servers: { 'set-a': { command: '/bin/echo' }, 'out-b': { command: '/bin/echo' } } });
-    assert.ok(active(h, 'install').stdout.includes('CHANGED codex: turned back on out-b (1)'));
+    writeSource(h, { version: 1, active_set: {}, servers: { 'set-a': { command: '/bin/echo' }, 'out-u': { command: '/bin/echo' } } });
+    assert.match(active(h, 'install').stdout, /CHANGED claude-code: turned back on out-u/);
     writeSource(h, { version: 1, servers: { 'set-a': { command: '/bin/echo' } } });
     assert.equal(active(h, 'install').code, 0);
-    assert.equal(read(targets(h).codex), seedCodex);
-    assert.deepEqual(jload(settings).deniedMcpServers, [{ serverName: 'owners-own' }]);
+    assert.deepEqual(jload(settings).deniedMcpServers, [{ serverName: 'owners-own' }, { serverName: 'claude-in-chrome' }]);
   });
 
-  test('a server not written as a table is refused and the rest still applies', () => {
-    const { h } = home('home-active-inline');
-    fs.appendFileSync(targets(h).codex, '\n[mcp_servers]\ninline-x = { command = "/bin/echo" }\n');
-    const p = active(h, 'install');
-    assert.equal(p.code, 3, p.all);
-    assert.match(p.stderr, /inline-x/);
-    assert.equal(jload(targets(h).kiro).mcpServers['out-k'].disabled, true);
-  });
-
-  test('policy uninstall keeps the active record; a managed-block server is never switched', () => {
+  test('policy uninstall keeps the active record', () => {
     const { h, settings } = home('home-active-policy');
-    fs.appendFileSync(targets(h).codex, '\n' + M.BLOCK_BEGIN + '\n[mcp_servers.rendered-z]\ncommand = "/bin/echo"\n' + M.BLOCK_END + '\n');
     assert.equal(active(h, 'install').code, 0);
-    assert.equal(tload(targets(h).codex).mcp_servers['rendered-z'].enabled, undefined);
     assert.equal(policy(h, 'uninstall').code, 0);
     assert.ok('active' in jload(manifest(h)));
     assert.equal(active(h, 'uninstall').code, 0);
@@ -232,6 +201,32 @@ group('the active set, through the CLI', { skip: POSIX_ONLY }, () => {
     assert.match(p.stderr, /could be committed/);
   });
 
+  test('ADR-0058: claude-in-chrome is denied whatever is wrong with the definition, which is still refused', () => {
+    const file = (/** @type {string} */ h) => path.join(h, '.claude', 'settings.json');
+    for (const [name, text] of [['json', '{ nope'], ['shape', '{"version":1,"servers":"x","active_set":{}}'], ['key', '{"version":1,"servers":{},"active_set":{"wrong":1}}']]) {
+      const h = mkHome('home-active-bad-' + name);
+      const src = writeSource(h, { version: 1, active_set: {}, servers: {} });
+      // What a valid definition turned off stays off: nothing says it is wanted back.
+      putJson(targets(h)['claude-code'], { mcpServers: { other: { command: '/bin/echo' } } });
+      assert.equal(active(h, 'install').code, 0);
+      const s = jload(file(h));
+      assert.deepEqual(s.deniedMcpServers, [{ serverName: 'other' }, { serverName: 'claude-in-chrome' }]);
+      putJson(file(h), { ...s, deniedMcpServers: [{ serverName: 'other' }] });
+      fs.writeFileSync(src, text);
+      const c = active(h, 'check');
+      assert.equal(c.code, 2, c.all);
+      assert.ok(c.stdout.includes('DRIFT   claude-code: on: claude-in-chrome (1)'), c.all);
+      const p = active(h, 'install');
+      assert.equal(p.code, 2, p.all);
+      assert.notEqual(p.stderr, '');
+      assert.deepEqual(jload(file(h)).deniedMcpServers, s.deniedMcpServers);
+      assert.equal(active(h, 'check').code, 2, 'the definition is still wrong');
+      assert.doesNotMatch(active(h, 'check').stdout, /DRIFT/);
+      assert.equal(active(h, 'uninstall').code, 0);
+      assert.equal(jload(file(h)).deniedMcpServers, undefined);
+    }
+  });
+
   test('python3 is not needed: with no python3 and no node on PATH the active set runs', () => {
     const h = mkHome('home-active-nopython');
     writeSource(h, { version: 1, active_set: {}, servers: {} });
@@ -241,7 +236,6 @@ group('the active set, through the CLI', { skip: POSIX_ONLY }, () => {
     assert.equal(p.code, 1, p.all); // ADR-0058: the claude-in-chrome deny is drift until install
     assert.ok(p.stdout.includes('DRIFT   claude-code: on outside the set: claude-in-chrome (1)'), p.all);
     assert.ok(!p.all.includes('python3'), p.all);
-    assert.match(p.stdout, /OK {6}kiro: nothing on outside the set \(0 turned off by mhw\)/);
   });
 
   test('the --lib bridge is gone: it is an unknown argument', () => {
@@ -250,143 +244,79 @@ group('the active set, through the CLI', { skip: POSIX_ONLY }, () => {
     assert.match(p.stderr, /unknown argument: --lib=paths/);
   });
 
-  test('policy extension: the active set agrees with the render; a differing copy is reported', () => {
-    const h = mkHome('home-ext-active');
-    writeSource(h, { version: 1, active_set: {}, servers: { 'set-a': { command: '/bin/echo', surfaces: ['codex', 'claude-code', 'kiro'] }, 'chrome-devtools': policyCopy() } });
-    assert.equal(policy(h, 'install').code, 0);
-    assert.equal(run(h, []).code, 0);
-    assert.equal(active(h, 'install').code, 0); // ADR-0058: the claude-in-chrome deny is written first
-    let p = active(h, 'check');
-    assert.equal(p.code, 0, p.all);
-    assert.ok(!p.stdout.includes('ABSENT') && !p.stdout.includes('REPORT'));
-    if (DARWIN) {
-      // Since ADR-0058 the desktop app is the one surface the policy does not name, so a divergent copy is reported there.
-      const h2 = mkHome('home-ext-divergent');
-      writeSource(h2, { version: 1, active_set: {}, servers: { 'chrome-devtools': policyCopy({ args: ['-c', 'exec /bin/echo synthetic-divergent'], surfaces: ['claude-desktop'] }) } });
-      assert.equal(policy(h2, 'install').code, 0);
-      assert.equal(run(h2, []).code, 0);
-      p = active(h2, 'check');
-      assert.ok(p.stdout.includes("REPORT  claude-desktop: set member(s) whose local copy here runs another command, args or env than the policy server's copy on claude-code, codex, kiro"), p.stdout);
-      assert.ok(!p.all.includes('synthetic-divergent'));
-    }
-    const h3 = mkHome('home-ext-active-conflict');
-    writeSource(h3, { version: 1, active_set: {}, servers: { 'set-a': { command: '/bin/echo', surfaces: ['codex', 'claude-code', 'kiro'] }, 'chrome-devtools': policyCopy({ args: ['-c', 'exec /bin/echo synthetic'] }) } });
-    assert.equal(policy(h3, 'install').code, 0);
-    assert.equal(run(h3, []).code, 3);
-    p = active(h3, 'check');
-    for (const s of ['claude-code', 'codex', 'kiro']) {
-      assert.ok(p.stdout.includes('REPORT  ' + s + ": set member(s) whose local copy differs from the policy server's here, so the policy's copy runs and mhw mcp render refuses the local copy: chrome-devtools (1)"), s);
-    }
-    assert.ok(!p.stdout.includes('ABSENT  codex'), 'the policy renders it on Codex since ADR-0058');
-  });
-
-  test('ADR-0058: Codex computer-use and Kiro claude-in-chrome are turned off; claude-in-chrome is denied with no file naming it', () => {
+  test('ADR-0058: claude-in-chrome is denied with no file naming it', () => {
     const h = mkHome('home-active-browser');
-    const t = targets(h);
     writeSource(h, { version: 1, active_set: {}, servers: { 'set-a': { command: '/bin/echo' } } });
-    put(t.codex, '[mcp_servers.set-a]\ncommand = "/bin/echo"\n\n[mcp_servers.computer-use]\ncommand = "/bin/echo"\n\n[mcp_servers.node_repl]\ncommand = "/bin/echo"\n');
-    putJson(t.kiro, { mcpServers: { 'set-a': { command: '/bin/echo' }, 'claude-in-chrome': { command: '/bin/echo' } } });
-    putJson(t['claude-code'], { mcpServers: { 'set-a': { type: 'stdio', command: '/bin/echo' } } });
-    const seedCodex = read(t.codex);
+    putJson(targets(h)['claude-code'], { mcpServers: { 'set-a': { type: 'stdio', command: '/bin/echo' } } });
+    const denied = () => jload(path.join(h, '.claude', 'settings.json')).deniedMcpServers;
     let p = active(h, 'check');
     assert.equal(p.code, 1, p.all);
-    assert.ok(p.stdout.includes('DRIFT   codex: on outside the set: computer-use (1)'), p.stdout);
-    assert.ok(p.stdout.includes('NOTE    codex: browser tool(s) ADR-0058 withdrew, chrome-devtools being the one browser tool: computer-use on, install turns it off (the enabled = false switch: documented; probed on codex-cli 0.163.0)'), p.stdout);
-    assert.ok(p.stdout.includes('NOTE    kiro: browser tool(s) ADR-0058 withdrew, chrome-devtools being the one browser tool: claude-in-chrome on, install turns it off'), p.stdout);
     assert.ok(p.stdout.includes('DRIFT   claude-code: on outside the set: claude-in-chrome (1)'), p.stdout);
     p = active(h, 'install');
     assert.equal(p.code, 0, p.all);
-    assert.ok(p.stdout.includes('computer-use off (the enabled'), p.stdout);
-    assert.equal(tload(t.codex).mcp_servers['computer-use'].enabled, false);
-    assert.equal(tload(t.codex).mcp_servers.node_repl.enabled, undefined, 'node_repl stays exempt');
-    assert.equal(jload(t.kiro).mcpServers['claude-in-chrome'].disabled, true);
-    assert.deepEqual(jload(path.join(h, '.claude', 'settings.json')).deniedMcpServers, [{ serverName: 'claude-in-chrome' }]);
+    assert.deepEqual(denied(), [{ serverName: 'claude-in-chrome' }]);
     p = active(h, 'check');
     assert.equal(p.code, 0, p.all);
-    for (const s of ['codex', 'kiro']) assert.ok(new RegExp('NOTE {4}' + s + ': browser tool\\(s\\) .*: (computer-use|claude-in-chrome) off ').test(p.stdout), s);
     assert.equal(active(h, 'uninstall').code, 0);
-    assert.equal(read(t.codex), seedCodex);
-    assert.deepEqual(jload(path.join(h, '.claude', 'settings.json')).deniedMcpServers, []);
+    assert.equal(denied(), undefined, 'the key mhw added leaves with its last entry');
   });
 
-  test('ADR-0058: an undeclared set denies nothing; a declared set naming a withdrawn browser tool still validates, leaves it out and renders the rest', () => {
-    const h = mkHome('home-active-browser-undeclared');
-    writeSource(h, { version: 1, servers: { 'set-a': { command: '/bin/echo' } } });
-    putJson(targets(h)['claude-code'], { mcpServers: {} });
-    let p = active(h, 'install');
+  test('ADR-0058: a fresh home with no definition denies claude-in-chrome; a declared set may not keep it', () => {
+    const f = mkHome('home-active-browser-fresh');
+    assert.equal(active(f, 'install').code, 0);
+    assert.deepEqual(jload(path.join(f, '.claude', 'settings.json')), { deniedMcpServers: [{ serverName: 'claude-in-chrome' }] });
+    const h = mkHome('home-active-browser-named');
+    writeSource(h, { version: 1, active_set: {}, servers: { 'set-a': { command: '/bin/echo' }, 'claude-in-chrome': { command: '/bin/echo' } } });
+    putJson(targets(h)['claude-code'], { mcpServers: { 'set-a': { command: '/bin/echo' }, 'claude-in-chrome': { command: '/bin/echo' } } });
+    const p = active(h, 'install');
     assert.equal(p.code, 0, p.all);
-    assert.ok(!p.stdout.includes('claude-in-chrome'));
-    assert.ok(!fs.existsSync(path.join(h, '.claude', 'settings.json')));
-    for (const name of ['computer-use', 'claude-in-chrome']) {
-      const hn = mkHome('home-active-browser-named-' + name);
-      writeSource(hn, { version: 1, active_set: {}, servers: { 'set-a': { command: '/bin/echo' }, [name]: { command: '/bin/echo' } } });
-      const line = 'REPORT  ' + name + ': browser tool(s) ADR-0058 withdrew (chrome-devtools is the one browser tool), named in a definition that declares an active set: not rendered';
-      // The local render: exit 0, the REPORT line, set-a rendered, the withdrawn name nowhere.
-      p = run(hn, []);
-      assert.equal(p.code, 0, p.all);
-      assert.ok(p.stdout.includes(line), p.stdout);
-      assert.ok('set-a' in tload(targets(hn).codex).mcp_servers);
-      assert.ok(!(name in tload(targets(hn).codex).mcp_servers));
-      assert.ok('set-a' in jload(targets(hn).kiro).mcpServers);
-      assert.ok(!(name in jload(targets(hn).kiro).mcpServers));
-      // The active set: exit 0 once installed, the REPORT line, and the name is not a set member (so it is turned off where configured).
-      putJson(targets(hn).kiro, { mcpServers: { ...jload(targets(hn).kiro).mcpServers, [name]: { command: '/bin/echo' } } });
-      p = active(hn, 'install');
-      assert.equal(p.code, 0, p.all);
-      assert.ok(p.stdout.includes(line), p.stdout);
-      assert.equal(jload(targets(hn).kiro).mcpServers[name].disabled, true, name + ' is turned off, not kept on');
-      assert.equal(active(hn, 'check').code, 0);
-    }
-    writeSource(h, { version: 1, servers: { 'computer-use': { command: '/bin/echo' } } });
-    p = run(h, []);
-    assert.equal(p.code, 0, 'without an active set the definition may still name it, and it renders');
-    assert.ok(!p.stdout.includes('REPORT  computer-use'));
-    assert.ok('computer-use' in jload(targets(h).kiro).mcpServers);
+    assert.ok(p.stdout.includes('REPORT  claude-in-chrome: browser tool(s) ADR-0058 withdrew (chrome-devtools is the one browser tool), named in a definition that declares an active set: left out of the set'), p.stdout);
+    assert.deepEqual(jload(path.join(h, '.claude', 'settings.json')).deniedMcpServers, [{ serverName: 'claude-in-chrome' }]);
+    assert.equal(active(h, 'check').code, 0);
   });
 
-  test('ADR-0058, N1: a withdrawn name an earlier render left in the local Codex block is turned off by install, and check is honest', () => {
-    for (const name of ['computer-use', 'claude-in-chrome']) {
-      const h = mkHome('home-active-browser-in-block-' + name);
-      const t = targets(h);
-      const def = { version: 1, active_set: {}, servers: { 'set-a': { command: '/bin/echo' }, [name]: { command: '/bin/echo' } } };
-      writeSource(h, def);
-      // What a base render left: both servers in the local block (the base did not leave the withdrawn name out).
-      put(t.codex, 'model = "m"\n\n' + M.tomlBlock(M.dict([['set-a', M.entry('codex', { command: '/bin/echo' }, null)], [name, M.entry('codex', { command: '/bin/echo' }, null)]]), 'release: x; commit: y'));
-      putJson(t['claude-code'], { mcpServers: { 'set-a': { type: 'stdio', command: '/bin/echo' } } });
-      // Before install: drift, exit 1, and no OK line that says otherwise.
-      let p = active(h, 'check');
-      assert.equal(p.code, 1, p.all);
-      assert.ok(p.stdout.includes('DRIFT   codex: on outside the set: ' + name + ' (1)'), p.stdout);
-      assert.ok(p.stdout.includes(name + ' on, install turns it off'), p.stdout);
-      assert.ok(!/^OK {6}codex:/m.test(p.stdout), p.stdout);
-      // What mhw install runs: --policy, then --active.
-      assert.equal(policy(h, 'install').code, 0);
-      p = active(h, 'install');
+  test('a settings file keeps its indentation; one the settings step refuses for its shape is not written', () => {
+    const h = mkHome('home-active-shape');
+    const file = path.join(h, '.claude', 'settings.json');
+    fs.writeFileSync(file, '{\n    "model": "synthetic"\n}\n');
+    assert.equal(active(h, 'install').code, 0);
+    assert.match(fs.readFileSync(file, 'utf8'), /^\{\n {4}"model": "synthetic",\n {4}"deniedMcpServers": \[/);
+    for (const bad of ['{ "permissions": { "deny": "x" } }\n', '{ "permissions": [] }\n', '{ "hooks": 3 }\n', '{"hooks": {"UserPromptSubmit": "x"}}\n', '{"a":'.repeat(300) + '{}' + '}'.repeat(300)]) {
+      fs.writeFileSync(file, bad);
+      const p = active(h, 'install');
+      assert.equal(p.code, 3, p.all);
+      assert.match(p.stderr, /REFUSE {2}claude-code: (its (permissions|hooks|hooks or permissions) section has an unexpected shape|not readable by the settings merge); left untouched/);
+      assert.equal(fs.readFileSync(file, 'utf8'), bad);
+    }
+  });
+
+  test('computer-use stays on, declared set or not, and a deny an earlier install wrote for it is taken back (#701)', () => {
+    for (const [name, doc] of /** @type {Array<[string, any]>} */ ([['none', null], ['undeclared', { version: 1, servers: {} }], ['declared', { version: 1, active_set: {}, servers: { 'set-a': { command: '/bin/echo' } } }]])) {
+      const h = mkHome('home-active-computer-' + name);
+      if (doc) writeSource(h, doc);
+      putJson(targets(h)['claude-code'], { mcpServers: { 'set-a': { command: '/bin/echo' }, 'computer-use': { command: '/bin/echo' } } });
+      const file = path.join(h, '.claude', 'settings.json');
+      const entry = { serverName: 'computer-use' };
+      putJson(file, { deniedMcpServers: [entry] });
+      putJson(manifest(h), { version: 1, surfaces: {}, stamps: {}, active: { 'claude-code': [{ entry, label: 'computer-use' }], stamp: STAMP } });
+      const p = active(h, 'install');
       assert.equal(p.code, 0, p.all);
-      assert.equal(tload(t.codex).mcp_servers[name].enabled, false, name + ' is off in the local block');
-      assert.equal(tload(t.codex).mcp_servers['set-a'].enabled, undefined);
-      p = active(h, 'check');
-      assert.equal(p.code, 0, p.all);
-      assert.ok(p.stdout.includes(name + ' off (the enabled'), p.stdout);
-      // The next local render drops the table, mark and all, and the active set agrees: no fight, no duplicate.
-      assert.equal(run(h, ['--surfaces=codex']).code, 0);
-      assert.ok(!(name in tload(t.codex).mcp_servers));
-      assert.equal(active(h, 'install').code, 0);
-      assert.equal(active(h, 'check').code, 0);
-      assert.ok(!read(t.codex).includes('(mcp active set)'), 'no mark left behind');
+      assert.ok(p.stdout.includes('turned back on computer-use (1)'), p.stdout);
+      assert.deepEqual(jload(file).deniedMcpServers, [{ serverName: 'claude-in-chrome' }], name);
+      assert.equal(active(h, 'check').code, 0, name);
     }
   });
 
   test('a write that fails refuses the run with exit 3 and names the file', { skip: (process.getuid?.() === 0) && 'root writes anywhere' }, () => {
     const { h } = home('home-active-readonly');
-    const kiroDir = path.dirname(targets(h).kiro);
-    fs.chmodSync(kiroDir, 0o500);
+    const dir = path.join(h, '.claude');
+    fs.chmodSync(dir, 0o500);
     try {
       const p = active(h, 'install');
       assert.equal(p.code, 3, p.all);
-      assert.match(p.stderr, /cannot write .*mcp\.json/);
+      assert.match(p.stderr, /cannot write .*settings\.json/);
     } finally {
-      fs.chmodSync(kiroDir, 0o700);
+      fs.chmodSync(dir, 0o700);
     }
   });
 });
@@ -409,55 +339,17 @@ test('an unexpected manifest record is refused before anything is read', () => {
   }
 });
 
-test('names, the exempt list and the switch line', () => {
+test('names and the exempt list', () => {
   assert.equal(A.names(['a', 'b']), 'a, b (2)');
   assert.equal(A.names([]), ' (0)');
-  assert.deepEqual(A.EXEMPT, ['node_repl'], 'ADR-0058 withdrew the browser exemption');
+  assert.deepEqual(A.EXEMPT, ['node_repl', 'computer-use']);
   assert.equal(A.CLAUDE_BUILTIN_BROWSER, 'claude-in-chrome');
-  assert.deepEqual(M.BROWSER_WITHDRAWN, ['claude-in-chrome', 'computer-use']);
+  assert.deepEqual(M.BROWSER_WITHDRAWN, ['claude-in-chrome']);
   assert.equal(M.BROWSER_TOOL, 'chrome-devtools');
-  assert.equal(A.DISABLE_LINE, 'enabled = false  # managed-by: ' + PROJECT + ' (mcp active set)\n');
   assert.equal(A.BACKUP, '.pmhwc-mcp-active-backup');
 });
 
-test('the Codex layout: headers by every key form, the managed block, the mark and the enabled key', () => {
-  const lines = M.splitKeep('[mcp_servers."q"] # c\nenabled = true\n[mcp_servers.\'l\']\n' + A.MARK + '\n' + M.BLOCK_BEGIN + '\n[mcp_servers.b]\n' + M.BLOCK_END + '\n[other]\nenabled = 1\n[mcp_servers."e\\"x"]\n');
-  const lay = A.codexLayout(lines);
-  assert.deepEqual([...lay.keys()], ['q', 'l', 'b']);
-  assert.deepEqual(lay.get('q'), { header: 0, block: false, enabled: 1, mark: null });
-  assert.deepEqual(lay.get('l'), { header: 2, block: false, enabled: null, mark: 3 });
-  assert.equal(lay.get('b')?.block, true);
-});
-
-test('planCodex: an invalid file and an edit that does not parse back are refused', () => {
-  const set = new A.ActiveSet(M.activeFacts(map([['servers', new Map()], ['active_set', new Map()]]), ctxOf(BASE).ctx));
-  assert.throws(() => A.planCodex('model = \n', set, new Map()), A.TomlInvalid);
-  // A recorded original line that is not TOML: restoring it would break the file, so nothing is written.
-  const text = '[mcp_servers.x]\ncommand = "a"\n' + A.MARK + '\n';
-  const prior = map([['x', 'enabled = = 1']]);
-  const undeclared = new A.ActiveSet(M.activeFacts(null, ctxOf(BASE).ctx));
-  assert.throws(() => A.planCodex(text, undeclared, prior), (e) => e instanceof M.Refuse && e.code === 3 && /does not parse back/.test(e.message));
-  // A recorded value that TOML reads restores it; one it cannot read drops the key.
-  const back = A.planCodex('[mcp_servers.x]\nenabled = false  ' + A.MARK + '\n', undeclared, map([['x', 'enabled = "yes" # mine']]));
-  assert.equal(back.newText, '[mcp_servers.x]\nenabled = "yes" # mine\n');
-  const gone = A.planCodex('[mcp_servers.x]\nenabled = false  ' + A.MARK + '\n', undeclared, map([['x', null]]));
-  assert.equal(gone.newText, '[mcp_servers.x]\n');
-  // A header on the last line, with no newline: the switch goes on its own line after it.
-  const declared = new A.ActiveSet(M.activeFacts(map([['servers', map([['set-a', map([['command', '/bin/echo']])]])], ['active_set', new Map()]]), ctxOf(BASE).ctx));
-  const tail = A.planCodex('[mcp_servers.z]', declared, new Map());
-  assert.equal(tail.newText, '[mcp_servers.z]\n' + A.DISABLE_LINE);
-  assert.deepEqual([...tail.record], [['z', null]]);
-});
-
-test('planKiro and planClaude on their own', () => {
-  const declared = new A.ActiveSet(M.activeFacts(map([['servers', map([['set-a', map([['command', '/bin/echo']])]])], ['active_set', new Map()]]), ctxOf(BASE).ctx));
-  const data = loads('{"mcpServers": {"set-a": {"disabled": true}, "o": {"disabled": 0}, "p": {"disabled": true}, "q": {"disabled": true}}}', { ordered: true });
-  const k = A.planKiro(/** @type {Map<string, any>} */ (data), declared, map([['set-a', [false]], ['p', []]]));
-  assert.deepEqual(k.add, ['o']);
-  assert.deepEqual(plain(k.record), { o: [0], p: [] });
-  assert.deepEqual(k.back, ['set-a']);
-  assert.equal(plain(k.next).mcpServers['set-a'].disabled, false);
-  assert.equal(plain(k.next).mcpServers.q.disabled, true, "the owner's own switch is never recorded or changed");
+test('planClaude on its own', () => {
   assert.throws(() => A.planClaude(map([['deniedMcpServers', 'x']]), [], []), (e) => e instanceof M.Refuse && /not a list/.test(e.message));
   const e1 = map([['serverName', 'a']]);
   const c = A.planClaude(map([['deniedMcpServers', [map([['serverName', 'mine']]), map([['serverName', 'old']])]]]), [[e1, 'a']], [map([['entry', map([['serverName', 'old']])], ['label', 'old']])]);

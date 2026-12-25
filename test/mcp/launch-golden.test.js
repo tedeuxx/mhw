@@ -1,11 +1,8 @@
-// S12 parity (#483, convention 3 of #470): `mhw mcp launch` against the deleted global/mcp/mcp-launch.sh,
-// and the MCP renderer's output against the base revision's, whose rendered command named the shell
-// launcher. The renderer was global/mcp/mcp_render.py then; since #484 (S13) the head side is its Node form,
-// src/render/mcp.js, and S13's own parity is test/render/mcp-golden.test.js. Throwaway HOMEs and SYNTHETIC values only; keychain: cases use the Node security stub
+// S12 parity (#483, convention 3 of #470): `mhw mcp launch` against the deleted global/mcp/mcp-launch.sh. Throwaway HOMEs and SYNTHETIC values only; keychain: cases use the Node security stub
 // on both sides (the base launcher through a copy whose /usr/bin/security is the stub, the head through
 // test/helpers/mcp-launch-driver.js), never the real binary or Keychain.
 //   golden: each case runs on the head and is compared with the transcript recorded from the original:
-//           exit code, signal, stdout and stderr (and, for the renderer, every rendered config's text).
+//           exit code, signal, stdout and stderr.
 //   live:   where the base revision still holds mcp-launch.sh, the original runs beside the head on the
 //           same case. MHW_UPDATE_GOLDEN=1 rewrites the golden transcripts from the original side only.
 // POSIX only: the original is a POSIX sh script and the signal cases are POSIX signals. The intended
@@ -30,10 +27,6 @@ const STUB = path.join(ROOT, 'test', 'helpers', 'security-stub.js');
 const DRIVER = path.join(ROOT, 'test', 'helpers', 'mcp-launch-driver.js');
 const FAKE = path.join(ROOT, 'test', 'helpers', 'mcp-fake-server.js');
 const GIT = which('git');
-const PY = POSIX ? which('python3') : null;
-const PROJECT = 'personal-multi-harness-workstation-configuration';
-const PATH_NODE = which('node');
-const STABLE_NODE = PATH_NODE && PATH_NODE !== NODE && fs.realpathSync(PATH_NODE) === fs.realpathSync(NODE) ? PATH_NODE : null;
 const h = throwawayHome('mcp-golden');
 after(() => h.cleanup());
 const BASE_ENV = { ...h.env, PATH: path.dirname(NODE) + path.delimiter + h.env.PATH };
@@ -112,7 +105,7 @@ function normalise(text, subs) {
 
 /**
  * Run argv; stdout is kept as base64 when it is not UTF-8 text.
- * @param {string} cmd @param {string[]} argv @param {Record<string, string>} env @param {Buffer} input
+ * @param {string} cmd @param {string[]} argv @param {NodeJS.ProcessEnv} env @param {Buffer} input
  * @returns {Promise<{ code: number | null, signal: string | null, stdout: Buffer, stderr: string }>}
  */
 function exec(cmd, argv, env, input) {
@@ -139,7 +132,8 @@ async function playLaunch(c, side) {
   /** @type {Array<[string, string]>} */
   const subs = [[NODE, '<NODE>'], [FAKE, '<FAKE>'], [dir, '<DIR>'], [STUB, '<STUB>']];
   const args = c.args.map((a) => a.replaceAll('<NODE>', NODE).replaceAll('<FAKE>', FAKE).replaceAll('<DIR>', dir).replaceAll('<KC>', kc));
-  const env = { ...BASE_ENV, ...(c.env || {}) };
+  // A case prints its whole environment: it gets what was recorded, without the prefix that test/helpers/isolate.js adds.
+  const env = { ...BASE_ENV, ...(c.env || {}), npm_config_prefix: undefined };
   const input = c.input === 'bytes' ? BYTES : Buffer.alloc(0);
   let r;
   if (side === 'head') {
@@ -188,76 +182,12 @@ function differences(name, base, head) {
   return diffs;
 }
 
-// ------------------------------------------------------------------------------------------- renderer
-
-/**
- * @typedef {{ name: string, steps: string[][], source: object }} RenderCase
- */
-const SOURCE = {
-  version: 1,
-  servers: {
-    'fake-plain': { command: '/bin/echo', args: ['hello'], env: { FAKE_REGION: 'zz-1' } },
-    'fake-secret': { command: '/bin/cat', args: ['-u'], secrets: { FAKE_API_TOKEN: 'env:FAKE_SRC_VAR' } },
-    'fake-codex-only': { command: '/bin/cat', surfaces: ['codex'] },
-  },
-};
-/** @type {RenderCase[]} */
-const RENDER = [
-  { name: 'render-dry-run', steps: [['--dry-run']], source: SOURCE },
-  { name: 'render-install-check-reinstall', steps: [[], ['--check'], []], source: SOURCE },
-  { name: 'render-without-secrets', steps: [[], ['--check']], source: { version: 1, servers: { 'fake-plain': SOURCE.servers['fake-plain'] } } },
-];
-
-/**
- * Run the renderer's steps on a fresh throwaway HOME; each step's output, then the rendered configs.
- * @param {RenderCase} c @param {string[]} renderer the argv that runs the renderer
- */
-function playRender(c, renderer) {
-  const dir = fs.mkdtempSync(path.join(h.dir, 'render-'));
-  const home = path.join(dir, 'home');
-  for (const d of ['.codex', '.claude', '.kiro']) fs.mkdirSync(path.join(home, d), { recursive: true });
-  const data = path.join(home, '.local', 'share', PROJECT);
-  fs.mkdirSync(path.join(data, 'local-overlay'), { recursive: true });
-  fs.writeFileSync(path.join(data, 'local-overlay', 'mcp-servers.json'), JSON.stringify(c.source));
-  const env = { PATH: BASE_ENV.PATH, HOME: home, LANG: 'C.UTF-8', MHW_NODE: NODE };
-  /** @type {Array<[string, string]>} */
-  const subs = [[path.join(data, 'mcp-launch.sh'), '<LAUNCHER>'], [path.join(data, 'mcp-launch.mjs'), '<LAUNCHER>'], [home, '<HOME>'], [NODE, '<NODE>']];
-  // The renderer names node on PATH when it is the same file as MHW_NODE (the stable name, PR #516 A1).
-  if (STABLE_NODE) subs.push([STABLE_NODE, '<NODE>']);
-  const stamp = /release: [^;\n]*; commit: [^;\n")]*/g;
-  /** @type {Record<string, unknown>} */
-  const out = {};
-  c.steps.forEach((step, i) => {
-    const p = spawnSync(renderer[0], [...renderer.slice(1), ...step], { env, encoding: 'utf8' });
-    out['step' + i + ' ' + (step.join(' ') || 'install')] = { code: p.status };
-    // The Claude desktop app is skipped for an OS-specific reason (absent on macOS, unpublished on Linux).
-    out['step' + i + ' stdout'] = normalise(p.stdout, subs).replaceAll(stamp, '<STAMP>').replaceAll(/^SKIP {4}claude-desktop: .*$/gm, 'SKIP    claude-desktop: <skipped>');
-    out['step' + i + ' stderr'] = normalise(p.stderr, subs).replaceAll(stamp, '<STAMP>');
-  });
-  for (const f of ['.codex/config.toml', '.claude.json', '.kiro/settings/mcp.json']) {
-    const p = path.join(home, f);
-    out[f] = fs.existsSync(p) ? normalise(fs.readFileSync(p, 'utf8'), subs).replaceAll(stamp, '<STAMP>') : '<absent>';
-  }
-  const launcher = ['mcp-launch.sh', 'mcp-launch.mjs'].map((n) => path.join(data, n)).find((p) => fs.existsSync(p));
-  out.launcher = launcher ? { mode: (fs.statSync(launcher).mode & 0o777).toString(8) } : '<absent>';
-  return out;
-}
-
-/** The head's renderer (Node since #484). */
-const HEAD_RENDER = [NODE, path.join(ROOT, 'src', 'render', 'mcp.js')];
-
-const pyOk = (() => {
-  if (!PY) return false;
-  const p = spawnSync(PY, ['-c', 'import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)']);
-  return p.status === 0;
-})();
-
 /** @param {string} name */
 const goldenName = (name) => 'transcripts/' + name + '.json';
 
 test('every case has a golden transcript, every golden a case, and every expected difference names a case', () => {
-  const names = new Set([...LAUNCH, ...RENDER].map((c) => c.name));
-  assert.equal(names.size, LAUNCH.length + RENDER.length, 'case names are unique');
+  const names = new Set(LAUNCH.map((c) => c.name));
+  assert.equal(names.size, LAUNCH.length, 'case names are unique');
   const dir = path.join(ROOT, 'test', 'golden', SLICE, 'transcripts');
   for (const n of names) assert.ok(fs.existsSync(path.join(dir, n + '.json')), 'no golden for ' + n);
   for (const f of fs.readdirSync(dir)) assert.ok(names.has(f.replace(/\.json$/, '')), 'golden without a case: ' + f);
@@ -269,7 +199,7 @@ test('every case has a golden transcript, every golden a case, and every expecte
 });
 
 test('no golden transcript carries a synthetic secret value', () => {
-  for (const c of [...LAUNCH, ...RENDER]) {
+  for (const c of LAUNCH) {
     const text = fs.readFileSync(path.join(ROOT, 'test', 'golden', SLICE, goldenName(c.name)), 'utf8');
     assert.ok(!text.includes(VALUE) && !text.includes(KC_VALUE), c.name);
   }
@@ -279,13 +209,6 @@ test('golden: mhw mcp launch matches the shell launcher\'s transcripts', { skip:
   /** @type {string[]} */
   const diffs = [];
   for (const c of LAUNCH) diffs.push(...differences(c.name, readGolden(SLICE, goldenName(c.name)), await playLaunch(c, 'head')));
-  assert.deepEqual(diffs, []);
-});
-
-test('golden: the renderer renders what it rendered before, but for the launcher it names', { skip: (!POSIX && 'POSIX only') || (UPDATE && 'MHW_UPDATE_GOLDEN=1') }, () => {
-  /** @type {string[]} */
-  const diffs = [];
-  for (const c of RENDER) diffs.push(...differences(c.name, readGolden(SLICE, goldenName(c.name)), playRender(c, HEAD_RENDER)));
   assert.deepEqual(diffs, []);
 });
 
@@ -301,7 +224,7 @@ function baseTree() {
   return dest;
 }
 
-test('live: the shell launcher and the renderer of the base revision, side by side with the head', async (t) => {
+test('live: the shell launcher of the base revision, side by side with the head', async (t) => {
   const tree = baseTree();
   if (!path.isAbsolute(tree)) {
     t.skip(tree);
@@ -314,15 +237,6 @@ test('live: the shell launcher and the renderer of the base revision, side by si
     const original = await playLaunch(c, { script });
     if (UPDATE) writeGolden(SLICE, goldenName(c.name), original);
     diffs.push(...differences(c.name, original, await playLaunch(c, 'head')));
-  }
-  if (pyOk) {
-    for (const c of RENDER) {
-      const original = playRender(c, [/** @type {string} */ (PY), '-B', path.join(tree, 'global', 'mcp', 'mcp_render.py')]);
-      if (UPDATE) writeGolden(SLICE, goldenName(c.name), original);
-      diffs.push(...differences(c.name, original, playRender(c, HEAD_RENDER)));
-    }
-  } else {
-    t.diagnostic('renderer cases skipped: needs python3 3.11+');
   }
   assert.deepEqual(diffs, []);
 });

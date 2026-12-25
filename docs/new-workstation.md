@@ -47,10 +47,10 @@ node /path/to/repository/src/commands/profile.js validate --source profile.json
 node /path/to/repository/src/commands/profile.js render --source profile.json --output .
 ```
 
-Then pass the directory to `mhw install --overlay=PATH`. Install checks the compiled files before writing
+Then name the directory in the environment: `WORKSTATION_OVERLAY=PATH mhw install`. Install checks the compiled files before writing
 any target and refuses a stale or uncompiled profile (ADR-0018); nothing in mhw writes the overlay.
 Paths are placeholders; on Windows, use WSL or Git Bash.
-Pass the generated directory with `--overlay=PATH` (on Windows too since #497; ~~`-Overlay PATH`~~ was install.ps1's) for preview, apply and check.
+Set the same `WORKSTATION_OVERLAY` for preview, apply and check.
 The repository's `overlay/` is the reference owner's profile, not a universal default for every adopter.
 Hand-authored overlays remain supported; the compiler refuses to overwrite their unmarked files.
 Both installers verify structured profiles before writing. ~~If you edit `profile.json`, regenerate
@@ -67,12 +67,13 @@ Return to the repository root after preparing an external profile. After reviewi
 macOS/Linux:
 
 ```sh
-./mhw install --overlay=none
-./mhw status --overlay=none
-./mhw check --overlay=none
+export WORKSTATION_OVERLAY=none
+./mhw install
+./mhw status
+./mhw check
 ```
 
-`./mhw install --overlay=none` in your own terminal also installs the admin layer: it asks for your
+`./mhw install` in your own terminal also installs the admin layer: it asks for your
 administrator password once, after RETURN. `--no-admin` leaves it out.
 
 ~~Windows (PowerShell or any shell; `install.ps1` until #497): `node bin\mhw.js install --overlay=none`,
@@ -92,12 +93,10 @@ is removed since [#590](https://github.com/tedeuxx/mhw/issues/590); there is not
 
 Save a sanitized handoff before applying active customization. After installation, open a new
 session in each affected harness; restart desktop applications when needed. Do not continue work
-in a session that still has the old configuration. Codex hook trust remains an owner action in
-`/hooks`. ~~On macOS and Linux, `mhw verify`~~ `mhw check --verify` (`mhw verify` until #596) first measures what needs no person and prints the
+in a session that still has the old configuration. ~~On macOS and Linux, `mhw verify`~~ `mhw check --verify` (`mhw verify` until #596) first measures what needs no person and prints the
 manual step for each item it cannot measure (#429). Then follow the disposable fresh-session canary in
 [ADR-0022](adr/0022-restart-after-active-customization-changes.md) before claiming enforcement.
-The macOS/Linux installer registers restart hooks for Claude Code and Codex. Kiro, Windows and
-desktop routes without verified native hooks retain the same rule as instructions only.
+The rule is an instruction on every route; no hook enforces it. mhw configures Claude Code only.
 
 ## Current limits and updates
 

@@ -22,9 +22,10 @@ describe('the declaration', () => {
   test('the repository declaration is valid and generic', () => {
     const doc = pq.loadDeclaration(pq.DECLARATION);
     const ids = doc.items.map((/** @type {any} */ i) => i.id);
-    for (const needed of ['claude', 'codex', 'github', 'sonarcloud', 'terraform-cloud', 'git', 'terraform', 'node']) assert.ok(ids.includes(needed), needed);
+    for (const needed of ['claude', 'github', 'sonarcloud', 'terraform-cloud', 'git', 'terraform', 'node']) assert.ok(ids.includes(needed), needed);
     // One Node runtime (#502, S32 of #470; owner ruling on #494): no Python, jq or PowerShell item, and no probe for python3 or pwsh.
-    for (const gone of ['python3', 'jq', 'pwsh']) assert.ok(!ids.includes(gone), gone);
+    // Codex and Kiro are not supported: neither CLI is a prerequisite.
+    for (const gone of ['python3', 'jq', 'pwsh', 'codex', 'kiro']) assert.ok(!ids.includes(gone), gone);
     for (const gone of ['python3', 'pwsh']) assert.ok(!Object.hasOwn(pq.COMMANDS, gone), gone);
     for (const i of doc.items) assert.ok(i.manual.trim(), i.id);
     const text = fs.readFileSync(pq.DECLARATION, 'utf8');
@@ -103,9 +104,9 @@ describe('the declaration', () => {
   });
 
   test('the merge standard is the closed set of three', () => {
-    // #206: the standard file names exactly the three settings gh repo view reads.
+    // #206: the standard file names exactly the three settings mhw check reads.
     assert.deepEqual(pq.repoStandard().map(([k]) => k), ['allow_merge_commit', 'allow_rebase_merge', 'allow_squash_merge']);
-    assert.deepEqual(pq.repoStandard().map(([, , w]) => w), [true, false, false]);
+    assert.deepEqual(pq.repoStandard().map(([, w]) => w), [true, false, false]);
     assert.ok(!fs.existsSync(path.join(REPO, 'global', 'github-repo-settings.sh')));
   });
 
@@ -134,7 +135,7 @@ function sandbox() {
   }
   const log = path.join(h.dir, 'gh.log');
   const repo = path.join(h.dir, 'repo.json');
-  fs.writeFileSync(repo, JSON.stringify({ mergeCommitAllowed: true, squashMergeAllowed: false, rebaseMergeAllowed: false }));
+  fs.writeFileSync(repo, JSON.stringify({ allow_merge_commit: true, allow_squash_merge: false, allow_rebase_merge: false }));
   /** @type {Record<string, string>} */
   const env = { PATH: bin, HOME: h.home, STUB_LOG: log, STUB_REPO: repo, FAKE_LOGIN: LOGIN, WORKSTATION_OVERLAY: overlay };
   const s = {
@@ -160,7 +161,7 @@ function sandbox() {
     },
     /** @param {string[]} extra @returns {[number | null, string]} */
     check(...extra) {
-      const p = spawnSync(process.execPath, [path.join(REPO, 'bin', 'mhw.js'), 'check', '--prerequisites', ...extra], { env, encoding: 'utf8', timeout: 120000 });
+      const p = spawnSync(process.execPath, [path.join(REPO, 'test', 'helpers', 'prerequisites-driver.js'), REPO, ...extra], { env, encoding: 'utf8', timeout: 120000 });
       return [p.status, p.stdout + p.stderr];
     },
     calls: () => (fs.existsSync(log) ? fs.readFileSync(log, 'utf8') : ''),
@@ -267,7 +268,7 @@ describe('presence', { skip: !SHELL && 'needs a POSIX sh' }, () => {
     assert.equal(code, 0, out);
     assert.ok(!out.includes(canary));
     const lines = fs.readFileSync(log, 'utf8').trim().split('\n');
-    for (const name of ['git --version', 'git -C', 'terraform version', 'gh --version', 'gh auth status', 'gh repo view']) {
+    for (const name of ['git --version', 'git -C', 'terraform version', 'gh --version', 'gh auth status', 'gh api repos/']) {
       assert.ok(lines.some((l) => l.startsWith(name)), name + ' ran: ' + lines.join(' | '));
     }
     assert.deepEqual(lines.filter((l) => !l.endsWith(' 0')), [], 'a probe child saw a declared token');
@@ -280,7 +281,7 @@ describe('presence', { skip: !SHELL && 'needs a POSIX sh' }, () => {
   test('the repository declaration with nothing on PATH', () => {
     const [code, out] = s.check();
     assert.equal(code, 1, out);
-    for (const required of ['claude', 'codex', 'github', 'git', 'node']) assert.match(out, new RegExp('^MISSING ' + required + ' \\[required\\]: missing ', 'm'));
+    for (const required of ['claude', 'github', 'git', 'node']) assert.match(out, new RegExp('^MISSING ' + required + ' \\[required\\]: missing ', 'm'));
     // jq and python3 left the declaration with #502 (nothing runs them since #496).
     assert.doesNotMatch(out, /^\S+ +(jq|python3) \[/m);
     assert.match(out, /^ABSENT {2}terraform \[optional; required for site\]/m);
@@ -305,16 +306,16 @@ describe('GitHub', { skip: !SHELL && 'needs a POSIX sh' }, () => {
     assert.equal(code, 0, out);
     assert.match(out, /^OK {6}gh \[required\]: present \(gh 2\.40\.1\) · authenticated · merge settings match the standard \(owner-x\/repo-y\)$/m);
     assert.ok(!out.includes(LOGIN));
-    assert.ok(s.calls().includes('repo view owner-x/repo-y --json mergeCommitAllowed,rebaseMergeAllowed,squashMergeAllowed'));
+    assert.ok(s.calls().includes('api repos/owner-x/repo-y -X GET'));
   });
 
   test('squash on is drift and never applied', () => {
-    fs.writeFileSync(s.repo, JSON.stringify({ mergeCommitAllowed: true, squashMergeAllowed: true, rebaseMergeAllowed: false }));
+    fs.writeFileSync(s.repo, JSON.stringify({ allow_merge_commit: true, allow_squash_merge: true, allow_rebase_merge: false }));
     const [code, out] = s.check();
     assert.equal(code, 0, out);
     assert.match(out, /^DRIFT {3}gh \[required\]: .*drift owner-x\/repo-y: allow_squash_merge=true \(standard: false\) -> STEP-gh$/m);
     for (const word of ['PATCH', '--method', 'repo edit']) assert.ok(!s.calls().includes(word), word);
-    assert.equal(JSON.parse(fs.readFileSync(s.repo, 'utf8')).squashMergeAllowed, true);
+    assert.equal(JSON.parse(fs.readFileSync(s.repo, 'utf8')).allow_squash_merge, true);
   });
 
   test('an unreadable repository is not credited', () => {
@@ -326,7 +327,7 @@ describe('GitHub', { skip: !SHELL && 'needs a POSIX sh' }, () => {
   });
 
   test('an absent or non-boolean field reads unknown and is drift', () => {
-    fs.writeFileSync(s.repo, JSON.stringify({ mergeCommitAllowed: true, squashMergeAllowed: null }));
+    fs.writeFileSync(s.repo, JSON.stringify({ allow_merge_commit: true, allow_squash_merge: null }));
     const [code, out] = s.check();
     assert.equal(code, 0, out);
     assert.match(out, /^DRIFT {3}gh \[required\]: .*drift owner-x\/repo-y: allow_rebase_merge=unknown \(standard: false\); allow_squash_merge=unknown \(standard: false\) -> STEP-gh$/m);
@@ -338,7 +339,7 @@ describe('GitHub', { skip: !SHELL && 'needs a POSIX sh' }, () => {
     assert.equal(code, 0, out);
     assert.match(out, /^NOAUTH {2}gh \[required\]: present \(gh 2\.40\.1\) · not authenticated · merge settings not checked \(credential not available\) -> STEP-gh$/m);
     assert.ok(!out.includes(LOGIN));
-    assert.ok(!s.calls().includes('repo view'));
+    assert.ok(!s.calls().includes('api repos/'));
   });
 
   test('offline is not checked, and a failure with GitHub reachable is NOAUTH', () => {
@@ -352,7 +353,10 @@ describe('GitHub', { skip: !SHELL && 'needs a POSIX sh' }, () => {
       s.env.WORKSTATION_GITHUB_URL = svc.url;
       [code, out] = s.check();
       assert.match(out, /^NOAUTH {2}gh \[required\]: .*not authenticated \(gh auth status failed with GitHub reachable\)/m);
-      assert.deepEqual(svc.seen(), [{ path: '/zen', auth: '' }]);
+      s.env.FAKE_API = '0'; // a cloud session: the proxy authenticates gh api alone (#680)
+      assert.match(s.check()[1], /^OK {6}gh \[required\]: .* authenticated \(gh api answers, gh auth status does not\) · merge settings match/m);
+      delete s.env.FAKE_API;
+      assert.deepEqual(svc.seen(), [{ path: '/zen', auth: '' }, { path: '/zen', auth: '' }]);
     } finally {
       svc.stop();
     }
@@ -450,4 +454,11 @@ describe('services', { skip: !POSIX && 'needs POSIX' }, () => {
     assert.deepEqual(getSyncSeen(url, TOKEN, { SONAR_TOKEN: TOKEN, PATH: '/usr/bin' })[2], []);
     assert.deepEqual(proxyEnv({ http_proxy: 'p', NO_PROXY: 'n', SONAR_TOKEN: 't', PATH: '/x', HOME: '/h' }), { http_proxy: 'p', NO_PROXY: 'n' });
   });
+});
+
+test('which profile the prerequisites come from: none for `none` and for an empty value, as in install', () => {
+  assert.equal(pq.overlayDir({ WORKSTATION_OVERLAY: '' }), null);
+  assert.equal(pq.overlayDir({ WORKSTATION_OVERLAY: 'none' }), null);
+  assert.equal(pq.overlayDir({ WORKSTATION_OVERLAY: '/x' }), '/x');
+  assert.match(String(pq.overlayDir({})), /overlay$/);
 });

@@ -45,7 +45,7 @@ export const CASES = [
   },
   {
     name: 'run-broken',
-    why: 'a package that drops a floor rule, does not block in one hook, renders a different Kiro hook, reports DRIFT and leaves files behind: every check that can fail fails',
+    why: 'a package that drops a floor rule, does not block in one hook, reports DRIFT and leaves files behind: every check that can fail fails',
     steps: [
       { canary: ['pack', '--ref', 'fx-broken', '--name', 'broken', '--out', '{D}/pkg'] },
       { canary: run('broken', 'broken', 'fresh') },
