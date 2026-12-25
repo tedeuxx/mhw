@@ -145,8 +145,9 @@ Follow `/workflow`. Nothing here relaxes it.
 - secret writes, GitHub's and AWS's;
 - repository deletion, archive and rename: `gh repo delete`, `gh repo archive`, `gh repo rename`;
 - `--dangerously-skip-permissions`;
-- what else the deny floor refuses by prefix: any recursive `rm`, `git clean -f`, `gh pr merge --squash` and `-s`, releases, package publishing and
-  `sudo`; and a `gh api` write method spelled before the endpoint, by the user-level rules.
+- a squash merge;
+- what else the deny floor refuses by pattern: a forced recursive `rm`, `git clean -f`, a forced `git worktree remove`, rewriting history,
+  releases, package publishing, `sudo` and a `gh api` DELETE.
 
 Autonomy is about **not asking on in-pattern work**, never about widening the floor.
 

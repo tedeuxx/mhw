@@ -104,8 +104,8 @@ test('the README counts the skills and who types them, and the push to main is s
   const count = (/** @type {string} */ v) => typed.filter((t) => t === v).length;
   assert.ok(read(path.join(ROOT, 'README.md')).includes("`true` on the owner's " + count('true') + ' commands, `false` on the other ' + count('false') + ','));
   // Another settings layer may deny it, so the text speaks for the floor only.
-  assert.ok(skill('permission-rules').includes('**A plain push to `main` is not denied by the floor.**'));
-  assert.ok(skill('permission-rules').includes('caught only where `git push origin main`'));
+  assert.ok(skill('permission-rules').includes('**A bare `git push` while on `main` is not denied by the floor.**'));
+  assert.ok(skill('permission-rules').includes('Eight temporary patterns refuse a push that names'));
   assert.ok(flatten(GITHUB).includes('No direct push to the trunk, which the floor does not stop,'));
 });
 

@@ -40,12 +40,24 @@ denied act. Weaken the local checks, and you must either loosen the boundary or 
 
 ## What the workstation's floor does and does not refuse
 
-The floor is `global/deny-floor.conf` in mhw's own repository, installed as native deny rules in Claude Code. It matches
-prefixes, and no hook backs it.
+The floor is the deny list in `global/permissions.json`, in mhw's own repository, installed as native deny rules in Claude
+Code's administrator layer. A machine without that layer gets a copy in the user settings. A pattern may hold `*` anywhere,
+and no hook backs it. The user's personal rules go in `permissions.deny` of the user's own settings.
 
-- **A plain push to `main` is not denied by the floor.** The floor denies force-pushes, not a
-  fast-forward push, and branch protection does not stop an administrator credential when it exempts
-  administrators. **Do not push to the trunk; branch and open a pull request.** That is an instruction.
+Each layer holds one kind of act:
+
+| Layer | What it holds |
+|---|---|
+| **Deny list** | what cannot be undone or reaches a third party |
+| **Ruleset on the forge** | the trunk |
+| **Auto mode's prose and Claude Code's own rules** | the rest. A `soft_deny` clears when the user names the act; a `hard_deny` does not |
+| **Allow rule** | nothing: a command it matches runs with no further judgement, so keep it narrow |
+
+- **New sessions start in auto mode.** The user can still change the mode.
+- **A bare `git push` while on `main` is not denied by the floor.** Eight temporary patterns refuse a push that names
+  `main`, or all branches, until every repository has its rulesets; then the ruleset refuses it.
+  Branch protection does not stop an administrator credential when it exempts administrators.
+  **Do not push to the trunk; branch and open a pull request.** That is an instruction.
 - **The merge gate is the gatekeeper's own procedure.** No permission layer reads its verdict before a merge.
 
 ## Two layers, and deny wins
@@ -65,13 +77,13 @@ prefixes, and no hook backs it.
 `deny Bash(mkdir <P>/BOUND:*)` denies `mkdir <P>/BOUND` and lets `mkdir <P>/BOUNDX` through. Three consequences:
 
 1. **Sibling flags must each be listed.** `--force` does not cover `--force-with-lease`; `rm -rf`,
-   `rm -fR`, `rm -r -f` are the same act and each needs its own entry.
+   `rm -fR`, `rm -r -f` are the same act and each needs its own entry, or a `*` that covers it.
 2. **An allow entry can carry a prefix past every deny beneath it.** `git -C <dir> <sub>` and a forge
    CLI's repo flag placed before the subcommand both change the prefix. Put the flag after the
    subcommand and the per-subcommand entry matches again.
-3. **A settings file cannot express "this flag anywhere in the command."** `git push origin main --force`
-   is caught only where `git push origin main` is itself a deny entry; `git -C <dir> push --force` is
-   caught by nothing. That is a structural limit of the layer: state it as a gap.
+3. **For "this flag anywhere in the command", use `*`, not `:*`.** `Bash(git push *--force*)` catches
+   `git push origin main --force`; `git -C <dir> push --force` needs its own pattern. A flag the shell builds, or a
+   script that runs the command, is caught by neither: state it as a gap.
 
 **A hook, where one exists, answers before the settings:** a hook `deny` is final, and a hook that abstains hands the
 command on. A hook rule can only be **stricter** than the layer beneath it, so it must fire on a subset of what the

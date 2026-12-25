@@ -488,5 +488,12 @@
     "pattern": "^\\.claude/settings\\.json(\\.pmhwc-mcp-active-backup)?$",
     "whenBaseHas": "global/deny-floor.conf",
     "why": "#759, decision 62: the deny list is shorter and in wider patterns, the allow list sets no mode and loses the read-only git entries, so the settings file differs, and so does the backup the MCP step takes of it. Compared by kind and mode only while the base still holds the old deny list; the S25 golden and test/install/install-user.test.js hold the content."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "(^|/)skills/(autonomy|cleanup|permission-rules|repository-settings|shell|terraform|versioning|welcome)/SKILL\\.md$",
+    "whenBaseHas": "global/deny-floor.conf",
+    "why": "#759, decision 62: eight skills describe the new deny list and auto mode, so their installed text differs. Compared by kind and mode only while the base still holds the old deny list; test/method and test/render hold the text."
   }
 ]

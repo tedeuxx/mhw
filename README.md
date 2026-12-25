@@ -98,10 +98,10 @@ installed them only with `--method`. Releases up to v11.4.0 also write to Codex 
 
 - **The global brief**, the same instructions for every session: `~/.claude/CLAUDE.md`
   (macOS, Linux and Windows).
-- **The deny floor**, native deny rules by command prefix (force-push, recursive delete, secret writes,
-  releases, `sudo` and more): in your user settings (macOS, Linux and Windows)
-  and, with your password on macOS and Linux, in the managed (system-wide) settings, which an
-  agent cannot change.
+- **The deny floor**, native deny rules by command pattern (force-push, recursive delete, secret writes,
+  releases, `sudo` and more): with your password on macOS and Linux, in the managed
+  (system-wide) settings, which an agent cannot change; without that layer, and on Windows, in
+  your user settings.
 - **A prompt check** (macOS and Linux; none on Windows) in Claude Code's managed settings,
   or your user settings without an admin layer. It blocks a prompt carrying a credential or personal
   data and shows a redacted copy.
@@ -211,7 +211,7 @@ block-beta
 
 *Read bottom-up. Grey dashed: vendor. Orange: administrator only. Blue: the owner or machine user
 (the baseline changes only by an mhw release). Green: project contributors. The admin layer exists on
-macOS and Linux only. The deny floor is also installed at user level. The prompt check (macOS and Linux;
+macOS and Linux only. The deny floor is at user level only where there is no complete admin layer. The prompt check (macOS and Linux;
 none on Windows outside WSL) is in the admin layer when there is one and at user level
 otherwise. With `--no-admin`, and on Windows outside WSL, no
 control has an administrator-only copy.*

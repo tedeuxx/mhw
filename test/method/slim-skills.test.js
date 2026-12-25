@@ -38,8 +38,8 @@ test('no paragraph is written in two slimmed skills', () => {
 
 /** The names of refused commands that the method and the settings may carry, each in a rule about permissions or spelling. */
 const ALLOWED = [
-  'autonomy: gh pr merge', 'github: gh pr merge', 'global/permissions.json: gh repo edit', 'global/prerequisites.json: gh repo edit', 'global/github-repo-settings.json: gh repo edit',
-  'permission-rules: gh -R o/r pr view', 'permission-rules: gh pr view', 'repository-settings: gh pr merge', 'repository-settings: gh pr merge', 'repository-settings: gh pr merge',
+  'github: gh pr merge', 'global/permissions.json: gh repo edit', 'global/prerequisites.json: gh repo edit', 'global/github-repo-settings.json: gh repo edit',
+  'permission-rules: gh -R o/r pr view', 'permission-rules: gh pr view',
   'repository-settings: gh repo edit',
 ].sort();
 
@@ -112,7 +112,8 @@ test('autonomy keeps every act that stays forbidden, and the warning that a prom
   assert.deepEqual(items, ["pushing or merging to `main` outside the reviewer's verdict", 'merging to any other branch outside it, `rc/next` included', '`terraform apply` and `terraform destroy`', 'direct cloud mutation',
     '`rm -rf`', 'the hard reset, `git reset --hard`', 'force-push', "secret writes, GitHub's and AWS's",
     'repository deletion, archive and rename: `gh repo delete`, `gh repo archive`, `gh repo rename`', '`--dangerously-skip-permissions`',
-    'what else the deny floor refuses by prefix: any recursive `rm`, `git clean -f`, `gh pr merge --squash` and `-s`, releases, package publishing and `sudo`; and a `gh api` write method spelled before the endpoint, by the user-level rules']);
+    'a squash merge',
+    'what else the deny floor refuses by pattern: a forced recursive `rm`, `git clean -f`, a forced `git worktree remove`, rewriting history, releases, package publishing, `sudo` and a `gh api` DELETE']);
   const p = flat(part);
   for (const clause of ['**This command grants nothing.** These stay forbidden under autonomy:',
     'Autonomy is about **not asking on in-pattern work**, never about widening the floor.',
