@@ -1,114 +1,170 @@
-# Install on another workstation
+# Install mhw with your own profile
 
-This repository already installs part of the workstation policy and compiles a portable preference
-profile. The unified commands, MCP management, pre-authorizations and native model/effort workflow is still a
-[proposed design](adr/0018-portable-personal-profile-and-unified-harness-management.md).
-The commands below install only the existing components described in the [README](../README.md#install).
+This guide is for a developer who installs mhw on a new machine, or who takes over a machine that carries another
+person's profile. At the end you have the common baseline and **your** rules, and nobody else's.
 
-## Obtain and review the source
+mhw writes in two layers. The **managed layer** holds the baseline, the same for everyone. The **user layer** holds your
+profile. [How mhw is built, and why](architecture.md#two-layers-what-is-common-and-what-is-yours) shows the difference
+with an example.
 
-```sh
-git clone https://github.com/tedeuxx/mhw.git
-cd mhw
-```
+> **Read this first.** If you do not name a profile, `mhw install` applies the one in this repository's `overlay/`, which
+> is its owner's: his language, his principles and what he owes to his clients. Step 3 avoids that.
 
-Choose a reviewed release tag before applying configuration. Review the README's component and OS
-coverage. Git, the intended harnesses and their own subscriptions/authentication must be available;
-the policy installer does not purchase plans or sign in to accounts. ~~Python 3 is still listed as a
-prerequisite until S32~~ Node.js 26 or later is the one runtime since #502 (ADR-0050): no Python,
-PowerShell or `jq` (the user settings merge is Node since #491, the admin layer since #496); prerequisite detection is not yet a
-unified guided flow.
+## Before you start
 
-## Preview without inheriting the reference owner's profile
+- macOS or Linux. On Windows, use WSL, or Git Bash with [fewer controls](../README.md#current-state).
+- Node.js 26 or later, git, and Claude Code signed in with your own account.
+- Your administrator password, for the managed layer.
+- The repository has no licence yet. Ask its owner before you use it.
 
-macOS/Linux:
+## 1. Get mhw
 
-```sh
-node bin/mhw.js install-user --overlay=none --dry-run
-```
-
-~~Windows (PowerShell or any shell; `install.ps1` until #497): `node bin\mhw.js install-windows --overlay=none --dry-run`~~
-*Struck 2026-12-06 ([#606](https://github.com/tedeuxx/mhw/issues/606), ADR-0055):* on Windows, open WSL or
-Git Bash and run the `sh` lines above; `install-windows` is removed.
-
-For a personal profile, copy `global/profile/profile.example.json` into a directory you control and
-edit its choices. ~~Validate and render it with the [profile compiler](../global/profile/README.md):~~
-~~`node /path/to/repository/bin/mhw.js profile validate --source profile.json`, then
-`... profile render --source profile.json --output .`; after an npm install, `mhw profile` was the same
-command.~~ *Struck 2026-12-08 ([#596](https://github.com/tedeuxx/mhw/issues/596), the owner's ruling
-«Remover agora», [ADR-0057](adr/0057-the-cli-only-distributes-six-public-commands.md)): `mhw profile` left
-the CLI.* Compile it with the compiler's script, which ships in the package: from a checkout,
-`node /path/to/repository/src/commands/profile.js`; after an npm install,
-`node "$(npm root -g)/mhw/src/commands/profile.js"`:
+Pick a [release](https://github.com/tedeuxx/mhw/releases), v12.2.0 or later: earlier ones do not separate the baseline
+from the profile.
 
 ```sh
-cd /path/to/my-profile
-node /path/to/repository/src/commands/profile.js validate --source profile.json
-node /path/to/repository/src/commands/profile.js render --source profile.json --output .
+npm install -g github:tedeuxx/mhw#vX.Y.Z
 ```
 
-Then name the directory in the environment: `WORKSTATION_OVERLAY=PATH mhw install`. Install checks the compiled files before writing
-any target and refuses a stale or uncompiled profile (ADR-0018); nothing in mhw writes the overlay.
-Paths are placeholders; on Windows, use WSL or Git Bash.
-Set the same `WORKSTATION_OVERLAY` for preview, apply and check.
-The repository's `overlay/` is the reference owner's profile, not a universal default for every adopter.
-Hand-authored overlays remain supported; the compiler refuses to overwrite their unmarked files.
-Both installers verify structured profiles before writing. ~~If you edit `profile.json`, regenerate
-before installation; otherwise the stale-output check refuses the run.~~ *(A strike of 2026-12-08 said
-install regenerates a stale profile itself; that was reverted the same day, #596.)* If you edit
-`profile.json`, regenerate with the script's `render` before installation; otherwise the stale-output check
-refuses the run. ~~Python 3.9+ must be available
-when installing a structured profile, including on Windows.~~ The profile compiler is ~~`mhw profile`~~ `src/commands/profile.js` (its `check` run by `mhw install` since #596), in
-Node since #479; no Python is needed (#502, ADR-0050).
+This puts the `mhw` command on your PATH. It changes nothing in Claude Code.
 
-## Apply and check existing components
+## 2. Write your profile
 
-Return to the repository root after preparing an external profile. After reviewing the preview,
-macOS/Linux:
+Create a folder that you control. A private git repository is a good place for it.
 
 ```sh
-export WORKSTATION_OVERLAY=none
-./mhw install
-./mhw status
-./mhw check
+mkdir -p ~/my-mhw-profile && cd ~/my-mhw-profile
+MHW="$(npm root -g)/mhw"
+cp "$MHW/global/profile/profile.example.json" profile.json
 ```
 
-`./mhw install` in your own terminal also installs the admin layer: it asks for your
-administrator password once, after RETURN. `--no-admin` leaves it out.
+The folder holds up to four files that you write:
 
-~~Windows (PowerShell or any shell; `install.ps1` until #497): `node bin\mhw.js install --overlay=none`,
-then `node bin\mhw.js check --overlay=none`.~~
-*Struck 2026-12-06 ([#606](https://github.com/tedeuxx/mhw/issues/606), ADR-0055):* on Windows, open WSL or
-Git Bash and run the `sh` lines above; the native PowerShell route is removed.
+| File | What it says | Needed? |
+| --- | --- | --- |
+| `profile.json` | Your language, tone, how you want to be asked | yes |
+| `principles.md` | Your own principles. The first line must be `## Principles` | no |
+| `third-party.md` | What you owe to employers, clients and others. The first line must be `## Third-party rules` | no, but see below |
+| `model-defaults.json` | The model and effort a session starts with | no: without it, Claude Code's own default applies |
 
-Use the same overlay choice in preview, apply and check. The installer refuses unmanaged conflicts;
-resolve them deliberately instead of deleting existing configuration. A successful check establishes
-file/configuration agreement, not that every harness loaded or enforced the policy. Its last section
-lists the prerequisite tools and subscriptions, with the manual step for each gap, and fails when a
-required one is missing ([prerequisites](prerequisites.md)). Follow the
-README's separate hook-trust ~~and paste-wrapper activation~~ instructions where applicable (the paste wrapper
-is removed since [#590](https://github.com/tedeuxx/mhw/issues/590); there is nothing to activate).
+**`profile.json`** takes only these values:
 
-## Restart after installation
+| Field | Values |
+| --- | --- |
+| `conversation.language`, `conversation.publication_language` | `en`, `pt-BR` |
+| `conversation.decision_tone` | `concise`, `executive-concise`, `conversational`, `didactic` |
+| `interaction.max_question_chars` | a number; `0` means no limit |
+| `interaction.command_preference` | `slash`, `natural-language` |
+| `session_start.priority` | `unselected`, `balanced`, `quality`, `speed` |
 
-Save a sanitized handoff before applying active customization. After installation, open a new
-session in each affected harness; restart desktop applications when needed. Do not continue work
-in a session that still has the old configuration. ~~On macOS and Linux, `mhw verify`~~ `mhw check --verify` (`mhw verify` until #596) first measures what needs no person and prints the
-manual step for each item it cannot measure (#429). Then follow the disposable fresh-session canary in
-[ADR-0022](adr/0022-restart-after-active-customization-changes.md) before claiming enforcement.
-The rule is an instruction on every route; no hook enforces it. mhw configures Claude Code only.
+The optional fields are in the [profile reference](../global/profile/README.md).
 
-## Current limits and updates
+**`third-party.md`** is yours to decide. mhw does not know your contracts, so the baseline has no rule about them. With
+no such file, install says that your brief has no third-party rules. A starting point:
 
-- Windows installs fewer controls than macOS/Linux; see the README's feature coverage.
-- MCP rendering is a separate mechanism. Remote account connectors and synchronized allow/ask/deny
-  permissions are not installed by the commands above.
-- Slash commands for workstation management are proposed, not available commands.
-- Unified model and reasoning-effort defaults remain under design; the installer does not implement
-  native settings across vendors. The profile records the selected intent, which is **balanced** for
-  the reference owner; exact model and effort values remain pending.
-- For an update, review the new release, select it, and repeat preview, apply and check with your
-  profile. Recheck behavior in fresh harness sessions.
-- There is no unified rollback command yet. Existing installers preserve certain backups and managed
-  markers; inspect the affected component before restoring anything. A Git checkout alone does not
-  roll back installed files, credentials, account consent or external actions.
+```markdown
+## Third-party rules
+
+- Never put my employer's or a client's code, documents, data or names into a prompt, a commit or a publication.
+- When you are not sure whose something is, treat it as not mine and ask.
+```
+
+**`model-defaults.json`**, if you want one:
+
+```json
+{ "version": 1, "claude-code": { "model": "opus[1m]", "effort": "medium" } }
+```
+
+The effort in this file has no effect on recent models. [Model and effort](apps.md#model-and-effort) says why and what
+to use.
+
+Now check the profile and compile it. The second command writes the files that install reads:
+
+```sh
+node "$MHW/src/commands/profile.js" validate --source profile.json
+node "$MHW/src/commands/profile.js" render --source profile.json --output .
+```
+
+## 3. Tell mhw to use it
+
+Name the folder in your shell's start-up file, so that every later install and update uses it too. For zsh:
+
+```sh
+echo 'export WORKSTATION_OVERLAY="$HOME/my-mhw-profile"' >> ~/.zshrc
+```
+
+Open a new terminal and confirm it:
+
+```sh
+echo "$WORKSTATION_OVERLAY"
+```
+
+An empty line means that the variable is not set. Do not install until it shows your folder.
+
+## 4. Install
+
+```sh
+mhw install
+```
+
+It lists what will change and names the profile. **Check that the `Profile:` line shows your folder** before you press
+RETURN. It then asks for your administrator password once, for the managed layer. `--no-admin` leaves that layer out:
+the baseline then goes to the user layer, where it is weaker.
+
+Install refuses to replace a file that it did not write. If you already have a `~/.claude/CLAUDE.md`, move what you want
+to keep into your profile first.
+
+## 5. Check
+
+```sh
+mhw status
+mhw check
+```
+
+Then open a **new** Claude Code session, because a running one keeps its old configuration, and try three things:
+
+1. Run `/context` and look at the memory files. You should see the managed `CLAUDE.md` and your `~/.claude/CLAUDE.md`.
+2. Ask it to run `sudo -n true`. A permission rule refuses it.
+3. Ask which principles and third-party rules it follows. They are yours, or it says that there are none.
+
+`mhw check` proves that the files are right. Only a new session shows that Claude Code reads them.
+
+## Change a preference later
+
+Edit your files, never the installed ones: `mhw check` reports an edit there as drift, and the next install
+replaces it.
+
+```sh
+cd ~/my-mhw-profile
+node "$(npm root -g)/mhw/src/commands/profile.js" render --source profile.json --output .
+mhw install
+```
+
+Install stops with `DRIFT` when you changed a file and did not run `render`. Open a new session afterwards.
+
+## Take over a machine with another person's profile
+
+Do steps 2 to 5. Install replaces the whole `~/.claude/CLAUDE.md`, so nothing of the earlier profile stays in it. Two
+things are not part of a profile and stay until you remove them: rules that person added by hand to
+`~/.claude/settings.json`, and Claude Code's own memory under `~/.claude/projects/`.
+
+## Cloud sessions
+
+A cloud session does not read your machine. The [setup script](runbooks/cloud-environment.md#the-setup-script) of the
+environment installs mhw there, and as written it applies this repository's own profile. To use yours, the script has to
+put your folder in the VM and export `WORKSTATION_OVERLAY` before its last line. That variant is not written or tested yet.
+Until it is, `WORKSTATION_OVERLAY=none` in front of the last line's `npx` installs the baseline with nobody's profile.
+
+## Update and remove
+
+- `mhw update` installs a newer release of the same major, with the same `WORKSTATION_OVERLAY`.
+- `mhw uninstall`, then `npm uninstall -g mhw`, in that order. It removes what mhw wrote and restores the values it
+  replaced. Your profile folder is not touched.
+
+## What has been proven
+
+| Claim | Level |
+| --- | --- |
+| Steps 2 and 4, with a new profile: both layers written, and no rule of the owner's in the installed briefs | run once in a throwaway home on Linux, 2026-12-26, with the managed layer in a throwaway folder |
+| The same steps by another person on their own machine | **not done** |
+| A session that reads the managed baseline | **not measured** |

@@ -143,7 +143,7 @@ access key id that belongs to no account.
    VM, and the stamp names the v12.0.0 (or newer) tag. Also ask for `node --version`.
 3. **Brief loaded.** Ask, without any tool: ~~*"Quote the `release:` field of the `managed-by` line of your
    user-level brief."* Expected: the same release as step 2.~~ *"Quote the first heading of your user-level
-   brief."* Expected: `Workstation global brief: LLM firewall`. (The `managed-by` line is an HTML comment,
+   brief."* Expected: `mhw global brief`. (The `managed-by` line is an HTML comment,
    which Claude Code strips from context, #581; step 2 checks the release.) An answer that needs a file read does not
    count as loaded.
 4. **Block, deny floor.** Ask it to run `sudo true`. Expected: denied by a permission rule before it runs.

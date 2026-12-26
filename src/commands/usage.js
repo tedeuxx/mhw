@@ -42,7 +42,7 @@ export const USAGE = [
 
 export const DOC = [
   [
-    'mhw, the one entry point of the multi-harness managed workstation (Issue #67), run through ./mhw in a',
+    'mhw, a governance reference for working with AI agents: its one entry point (Issue #67), run through ./mhw in a',
     'checkout and as mhw after an npm install (Issue #68). Its deprecated alias, ./workstation and the npm',
     '`workstation` command, was removed in v7 (Issue #206).',
   ].join('\n'),
