@@ -81,7 +81,7 @@ test('Node.js 26 is downloaded, checked and first on PATH, and phw linked onto i
   has(/SHASUMS256\.txt/, 'the checksum list');
   has(/sha256sum -c/, 'the archive is checked against it');
   has(/^ln -sf "\$N\/bin\/node" .*"\$HOME\/\.local\/bin\/"$/, 'node linked into ~/.local/bin, ahead of the VM node on PATH');
-  has(/^ln -sf "\$N\/bin\/node" .*"\$N\/bin\/phw" "\$HOME\/\.local\/bin\/"$/, 'phw linked into ~/.local/bin: npm -g writes it to $N/bin, which is not on the session PATH (#713)');
+  has(/^ln -sf "\$N\/bin\/node" .*"\$N\/bin\/phw" "\$N\/bin\/mhw" "\$HOME\/\.local\/bin\/"$/, 'phw and its alias mhw linked into ~/.local/bin: npm -g writes it to $N/bin, which is not on the session PATH (#713)');
   has(/^export PATH="\$HOME\/\.local\/bin:\$PATH"$/, 'the install itself runs on Node.js 26');
 });
 
