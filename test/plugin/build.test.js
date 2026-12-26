@@ -65,6 +65,17 @@ test('a denied command is refused and an ordinary one passes', { skip: !POSIX &&
   for (const r of call('ls')) assert.deepEqual([r.status, r.stdout, r.stderr], [0, '', '']);
 });
 
+test('a check that fails stops the call: Claude Code lets one through when its hook crashes or runs out of time, unless told to block', { skip: !POSIX && 'POSIX' }, () => {
+  const before = hooks.PreToolUse.flatMap((/** @type {any} */ g) => g.hooks);
+  assert.equal(before.length, 2);
+  for (const h of before) assert.equal(h.onFailure, 'block', h.command);
+  for (const check of ['guard', 'push']) {
+    const r = spawnSync('/bin/sh', [path.join(PLUGIN, 'scripts/run.sh'), check], { input: 'not json', encoding: 'utf8', env: { PATH: path.dirname(process.execPath) + ':/usr/bin:/bin', HOME: os.tmpdir() } });
+    assert.equal(r.status, 2, check);
+    assert.match(r.stderr, /NOT run/, check);
+  }
+});
+
 test('the prompt check stops a credential, and lets an e-mail address through', { skip: !POSIX && 'POSIX' }, () => {
   const key = 'AKIA' + 'Q'.repeat(16);
   const [blocked] = fire('UserPromptSubmit', { prompt: 'use ' + key });
