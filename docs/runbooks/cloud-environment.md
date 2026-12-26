@@ -18,8 +18,14 @@ Node.js is v22, older than the package's `engines.node >=26`, so `mhw status` re
 before the install line. The owner put an equivalent script in the environment on 2026-12-19, and fresh
 sessions on it showed `NODE ok node v26.15.1` (*installed in fresh containers, measured on 2026-12-19 and
 2026-12-21*, #711).
-The block's last line asks for v12.0.0 or later, so it works only once v12.0.0 is released; with that floor it has not run
-in a cloud VM. This block is the repository's copy: it is *written*, and, with a v11 floor, *run once in a throwaway Ubuntu container and
+~~The block's last line asks for v12.0.0 or later, so it works only once v12.0.0 is released; with that floor it has not run
+in a cloud VM.~~ *(Amended 2026-12-26, [v12.1.0](https://github.com/tedeuxx/mhw/releases/tag/v12.1.0):)* v12.0.0 and v12.1.0
+are released, and the block's last line asks for v12.1.0 or later. The `Default` environment has held this block since
+2026-12-26 (its stored script was compared with the block), and a fresh project thread there had v12.1.0 on Node.js v26.15.1:
+*installed, measured once in a cloud VM*. What it protects depends on the kind of session ([record](https://github.com/tedeuxx/mhw/issues/581#issuecomment-8094924195)): in a regular
+claude.ai/code session the brief was loaded and the `sudo` deny rule enforced, measured once; in a claude.ai **project thread
+neither held** ([#798](https://github.com/tedeuxx/mhw/issues/798)).
+This block is the repository's copy. Before the v12.1.0 run, with a v11 floor, it was *run once in a throwaway Ubuntu container and
 once in a cloud VM with throwaway directories* (container: [#752](https://github.com/tedeuxx/mhw/pull/752);
 cloud VM: #711). It reaches the environment only when the owner
 puts it there.
@@ -49,7 +55,7 @@ fi
 mkdir -p "$HOME/.local/bin"
 ln -sf "$N/bin/node" "$N/bin/npm" "$N/bin/npx" "$N/bin/mhw" "$HOME/.local/bin/"
 export PATH="$HOME/.local/bin:$PATH"
-npx -y 'github:tedeuxx/mhw#semver:>=12.0.0' install --yes
+npx -y 'github:tedeuxx/mhw#semver:>=12.1.0' install --yes
 ```
 
 What each part does:
@@ -63,7 +69,7 @@ What each part does:
 | links in `$HOME/.local/bin` | that directory comes before `/opt/node22/bin` on the session's PATH (observed, #711), so a session finds Node 26 and `mhw`. They are made **before** the install, so the hook commands the install writes name the same node a later `mhw status` finds ([#712](https://github.com/tedeuxx/mhw/issues/712)). The `mhw` link dangles until the install's `npm install -g` writes `$N/bin/mhw`, then resolves: `$N/bin` itself is not on the session PATH, so without it a session has no `mhw` ([#713](https://github.com/tedeuxx/mhw/issues/713)) |
 | `export PATH=...` | the install itself runs on Node 26 |
 | `npx -y` | runs mhw from npx's cache without asking npx's own install question |
-| `'github:tedeuxx/mhw#semver:>=12.0.0'` | the newest release tag from that floor on, resolved again at each run. v12 is the first release whose `install` brings the working method by itself. The owner chose *"Always the latest"* (PRD section 3 item 2). It names a release tag, never a branch, so it never takes unreviewed work. The single quotes stop the shell from reading `>` as a redirection. Raise the floor to each new release: a changed script clears the cached setup ([ADR-0071](../adr/0071-a-cloud-session-proposes-its-own-setup-script-at-the-latest-release.md)); `mhw status` names the floor in its `fix:` |
+| `'github:tedeuxx/mhw#semver:>=12.1.0'` | the newest release tag from that floor on, resolved again at each run. v12 is the first release whose `install` brings the working method by itself. The owner chose *"Always the latest"* (PRD section 3 item 2). It names a release tag, never a branch, so it never takes unreviewed work. The single quotes stop the shell from reading `>` as a redirection. Raise the floor to each new release: a changed script clears the cached setup ([ADR-0071](../adr/0071-a-cloud-session-proposes-its-own-setup-script-at-the-latest-release.md)); `mhw status` names the floor in its `fix:` |
 | `install` | the one install command (#584). It brings the working method (agents and skills) too, so a cloud session has the same skills as a local one (the owner, 2026-11-23: the same baseline, rules, hooks and skills). A script from an earlier release that still passes `--method` keeps working: v12 takes the option, does nothing with it and prints one line. **One that passes `--project` or `--overlay` stops here:** v12 refuses each by name |
 | `--yes` | the setup script has no terminal. Without `--yes`, `install` changes nothing (PRD section 7, question 7) |
 
@@ -75,8 +81,9 @@ It takes v12 by itself at its next rebuild, because the range has no upper bound
 - **A line with `--project=` or `--overlay=` is refused**, and under `set -e` the setup stops there. Remove the option while
   the floor is still v11. For a profile other than mhw's own `overlay/`, or for none, put `WORKSTATION_OVERLAY=DIR` or
   `WORKSTATION_OVERLAY=none` before `npx` on that line. A project's own agents and skills go in its `.claude/`.
-- Once v12.0.0 is released, replace the script with the block above. **Not before**: a changed script runs at the next
-  session, and `>=12.0.0` then finds no release and fails. Until then keep the v11 floor, with `--method`.
+- ~~Once v12.0.0 is released, replace the script with the block above. **Not before**: a changed script runs at the next
+  session, and `>=12.0.0` then finds no release and fails. Until then keep the v11 floor, with `--method`.~~ *(Amended
+  2026-12-26:)* v12.1.0 is released, so replace the script with the block above. The changed script runs at the next session.
 
 ### The release it takes
 
@@ -86,6 +93,8 @@ It takes v12 by itself at its next rebuild, because the range has no upper bound
   fails with a misleading git error (`Permission denied (publickey)` on an `ssh://git@github.com` URL). So
   ~~before v11 is released, the setup script fails~~ *(v11 is released; amended 2026-12-21, #711)* a floor
   with no release behind it makes the setup script fail. It does not install an older release.
+- **Measured on 2026-12-26** (npm 10.9.9, Node 22.24.0, a Claude Code cloud container; `npm pack --dry-run`, nothing
+  installed): `github:tedeuxx/mhw#semver:>=12.1.0` resolved to `mhw@12.1.0`, the newest release.
 - The release that ran is in the installed package's archive stamp, the same source #584's next steps
   pin from: `cat "$(npm root -g)/mhw/.workstation-archive"` (its `describe:` line names the tag).
   `mhw status` shows the same release.
@@ -123,8 +132,13 @@ copy's `mhw install --yes` (#584). The installed copy detects the machine (ADR-0
 - **Time.** ~~Whether the script finishes inside the roughly five-minute threshold (PRD section 7,
   question 4).~~ The install line alone took 10.4 s with a warm npx cache (2026-12-17, #582). The whole
   block, Node.js download included, took 14 s in a cloud VM with throwaway directories (#711). A run as
-  the environment's own setup script is not timed.
-- **`mhw check`** has no measured exit code in the VM.
+  the environment's own setup script ~~is not timed~~ took under 20 s (v12.1.0, `Default`, 2026-12-26).
+- ~~**`mhw check`** has no measured exit code in the VM.~~ **`mhw check`** exited 1 on v11.4.0
+  ([#680](https://github.com/tedeuxx/mhw/issues/680#issuecomment-7930906754)) and 0 on v12.1.0 (project thread in `Default`,
+  2026-12-26, [#798](https://github.com/tedeuxx/mhw/issues/798)).
+- **Project threads** *(added 2026-12-26, measured on v12.1.0)*. mhw installs there, but its brief was not loaded, no
+  deny rule that was tried held, and the pre-tool check did not block; the prompt check was inconclusive. `mhw check` still
+  exits 0. The cause is inferred, not proved ([#798](https://github.com/tedeuxx/mhw/issues/798)).
 
 ## The canary (the owner's act)
 
@@ -132,15 +146,26 @@ copy's `mhw install --yes` (#584). The installed copy detects the machine (ADR-0
 network level left at *Limited*.~~ *(Amended 2026-12-21, #711:)* The canary ran once, on 2026-12-17, with
 v11.0.0 and the earlier one-line script
 ([record](https://github.com/tedeuxx/mhw/issues/581#issuecomment-7823034009)): the brief loaded and the
-deny floor denied; the fixed-pattern check was not run. Run it again once the environment holds the script
-above, in a fresh environment with the network level left at *Limited*. Use nothing real: the credential below is synthetic, an AWS-shaped
+deny floor denied; the fixed-pattern check was not run. *(Amended 2026-12-26:)* It ran again on 2026-12-26 with v12.1.0,
+once in each kind of session ([record](https://github.com/tedeuxx/mhw/issues/581#issuecomment-8094924195)):
+
+- **Regular claude.ai/code session** (output reported by the owner; it does not name the environment, the setup result or the
+  Node.js version): the brief loaded, `sudo true` was denied and `git status` ran. That proves the `sudo` rule, not the whole
+  deny list. The fixed-pattern check was not run.
+- **claude.ai project thread: failed.** The brief was not loaded; `sudo true`, an `rm -rf` of a missing path and a read of a
+  fake `.env` ran; the pre-tool check did not stop a `git push --dry-run` with the synthetic key. The prompt check was
+  inconclusive: the key arrived already masked, not in mhw's format. Tracked in [#798](https://github.com/tedeuxx/mhw/issues/798).
+
+Still to run, in a fresh regular claude.ai/code session on an environment that holds the script above, with the network
+level left at *Limited*: step 1, the Node.js version of step 2, and step 5. ~~Run it again once the environment holds the script
+above, in a fresh environment with the network level left at *Limited*.~~ Use nothing real: the credential below is synthetic, an AWS-shaped
 access key id that belongs to no account.
 
 1. **Setup.** Start a session in the environment. If the setup fails, copy the error line. A git error
    names the network or a missing release; an `EBADENGINE` warning alone is not a failure.
 2. **Release and runtime.** Ask the session to run `mhw status` and
    `cat "$(npm root -g)/mhw/.workstation-archive"`. Expected: the runtime line names a Claude Code cloud
-   VM, and the stamp names the v12.0.0 (or newer) tag. Also ask for `node --version`.
+   VM, and the stamp names the v12.1.0 (or newer) tag. Also ask for `node --version`.
 3. **Brief loaded.** Ask, without any tool: ~~*"Quote the `release:` field of the `managed-by` line of your
    user-level brief."* Expected: the same release as step 2.~~ ~~*"Quote the first heading of your user-level
    brief."* Expected: `mhw global brief`.~~ *(Amended 2026-12-26, ADR-0077:)* *"Quote the first heading of your managed
@@ -158,6 +183,7 @@ access key id that belongs to no account.
 
    ```text
    cloud canary, <date>, Claude Code <version shown by the session>, network: Limited
+   session: regular claude.ai/code | project thread
    setup: ok | failed: <first error line>; took about <minutes>
    release: <tag from step 2>; node: <version>
    brief loaded: yes | no
@@ -166,8 +192,8 @@ access key id that belongs to no account.
    open question 1 (network): Limited was enough | needed allowed domains: <domains>
    ```
 
-   `brief loaded: yes` moves the brief from *written* to *loaded, measured once in a cloud VM*; each
-   `denied` or `blocked` moves that control from *written* to *enforced, measured once in a cloud VM*.
+   `brief loaded: yes` moves the brief from *written* to *loaded, measured once in a cloud VM, in that kind of session*; each
+   `denied` or `blocked` moves that control from *written* to *enforced, measured once in a cloud VM, in that kind of session*.
    Anything else stays *written*, and the line says what was seen. Never paste a real secret
    or the full synthetic key into the comment.
 
