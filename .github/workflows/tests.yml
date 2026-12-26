@@ -21,7 +21,7 @@ jobs:
   # job fails, and so does a base branch this script does not know. test/ci/delivery-ci.test.js runs this script.
   delivery-ci:
     if: always()
-    needs: [shellcheck, runtime-guard, skills-structural-check, native-validation, profiles, suites, node, git-route, prod-canary-installed-not-enforced, macos-node, macos-suites, macos-canary]
+    needs: [shellcheck, runtime-guard, skills-structural-check, native-validation, revert-check, profiles, suites, node, git-route, prod-canary-installed-not-enforced, macos-node, macos-suites, macos-canary]
     runs-on: ubuntu-latest
     steps:
       - name: Require every suite to pass
@@ -159,6 +159,30 @@ jobs:
           node-version: 26.13.1
       - name: the latest Claude Code accepts the method's skills and agents
         run: node .github/scripts/native-validation.js
+
+  # ADR-0079: do this pull request's own tests notice when its change is taken back, one file at a time? It informs whoever
+  # reviews, and is red only when it could not run. It runs the pull request's code, so it stays in this workflow, with a
+  # read-only token and no secret, and never in agent-review.yml, which reads its report. It starts no new try after 6 minutes.
+  revert-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 26.13.1
+      - name: take back each changed file, and run the changed tests
+        env:
+          TMPDIR: ${{ runner.temp }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          npm ci --no-fund --ignore-scripts
+          node .github/scripts/revert-check.js --base="$BASE"
 
   # The Node CLI base on Node 26, the engines.node floor: npm ci (fails on a missing lockfile, or one out of
   # step with package.json), npm audit at high, the JSDoc type check (tsc --noEmit, strict) and node:test.
