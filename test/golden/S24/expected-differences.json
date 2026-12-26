@@ -937,5 +937,166 @@
     "head": "model \\(absent\\) -> \"opus\\[1m\\]\"",
     "replace": "model (absent) -> <the policy's model>",
     "why": "#757 (ADR-0007, 2026-12-24 amendment): the policy names the main session's model by its alias, where it named one version. The rest of the CHANGED line is compared; test/render/model-defaults.test.js pins the value."
+  },
+  {
+    "case": [
+      "install-user-layer",
+      "install-and-uninstall-admin-layer",
+      "stale-admin-layer",
+      "refused-install",
+      "uninstall-keeps-the-owners-entries",
+      "checkout-update"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "head": "(?<=^|\\n)(?:  \\| | {4})?NOTE    no third-party rules in the brief: phw does not know what you owe to employers and clients; write them in third-party\\.md, beside your profile\\.json\\n",
+    "replace": "",
+    "why": "ADR-0077 (PR #799): a profile without third-party rules is said on every install, so the recorded output has one line fewer. test/install/install-user.test.js (9b4) holds the line and when it is printed; here only that exact line is allowed."
+  },
+  {
+    "case": [
+      "usage-and-refusals"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "base": "^phw, the one entry point of the multi-harness managed workstation \\(Issue #67\\), run",
+    "head": "^phw, a governance reference for working with AI agents: its one entry point \\(Issue #67\\), run",
+    "replace": "phw, <what it is> (Issue #67), run",
+    "why": "PR #799 (requirements document, section 0c): the first line of the help text gives the project's mission in force."
+  },
+  {
+    "case": [
+      "stale-admin-layer",
+      "refused-install",
+      "package-update",
+      "checkout-update"
+    ],
+    "stream": [
+      "file admin/Library/Application Support/ClaudeCode/CLAUDE.md"
+    ],
+    "base": "^<absent>$",
+    "head": "^file 644$",
+    "replace": "<the managed brief, new since the recording>",
+    "why": "ADR-0077 (PR #799): the admin layer now writes the common brief as the managed CLAUDE.md, readable by every user. test/install/admin.test.js holds its content."
+  },
+  {
+    "case": [
+      "package-install-and-uninstall"
+    ],
+    "stream": [
+      "step2 install --yes recorded"
+    ],
+    "base": "source: global/AGENTS\\.md(?= \\+ overlay; release: v3\\.1\\.0;)",
+    "head": "source: the baseline in the admin layer(?= \\+ overlay; release: v3\\.1\\.0;)",
+    "replace": "source: <the brief>",
+    "why": "ADR-0077 (PR #799): with the admin layer the user file holds the profile alone, and its first line says where the common brief is."
+  },
+  {
+    "case": [
+      "checkout-update"
+    ],
+    "stream": [
+      "recorded"
+    ],
+    "base": "source: global/AGENTS\\.md(?=; release: v9\\.[01]\\.0;)",
+    "head": "source: the baseline in the admin layer(?=; release: v9\\.[01]\\.0;)",
+    "replace": "source: <the brief>",
+    "why": "ADR-0077 (PR #799): with the admin layer the user file holds the profile alone, and its first line says where the common brief is."
+  },
+  {
+    "case": [
+      "package-update"
+    ],
+    "stream": [
+      "step1 update v9.1.0 --yes --verbose"
+    ],
+    "base": "\"code\": 0",
+    "head": "\"code\": 2",
+    "replace": "\"code\": <refused>",
+    "why": "ADR-0078 (PR #801): an npm install is not updated to a release from before the rename, because npm refuses the old package while the new one owns the command. The exit is 2. test/lifecycle/lifecycle.test.js holds the refusal and that v13.0.0 still reaches npm."
+  },
+  {
+    "case": [
+      "package-update"
+    ],
+    "stream": [
+      "step1 update v9.1.0 --yes --verbose recorded"
+    ],
+    "base": "^install\\n-g\\n--no-fund\\n--no-audit\\n--loglevel=error\\ngithub:tedeuxx/phw#v9\\.1\\.0\\n$",
+    "head": "^<npm not run>$",
+    "replace": "<nothing runs>",
+    "why": "ADR-0078 (PR #801): an npm install is not updated to a release from before the rename, because npm refuses the old package while the new one owns the command. So nothing runs after the refusal."
+  },
+  {
+    "case": [
+      "package-update"
+    ],
+    "stream": [
+      "step1 update v9.1.0 --yes --verbose stderr"
+    ],
+    "head": "^REFUSE  v9\\.1\\.0 is from before the rename to phw, when the npm package had another name; nothing changed\\. To go back to it: `phw uninstall`, `npm uninstall -g phw`, `npm install -g github:tedeuxx/phw#v9\\.1\\.0`, then `[m]hw install`\\n$",
+    "replace": "",
+    "why": "ADR-0078 (PR #801): an npm install is not updated to a release from before the rename, because npm refuses the old package while the new one owns the command. The line says how to go back by hand; the pattern writes [m]hw because this file is read with the new name."
+  },
+  {
+    "case": [
+      "package-update"
+    ],
+    "stream": [
+      "step1 update v9.1.0 --yes --verbose stdout"
+    ],
+    "base": "^==> Updating phw \\(to v9\\.1\\.0\\)\\n {4}install -g --no-fund --no-audit --loglevel=error github:tedeuxx/phw#v9\\.1\\.0\\n==> phw 10\\.1\\.0 is already installed and up to date\\n\\n==> Next steps\\n[^\\n]{1,5} Run `phw status` to see what is installed\\.\\n$",
+    "head": "^$",
+    "replace": "",
+    "why": "ADR-0078 (PR #801): an npm install is not updated to a release from before the rename, because npm refuses the old package while the new one owns the command. So the lines of that update are not printed."
+  },
+  {
+    "case": [
+      "installer-argv-package"
+    ],
+    "stream": [
+      "step1 update v9.1.0 --yes"
+    ],
+    "base": "\"code\": 0",
+    "head": "\"code\": 2",
+    "replace": "\"code\": <refused>",
+    "why": "ADR-0078 (PR #801): an npm install is not updated to a release from before the rename, because npm refuses the old package while the new one owns the command. The exit is 2. test/lifecycle/lifecycle.test.js holds the refusal and that v13.0.0 still reaches npm."
+  },
+  {
+    "case": [
+      "installer-argv-package"
+    ],
+    "stream": [
+      "step1 update v9.1.0 --yes recorded"
+    ],
+    "base": "^<the user-layer installer> \\[--check\\][^\\n]*\\n<the admin-layer installer> \\[--check\\][^\\n]*\\n$",
+    "head": "^<no installer ran>$",
+    "replace": "<nothing runs>",
+    "why": "ADR-0078 (PR #801): an npm install is not updated to a release from before the rename, because npm refuses the old package while the new one owns the command. So nothing runs after the refusal."
+  },
+  {
+    "case": [
+      "installer-argv-package"
+    ],
+    "stream": [
+      "step1 update v9.1.0 --yes stderr"
+    ],
+    "head": "^REFUSE  v9\\.1\\.0 is from before the rename to phw, when the npm package had another name; nothing changed\\. To go back to it: `phw uninstall`, `npm uninstall -g phw`, `npm install -g github:tedeuxx/phw#v9\\.1\\.0`, then `[m]hw install`\\n$",
+    "replace": "",
+    "why": "ADR-0078 (PR #801): an npm install is not updated to a release from before the rename, because npm refuses the old package while the new one owns the command. The line says how to go back by hand; the pattern writes [m]hw because this file is read with the new name."
+  },
+  {
+    "case": [
+      "installer-argv-package"
+    ],
+    "stream": [
+      "step1 update v9.1.0 --yes stdout"
+    ],
+    "base": "^==> Updating phw \\(to v9\\.1\\.0\\)\\n==> phw 10\\.1\\.0 is already installed and up to date\\n\\n==> Next steps\\n[^\\n]{1,5} Run `phw status` to see what is installed\\.\\n$",
+    "head": "^$",
+    "replace": "",
+    "why": "ADR-0078 (PR #801): an npm install is not updated to a release from before the rename, because npm refuses the old package while the new one owns the command. So the lines of that update are not printed."
   }
 ]
