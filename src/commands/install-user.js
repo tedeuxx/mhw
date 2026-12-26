@@ -28,6 +28,7 @@ import { adminInstalled, adminDropin, denyRules, permissionsSource } from '../li
 import { adminFile, bypassOff, claudeComplete } from '../render/allow-list.js';
 // In process since #596 (ADR-0057): `mhw profile` and `mhw chrome-debugging` left the CLI.
 import { run as profileRun } from './profile.js';
+import { NO_THIRD_PARTY, hasThirdPartyRules } from '../lib/third-party.js';
 import { main as chromeMain } from '../render/chrome-debugging.js';
 import { homes } from '../render/method.js';
 
@@ -480,6 +481,7 @@ function prepareTargets(ctx, src, floorSrc, clipConfSrc) {
   // The brief: the generic source, then the overlay's fragment when there is one.
   ctx.brief = Buffer.concat([fs.readFileSync(src), ...(hasOverlayFile('AGENTS.md') ? [fs.readFileSync(overlay + '/AGENTS.md')] : [])]);
   ctx.briefSha = sha256(ctx.brief);
+  if (ctx.mode !== 'uninstall' && !hasThirdPartyRules(ctx.brief.toString('utf8'))) say(ctx, NO_THIRD_PARTY);
   ctx.briefFrom = hasOverlayFile('AGENTS.md') ? 'global/AGENTS.md + overlay' : 'global/AGENTS.md';
   // The deny list: the whole of it for whoever compares or validates against it, and what this layer carries.
   let source;

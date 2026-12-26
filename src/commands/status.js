@@ -31,6 +31,7 @@ import { workspaceFindings as baseUrlFindings } from '../lib/base-url.js';
 import { statusText as chromeStatus, systemName } from '../render/chrome-debugging.js';
 import { cmpStr, isPyWs } from '../lib/py.js';
 import { incompleteRun } from '../lib/journal.js';
+import { hasThirdPartyRules } from '../lib/third-party.js';
 import { secretLines } from '../lib/declared-secrets.js';
 import { isLeftover, leftoverTexts, SESSION_LEFT, ANALYTICS_LEFT } from '../lib/retired.js';
 
@@ -595,6 +596,15 @@ export function renderSummary(f, env) {
  */
 const slashed = (s) => s.replaceAll('\\', '/');
 
+/** Whether an installed brief carries the profile's own third-party rules. @param {string} file */
+function hasThirdParty(file) {
+  try {
+    return hasThirdPartyRules(fs.readFileSync(file, 'utf8'));
+  } catch {
+    return false;
+  }
+}
+
 /** @param {string[]} lines @param {Env} env */
 export function summariseProtections(lines, env) {
   const briefs = Object.values(briefPaths(env)).map(slashed);
@@ -602,7 +612,9 @@ export function summariseProtections(lines, env) {
   const brief = read.filter((l) => (l.startsWith('OK') || l.startsWith('STAMP')) && briefs.some((p) => l.includes(p))).length;
   let floor = 'not reported';
   for (const l of lines) if (l.startsWith('FLOOR   carried by: ')) floor = l.slice('FLOOR   carried by: '.length);
-  const text = brief ? 'installed (an instruction)' : 'NOT installed as this copy renders it';
+  // The baseline carries no rule on employers and clients: a brief with none is said, never left to be assumed.
+  const text = brief ? 'installed (an instruction)' + (Object.values(briefPaths(env)).some(hasThirdParty) ? '' : ', with NO third-party rules')
+    : 'NOT installed as this copy renders it';
   return { brief: text, floor, hooks: hooksText(readHooks(env)) };
 }
 
