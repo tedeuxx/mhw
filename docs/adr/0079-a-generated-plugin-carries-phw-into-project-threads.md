@@ -70,8 +70,10 @@ Option 1.
 - Measured in one project thread on 2026-12-26, with this plugin, built with a profile, uploaded to the account: the rules and the profile were there before the first
   tool call, the 35 skills and 6 agents were listed, reading `.env`, `rm -rf` and a forced push were refused, and ordinary
   commands ran. claude.ai refused the first upload, because a description held `<` and `>`: a test now holds that.
+- Measured the same day in a second thread, with the plugin of this record's pull request and an environment that installs only Node.js: each
+  skill was listed once, `phw:scrum-master` started with the rules, and the refusals held.
 - Not measured: where a thread runs its hooks (the agent does not run in the machine that holds the checkout), the `ask` answer
-  there, an agent started there, a regular cloud session with the plugin and no install, and Cowork.
+  there, a regular cloud session with the plugin and no install, and Cowork.
 
 ## Links
 

@@ -206,9 +206,10 @@ All of it is *written and tested*:
   line ran in the `Code` environment on v11.1.0, v11.2.0 and v11.4.0 (installed, recorded from fresh
   sessions on [#680](https://github.com/tedeuxx/phw/issues/680) and #711). ~~The block as written here is
   not in the environment yet; it ran once in a throwaway Ubuntu container and once in a cloud VM, with
-  throwaway directories.~~ *(Amended 2026-12-26:)* The `Default` environment has held the runbook's block of
-  that date, which asks for v12.1.0 or later, since 2026-12-26, and it installed v12.1.0 in a fresh project thread there
-  ([record](https://github.com/tedeuxx/phw/issues/581#issuecomment-8094924195)). What it protects depends on the
+  throwaway directories.~~ *(Amended 2026-12-26:)* The `Default` environment held the runbook's block of
+  that date, which asks for v12.1.0 or later, for part of 2026-12-26, and it installed v12.1.0 in a fresh project thread there
+  ([record](https://github.com/tedeuxx/phw/issues/581#issuecomment-8094924195)). Since that day it holds the runbook's block that
+  installs only Node.js, and phw comes from the account's plugin. What an install protects depends on the
   kind of session ([#798](https://github.com/tedeuxx/phw/issues/798)).
 
 The per-control record, per agent harness, operating system and evidence level, is
