@@ -467,7 +467,7 @@ export const FORMER_NAME = 'mhw';
 function formerPackage(env, run, npm) {
   const prefix = env.npm_config_global_prefix;
   let modules = prefix && path.isAbsolute(prefix) ? path.join(prefix, 'lib', 'node_modules') : '';
-  if (!modules) {
+  if (!modules || !fs.existsSync(modules)) {
     const [code, lines] = run(npm, ['root', '-g'], env);
     modules = code === 0 ? lines.map((l) => l.trim()).find((l) => path.isAbsolute(l)) ?? '' : '';
   }
@@ -520,7 +520,8 @@ export function fromNpx(root, version, o, env, io, run, pass = passThrough, find
     const [icode, ilines] = run(npm, ['install', '-g', ...quiet, tarball], env);
     show(ilines, verbose || icode !== 0, io);
     if (icode !== 0) {
-      io.out('\n' + styled('31;1', 'Installation incomplete:', env, io) + ' npm install -g exited ' + icode + '; the workstation was not changed.\n');
+      io.out('\n' + styled('31;1', 'Installation incomplete:', env, io) + ' npm install -g exited ' + icode + '; the workstation was not changed'
+        + (former ? ', but its `mhw` command is gone, and `phw` is not there yet' : '') + '.\n');
       nextSteps(installFailedSteps(env, spec), env, io);
       return icode;
     }

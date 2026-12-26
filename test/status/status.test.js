@@ -536,7 +536,7 @@ describe('the hooks reader', () => {
   });
   test('a `phw hook prompt` entry an earlier install left is named as a leftover, never as the prompt hook (#600)', () => {
     const node = path.join(data, 'node');
-    const phw = path.join(data, 'pkg', 'bin', 'phw.js');
+    const phw = path.join(data, 'pkg', 'bin', 'mhw.js');
     write(node, '#\n');
     write(phw, '#\n');
     write(path.join(env.HOME, '.claude', 'settings.json'), JSON.stringify(entry('UserPromptSubmit', oldCmd(node, phw, 'claude'))));

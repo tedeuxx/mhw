@@ -14,7 +14,7 @@ import { which } from './helpers/home.js';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 /** The five structures a project used to declare to phw, by the words that only they use. */
-const STRUCTURES = /project-policy|documentation-baseline|docs-baseline|\.workstation-version|version key|merge-authority:begin|declarationBlocks|checkDeclaration|\.phw\/method/i;
+const STRUCTURES = /project-policy|documentation-baseline|docs-baseline|\.workstation-version|version key|merge-authority:begin|declarationBlocks|checkDeclaration|\.mhw\/method/i;
 
 /** Where one may still be named, and why. Each is a refusal or a removal, and reads nothing. */
 const ALLOWED = new Map([
@@ -40,7 +40,7 @@ test('no structure a project declared is read, validated or written by what phw 
   assert.deepEqual(named.filter((f) => !ALLOWED.has(f)), []);
   for (const f of ALLOWED.keys()) assert.ok(named.includes(f), f + ' names none any more: take it off the list');
   // Calibration: each word the pattern is made of is one it finds.
-  for (const w of ['project-policy.json', 'docs/documentation-baseline.json', 'gate: docs-baseline', '.workstation-version', '<!-- merge-authority:begin -->', '.phw/method/agents']) {
+  for (const w of ['project-policy.json', 'docs/documentation-baseline.json', 'gate: docs-baseline', '.workstation-version', '<!-- merge-authority:begin -->', '.mhw/method/agents']) {
     assert.match(w, STRUCTURES);
   }
   for (const gone of ['src/commands/project-policy.js', 'src/commands/docs-baseline.js', 'src/commands/delivery-gate.js', 'src/lib/readers/version-key.js', 'global/project-policy',

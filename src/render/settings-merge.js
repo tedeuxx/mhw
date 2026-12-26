@@ -104,10 +104,10 @@ function commandText(h) {
 
 /**
  * What marked the retired third-party term check's entry as ours (#589): a `prompt`-type UserPromptSubmit
- * hook whose text began with this string. The judge is retired (#733, ADR-0072); the id stays so install and
+ * hook whose text began with this string. The judge is retired (#733, ADR-0072); the id stays, with the name phw had then, so install and
  * uninstall find and remove an entry an earlier install left.
  */
-export const JUDGE_ID = 'phw third-party term check (#589)';
+export const JUDGE_ID = 'mhw third-party term check (#589)';
 
 /** A prompt hook's text (#589), "" for any other entry. @param {JqValue} h */
 function promptText(h) {

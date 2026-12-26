@@ -133,3 +133,17 @@ test('a path where nothing is any more is phw\'s only when its record names the 
   assert.deepEqual(Object.keys(json(m.at.claude).mcpServers), ['unrecorded']);
   assert.deepEqual(json(m.at.record).surfaces['claude-code'], []);
 });
+
+test('a package that says mhw or phw owns the file it carries; one of another name does not', { skip }, () => {
+  const m = machine();
+  const at = (/** @type {string} */ name) => {
+    const root = path.join(m.home, 'checkout-' + name);
+    put(path.join(root, 'package.json'), { name });
+    put(path.join(root, 'src', 'mcp', 'analytics-read.js'), '// here\n');
+    return { command: 'node', args: [path.join(root, 'src', 'mcp', 'analytics-read.js')] };
+  };
+  for (const f of [m.at.desktop, m.at.definition, m.at.record]) fs.unlinkSync(f);
+  put(m.at.claude, { mcpServers: { before: at('mhw'), after: at('phw'), theirs: at('other') } });
+  assert.equal(m.run('install').code, 0);
+  assert.deepEqual(Object.keys(json(m.at.claude).mcpServers), ['theirs']);
+});

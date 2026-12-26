@@ -171,7 +171,8 @@ test("the installed phw is found under the global prefix npx hands over, and onl
   r = runner({ modules });
   assert.equal(fromNpx(root, 'v' + VERSION, {}, { ...ENV, npm_config_global_prefix: path.join(base, 'empty-prefix') }, sink().io, r.run, (_e, args) => { got = args; return 0; }), 0);
   assert.equal(got[0], path.join(modules, 'phw', 'bin', 'phw.js'));
-  assert.deepEqual(r.npm().map((c) => c[1]), ['pack', 'install', 'root']);
+  // Twice: for the package under its former name before the install, and for phw after it.
+  assert.deepEqual(r.npm().map((c) => c[1]), ['root', 'pack', 'install', 'root']);
 });
 
 test('the npx route stops, and says so, when a step of npm fails: nothing is handed over', () => {

@@ -416,6 +416,8 @@ test('#733: the retired term check: an earlier install\'s entry is removed by ev
   const foreign = { type: 'prompt', prompt: 'the owner own check: $ARGUMENTS' };
   const left = { type: 'prompt', prompt: JUDGE_ID + '. an older wording $ARGUMENTS', model: 'm', timeout: 30 };
   const start = obj(JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [foreign] }, { hooks: [left] }] } }));
+  // The text that v11.0.0 to v11.3.2 wrote: a record on the machine, whatever phw is called now (ADR-0078).
+  assert.equal(JUDGE_ID, 'mhw third-party term check (#589)');
   const judges = (/** @type {any} */ doc) => (doc.get('hooks')?.get('UserPromptSubmit') || []).flatMap((/** @type {any} */ g) => g.get('hooks'))
     .filter((/** @type {any} */ h) => String(h.get('prompt') ?? '').includes(JUDGE_ID));
   assert.equal(judges(start).length, 1);

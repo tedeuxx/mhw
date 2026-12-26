@@ -77,6 +77,8 @@ npm install -g github:tedeuxx/phw#vX.Y.Z   # puts the phw command on PATH; insta
 phw install                                # lists what will change, asks for your password once if needed, installs
 ```
 
+If this machine has `mhw`, phw's former name, use the one-command form below: npm refuses the first line (`EEXIST`).
+
 **Without a profile of your own, `phw install` applies the one of this repository's owner.** Write yours first
 ([Install phw with your own profile](docs/new-workstation.md)), or run `WORKSTATION_OVERLAY=none phw install` for the baseline alone.
 
@@ -84,7 +86,7 @@ Replace `vX.Y.Z` with a [release](https://github.com/tedeuxx/phw/releases). Add 
 Linux, and on Windows under WSL or Git Bash, remove with `phw uninstall` **before** `npm uninstall -g phw`.
 
 One command does both steps on macOS and Linux, `npx -y github:tedeuxx/phw#vX.Y.Z install` (X.Y.Z from
-v11.0.0; the bare form takes the newest release, a new major included)
+v13.0.0; the bare form takes the newest release, a new major included)
 ([#584](https://github.com/tedeuxx/phw/issues/584)); it is not atomic: a failure part way can leave a partial install, and the next `phw install`, in a terminal, offers to roll it back ([#551](https://github.com/tedeuxx/phw/issues/551)). Since
 [#550](https://github.com/tedeuxx/phw/issues/550) the install steps' file writes are recorded in a journal
 and `phw status` names a run that stopped part-way; the npx route's own `npm pack` and `npm install -g`

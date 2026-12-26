@@ -10,10 +10,10 @@ import { fileURLToPath } from 'node:url';
 /**
  * A recorded text with today's name: the golden files were recorded when phw was called mhw, and they stay as they
  * were recorded. Both names have three letters, so no padding or column moves. What an earlier release wrote on a
- * machine keeps its name: the backup suffix (.pmhwc-), the prompt hook it registered and its container sessions.
+ * machine keeps its name: the backup suffix (.pmhwc-), the prompt hook and the term check it registered, and its container sessions.
  * @param {string} text
  */
-export const renamed = (text) => text.replace(/(PMHWC|pmhwc|localhost\/mhw-session|mhw-login-\w+|bin\/mhw\.js(?:\\?["'\\])* hook prompt)|mhw|MHW/g,
+export const renamed = (text) => text.replace(/(PMHWC|pmhwc|localhost\/mhw-session|mhw-login-\w+|mhw third-party term check|bin\/mhw\.js(?:\\?["'\\])* hook prompt)|mhw|MHW/g,
   (m, kept) => kept ?? (m === 'mhw' ? 'phw' : 'PHW'));
 
 /**

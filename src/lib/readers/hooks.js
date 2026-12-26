@@ -27,8 +27,8 @@ export const OLD_PASTE = 'clipboard_guard.py';
 /** @param {string} harness */
 export const oldPasteLeftover = (harness) => 'removed Python paste filter still registered (' + harness + ')';
 const PASTE_NODE = /^(?:\/bin\/sh -c ')?\/usr\/bin\/env -u NODE_OPTIONS -u NODE_ICU_DATA -u NODE_PATH -u NODE_COMPILE_CACHE "([^"]+)" "([^"]+)" prompt --harness /;
-/** `phw hook prompt`'s command (user layer: bin/phw.js; admin layer: its hook-entry.js copy), removed by #600. */
-const HOOK_PROMPT = /"[^"]*[\\/](?:bin[\\/]phw|hook-entry)\.js" (?:hook prompt )?--harness /;
+/** `phw hook prompt`'s command (user layer: bin/mhw.js, phw's name then; admin layer: its hook-entry.js copy), removed by #600. */
+const HOOK_PROMPT = /"[^"]*[\\/](?:bin[\\/]mhw|hook-entry)\.js" (?:hook prompt )?--harness /;
 /** @param {string} harness */
 export const hookPromptLeftover = (harness) => 'removed phw hook prompt still registered (' + harness + ')';
 

@@ -46,7 +46,9 @@ function isPhws(at, recorded) {
   const root = at.replace(STARTS, '');
   if (/(?:^|[\\/])node_modules[\\/]mhw$/.test(root)) return true;
   try {
-    if (JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))?.name === 'mhw') return path.isAbsolute(at);
+    const name = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))?.name;
+    // A checkout that has moved past the rename says phw.
+    if (name === 'mhw' || name === 'phw') return path.isAbsolute(at);
   } catch {
     // no package there, or not one phw can read
   }
