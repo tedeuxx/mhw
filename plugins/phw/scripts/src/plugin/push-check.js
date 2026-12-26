@@ -4,11 +4,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { actionsOf, blocked, fixedSpans, loadConfig, preToolCheck, quotesOnly, withoutCommandAttribution } from '../hooks/pattern-check.js';
+import { actionsOf, blocked, fixedSpans, gitOnPath, loadConfig, preToolCheck, quotesOnly, withoutCommandAttribution } from '../hooks/pattern-check.js';
 import { categories } from '../lib/clean.js';
 
 /** @param {string} dir */
-const isRepository = (dir) => fs.existsSync(dir) && spawnSync('git', ['-C', dir, 'rev-parse', '--git-dir'], { stdio: 'ignore', timeout: 5000 }).status === 0;
+function isRepository(dir) {
+  const git = gitOnPath(process.env);
+  return git !== null && fs.existsSync(dir) && spawnSync(git, ['-C', dir, 'rev-parse', '--git-dir'], { stdio: 'ignore', timeout: 5000 }).status === 0;
+}
 
 try {
   const raw = fs.readFileSync(0);

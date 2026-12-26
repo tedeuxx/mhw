@@ -53,26 +53,27 @@ const KEYWORDS = new Set(['if', 'then', 'elif', 'else', 'while', 'until', 'do', 
  * heredocs and comments can tell the bracket that closes it from one in a commit message.
  */
 class Reader {
+  closed = false;
+  word = '';
+  inWord = false;
+  /** @type {'' | 'read' | 'write'} what the next word is, after a redirection */
+  redirect = '';
+  /** @type {Command} */
+  cmd = { words: [], reads: [] };
+  /** @type {Command[]} */
+  out = [];
+  /** @type {{ end: string, tabs: boolean, literal: boolean }[]} */
+  heredocs = [];
+  cases = 0; // open `case` commands: a pattern's `)` closes nothing
+  /** @type {number[]} the open `(`, each with the count of `case` it was opened in */
+  brackets = [];
+
   /** @param {string} text @param {{ from?: number, nested?: boolean, values?: boolean }} [at] nested: stop at the closing bracket; values: an array's, not commands */
   constructor(text, { from = 0, nested = false, values = false } = {}) {
     this.t = text;
     this.i = from;
     this.isNested = nested;
     this.values = values;
-    this.closed = false;
-    this.word = '';
-    this.inWord = false;
-    /** @type {'' | 'read' | 'write'} what the next word is, after a redirection */
-    this.redirect = '';
-    /** @type {Command} */
-    this.cmd = { words: [], reads: [] };
-    /** @type {Command[]} */
-    this.out = [];
-    /** @type {{ end: string, tabs: boolean, literal: boolean }[]} */
-    this.heredocs = [];
-    this.cases = 0; // open `case` commands: a pattern's `)` closes nothing
-    /** @type {number[]} the open `(`, each with the count of `case` it was opened in */
-    this.brackets = [];
   }
 
   endWord() {

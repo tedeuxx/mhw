@@ -12,9 +12,12 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { onPath } from '../../src/lib/onpath.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const plugin = process.argv.includes('--plugin') ? path.join(ROOT, 'plugins', 'phw') : null;
+const claude = onPath('claude', process.env);
+if (!claude) throw new Error('claude is not on PATH');
 /** @type {[string, Record<string, unknown>][]} */
 const calls = JSON.parse(fs.readFileSync(0, 'utf8'));
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'phw-oracle-'));
@@ -72,7 +75,7 @@ server.listen(0, '127.0.0.1', () => {
   const { port } = /** @type {import('node:net').AddressInfo} */ (server.address());
   const args = ['-p', 'go', '--max-turns', String(calls.length + 5), ...(plugin ? ['--plugin-dir', plugin] : [])];
   const env = { PATH: process.env.PATH, HOME: home, ANTHROPIC_BASE_URL: 'http://127.0.0.1:' + port, ANTHROPIC_API_KEY: 'stand-in', DISABLE_AUTOUPDATER: '1', CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1' };
-  const c = spawn('claude', args, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] });
+  const c = spawn(claude, args, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] });
   c.stdout.pipe(process.stderr);
   c.stderr.pipe(process.stderr);
   c.on('close', () => {
