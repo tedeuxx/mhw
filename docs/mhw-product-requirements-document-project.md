@@ -447,7 +447,9 @@ His words are translated from Portuguese. Where the words are the option he pick
    from decision 77. Proposed, not settled by the owner: this version proves adoption by another developer, and adoption by someone who does not
    program comes in the next one.
 8. **A claude.ai project thread gets none of the protections** when measured
-   ([#798](https://github.com/tedeuxx/mhw/issues/798)).
+   ([#798](https://github.com/tedeuxx/mhw/issues/798)). *(Later on 2026-12-26: that is of an install. The account's
+   plugin stands in there, with hooks in place of the deny list
+   ([ADR-0079](adr/0079-a-generated-plugin-carries-phw-into-project-threads.md)).)*
 
 ### Where each decision was taken
 
