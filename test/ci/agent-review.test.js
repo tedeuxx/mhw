@@ -17,7 +17,7 @@ import { ROOT, read } from '../helpers/method-home.js';
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'phw-review-'));
 after(() => fs.rmSync(work, { recursive: true, force: true }));
 const CODE = read(path.join(ROOT, '.github/workflows/agent-review.yml')).replaceAll('\r\n', '\n').split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
-const [, LOOKUP, REVIEW, PUBLISH] = CODE.split(/^ {2}(?=(?:lookup|review|publish):$)/m);
+const [, LOOKUP, ASK, PROVE, REVIEW, PUBLISH] = CODE.split(/^ {2}(?=(?:lookup|ask|prove|review|publish):$)/m);
 /** @param {string} job */
 const steps = (job) => job.split('\n    steps:\n')[1].split(/^ {6}- /m).slice(1);
 const HEAD = 'a'.repeat(40);
@@ -28,24 +28,38 @@ describe('the workflow', () => {
     assert.match(CODE, /\non:\n {2}workflow_run:\n {4}workflows: \[tests\]\n {4}types: \[completed\]\n\npermissions: \{\}\n/);
     for (const c of ["workflow_run.event == 'pull_request'", "workflow_run.conclusion == 'success'", 'workflow_run.head_repository.full_name == github.repository']) assert.ok(LOOKUP.split('runs-on:')[0].includes(c), c);
     assert.doesNotMatch(CODE, /upload-artifact|continue-on-error|inherit|\bref:/);
-    assert.equal(CODE.match(/persist-credentials: false/g)?.length, 3);
+    assert.equal(CODE.match(/persist-credentials: false/g)?.length, 5);
   });
 
-  test('one step holds the token, in the environment, with no GitHub token and nothing that writes', () => {
-    assert.equal(CODE.match(/environment: /g)?.length, 1);
-    assert.match(REVIEW, /\n {4}environment: agent-review\n/);
-    assert.equal(CODE.match(/secrets\./g)?.length, 2);
+  test('two steps hold the token, in the environment, with no GitHub token and nothing that writes', () => {
+    assert.equal(CODE.match(/environment: /g)?.length, 2);
+    assert.equal(CODE.match(/secrets\./g)?.length, 3);
     assert.ok(LOOKUP.includes('EVERY_BRANCH: ${{ secrets.' + TOKEN + " != '' }}"));
-    const holding = steps(REVIEW).filter((s) => s.includes('secrets.'));
-    assert.equal(holding.length, 1);
-    assert.match(holding[0], /agent-review\.js run\n/);
-    assert.doesNotMatch(holding[0], /github\.token|GH_TOKEN/);
-    assert.doesNotMatch(REVIEW.split('steps:')[0], /: write/);
+    for (const job of [ASK, REVIEW]) {
+      assert.match(job, /\n {4}environment: agent-review\n/);
+      const holding = steps(job).filter((s) => s.includes('secrets.'));
+      assert.equal(holding.length, 1);
+      assert.match(holding[0], /agent-review\.js run\n/);
+      assert.doesNotMatch(holding[0], /github\.token|GH_TOKEN/);
+      assert.doesNotMatch(job.split('steps:')[0], /: write/);
+    }
+  });
+
+  test('the job that runs the pull request\'s code has no token, no environment and no permission but to read the public code', () => {
+    assert.doesNotMatch(PROVE, /secrets\.|environment:|github\.token|GH_TOKEN/);
+    assert.match(PROVE, /\n {4}permissions:\n {6}contents: read\n {4}outputs:/);
+    assert.equal(CODE.match(/agent-review\.js prove/g)?.length, 1);
+    assert.doesNotMatch(CODE, /contents: write/);
     assert.doesNotMatch(PUBLISH, /secrets\.|environment:/);
   });
 
+  test('the review runs even when the proof is missing, so that the pull request gets its refusal', () => {
+    for (const job of [PROVE, REVIEW]) assert.ok(job.includes("if: ${{ !cancelled() && needs.lookup.outputs.number != '' }}"));
+    assert.ok(REVIEW.includes('PROOF: ${{ needs.prove.outputs.proof }}'));
+  });
+
   test('nothing from the event is written into a shell line, and every action is pinned as tests.yml pins it', () => {
-    for (const s of [LOOKUP, REVIEW, PUBLISH].flatMap(steps)) if (s.includes('run:')) assert.doesNotMatch(s.slice(s.lastIndexOf('run:')), /\$\{\{/);
+    for (const s of [LOOKUP, ASK, PROVE, REVIEW, PUBLISH].flatMap(steps)) if (s.includes('run:')) assert.doesNotMatch(s.slice(s.lastIndexOf('run:')), /\$\{\{/);
     const known = read(path.join(ROOT, '.github/workflows/tests.yml'));
     for (const [, u] of CODE.matchAll(/- uses: (\S+)/g)) assert.ok(/@[0-9a-f]{40}$/.test(u) && known.includes('uses: ' + u), u);
   });
@@ -78,7 +92,7 @@ describe('the lookup', () => {
 
 describe('the reviewer', () => {
   test('is held to reading, in one folder, with no project file and no other tool', () => {
-    const a = review.reviewArgs('quality-assurance', '/p', as);
+    const a = review.reviewArgs('quality-assurance', '/p', as, review.REQUESTS);
     assert.ok(a.includes('--restricted') && a.includes('--strict-mcp-config'));
     assert.equal(a[a.indexOf('--tools') + 1], 'Read,Grep,Glob,Skill');
     assert.equal(a[a.indexOf('--permission-mode') + 1], 'dontAsk');
@@ -103,9 +117,13 @@ describe('the reviewer', () => {
     assert.deepEqual(left, ['"big": 1048577 bytes', '"link": a symbolic link']);
   });
 
-  test('its task carries the skills its brief preloads, and names what it cannot do', () => {
-    const t = review.task('quality-assurance', { repo: 'o/r', number: '7', head: HEAD, base: 'rc/next' }, ['PRELOADED']);
-    for (const s of ['#7', HEAD, 'PRELOADED', 'you run nothing', 'never an approval', 'APPROVE-PENDING-HUMAN']) assert.ok(t.includes(s), s);
+  test('its task carries the skills its brief preloads: first it asks, then it decides', () => {
+    const o = { repo: 'o/r', number: '7', head: HEAD, base: 'rc/next' };
+    const [ask, decide, lens] = [review.task('quality-assurance', true, o, ['PRELOADED']), review.task('quality-assurance', false, o, ['PRELOADED']), review.task('harness-engineer', false, o, ['PRELOADED'])];
+    for (const t of [ask, decide, lens]) for (const s of ['#7', HEAD, 'PRELOADED']) assert.ok(t.includes(s), s);
+    assert.ok(ask.includes('give no verdict') && !ask.includes('You decide'));
+    assert.ok(decide.includes('Missing proof is a refusal') && decide.includes('APPROVE-PENDING-HUMAN'));
+    assert.ok(lens.includes('leave the lens OPEN') && !lens.includes('`criteria`'));
     assert.deepEqual(review.issuesOf('Refs #3\nit does close #4 here\nCloses #5\nCloses #3'), ['3', '5']);
   });
 
@@ -145,6 +163,126 @@ const reply = ${reply}, tools = ${tools}.map((name) => ({ name }));
     assert.deepEqual([ran.code, ran.result.structured_output], [0, 1]);
     assert.equal(lines.length, 1);
     assert.match(lines[0], /^ {2}\d\d:\d\d:\d\d Read a ::error::x$/);
+  });
+});
+
+const q = (/** @type {object} */ o = {}) => ({ criterion: 'Tests', why: 'w', command: 'c', edits: [{ file: 'f', find: 'a', replace: 'b' }], ...o });
+
+describe('the proof', () => {
+  /** @param {string} name @param {Record<string, string>} files */
+  const tree = (name, files) => {
+    const d = path.join(work, name);
+    fs.mkdirSync(d);
+    for (const [f, text] of Object.entries(files)) fs.writeFileSync(path.join(d, f), text);
+    return d;
+  };
+
+  test('a request out of its shape, or one too many, is refused', () => {
+    assert.equal(review.requestsOf(JSON.stringify([q(), q({ edits: [] })])).length, 2);
+    for (const bad of [null, {}, [q({ command: ' ' })], [q({ edits: null })], [q({ edits: [{ file: 'f', find: '', replace: '' }] })], [q({ why: 1 })], [null], Array(review.MAX_REQUESTS + 1).fill(q())]) {
+      assert.throws(() => review.requestsOf(JSON.stringify(bad)), /shape/);
+    }
+  });
+
+  test('an edit changes one text that is there once, and never writes out of the copy', { skip: process.platform === 'win32' }, () => {
+    const d = tree('edit', { f: 'a b b' });
+    fs.writeFileSync(path.join(work, 'out'), 'a');
+    fs.symlinkSync(path.join(work, 'out'), path.join(d, 'link'));
+    fs.symlinkSync(work, path.join(d, 'dir'));
+    const at = (/** @type {string} */ file, /** @type {string} */ find) => review.edit(d, [{ file, find, replace: '$& $1' }]);
+    assert.equal(at('f', 'a'), '');
+    assert.equal(fs.readFileSync(path.join(d, 'f'), 'utf8'), '$& $1 b b');
+    assert.match(at('f', 'b'), /exactly once/);
+    assert.match(at('f', 'zz'), /exactly once/);
+    for (const f of ['link', 'dir/out', '../out', path.join(work, 'out'), 'none', '.']) assert.match(at(f, 'a'), /no such file/, f);
+    assert.equal(fs.readFileSync(path.join(work, 'out'), 'utf8'), 'a');
+  });
+
+  test('its container has no network, no privilege and nothing of the job\'s environment', () => {
+    const a = review.containerArgs('/copy', 'x');
+    assert.equal(a[a.indexOf('--network') + 1], 'none');
+    assert.ok(!review.containerArgs('/copy', 'x', { network: true }).includes('--network'));
+    assert.equal(a[a.indexOf('--cap-drop') + 1], 'ALL');
+    assert.deepEqual(a.filter((_, i) => a[i - 1] === '-e'), ['HOME=/tmp/home']);
+    assert.deepEqual(a.filter((_, i) => a[i - 1] === '-v'), ['/copy:/work', ROOT + ':/phw:ro']);
+    for (const o of ['--privileged', '--env-file', '--volume', '--mount', '--pid', '--env']) assert.ok(!a.includes(o), o);
+    assert.ok(read(path.join(ROOT, '.github/workflows/tests.yml')).includes(review.IMAGE));
+  });
+
+  /** @param {import('../../.github/scripts/agent-review.js').Request[] | null} requests @param {(command: string, edited: boolean) => number | null} code @param {number} [step] */
+  const prove = (requests, code, step = 0) => {
+    let [n, t] = [0, 0];
+    /** @type {string[]} */
+    const ran = [];
+    const r = review.prove({ requests, base: HEAD, now: () => (t += step), log: () => {}, fresh: () => { const d = tree('prove-' + n++ + '-' + Math.random(), { f: 'a' }); return { dir: d, drop: () => fs.rmSync(d, { recursive: true }) }; },
+      run: (dir, command) => { const edited = fs.readFileSync(path.join(dir, 'f'), 'utf8') === 'b'; ran.push(command + (edited ? '+' : '')); return { code: command.includes('revert-check') ? 0 : code(command, edited), output: 'OUT' }; } });
+    return { ...r, ran: ran.slice(1) };
+  };
+
+  test('a mutation is judged against the same command without it, from a clean copy each time', () => {
+    const seen = prove([q(), q({ criterion: 'Gates' })], (_c, edited) => (edited ? 1 : 0));
+    assert.deepEqual([seen.whole, seen.ran], [true, ['c', 'c+', 'c+']]);
+    assert.match(seen.text, /# request 1, for Tests: exit 1, and 0 without the edits: the mutation was NOTICED\n/);
+    assert.match(prove([q()], () => 0).text, /NOT NOTICED/);
+    const plain = prove([q({ edits: [] })], () => 7);
+    assert.deepEqual([plain.whole, plain.ran], [true, ['c']]);
+    assert.match(plain.text, /for Tests: exit 7\n/);
+  });
+
+  test('what has no result is named, and the proof is not whole', () => {
+    for (const [what, r] of /** @type {[string, ReturnType<typeof prove>][]} */ ([['the control is red', prove([q()], () => 1)], ['cut short', prove([q({ edits: [] })], () => null)],
+      ['no such text', prove([q({ edits: [{ file: 'f', find: 'z', replace: '' }] })], () => 0)]])) {
+      assert.deepEqual([r.whole, r.why], [false, 'request 1'], what);
+      assert.match(r.text, /NO RESULT/);
+    }
+    assert.deepEqual([prove(null, () => 0).whole, prove(null, () => 0).why], [false, 'the requests of the first pass']);
+    assert.match(prove([q({ edits: [] })], () => 0, 20 * 60000).text, /time was used up/);
+    const many = prove(Array(review.MAX_REQUESTS).fill(q()), () => 0);
+    assert.ok(JSON.stringify(many).length < 100000);
+  });
+});
+
+describe('the decision', () => {
+  const criteria = review.criteriaOf(read(path.join(ROOT, 'method/skills/definition-of-done/SKILL.md')).replaceAll('\r\n', '\n'));
+  const facts = { red: [], hold2: true, high: false, unproved: '' };
+  const all = criteria.map((name) => ({ name, state: 'met', proof: 'p' }));
+  const said = { verdict: 'APPROVE-AND-MERGE', summary: 's', review: 'r', criteria: all };
+
+  test('the criteria are the ones of the skill', () => {
+    assert.deepEqual(criteria, ['Scope', 'Traceability', 'Tests', 'Gates', 'Decision recorded', 'Observability', 'Documents', 'History', 'Production', 'Published content', 'Reach', 'Native first']);
+    assert.throws(() => review.criteriaOf('## none'), /could not be read/);
+  });
+
+  test('an approval stands only on a proof for each criterion, green gates and a whole proof', () => {
+    assert.equal(review.settle(said, criteria, facts), said);
+    const change = (/** @type {object} */ c) => ({ ...said, criteria: all.map((x, i) => (i === 2 ? { ...x, ...c } : x)) });
+    assert.equal(review.settle(change({ state: 'n/a' }), criteria, facts).verdict, 'APPROVE-AND-MERGE');
+    for (const [r, f, why] of /** @type {[import('../../.github/scripts/agent-review.js').Review, object, RegExp][]} */ ([[change({ state: 'no proof' }), {}, /Tests: no proof/], [change({ state: 'not met' }), {}, /Tests: not met/], [change({ proof: ' ' }), {}, /nothing to show/],
+      [{ ...said, criteria: all.slice(1) }, {}, /Scope: answered not at all/], [{ ...said, criteria: [...all, all[0]] }, {}, /more than once/], [{ ...said, criteria: undefined }, {}, /Native first/],
+      [said, { red: ['scan: failure'] }, /not green .*scan: failure/], [said, { unproved: 'request 2' }, /no result for: request 2/], [change({ state: 'no proof' }), { hold2: false }, /no proof/]])) {
+      const got = review.settle(r, criteria, { ...facts, ...f });
+      assert.equal(got.verdict, 'REQUEST-CHANGES');
+      assert.match(got.review, why);
+      assert.equal(review.settle({ ...r, verdict: 'APPROVE-PENDING-HUMAN' }, criteria, { ...facts, ...f }).verdict, 'REQUEST-CHANGES');
+    }
+  });
+
+  test('a hold leaves the merge to the owner, and a refusal is never changed', () => {
+    for (const f of [{ hold2: false }, { high: true }]) assert.equal(review.settle(said, criteria, { ...facts, ...f }).verdict, 'APPROVE-PENDING-HUMAN');
+    const no = { ...said, verdict: 'REQUEST-CHANGES', criteria: [] };
+    assert.equal(review.settle(no, criteria, { ...facts, red: ['x'] }), no);
+    assert.ok(review.HOLD_CLEAR.test('HOLD 2: CLEAR\n') && !review.HOLD_CLEAR.test('HOLD 2: APPLIES\nwhy: HOLD 2: CLEAR\nHOLD 2: CLEAR\n'));
+    assert.ok(review.RISK_LOW.test('release-risk: low\n') && !review.RISK_LOW.test('release-risk: high\nrelease-risk: low\n'));
+  });
+
+  test('the gates are the ones that the ruleset requires, and any other that is red or still runs', () => {
+    const settings = JSON.parse(read(path.join(ROOT, 'global/github-repo-settings.json')));
+    for (const base of ['rc/next', 'main']) assert.deepEqual(review.required(settings, base), ['delivery-ci', 'scan', 'semver-label', 'SonarCloud Code Analysis', 'review/route']);
+    assert.throws(() => review.required(settings, 'x'), /no required status/);
+    const run = (/** @type {number} */ id, /** @type {string} */ name, /** @type {string | null} */ conclusion) => ({ id, name, conclusion, status: 'in_progress' });
+    const statuses = [{ context: 's', state: 'success' }, { context: 'review/quality-assurance', state: 'pending' }, { context: 'agent-review/quality-assurance', state: 'pending' }];
+    assert.deepEqual(review.notGreen(['a', 's'], [run(2, 'a', 'success'), run(1, 'a', 'failure'), run(3, 'macos', 'skipped')], statuses), []);
+    assert.deepEqual(review.notGreen(['a', 'b', 'c'], [run(1, 'a', 'success'), run(2, 'a', null), run(3, 'b', 'skipped'), run(4, 'd', 'failure')], statuses), ['a: in_progress', 'b: skipped', 'c: missing', 'd: failure']);
   });
 });
 

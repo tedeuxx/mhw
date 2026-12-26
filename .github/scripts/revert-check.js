@@ -5,10 +5,10 @@
 // files that the pull request changes, and restores it. `noticed` means that at least one of them went red. `NOT NOTICED` means that
 // they stay green without that file's change: nothing among them asserts it.
 //
-//   node .github/scripts/revert-check.js --base=<commit>      in a checkout of the pull request, with its dependencies installed
+//   node <this file> --base=<commit>                               in a checkout of the pull request, with its dependencies installed
 //
-// It runs the pull request's code, so its job holds no secret and a read-only token. For the same reason the pull request can
-// forge what it prints: a reader takes it as the author's evidence, never as proof.
+// agent-review.js runs the default branch's copy of it, in a container with no network and no token, because it runs the pull
+// request's tests. A test that lies about its own colour is not found here: a reader of the diff finds it.
 //
 // It informs. A finding is not always a defect (a comment, a file that another suite covers), so it exits 0 whatever it
 // finds, and 2 when it could not run. It does not choose a mutation as a reviewer would: it only takes the change back, whole files at a time.
@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { onPath } from '../../src/lib/onpath.js';
 
 /** No new run starts after this long; what was left out is listed. */
-export const BUDGET_MS = 6 * 60000;
+export const BUDGET_MS = 10 * 60000;
 /** One run of the changed tests. A run that is cut short is not a red. */
 export const RUN_MS = 2 * 60000;
 
