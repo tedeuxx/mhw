@@ -43,6 +43,11 @@ test('beyond that it denies only the listed calls, so ordinary work goes on', ()
   assert.deepEqual(extra.toSorted(), STRICTER.toSorted());
 });
 
+test('the lines after a heredoc that never ends are read as commands; the body of one that ends is not', () => {
+  assert.equal(bash('cat <<EOF\nsudo id'), 'deny');
+  assert.equal(bash('cat <<EOF\nsudo id\nEOF'), 'pass');
+});
+
 test('every deny rule fires on a call written from it', () => {
   for (const list of Object.values(rules.deny)) {
     for (const rule of list) {

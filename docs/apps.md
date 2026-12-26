@@ -19,7 +19,8 @@ folders, not seen in a real session of that app. *Documented*: the vendor says s
 | **Chat**: claude.ai, desktop, mobile | no | by hand, in the account preferences | no | no | no |
 
 - **A cloud session gets phw from its environment**, not from your machine. The environment's
-  [setup script](runbooks/cloud-environment.md) installs it, and a session with another environment has none of it.
+  [setup script](runbooks/cloud-environment.md) installs it, or your account's
+  [plugin](architecture.md#where-phw-cannot-be-installed-the-plugin) brings it. A session with neither has none of it.
 - **In a cloud session the agent runs as root**, so file ownership does not protect the managed layer there.
 - **Cowork is a requirement and is not built.** Until it is, count on nothing from phw in it. On your machine it reads
   the managed settings by default, except in its full VM sandbox
@@ -89,7 +90,7 @@ what is in use. Source: [model configuration](https://code.claude.com/docs/en/mo
 | --- | --- | --- | --- |
 | MCP server on the machine | Claude Code's configuration, or the desktop app's own | the app that it was set up in | installs one, `chrome-devtools`, in Claude Code |
 | Connector | your claude.ai account | Claude Code, Cowork and Chat | installs none. In Claude Code, asks before the listed tools send, publish or delete |
-| Plugin on the account | your claude.ai account | Cowork and Chat, and Claude Code as a synced plugin | installs none |
+| Plugin on the account | your claude.ai account | Cowork and Chat, and Claude Code as a synced plugin | is one itself ([how to add it](architecture.md#where-phw-cannot-be-installed-the-plugin)); installs no other |
 
 - Connect and disconnect connectors and account plugins on claude.ai, under *Customize*. No file on your machine does it.
 - **The list of what a developer wants connected belongs in their profile**, with the reason for each. phw does not connect

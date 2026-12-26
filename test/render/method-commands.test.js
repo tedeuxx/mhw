@@ -54,8 +54,6 @@ const RITE_COMMAND_HISTORY = /** @type {string[][]} */ ([]);
 // The old names, removed at #524. None may render in any carrier.
 /** @type {Record<string, string>} */
 const RETIRED = { 'new-idea': 'new-prd', 'idea-to-issues': 'prd-to-issues' };
-// The rites' notice heading, corrected on #579: the hooks are the plugin mirror's, and they did not retire.
-const MIRROR_NOTE = "> **Read this first: hooks named below are the plugin mirror's, not controls you have (#61).**";
 // Phrases that carry the behaviour the Issues require, beyond the headings.
 /** @type {Record<string, string[]>} */
 const PHRASES = {
@@ -302,16 +300,13 @@ describe('rites', () => {
       for (const [h, p] of Object.entries(skillCarriers(r.home.root, name))) assert.ok(head(p).includes('name: ' + JSON.stringify(name)), name + ' ' + h);
     }
   });
-  // sprint-review names no plugin hook any more, so it carries no note about them (#757).
-  test('headings and the retired note reach every carrier', () => {
+  test('headings reach every carrier', () => {
     const missing = [];
     for (const [name, headings] of Object.entries(RITES)) {
       for (const [h, p] of Object.entries(skillCarriers(r.home.root, name))) {
         const text = read(p);
         const lines = text.split('\n');
         missing.push(...headings.filter((x) => !lines.includes(x)).map((x) => name + '/' + h + ': ' + x));
-        // A rite that names no plugin hook needs no note about them (#757).
-        if (/hooks named below/i.test(text) && !text.includes(MIRROR_NOTE)) missing.push(name + '/' + h + ': the mirror-hooks note');
       }
     }
     assert.deepEqual(missing, []);
@@ -319,9 +314,7 @@ describe('rites', () => {
   test('no plugin-namespaced invocation', () => {
     for (const name of Object.keys(RITES)) {
       const text = read(path.join(SOURCE, 'skills', name, 'SKILL.md'));
-      const after = text.split(MIRROR_NOTE)[1];
-      const body = after === undefined ? text : after.slice(after.indexOf('\n\n') + 2);
-      assert.doesNotMatch(body, /\/tadeumendonca-skills:[a-z]/, name);
+      assert.doesNotMatch(text, /\/tadeumendonca-skills:[a-z]/, name);
     }
     assert.doesNotMatch(read(path.join(SOURCE, 'skills', 'autonomy', 'SKILL.md')), /\/tadeumendonca-skills:(sprint|funnel)/);
   });

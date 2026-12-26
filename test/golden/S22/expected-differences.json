@@ -607,5 +607,59 @@
     "head": "the user layer only; a session flag can drop it \\(--setting-sources project, measured\\); install the admin copy with \\./mhw install",
     "replace": "<the user layer; the admin copy is to be installed>",
     "why": "#759 (decision 62, PR #794): the case's old drop-in denies one rule, Bash(sudo:*), which the shared list now spells Bash(sudo *). None of the current list is in that file, so the report says the user layer alone carries it, not that the admin copy is incomplete; the act it asks for is the same."
+  },
+  {
+    "case": [
+      "user-only",
+      "user-only-projects",
+      "admin-present",
+      "stamp-from-another-source",
+      "stale-hooks-and-legacy-dropin",
+      "package-layout",
+      "method-duplicate",
+      "models-policy"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "head": "(?<=\\n  protections      brief:? installed \\(an instruction\\)(?:; the baseline is in the admin layer, and no profile is chosen)?), with NO third-party rules",
+    "replace": "",
+    "why": "ADR-0077 (PR #799): status says it when the installed profile has no third-party rules, which is so in every case here. test/status/status.test.js holds the words."
+  },
+  {
+    "case": [
+      "admin-present"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "head": "(?<=\\n  protections      brief:? installed \\(an instruction\\)); the baseline is in the admin layer, and no profile is chosen",
+    "replace": "",
+    "why": "ADR-0077 (PR #799): with the admin layer the common brief is the managed CLAUDE.md, and the user file is left with the profile; status says where each one is. test/status/status.test.js holds the words."
+  },
+  {
+    "case": [
+      "admin-present"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "head": "(?<=\\n)  \\| OK {6}<ADMIN>/Library/Application Support/ClaudeCode/CLAUDE\\.md \\(release: v3\\.1\\.0; commit: c{40}\\)\\n",
+    "replace": "",
+    "why": "ADR-0077 (PR #799): the managed CLAUDE.md is a file of the admin layer, so the verbose view lists it."
+  },
+  {
+    "case": [
+      "nothing-installed",
+      "user-only-projects",
+      "admin-present",
+      "harnesses-settings-and-plugins"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "head": "(?<=^|\\n)(?:  \\| | {4})?NOTE    no third-party rules in the brief: phw does not know what you owe to employers and clients; write them in third-party\\.md, beside your profile\\.json\\n",
+    "replace": "",
+    "why": "ADR-0077 (PR #799): a profile without third-party rules is said on every check, which the verbose view shows, so the recorded output has one line fewer. test/install/install-user.test.js (9b4) holds the line and when it is printed; here only that exact line is allowed."
   }
 ]

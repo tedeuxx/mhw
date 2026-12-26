@@ -1,6 +1,6 @@
 # ADR-0077: The baseline brief goes to the managed layer, and personal rules go to the profile
 
-- **Status:** proposed; the owner decided the split on 2026-12-26, and this record waits for his merge of its pull request
+- **Status:** accepted (the owner's [approval on PR 799](https://github.com/tedeuxx/phw/pull/799#issuecomment-8098882076), 2026-12-26)
 - **Deciders:** the owner, in his project thread of 2026-12-26 ("you can split it", translated); written by Claude
 - **Date:** 2026-12-26
 - **Amends:** [ADR-0010](0010-global-brief-rendered-to-each-harness.md) (where the brief is installed) and

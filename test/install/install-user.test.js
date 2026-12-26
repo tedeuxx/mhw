@@ -656,9 +656,10 @@ test('9b2. a release that changes the baseline still installs on a profile compi
 
 test('9b4. install names a brief with no third-party rules, and only that one', { skip }, () => {
   const pd = dir('profile-third-party');
-  const note = (/** @type {string} */ home) => inst(dir(home), ['--overlay=' + pd]).out.split('\n').filter((l) => l === NO_THIRD_PARTY).length;
+  const note = (/** @type {string} */ home, /** @type {string[]} */ ...more) => inst(dir(home), ['--overlay=' + pd, ...more]).out.split('\n').filter((l) => l === NO_THIRD_PARTY).length;
   fs.writeFileSync(pd + '/AGENTS.md', '# Mine\n');
   assert.equal(note('home-third-party-none'), 1);
+  assert.equal(note('home-third-party-check', '--check'), 1, 'check says it too');
   fs.writeFileSync(pd + '/AGENTS.md', '# Mine\n\n' + THIRD_PARTY_HEADING + '\n\n- Mine.\n');
   assert.equal(note('home-third-party'), 0);
 });
