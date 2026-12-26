@@ -13,8 +13,8 @@ done
 
 case $1 in
   where)
-    if [ -n "$node" ]; then state="full: Node.js $("$node" --version) runs the checks"; else
-      state="reduced: Node.js was not found, so only sudo, rm -rf, forced pushes and .env files are refused, and prompts and pushes are not checked"; fi
+    if [ -n "$node" ] && echo '{"tool_name":"phw"}' | "$node" "$here/src/plugin/guard.js" >/dev/null 2>&1; then state="full: Node.js $("$node" --version) runs the checks"; else
+      state="reduced: Node.js was not found or cannot run the checks. A rough reading of each call refuses the usual forms of sudo, rm -r, a forced push and .env files; other forms can pass, and prompts and pushes are not checked"; fi
     cwd=$(sed -n 's/.*"cwd"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')
     if [ -n "$cwd" ] && [ -d "$cwd" ]; then seen="can"; else seen="cannot"; fi
     printf '{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"phw plugin protections in this session are %s. The hooks %s see the session'"'"'s working directory."}}\n' "$state" "$seen"
@@ -25,7 +25,12 @@ case $1 in
 esac
 [ "$1" = guard ] || exit 0
 
-if grep -Eq '"command"[[:space:]]*:.*(^|[^[:alnum:]_-])(sudo |rm -(rf|fr|Rf|fR)|git [^|;&]*push[^|;&]* (-f|--force|--mirror))|"[a-z_]*path"[[:space:]]*:[[:space:]]*"[^"]*/\.env[".]'; then
+# A line break in a JSON string is the two characters \n, so it is made a space before a word is looked for.
+start='(^|[^[:alnum:]_.-])'
+if sed 's/\\[nrt]/ /g' | grep -Eq -e "${start}sudo([^[:alnum:]_-]|\$)" \
+  -e "${start}rm( +-[^ ]+)* +(-[A-Za-z]*[rR]|--recursive)" \
+  -e "${start}git [^|;&]*push[^|;&]* (-[A-Za-z]*f|--force|--mirror|[+])" \
+  -e '(^|[^[:alnum:]_.])[.]env([^[:alnum:]_-]|$)'; then
   echo '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Blocked by phw (reduced check, Node.js not found): this call names a command or a file on the deny list. It was NOT run. Tell the owner what you needed."}}'
 fi
 exit 0

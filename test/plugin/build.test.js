@@ -1,4 +1,5 @@
 // The generated plugin (plugins/phw/) against its sources, and its hooks run the way Claude Code runs them.
+import '../helpers/isolate.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -88,8 +89,9 @@ test('without Node.js the worst calls are still refused, and the session start s
   fs.writeFileSync(script, fs.readFileSync(path.join(PLUGIN, 'scripts', 'run.sh'), 'utf8').replace(/^for n in .*; do$/m, 'for n in /no/node; do'));
   const run = (/** @type {string} */ check, /** @type {object} */ payload) => spawnSync('/bin/sh', [script, check], { input: JSON.stringify(payload), encoding: 'utf8' });
   const refused = (/** @type {Record<string, unknown>} */ input) => run('guard', { cwd: '/w', tool_input: input }).stdout.includes('"deny"');
-  for (const command of ['sudo id', 'cd x && sudo id', 'rm -rf x', 'git push --force', 'git -C x push -f']) assert.ok(refused({ command }), command);
-  for (const command of ['ls', 'git push origin feat', 'npm test', 'rm x']) assert.ok(!refused({ command }), command);
+  for (const command of ['sudo id', 'cd x && sudo id', 'rm -rf x', 'git push --force', 'git -C x push -f', 'git push -uf o x', 'git push origin +x',
+    'rm -r -f a', 'cat .env', 'cat a/.env', 'ls\nsudo id', '/usr/bin/sudo id']) assert.ok(refused({ command }), command);
+  for (const command of ['ls', 'git push origin feat', 'npm test', 'rm x', 'git push -u origin perf-x', 'node env.js', 'npm run test-rm -- -r']) assert.ok(!refused({ command }), command);
   assert.ok(refused({ file_path: '/w/.env' }));
   assert.ok(!refused({ file_path: '/w/env.js' }));
   assert.equal(run('prompt', { prompt: 'x' }).status, 0);
@@ -146,6 +148,8 @@ test('the build refuses a profile with no output, and an output folder that is n
   fs.writeFileSync(path.join(dir, 'mine.txt'), 'x');
   const build = (/** @type {string[]} */ ...a) => spawnSync(process.execPath, [path.join(ROOT, 'src/plugin/build.js'), ...a], { encoding: 'utf8' }).status;
   assert.equal(build('--profile=' + path.join(ROOT, 'overlay')), 2);
+  for (const inside of ['plugins/phw', 'plugins/mine/phw', '.']) assert.equal(build('--profile=' + path.join(ROOT, 'overlay'), '--output=' + path.join(ROOT, inside)), 2, inside);
+  assert.deepEqual(drift(), []);
   assert.notEqual(build('--profile=' + path.join(ROOT, 'overlay'), '--output=' + dir), 0);
   assert.ok(fs.existsSync(path.join(dir, 'mine.txt')));
 });

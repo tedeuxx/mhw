@@ -14,7 +14,8 @@
     "README.md",
     ".gitignore",
     ".gitattributes",
-    ".bumpversion.toml"
+    ".bumpversion.toml",
+    ".sonarcloud.properties"
   ],
   "artifacts": [
     {

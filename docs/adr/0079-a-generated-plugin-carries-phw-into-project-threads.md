@@ -38,14 +38,15 @@ Option 1.
 - **`src/plugin/build.js` writes `plugins/phw/`** from `global/AGENTS.md`, `global/permissions.json`, `method/` and the
   fixed-pattern check. The folder is committed, and a test fails when it differs from its sources.
 - **`guard.js` applies the deny list and asks before connector acts.** Its reference is Claude Code: `test/plugin/guard-corpus.json`
-  records what 2.1.358 did with 258 calls under the same rules. The guard refuses every call that Claude Code refused, and 16
+  records what 2.1.358 did with 288 calls under the same rules. The guard refuses every call that Claude Code refused, and 20
   that it did not, such as `bash -c 'sudo true'`. An error in it stops the call.
 - **The prompt check stops a credential only.** In a thread a prompt can be a relayed message, and nobody sees the notice there.
   The push check keeps every category.
 - **The brief goes in two texts**, because Claude Code cuts a hook's text at 10,000 characters. Three sections about an
   installed machine stay out.
 - **The exception to *Hooks only for existential risk*:** in this plugin, a hook may enforce the deny list and ask before a connector
-  act, because no native rule reaches these sessions. When a thread honours permission rules, the hook goes.
+  act, because no native rule reaches these sessions. When a thread honours permission rules, the hook goes. This record is
+  the exception: `global/AGENTS.md` keeps its text, because `phw install` registers none of these hooks.
 - **The skills and agents go in as the method has them**, without `cleanup`, which clears an installed machine. A plugin's agent
   answers only to `phw:<name>`, so each skill that names one opens with a line that says so. Measured on 2.1.358: a typed
   `/need-me` loads its text, and `phw:quality-assurance` starts with its preloaded skill and the rules.
@@ -56,10 +57,11 @@ Option 1.
 
 ## Consequences
 
-- Good: a thread refuses what the workstation refuses.
+- Good: a thread refuses every recorded call that the workstation refuses. The record is a sample, not a proof for every spelling.
 - Good: a change to the deny list or the brief reaches the plugin by one command, and a test holds it.
 - Bad: every tool call starts a Node.js process (about 80 ms for a shell command, measured in a container). Where the hooks
-  find no Node.js, only `sudo`, `rm -rf`, forced pushes and `.env` files are refused, and a line at session start says so.
+  find no Node.js, a rough reading refuses the usual forms of `sudo`, `rm -r`, a forced push and `.env` files; other forms can
+  pass, and a line at session start says so.
 - Bad: the guard reads command text. A command built at run time, a script file or a path with a wildcard passes, as it does
   with the native rules.
 - Bad: the rules can arrive after a session's first action, so a short text in the project's instructions is still useful.

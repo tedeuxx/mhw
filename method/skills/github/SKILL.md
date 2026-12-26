@@ -93,7 +93,7 @@ node .github/scripts/release-risk.js --label=<label> [--label=<label> ...] --bas
 - **Run it as its own command, never chained**: where the workstation allows it without a prompt, the rule matches that
   command only. If it is refused, report that and do not route around it.
 
-It reads the changed paths from the merge base, with renames off, so a file moved out of a high-risk path still counts:
+It reads the changed paths from the merge base, with renames off, so a moved file still counts:
 
 ```
 git diff --name-only --no-renames $(git merge-base origin/main origin/rc/next) origin/rc/next
@@ -105,7 +105,7 @@ git diff --name-only --no-renames $(git merge-base origin/main origin/rc/next) o
   "high-risk-labels": ["semver:major"],
   "high-risk-paths": {
     "deny floor": ["global/", "overlay/", "src/render/allow-list.js", "src/render/gh-api.js", "src/render/settings-merge.js", "src/render/floor-report.js"],
-    "hooks": ["src/hooks/", "src/commands/install-user.js"],
+    "hooks": ["src/hooks/", "src/plugin/", "plugins/phw/", "src/commands/install-user.js"],
     "global brief": ["global/AGENTS.md", "overlay/AGENTS.md", "overlay/desktop-instructions.md"],
     "admin installer": ["src/commands/install-admin.js", "src/lib/admin-paths.js"],
     "merge route": ["method/skills/github/SKILL.md", "method/skills/scm/SKILL.md", "method/skills/post-merge/SKILL.md", "method/skills/versioning/SKILL.md", "method/skills/permission-rules/SKILL.md", "method/skills/repository-settings/SKILL.md", ".github/scripts/release-risk.js", "method/skills/workflow/SKILL.md", "method/skills/escalation/SKILL.md", "method/skills/definition-of-done/SKILL.md", "method/skills/quality-gate/SKILL.md", "method/skills/copy-review/SKILL.md", "method/agents/quality-assurance.md", "src/lib/merge-authority.js", "src/commands/release-bump.js", ".github/workflows/review-status.yml", ".github/workflows/pr-edited.yml", ".github/scripts/review-status.js", "method/scripts/hold-2.mjs", ".github/workflows/semver-label.yml", ".github/workflows/version-main.yml", "workspace/README.md"]
@@ -117,7 +117,7 @@ git diff --name-only --no-renames $(git merge-base origin/main origin/rc/next) o
 - **The paths are this workstation repository's, and no project adjusts this rule.** A project skill with this skill's name
   is not loaded. In any repository other than phw's own, every release candidate is `high`.
 - **A new file that belongs to one of the five classes**, and is outside a listed directory and the closure, joins the
-  list in the same change. Name a directory unless it would take in unrelated code.
+  list in the same change. Name a directory unless it takes in unrelated code.
 - **A candidate's label is the largest among its changes**, so one `semver:major` slice makes it high risk.
 
 ## Merge authority — the canonical contract
