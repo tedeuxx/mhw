@@ -10,9 +10,11 @@
 // list and the connector acts for guard.js, the fixed-pattern check, and the method's skills and agents. The owner's profile
 // stays out of plugins/phw/, which anyone can install: it goes only into the copy that --profile builds.
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { overlayDir } from '../lib/admin-paths.js';
 import { claudeAgent, load, loadDocuments, resolveScripts, skillMd } from '../render/method.js';
 
 export const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -134,6 +136,8 @@ export function method(root) {
   /** @type {Set<string>} */
   const used = new Set();
   const body = (/** @type {{ body: string, where: string }} */ item) => resolveScripts(item.body, item.where, '${CLAUDE_PLUGIN_ROOT}/scripts/method', documents, used);
+  // claude.ai refuses the upload of a plugin with an angle bracket in a description, which `claude plugin validate` lets through.
+  const plain = (/** @type {string} */ description) => description.replace(/<([^<>]*)>/g, '{$1}');
   const names = new RegExp('`(?:' + [...agents.keys()].join('|') + ')`');
   /** @type {[string, string][]} */
   const out = [];
@@ -141,9 +145,9 @@ export function method(root) {
     let text = body(s);
     if (name === 'welcome') for (const gone of SKILLS_LEFT_OUT) text = text.replace(new RegExp('^### `/' + gone + '`\\n[^]*?(?=^### )', 'm'), '');
     if (names.test(text)) text = '\nThe phw plugin loaded this skill: dispatch an agent that it names as `phw:<name>`.\n' + text;
-    out.push(['skills/' + name + '/SKILL.md', skillMd(name, { ...s, body: text }, STAMP)]);
+    out.push(['skills/' + name + '/SKILL.md', skillMd(name, { ...s, description: plain(s.description), body: text }, STAMP)]);
   }
-  for (const [name, a] of agents) out.push(['agents/' + name + '.md', claudeAgent({ ...a, body: body(a) }, name, STAMP)]);
+  for (const [name, a] of agents) out.push(['agents/' + name + '.md', claudeAgent({ ...a, description: plain(a.description), body: body(a) }, name, STAMP)]);
   for (const name of used) out.push(['scripts/method/' + name, /** @type {string} */ (documents.get(name))]);
   return out;
 }
@@ -200,20 +204,8 @@ export function drift(root = ROOT) {
   return out;
 }
 
-/** Whether a folder, which may not exist yet, is in this repository, links followed. @param {string} dir */
-function inRepository(dir) {
-  let at = dir;
-  while (!fs.existsSync(at)) at = path.dirname(at);
-  const rel = path.relative(fs.realpathSync(ROOT), path.join(fs.realpathSync(at), path.relative(at, dir)));
-  return !path.isAbsolute(rel) && rel.split(path.sep)[0] !== '..';
-}
-
 /** Replaces a plugin folder. @param {string} dir @param {Map<string, string>} files */
 function write(dir, files) {
-  // Only a folder that this script wrote is replaced.
-  if (fs.existsSync(dir) && fs.readdirSync(dir).length && !fs.existsSync(path.join(dir, '.claude-plugin', 'plugin.json'))) {
-    throw new Error(dir + ' is not empty and is not a plugin');
-  }
   fs.rmSync(dir, { recursive: true, force: true });
   for (const [f, text] of files) {
     const file = path.join(dir, f);
@@ -224,16 +216,15 @@ function write(dir, files) {
 }
 
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url))) {
-  const { values } = parseArgs({ options: { check: { type: 'boolean' }, profile: { type: 'string' }, output: { type: 'string' } } });
+  const { values } = parseArgs({ options: { check: { type: 'boolean' }, mine: { type: 'boolean' } } });
   if (values.check) {
     const d = drift();
     process.stdout.write(d.length ? d.map((l) => 'DRIFT  ' + l).join('\n') + '\nRun: node src/plugin/build.js\n' : 'OK  ' + OUT + '\n');
     process.exitCode = d.length ? 1 : 0;
-  } else if (!values.profile !== !values.output) {
-    process.stderr.write('--profile and --output go together: a copy with a profile never goes into ' + OUT + '\n');
-    process.exitCode = 2;
-  } else if (values.output && inRepository(path.resolve(values.output))) {
-    process.stderr.write('--output is inside this repository: a copy with a profile stays out of it, so that it is never committed\n');
-    process.exitCode = 2;
-  } else write(values.output ? path.resolve(values.output) : path.join(ROOT, OUT), render(ROOT, values.profile));
+  } else if (values.mine) {
+    // A copy with a profile always goes to a new temporary folder, so it is never written where it could be committed.
+    const profile = overlayDir(process.env, ROOT);
+    if (!profile) throw new Error('WORKSTATION_OVERLAY names no profile');
+    write(path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'phw-plugin-')), 'phw'), render(ROOT, profile));
+  } else write(path.join(ROOT, OUT), render());
 }

@@ -1,7 +1,7 @@
 ---
 # managed-by: personal-multi-harness-workstation-configuration; source: method/skills/terraform/SKILL.md; plugin phw; do not edit, re-run the installer
 name: "terraform"
-description: "Provision infrastructure for a `<project>` repo through the pipeline only — remote state and runs, one workspace per environment, plan on the pull request and apply on merge, never from a laptop, infra-first ordering. Use when adding or changing infrastructure, wiring a plan or apply job, setting up remote state, or tearing something down. Not for infrastructure code patterns (the site project's cloud-infrastructure skill), workflow wiring and pipeline roles (see github-actions), or branching (see github)."
+description: "Provision infrastructure for a `{project}` repo through the pipeline only — remote state and runs, one workspace per environment, plan on the pull request and apply on merge, never from a laptop, infra-first ordering. Use when adding or changing infrastructure, wiring a plan or apply job, setting up remote state, or tearing something down. Not for infrastructure code patterns (the site project's cloud-infrastructure skill), workflow wiring and pipeline roles (see github-actions), or branching (see github)."
 user-invocable: false
 metadata:
   purpose: "keep every infrastructure state mutation on one reviewed route, the pipeline, so a destroyed resource never comes from a laptop"

@@ -11,8 +11,8 @@
 phw reached the cloud first through the environment's setup script. claude.ai projects with threads then turned out to be a better
 form of the cloud work that the owner was after, and brought requirements that the setup script cannot meet.
 
-A claude.ai project thread reads no settings of the machine it uses. phw installs there and `phw check` passes, but the
-brief is not loaded and no deny rule holds ([#798](https://github.com/tedeuxx/phw/issues/798)). A thread does load the plugins of
+A claude.ai project thread reads no settings of the machine it uses. phw installs there and `phw check` passes, but only
+its skills reach the thread: the brief is not loaded and no deny rule holds ([#798](https://github.com/tedeuxx/phw/issues/798)). A thread does load the plugins of
 the owner's account. On 2026-12-26 a test plugin's `PreToolUse` hook refused a command in three project threads, once on the first
 tool call, and in one regular cloud session. Its `SessionStart` text arrived too, sometimes only after the first tool calls.
 
@@ -50,10 +50,11 @@ Option 1.
 - **The skills and agents go in as the method has them**, without `cleanup`, which clears an installed machine. A plugin's agent
   answers only to `phw:<name>`, so each skill that names one opens with a line that says so. Measured on 2.1.358: a typed
   `/need-me` loads its text, and `phw:quality-assurance` starts with its preloaded skill and the rules.
-- **Where phw is installed, the native rules stay the control.** The plugin repeats them there, and
-  lists each skill and agent a second time: the owner can turn it off on that machine.
+- **One of the two in each place.** Where both are, each skill is listed twice, and in a thread the two can be different
+  releases. A workstation keeps the install, whose rules are native, and turns the plugin off (`claude plugin disable phw@synced`). A
+  cloud environment keeps the plugin, and its setup script stops installing phw.
 - **The owner's profile stays out of the committed plugin**, which anyone can install. Each person builds a copy with their own
-  (`--profile`) and uploads it to their account.
+  (`--mine`) and uploads it to their account.
 
 ## Consequences
 
@@ -66,7 +67,11 @@ Option 1.
   with the native rules.
 - Bad: the rules can arrive after a session's first action, so a short text in the project's instructions is still useful.
 - Bad: where the hooks cannot read the checkout, a push is checked by its command text only, not by the commits it sends.
-- Not measured: where a thread runs its hooks (the agent does not run in the machine that holds the checkout), this plugin in a real thread, the `ask` answer there, tools other than Bash in a thread, and Cowork.
+- Measured in one project thread on 2026-12-26, with this plugin uploaded to the account: the rules were there before the first
+  tool call, the 35 skills and 6 agents were listed, reading `.env`, `rm -rf` and a forced push were refused, and ordinary
+  commands ran. claude.ai refused the first upload, because a description held `<` and `>`: a test now holds that.
+- Not measured: where a thread runs its hooks (the agent does not run in the machine that holds the checkout), the `ask` answer
+  there, an agent started there, a regular cloud session with the plugin and no install, and Cowork.
 
 ## Links
 

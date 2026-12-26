@@ -182,7 +182,7 @@ class Reader {
     const m = /** @type {RegExpExecArray} */ (/^\$'((?:[^'\\]|\\[^])*)'?/.exec(this.t.slice(this.i)));
     this.word += m[1].replace(/\\(?:x([\da-fA-F]{1,2})|u([\da-fA-F]{1,4})|([0-7]{1,3})|([^]))/g, (_, x, u, o, c) => {
       if (c !== undefined) return ESCAPES[c] ?? c;
-      return String.fromCharCode(o === undefined ? parseInt(x ?? u, 16) : parseInt(o, 8));
+      return String.fromCodePoint(o === undefined ? Number.parseInt(x ?? u, 16) : Number.parseInt(o, 8));
     });
     this.inWord = true;
     this.i += m[0].length;

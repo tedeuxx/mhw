@@ -1,10 +1,10 @@
 // Records how Claude Code itself reads the deny list, for test/plugin/guard-corpus.json. Run by hand, on Linux as root, after a new
 // Claude Code version or a change to global/permissions.json:
 //
-//   unshare -mn node test/plugin/native-oracle.js [--plugin DIR] < commands.json > results.json
+//   unshare -mn node test/plugin/native-oracle.js [--plugin] < commands.json > results.json
 //
 // commands.json is a list of [tool, input]. A stand-in for the model on 127.0.0.1 asks Claude Code for each call in turn, in a
-// throwaway HOME that holds only the deny list (or, with --plugin, only that plugin). No model is called. No call that needs an
+// throwaway HOME that holds only the deny list (or, with --plugin, only plugins/phw). No model is called. No call that needs an
 // approval runs, because nobody is there to give it, and `unshare -n` leaves the calls that do run without a network.
 import fs from 'node:fs';
 import http from 'node:http';
@@ -14,7 +14,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const plugin = process.argv[2] === '--plugin' ? path.resolve(process.argv[3]) : null;
+const plugin = process.argv.includes('--plugin') ? path.join(ROOT, 'plugins', 'phw') : null;
 /** @type {[string, Record<string, unknown>][]} */
 const calls = JSON.parse(fs.readFileSync(0, 'utf8'));
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'phw-oracle-'));

@@ -1,7 +1,7 @@
 ---
 # managed-by: personal-multi-harness-workstation-configuration; source: method/skills/github-actions/SKILL.md; plugin phw; do not edit, re-run the installer
 name: "github-actions"
-description: "Wire continuous integration for a `<project>` repo — workflows, required checks, runners, pinned actions, short-lived cloud credentials, the secrets standard, version and release workflows, AI review. Use when writing or changing a workflow, making a check required, granting a pipeline a cloud role, or a required check never reports. Not for branching (see github), releases (see versioning), gate thresholds or the analysis tool (see definition-of-done), or infrastructure state (see terraform)."
+description: "Wire continuous integration for a `{project}` repo — workflows, required checks, runners, pinned actions, short-lived cloud credentials, the secrets standard, version and release workflows, AI review. Use when writing or changing a workflow, making a check required, granting a pipeline a cloud role, or a required check never reports. Not for branching (see github), releases (see versioning), gate thresholds or the analysis tool (see definition-of-done), or infrastructure state (see terraform)."
 user-invocable: false
 metadata:
   purpose: "hold the pipeline wiring, so every gate the loop relies on actually runs, reports, and blocks"

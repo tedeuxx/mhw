@@ -118,8 +118,8 @@ again: an edit to that file is reported as drift.
 phw was designed for sessions that read the machine's files: first the workstation, then the cloud environments, where a setup
 script installs it before each session. claude.ai projects then brought threads, which improve the cloud experience that phw was
 looking for: one project keeps its instructions, its memory and its files, and each piece of work gets its own thread. They also
-brought a new requirement. **A thread reads none of the machine's files**, so phw can be installed there and still protect
-nothing.
+brought a new requirement. **Of what phw installs, a thread reads only the skills**: the brief, the deny list, the hooks and the
+agents do not reach it, so phw can be installed there and still protect nothing.
 
 What a thread does read is the owner's account, and the account can carry a plugin. That is why the plugin exists, and why it is the
 third step and not the first: it carries less than an install does.
@@ -131,10 +131,17 @@ third step and not the first: it carries less than an install does.
 | Prompt check | credentials, personal data in a fixed format, your listed terms | credentials only |
 | Push check | the commits that a push sends | the commits, or the command's text alone where the hook cannot read the checkout |
 | Working rules | in the managed layer, read before the first message | sent at session start; they can arrive after the first action |
-| Your profile | the user layer | in the copy you build for yourself: `node src/plugin/build.js --profile=<folder> --output=<folder>` |
+| Your profile | the user layer | in the copy you build for yourself: `node src/plugin/build.js --mine`, with `WORKSTATION_OVERLAY` as `phw install` takes it |
 | Agents and skills | installed | all but `/cleanup`, which clears an installed machine; an agent answers to `phw:<name>` |
 | Files that a skill runs | in the checkout's machine | in the plugin; whether a thread's shell can reach them is not measured |
 | Model and effort defaults | the user's settings | not in the plugin: each project has its own setting |
+
+**Use one of the two in each place**, or every skill is listed twice, and the older text may answer:
+
+- **On a workstation, the install.** Its rules are native. If the account's plugin also loads there, turn it off on that machine:
+  `claude plugin disable phw@synced`.
+- **In the cloud, the plugin.** The environment's setup script then does not install phw. A regular cloud session loses the native
+  permission rules, and the plugin's hooks refuse in their place.
 
 **What the plugin does not cover:** the starting permission mode and the block on the bypass mode, a program whose name is built at run
 time, a script file, a path with a wildcard, and a credential file that a recursive search meets. Nobody but the account's

@@ -22,6 +22,7 @@ case $1 in
   guard) [ -n "$node" ] && exec "$node" "$here/src/plugin/guard.js" ;;
   push) [ -n "$node" ] && exec "$node" "$here/src/plugin/push-check.js" ;;
   prompt) [ -n "$node" ] && exec "$node" "$here/src/hooks/pattern-check.js" prompt --harness claude --config "$here/clipboard.conf" ;;
+  *) exit 0 ;;
 esac
 [ "$1" = guard ] || exit 0
 

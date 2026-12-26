@@ -25,6 +25,16 @@ test('plugins/phw is what its sources give', () => {
   assert.deepEqual(drift(), [], 'run: node src/plugin/build.js');
 });
 
+test('no description has an angle bracket: claude.ai refuses the upload', () => {
+  const described = [...render()].filter(([f]) => /^(skills|agents)\/.*\.md$/.test(f) || f === '.claude-plugin/plugin.json');
+  assert.ok(described.length > 40);
+  for (const [f, text] of described) {
+    const line = /^ *"?description"?:.*$/m.exec(text);
+    assert.ok(line, f);
+    assert.doesNotMatch(line[0], /[<>]/, f);
+  }
+});
+
 test('the two brief texts hold every section that is not left out, once, under the limit', () => {
   const texts = briefs(read);
   const both = texts.join('\n');
@@ -142,14 +152,17 @@ test('a copy with a profile sends every section of it, to the session and to sub
   assert.deepEqual([...render().keys()].filter((f) => f.includes('profile')), []);
 });
 
-test('the build refuses a profile with no output, and an output folder that is not a plugin', (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'phw-out-'));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  fs.writeFileSync(path.join(dir, 'mine.txt'), 'x');
-  const build = (/** @type {string[]} */ ...a) => spawnSync(process.execPath, [path.join(ROOT, 'src/plugin/build.js'), ...a], { encoding: 'utf8' }).status;
-  assert.equal(build('--profile=' + path.join(ROOT, 'overlay')), 2);
-  for (const inside of ['plugins/phw', 'plugins/mine/phw', '.']) assert.equal(build('--profile=' + path.join(ROOT, 'overlay'), '--output=' + path.join(ROOT, inside)), 2, inside);
+test('a copy with a profile goes to a new folder outside the repository, and needs a profile', (t) => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'phw-out-'));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  const build = (/** @type {string} */ overlay) => spawnSync(process.execPath, [path.join(ROOT, 'src/plugin/build.js'), '--mine'],
+    { encoding: 'utf8', env: { PATH: process.env.PATH, TMPDIR: tmp, TEMP: tmp, WORKSTATION_OVERLAY: overlay } });
+  assert.notEqual(build('none').status, 0);
+  assert.deepEqual(fs.readdirSync(tmp), []);
+  const { status, stdout } = build(path.join(ROOT, 'overlay'));
+  assert.equal(status, 0);
+  const dir = stdout.trim().replace(/^WROTE +/, '');
+  assert.ok(dir.startsWith(tmp), dir);
+  assert.ok(fs.existsSync(path.join(dir, 'hooks', 'profile-session-1.json')));
   assert.deepEqual(drift(), []);
-  assert.notEqual(build('--profile=' + path.join(ROOT, 'overlay'), '--output=' + dir), 0);
-  assert.ok(fs.existsSync(path.join(dir, 'mine.txt')));
 });

@@ -1,7 +1,7 @@
 ---
 # managed-by: personal-multi-harness-workstation-configuration; source: method/skills/blueprint/SKILL.md; plugin phw; do not edit, re-run the installer
 name: "blueprint"
-description: "Carry a project's agent harness setup between projects as a requirements document. export writes the effective setup as docs/<repo>-product-requirements-document-agent-harness-setup.md; import reads such a document and changes nothing before an alignment interview, then turns what was agreed into Issues. Use when the owner wants to copy a setup to or from another project."
+description: "Carry a project's agent harness setup between projects as a requirements document. export writes the effective setup as docs/{repo}-product-requirements-document-agent-harness-setup.md; import reads such a document and changes nothing before an alignment interview, then turns what was agreed into Issues. Use when the owner wants to copy a setup to or from another project."
 argument-hint: "export | import <path to the requirements document>"
 user-invocable: true
 metadata:

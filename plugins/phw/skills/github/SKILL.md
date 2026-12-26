@@ -97,7 +97,7 @@ node .github/scripts/release-risk.js --label=<label> [--label=<label> ...] --bas
 - **Run it as its own command, never chained**: where the workstation allows it without a prompt, the rule matches that
   command only. If it is refused, report that and do not route around it.
 
-It reads the changed paths from the merge base, with renames off, so a moved file still counts:
+It reads the changed paths from the merge base, renames off, so a moved file counts:
 
 ```
 git diff --name-only --no-renames $(git merge-base origin/main origin/rc/next) origin/rc/next

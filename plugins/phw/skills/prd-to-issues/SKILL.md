@@ -1,7 +1,7 @@
 ---
 # managed-by: personal-multi-harness-workstation-configuration; source: method/skills/prd-to-issues/SKILL.md; plugin phw; do not edit, re-run the installer
 name: "prd-to-issues"
-description: "Cut an agreed product requirements document (PRD), named by its path or subject as the argument, into vertical-slice GitHub Issues, each with acceptance criteria and its blocking order, each checked against the definition of ready. Use when a docs/<repo>-product-requirements-document-<subject>.md is agreed and the owner wants it tracked. Not for an idea still being decided (see new-prd) or a single request (see new-issue)."
+description: "Cut an agreed product requirements document (PRD), named by its path or subject as the argument, into vertical-slice GitHub Issues, each with acceptance criteria and its blocking order, each checked against the definition of ready. Use when a docs/{repo}-product-requirements-document-{subject}.md is agreed and the owner wants it tracked. Not for an idea still being decided (see new-prd) or a single request (see new-issue)."
 user-invocable: true
 metadata:
   purpose: "an agreed document becomes tracked scope the owner can sequence, so work never starts untracked"

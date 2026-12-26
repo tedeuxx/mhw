@@ -1,7 +1,7 @@
 ---
 # managed-by: personal-multi-harness-workstation-configuration; source: method/skills/documentation-standard/SKILL.md; plugin phw; do not edit, re-run the installer
 name: "documentation-standard"
-description: "Write or review documentation for any <project> repo — general docs (README, architecture pages, diagrams, Markdown + Mermaid only, plain-word naming, English by default) AND Architecture Decision Records (MADR format, the significance gate, numbering and status, a reversed decision). Use when adding a README or architecture page, choosing a diagram type, naming a command, skill or document, reviewing drifted docs, writing or superseding an ADR, or judging architectural significance."
+description: "Write or review documentation for any {project} repo — general docs (README, architecture pages, diagrams, Markdown + Mermaid only, plain-word naming, English by default) AND Architecture Decision Records (MADR format, the significance gate, numbering and status, a reversed decision). Use when adding a README or architecture page, choosing a diagram type, naming a command, skill or document, reviewing drifted docs, writing or superseding an ADR, or judging architectural significance."
 user-invocable: false
 metadata:
   purpose: "keep documentation diffable and decisions durable, so a fresh context can load what was already decided instead of re-deciding it"
