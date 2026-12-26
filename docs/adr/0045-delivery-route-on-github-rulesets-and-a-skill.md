@@ -198,8 +198,9 @@ acting through his account, holds the same role. **It is a hypothesis, not measu
 (`gh api repos/O/R/pulls/N/merge -X PUT`) passes that bypass without a flag, as the web merge button does
 for an admin; the rulesets are not applied, so nothing has exercised it. If it does, the ruleset does not
 tell his merge from an agent's, and the instruction that no agent merges a held pull request without a
-clearance at its head stays the only line between them. Measuring it is the first held release after the
-rulesets are applied.
+clearance at its head stays the only line between them. ~~Measuring it is the first held release after the
+rulesets are applied.~~ *(Closed 2026-12-26: the bypass is gone, so there is nothing to measure; see the
+amendment of that date.)*
 
 ## Amendment 2026-12-20: `workflow_run` replaces `pull_request_target` (#720)
 
@@ -336,7 +337,7 @@ was let the admin credential, which agents share, merge past the required checks
   the hypothesis of the first 2026-12-20 amendment: there is nothing left to measure. His go is his comment, and the
   gate merges after its re-verdict. The merge-authority contract does not change: it says what discharges a hold, not what
   GitHub lets through.
-- Bad: when a required check can never report, only the owner can unblock the merge, by editing the ruleset.
+- Bad: when a required check can never report, unblocking the merge means editing the ruleset, which is the owner's act by rule.
 - Unchanged: the high-risk rule stays an instruction. Any account with write access can post the comment that
   turns `review/quality-assurance` green, and the admin credential can edit a ruleset.
 

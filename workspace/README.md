@@ -20,7 +20,8 @@ The owner's rule (2026-10-05, Issue #60): *"os agentes mergeiam no rc/next, só 
   authorizing the merge, whose URL the gate's verdict at the same head cites before `quality-assurance`
   executes it (#133), **or his own merge of it** while the gate's newest verdict at its head is
   `APPROVE-PENDING-HUMAN`: that merge is his go, and nobody asks him for a comment or posts a re-verdict (#737, owner decision 2026-12-20,
-  https://github.com/tedeuxx/phw/issues/737#issuecomment-7889334071). High risk is `semver:major`, or a change to the deny floor, the hooks, the global
+  https://github.com/tedeuxx/phw/issues/737#issuecomment-7889334071). **On this repository the second way is closed**: the `main`
+  ruleset has no bypass, so ask him for the comment (*Releasing the candidate*, step 2). High risk is `semver:major`, or a change to the deny floor, the hooks, the global
   brief, the admin installer or the merge route itself, as the `github` skill's rule states and
   `node .github/scripts/release-risk.js` computes; what it cannot compute is high. After that merge, the
   install and the fresh-session canary are his.
@@ -333,8 +334,8 @@ docker (`CONTAINER_RUNTIME`).
    missing, `gh pr merge --admin` included, are refused to everyone, the owner's admin account that
    agents share included (neither refusal has been seen yet). Read the live state with
    `gh api repos/tedeuxx/phw/rulesets/30509611 --jq .bypass_actors`; `[]` means no bypass. **If a required
-   check can never report**, for example because `review-status.yml` is broken on `main`, only the owner can
-   unblock the merge, by editing the ruleset.
+   check can never report**, for example because `review-status.yml` is broken on `main`, unblocking
+   the merge means editing the ruleset, which is the owner's act by rule.
 4. Prove the release as the `post-merge` skill says (~~`./mhw delivery verify --pr NUMBER`~~,
    struck 2026-11-23, #591): the PR is merged, the newest version workflow run for its head succeeded,
    and the latest release is published, stable, newer than the version before the merge, and contains
