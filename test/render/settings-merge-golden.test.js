@@ -62,7 +62,7 @@ function runScenario(sc) {
     const p = spawnSync(process.execPath, [path.join(ROOT, 'test', 'helpers', 'install-step-driver.js')], {
       encoding: 'utf8',
       env: { PATH: process.env.PATH || '', HOME: d.H, TMPDIR: path.join(T, 'tmp'), LANG: 'C', PHW_NODE: process.execPath,
-        A_WRAP_NODE: '/opt/s20/bin/node', A_WRAP_PHW: '/opt/s20/phw/bin/phw.js',
+        A_WRAP_NODE: '/opt/s20/bin/node', A_WRAP_PHW: '/opt/s20/phw/bin/mhw.js',
         A_SCRIPT_DIR: path.join(ROOT, 'global'),
         A_MODE: r.mode || 'install', A_HOOKS: r.hooks || 'user', A_PASTE_OK: r.paste === false ? '0' : '1', A_PATTERN_OFF: '1', A_PASTE_LEGACY: '1', A_STAMP: r.stamp || STAMP,
         A_MANAGED_ROOT: d.A, A_FLOOR_CLAUDE: path.join(INPUTS, sc.floor === 'dup' ? 'floor-dup.claude' : 'floor.claude'),

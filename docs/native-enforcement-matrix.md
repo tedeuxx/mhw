@@ -136,7 +136,7 @@ Measured on 2026-11-23 in a throwaway project and a throwaway home, on Claude Co
 | Same name as a user-level skill | **measured** (2026-12-23, Claude Code `2.1.357`, #757): the user-level copy is loaded and the project copy is ignored, with no warning | **not measured** | **not measured** |
 
 **Re-measured 2026-12-09, on the renderer's own output** (Claude Code `2.1.337`, Codex `0.163.0`; Kiro
-CLI `3.5.0` attempted; macOS). A throwaway project's `.phw/method/` source (one agent preloading one project skill,
+CLI `3.5.0` attempted; macOS). A throwaway project's `.mhw/method/` source (one agent preloading one project skill,
 each carrying a nonce) was rendered by `node src/render/method.js --mode=install --opt-in --home=$S/home
 --project=$S/proj`, and every harness ran under `env -i` with `HOME`, `CODEX_HOME` and `CLAUDE_CONFIG_DIR`
 in the throwaway home, no credential and no model call:

@@ -35,7 +35,7 @@ import {
   SCHEMA as REPORT_SCHEMA, GATE_LITERALS, NOT_COUNTED, report, parseArgs as parseReportArgs, cli, UsageError,
 } from './effectiveness-report.js';
 
-export const SCHEMA = 'phw-effectiveness-aggregate:v1';
+export const SCHEMA = 'mhw-effectiveness-aggregate:v1';
 export const LITERALS = Object.freeze([...GATE_LITERALS, 'OTHER', 'MALFORMED']);
 export const LENS_STATES = Object.freeze(['CLOSED', 'OPEN', 'MALFORMED']);
 export const STATE_REASONS = Object.freeze(['COMPLETED', 'NOT_PLANNED', 'REOPENED', 'DUPLICATE', 'OTHER', 'NONE']);

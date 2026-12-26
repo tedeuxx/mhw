@@ -657,7 +657,7 @@ export function npmNotes(source, userStamps, root = ROOT) {
   const parent = path.dirname(root);
   const old = path.join(parent, LEGACY_PACKAGE);
   if (path.basename(parent) === 'node_modules' && path.basename(root) !== LEGACY_PACKAGE && isFile(path.join(old, 'package.json'))) {
-    out.push('the ' + packageVersion(old) + ' package (the name before phw) is still installed beside phw; ' + UPGRADE_FIRST +
+    out.push('the ' + packageVersion(old) + ' package (the first name of phw) is still installed beside phw; ' + UPGRADE_FIRST +
       ', then run phw update (the user layer stays)');
   }
   return out;

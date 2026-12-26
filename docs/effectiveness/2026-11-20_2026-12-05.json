@@ -1,8 +1,8 @@
 {
-  "schema": "phw-effectiveness-aggregate:v1",
+  "schema": "mhw-effectiveness-aggregate:v1",
   "source": {
-    "schema": "phw-effectiveness-report:v1",
-    "repo": "tedeuxx/phw",
+    "schema": "mhw-effectiveness-report:v1",
+    "repo": "tedeuxx/mhw",
     "window": {
       "since": "2026-11-20",
       "until": "2026-12-05"

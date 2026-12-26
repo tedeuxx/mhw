@@ -434,7 +434,7 @@ test('the upgrade from the package before the rename (v4.1.0)', { skip: npmSkip 
   assert.ok(fs.existsSync(path.join(d, 'prefix', 'lib', 'node_modules', 'phw')));
   assert.ok(fs.existsSync(path.join(d, 'prefix', 'lib', 'node_modules', LEGACY_PACKAGE)));
   p = phw(d, env, 'status');
-  assert.ok(p.stdout.includes('  npm              the v4.1.0 package (the name before phw) is still installed beside phw; ' + UPGRADE_FIRST + ', then run phw update'), p.stdout);
+  assert.ok(p.stdout.includes('  npm              the v4.1.0 package (the first name of phw) is still installed beside phw; ' + UPGRADE_FIRST + ', then run phw update'), p.stdout);
   for (const doc of ['README.md', 'docs/runbooks/npm-install.md']) assert.ok(fs.readFileSync(path.join(ROOT, doc), 'utf8').includes(UPGRADE_FIRST), doc);
   ({ d, env } = npmEnv('up2'));
   assert.equal(npm(d, env, 'install', '-g', '--offline', oldTgz).status, 0);

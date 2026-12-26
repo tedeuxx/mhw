@@ -52,3 +52,6 @@ Option 1, in a major release.
 - Bad: an install that is updated with `npm install -g` or `mhw update` needs `npm uninstall -g mhw` first.
 - Bad: the directory names on disk still do not match the command.
 - Bad: GitHub redirects the old repository URL only while no other repository takes the old name.
+- Bad: GitHub [does not redirect an Action](https://docs.github.com/en/repositories/creating-and-managing-repositories/renaming-a-repository)
+  of a renamed repository. A project that names `tedeuxx/mhw/actions/delivery-gates` must change to `tedeuxx/phw`. A search of the owner's
+  repositories on 2026-12-26 found none.

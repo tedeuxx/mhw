@@ -49,7 +49,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { toolRunner } from '../../src/lib/gh.js';
 
-export const SCHEMA = 'phw-effectiveness-report:v1';
+export const SCHEMA = 'mhw-effectiveness-report:v1';
 /** The most entries a listing may hold: 100 pages. */
 export const LIMIT = 10000;
 export const GATE_ENVELOPE = '<!-- gatekeeper-verdict';

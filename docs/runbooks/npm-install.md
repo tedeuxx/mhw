@@ -108,7 +108,7 @@ phw update            # the newest release in the installed major (major means b
 phw update vX.Y.Z     # a release you name
 ```
 
-From v11 to v12, name the tag: `phw update v12.0.0`, or a later one.
+From v11 or v12, whose command is `mhw`, see [Upgrade from a release named mhw](#upgrade-from-a-release-named-mhw).
 
 `phw update` runs the npm update itself (`npm install -g github:tedeuxx/phw#semver:^X.Y.Z`, with the npm
 that sits beside the `node` running `phw`), then `phw install` from the new package: the same
@@ -191,7 +191,7 @@ true only for a pinned commit. From a tag or branch ref, `npm install -g` fails 
 If both packages end up installed anyway, `phw status` and `phw check` say so with the same instruction:
 
 ```
-  npm              the v4.1.0 package (the name before phw) is still installed beside phw; remove the v4.1.0 package first: …
+  npm              the v4.1.0 package (the first name of phw) is still installed beside phw; remove the v4.1.0 package first: …
 ```
 
 ## Windows

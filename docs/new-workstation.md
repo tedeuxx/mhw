@@ -19,7 +19,7 @@ with an example.
 
 ## 1. Get phw
 
-Pick a [release](https://github.com/tedeuxx/phw/releases), v12.2.0 or later: earlier ones do not separate the baseline
+Pick a [release](https://github.com/tedeuxx/phw/releases), v13.0.0 or later: earlier ones do not separate the baseline
 from the profile.
 
 ```sh

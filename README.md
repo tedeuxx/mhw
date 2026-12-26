@@ -162,7 +162,7 @@ machine:
   configuration file of its own in a project ([#751](https://github.com/tedeuxx/phw/issues/751), [#759](https://github.com/tedeuxx/phw/issues/759), [#700](https://github.com/tedeuxx/phw/issues/700)).
 - **The working method** is shorter and says each rule once: 6 agents and 36 skills (the content lane moved to project level, [#577](https://github.com/tedeuxx/phw/issues/577)). Every skill declares `user-invocable`: `true` on the owner's 11 commands, `false` on the other 25, the sprint rites included, which he asks for in words. A render refuses a skill that omits `user-invocable`, and install removes the command files an earlier release wrote, and the five skill directories whose names changed ([#757](https://github.com/tedeuxx/phw/issues/757)); when phw has no record of writing a copy, its text is kept in the old directory as `SKILL.md.pmhwc-backup`. Each agent names its model by alias and its effort, and may load a skill it does not preload.
 
-From v11, run `phw update v12.0.0` or a later tag: in an npm install, plain `phw update` stays in the installed major.
+From v11, ~~run `mhw update v12.0.0` or a later tag~~ go straight to v13 with the npx line in [Installation](#installation). In an npm install, plain `phw update` stays in the installed major.
 
 **Since v11.0.0.** A major release planned in the
 [CLI native baseline requirements](docs/mhw-product-requirements-document-cli-native-baseline.md).
@@ -390,9 +390,9 @@ A skill or agent file Claude Code reaches through a link into one of these direc
 cleanup only names it, and phw may update or remove it with Claude Code's other files. phw overwrites and removes the
 skills and agents it installed for Claude Code, edited or not, without a copy.
 
-**In a project**, phw reads and removes nothing. What an earlier release rendered from the project's `.phw/method/`
+**In a project**, phw reads and removes nothing. What an earlier release rendered from the project's `.mhw/method/`
 into its `.codex`, `.agents`, `.kiro` or `.claude` is the project's own to keep or delete there; each such file's
-managed-by line names `.phw/method/`.
+managed-by line names `.mhw/method/`.
 
 Some edits it cannot see, and they go with phw's content. When phw no longer has a record of what it wrote in a
 file, the file goes even if you edited it, and the output names the file. A value you changed, or an `env` entry you

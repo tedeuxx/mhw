@@ -749,7 +749,7 @@ describe('the command', () => {
       assert.deepEqual(st.npmNotes(STAMP, {}, pkg), [st.NOT_RUN + ': this package is v3.1.0 @ aaaaaaa, the user layer carries nothing; run phw install']);
       assert.deepEqual(st.npmNotes(STAMP, { 'Claude Code': STAMP }, pkg), []);
       write(path.join(dir, 'node_modules', NAME, 'package.json'), '{"version": "4.1.0"}');
-      assert.deepEqual(st.npmNotes(STAMP, { 'Claude Code': STAMP }, pkg), ['the v4.1.0 package (the name before phw) is still installed beside phw; ' + st.UPGRADE_FIRST + ', then run phw update (the user layer stays)']);
+      assert.deepEqual(st.npmNotes(STAMP, { 'Claude Code': STAMP }, pkg), ['the v4.1.0 package (the first name of phw) is still installed beside phw; ' + st.UPGRADE_FIRST + ', then run phw update (the user layer stays)']);
       fs.mkdirSync(path.join(pkg, '.git'));
       assert.deepEqual(st.npmNotes(STAMP, {}, pkg), []);
     } finally {
