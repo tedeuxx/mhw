@@ -149,7 +149,10 @@ flowchart LR
   shows the brief loaded, a deny-floor rule denied, and ~~a synthetic term prompt blocked~~ a synthetic
   credential prompt blocked by the fixed-pattern check (since #589 a term is judged by a model, so it is no
   deterministic canary). The canary's steps and its record are in the
-  [cloud environment runbook](runbooks/cloud-environment.md) (#581); it ran once, on 2026-12-17, without the fixed-pattern check.
+  [cloud environment runbook](runbooks/cloud-environment.md) (#581); ~~it ran once, on 2026-12-17, without the fixed-pattern check.~~
+  *(Amended 2026-12-26:)* it ran on 2026-12-17 (v11.0.0), and on 2026-12-26 (v12.1.0) in a regular session and in a project
+  thread. The brief loaded and `sudo true` was denied in all but the project thread, where neither held
+  ([#798](https://github.com/tedeuxx/mhw/issues/798)). The fixed-pattern check has not run in a regular session.
 - ~~`mhw install --cloud`~~ `mhw install`, with no option and `CLAUDE_CODE_REMOTE=true`, is tested in a
   throwaway root, and exits cleanly where the paste wrapper, Codex or Kiro are absent
   (`test/install/environment.test.js`, #580; it runs on the Linux CI runner and on macOS).
