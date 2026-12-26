@@ -54,7 +54,8 @@ relative link names a file inside the repository and every backticked `/name` na
 reason, in `.github/skills-structural-allowance.json`), and the in-memory render carries each source's
 body unchanged. It is structural only: it does not show that a skill triggers or helps. A new
 link or `/name` that does not resolve fails it; fix the reference, or declare it there with a reason.
-The `native-validation` job also runs the latest Claude Code's own validation over these files.
+The `native-validation` job also runs the latest Claude Code's own validation over these files, and `plugin-install` installs
+the plugin that carries them from this repository's marketplace.
 
 **`test/method/harness-text.test.js` holds the wording** of every Markdown file here and under `global/`, and of the root `AGENTS.md`, from the record
 `test/method/harness-text.json`: no history and no citation, a size ceiling whose named exceptions only shrink, no pointer to a skill, agent or heading

@@ -21,7 +21,7 @@ jobs:
   # job fails, and so does a base branch this script does not know. test/ci/delivery-ci.test.js runs this script.
   delivery-ci:
     if: always()
-    needs: [shellcheck, runtime-guard, skills-structural-check, native-validation, profiles, suites, node, git-route, prod-canary-installed-not-enforced, macos-node, macos-suites, macos-canary]
+    needs: [shellcheck, runtime-guard, skills-structural-check, native-validation, plugin-install, profiles, suites, node, git-route, prod-canary-installed-not-enforced, macos-node, macos-suites, macos-canary]
     runs-on: ubuntu-latest
     steps:
       - name: Require every suite to pass
@@ -159,6 +159,24 @@ jobs:
           node-version: 26.13.1
       - name: the latest Claude Code accepts the method's skills and agents
         run: node .github/scripts/native-validation.js
+
+  # ADR-0079: the phw plugin, installed the way a person does it, from the marketplace `tedeuxx/phw`, whose repository is this
+  # commit in a throwaway copy; then a broken release and its revert. As narrow as native-validation, for the same
+  # reason: the latest Claude Code is not pinned. Its suite, test/ci/plugin-install.test.js, runs in the node job.
+  plugin-install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 26.13.1
+      - name: the plugin installs from the marketplace, loads, and comes back after a revert
+        run: node .github/scripts/plugin-install.js
 
   # The Node CLI base on Node 26, the engines.node floor: npm ci (fails on a missing lockfile, or one out of
   # step with package.json), npm audit at high, the JSDoc type check (tsc --noEmit, strict) and node:test.
