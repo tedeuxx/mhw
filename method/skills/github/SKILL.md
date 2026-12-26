@@ -249,14 +249,15 @@ trigger that fired, and its `owner-check:` line names what the owner should look
 **In a repository that `gate-decides` names, the holds listed there do not wait for the owner.** `quality-assurance`
 decides each one, writes in its verdict what it decided and why, and merges on `APPROVE-AND-MERGE`. Every other hold stands.
 
-- **The name is the pull request's `base.repo.full_name`, read from the forge.** In any other repository, a fork or a
+- **The name is the pull request's `.base.repo.full_name`, read from the forge.** In any other repository, a fork or a
   copy included, or when the read fails, every hold waits for him.
-- **Read the entry from that repository's `main`**: the candidate that first carries it there is held as before.
+- **Read the entry from that repository's `main`** (`git show origin/main:method/skills/github/SKILL.md`, after a fetch): the candidate that first carries it there is held as before.
 - **Only the owner adds a repository, one he says is not production.** A project never does, and any change to the entry
   is hold 1.
 - **A release candidate does not ask again for hold 1** when the slice that brought the change merged on his cited go:
   cite that slice's verdict. Without one, it holds.
-- A false claim still fails its criterion; a lens finding that the gate shows to be wrong, with evidence, is resolved.
+- A false claim still fails its criterion. A truth finding of `product-lead` that the gate shows to be wrong, with
+  evidence, is resolved without a new copy verdict. No other lens's finding is.
 - An act only the owner may perform, and a confidentiality or safety finding, still go to him.
 
 #### The four verdicts

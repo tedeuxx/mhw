@@ -1982,3 +1982,8 @@ told to.
   test.
 
 *Evidence level:* written and tested; not installed.
+
+## Amendment 2026-12-26: in this repository the gate decides two holds itself
+
+[ADR-0080](0080-the-gate-decides-releases-and-lens-escalations-in-this-repository.md) amends the merge contract recorded here, for this
+repository only. Its own status says whether it is in force.

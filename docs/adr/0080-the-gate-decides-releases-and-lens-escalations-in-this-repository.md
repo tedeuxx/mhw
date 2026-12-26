@@ -52,21 +52,27 @@ Option 1, as version 6 of the contract.
   go if it is high risk. This is how the risk rule already works: a candidate does not loosen what judges it.
 - **An expansion of authority is asked once.** It holds on its slice. The release candidate that contains it cites that slice's
   verdict; without a cited go, it holds again. *(Agent's choice: otherwise each such change would ask him twice.)*
-- **A published claim shown to be false still fails its criterion.** What moves is who answers a finding that is disputed.
+- **A published claim shown to be false still fails its criterion.** What moves is who answers a truth finding of `product-lead` that the gate
+  shows to be wrong. A finding of `harness-engineer` is not covered.
 - **What only he may do stays his**: ratifying a record, an install, a credential. So does every confidentiality or safety finding.
 - **The risk is still computed** and its output pasted in the verdict.
 
 **How ADR-0015 reads for phw from now on.** This repository is not a production environment, and a release on `main` is not a
-PROD deployment. The place where a release reaches him is the install on his workstation, which stays his own act. The lock is
-unchanged for every project, and so is the evidence required here before a merge: the regression stack has no bypass.
+PROD deployment. That replaces the status line of ADR-0015's 2026-11-08 amendment. Its bullet that calls the owner's install phw's
+PROD stays true for his workstation, where the install is his own act. **It does not cover the cloud:** the setup script takes the
+newest release each time it runs (`docs/runbooks/cloud-environment.md`), so a release reaches his cloud sessions with no act of his. The
+lock is unchanged for every project, and so is the evidence required here before a merge: the regression stack has no bypass.
 
 ## Consequences
 
 - Good: his approvals here are the ones that he asked to keep.
 - Good: elsewhere nothing changes, and a fork is safe with no step to take.
 - Bad: a release that changes the deny list, the hooks or the common brief reaches `main` with no human reading it first.
-- Bad: **the install is then the last point where he can stop a release.** If a plugin marketplace that updates by itself is added later, that
-  point goes away. That change has to settle again who approves a release.
+- Bad: **in the cloud, nothing of his stands between that merge and his sessions.** An environment whose script has an open version
+  range takes the release at its next rebuild, about every seven days. On the workstation his install is still a stop.
+  Pinning the script to a version would give him that stop in the cloud too; he has not been asked, and this record does not decide it.
+- Bad: the high-risk candidate no longer catches a slice whose hold was judged wrong. Whether loosening a deny rule that also binds the
+  gate expands its authority is not written; until it is, the contract's rule for doubt applies, and it holds.
 - Bad: another person who adopts phw and wants the same in a fork changes the contract there, which their own gate holds.
 - Bad: it is an instruction. No status or ruleset reads which hold applied or who decided it.
 

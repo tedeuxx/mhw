@@ -223,7 +223,8 @@ and on every type of diff, `content` included. *"This is untrue, and here is the
   merge. Say so when it happens: the word `ADJUST` reads like a blocker.
 - **`ESCALATE` holds the merge whatever the severities of its findings.** It is the lens's one path to the owner:
   the slice is boundary class, and hold 4 of `github`, *Merge authority*, applies. In a repository where the gate decides
-  that hold, it answers the `ESCALATE` in its verdict.
+  that hold (`github`, *Where the gate decides a hold itself*), it answers the `ESCALATE` in its verdict, and a `BLOCKING`
+  truth finding that it shows to be wrong, with evidence, is resolved.
 - **The severity is the lens's call.** A finding with no class sends the verdict back to be classified: nobody
   classifies it for the lens. If you think one is wrong, or disagree with a finding, say so in your own verdict,
   beside it, and do not change it. Nothing else catches a wrong severity, except that a claim you can show to be

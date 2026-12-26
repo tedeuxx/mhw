@@ -262,7 +262,7 @@ that file. A project skill with the same name as a phw skill is ignored. What wo
 flowchart LR
   W1["Idea"] --> W2["Requirements document"] --> W3["Issues"] --> W4["Build, gate, merge into rc/next"] --> W5{"Release candidate"}
   W5 -- "low or high" --> W7["quality-assurance merges into main"]
-  W5 -- "more authority for the gate" --> W8["The owner's go: a cited comment"] --> W7
+  W5 -- "more authority for the gate, no go on its slice" --> W8["The owner's go: a cited comment"] --> W7
   W7 --> W6["Install and canary"]
   classDef owner fill:#CFE3F2,stroke:#0072B2,stroke-width:2px,color:#1d2228
   classDef agents fill:#CDEDE2,stroke:#009E73,stroke-width:2px,color:#1d2228
@@ -646,7 +646,7 @@ Every installation on the owner's machine is his act, in a fresh session.
   each record's status and the owner asks still pending.
 - Slices merge into the integration branch `rc/next`, by an agent, after the review gate. An agent also
   merges the release-candidate pull request `rc/next` → `main`; ~~only a high-risk one waits for the owner~~ a high-risk one
-  too (ADR-0080). Every merge to `main` cuts a
+  too, once a release carries [ADR-0080](docs/adr/0080-the-gate-decides-releases-and-lens-escalations-in-this-repository.md) to `main`. Every merge to `main` cuts a
   numeric SemVer tag and a GitHub Release through CI; that pull request carries exactly one
   `semver:major`, `semver:minor` or `semver:patch` label
   ([ADR-0002](docs/adr/0002-automatic-semver-cut-policy.md), [ADR-0021](docs/adr/0021-workspace-session-intake-and-ci-publication.md)).

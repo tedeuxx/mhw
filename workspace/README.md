@@ -7,7 +7,7 @@ Do not write prompts, answers or transcripts to a session ledger.
 
 ## Who merges what
 
-The owner's rule (2026-10-05, Issue #60): *"os agentes mergeiam no rc/next, só o RC espera mim"*.
+The owner's first rule (2026-10-05, Issue #60): *"os agentes mergeiam no rc/next, só o RC espera mim"*. What changed since is below.
 
 - **A slice** is a pull request into the integration branch `rc/next`. Agents merge it on their own
   once the review gate passes: every required check green, the independent lens the change needs
@@ -17,8 +17,8 @@ The owner's rule (2026-10-05, Issue #60): *"os agentes mergeiam no rc/next, só 
   merges it without his explicit go.~~ *(Struck 2026-12-19, #699: PRD revision 5, decisions 2, 3, 6 and
   7.)* `quality-assurance` merges it too. **It decides a high-risk one too** (the owner's decision of 2026-12-26,
   [ADR-0080](../docs/adr/0080-the-gate-decides-releases-and-lens-escalations-in-this-repository.md)):
-  this repository is not a production environment. That holds once a release carries the contract's `gate-decides` to `main`; until then, and
-  for a candidate that gives the gate more authority with no cited go on the slice, the older rule applies: **a low-risk candidate merges on its own**, under the same
+  this repository is not a production environment. That holds once a release carries the contract's `gate-decides` to `main`; **a candidate that gives the gate more
+  authority, with no cited go on its slice, waits for him, whatever its risk.** Until that release, the older rule applies: **a low-risk candidate merges on its own**, under the same
   written criteria as a slice; **a high-risk one waits for the owner's go**: his own comment
   authorizing the merge, whose URL the gate's verdict at the same head cites before `quality-assurance`
   executes it (#133), **or his own merge of it** while the gate's newest verdict at its head is

@@ -420,10 +420,10 @@ describe('the holds that the gate decides itself (ADR-0080, contract v6)', () =>
     const flat = read(HOME).split(/\s+/).join(' ');
     const at = flat.indexOf('#### Where the gate decides a hold itself');
     const part = flat.slice(at, flat.indexOf('#### The four verdicts'));
-    for (const words of ['Every other hold stands.', "**The name is the pull request's `base.repo.full_name`, read from the forge.** In any other repository, a fork or a copy included, or when the read fails, every hold waits for him.",
-      "**Read the entry from that repository's `main`**: the candidate that first carries it there is held as before.",
+    for (const words of ['Every other hold stands.', "**The name is the pull request's `.base.repo.full_name`, read from the forge.** In any other repository, a fork or a copy included, or when the read fails, every hold waits for him.",
+      "**Read the entry from that repository's `main`** (`git show origin/main:method/skills/github/SKILL.md`, after a fetch): the candidate that first carries it there is held as before.",
       '**Only the owner adds a repository, one he says is not production.** A project never does, and any change to the entry is hold 1.',
-      'Without one, it holds.', 'An act only the owner may perform, and a confidentiality or safety finding, still go to him.']) assert.ok(part.includes(words), words);
+      'Without one, it holds.', "is resolved without a new copy verdict. No other lens's finding is.", 'An act only the owner may perform, and a confidentiality or safety finding, still go to him.']) assert.ok(part.includes(words), words);
   });
 });
 
