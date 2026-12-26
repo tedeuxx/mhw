@@ -1,0 +1,73 @@
+# ADR-0079: A generated plugin carries phw into claude.ai project threads
+
+- **Status:** proposed
+- **Deciders:** the owner, who set this as the priority on 2026-12-26 ("my workflow has to work in projects, threads and the
+  cloud environment", translated); written by Claude
+- **Date:** 2026-12-26
+- **Amends:** the common brief's rule *Hooks only for existential risk*, with one exception (below)
+
+## Context and problem
+
+phw reached the cloud first through the environment's setup script. claude.ai projects with threads then turned out to be a better
+form of the cloud work that the owner was after, and brought requirements that the setup script cannot meet.
+
+A claude.ai project thread reads no settings of the machine it uses. phw installs there and `phw check` passes, but the
+brief is not loaded and no deny rule holds ([#798](https://github.com/tedeuxx/phw/issues/798)). A thread does load the plugins of
+the owner's account. On 2026-12-26 a test plugin's `PreToolUse` hook refused a command in three project threads, once on the first
+tool call, and in one regular cloud session. Its `SessionStart` text arrived too, sometimes only after the first tool calls.
+
+## Decision drivers
+
+- The same rules and the same refusals wherever the owner works, from one source.
+- A refusal must not depend on the model having read the rules.
+- A plugin cannot carry permission rules, a permission mode or a `CLAUDE.md`.
+
+## Considered options
+
+1. **A plugin generated from phw's own files, its deny list enforced by a hook.** One source, and a refusal that works in a thread.
+   It needs a script that reads shell commands, which is code to maintain.
+2. **The rules as project instructions only.** Nothing to build, and present from the first message. Nothing is refused, and
+   the text is copied by hand into each project.
+3. **Hooks that use the vendor's `if` field with each deny rule.** No script. Rejected on measurement (Claude Code 2.1.358): it let
+   `/usr/bin/sudo true` and `cat .env` through, and refused an ordinary `for` loop.
+
+## Decision outcome
+
+Option 1.
+
+- **`src/plugin/build.js` writes `plugins/phw/`** from `global/AGENTS.md`, `global/permissions.json`, `method/` and the
+  fixed-pattern check. The folder is committed, and a test fails when it differs from its sources.
+- **`guard.js` applies the deny list and asks before connector acts.** Its reference is Claude Code: `test/plugin/guard-corpus.json`
+  records what 2.1.358 did with 258 calls under the same rules. The guard refuses every call that Claude Code refused, and 16
+  that it did not, such as `bash -c 'sudo true'`. An error in it stops the call.
+- **The prompt check stops a credential only.** In a thread a prompt can be a relayed message, and nobody sees the notice there.
+  The push check keeps every category.
+- **The brief goes in two texts**, because Claude Code cuts a hook's text at 10,000 characters. Three sections about an
+  installed machine stay out.
+- **The exception to *Hooks only for existential risk*:** in this plugin, a hook may enforce the deny list and ask before a connector
+  act, because no native rule reaches these sessions. When a thread honours permission rules, the hook goes.
+- **The skills and agents go in as the method has them**, without `cleanup`, which clears an installed machine. A plugin's agent
+  answers only to `phw:<name>`, so each skill that names one opens with a line that says so. Measured on 2.1.358: a typed
+  `/need-me` loads its text, and `phw:quality-assurance` starts with its preloaded skill and the rules.
+- **Where phw is installed, the native rules stay the control.** The plugin repeats them there, and
+  lists each skill and agent a second time: the owner can turn it off on that machine.
+- **The owner's profile stays out of the committed plugin**, which anyone can install. Each person builds a copy with their own
+  (`--profile`) and uploads it to their account.
+
+## Consequences
+
+- Good: a thread refuses what the workstation refuses.
+- Good: a change to the deny list or the brief reaches the plugin by one command, and a test holds it.
+- Bad: every tool call starts a Node.js process (about 80 ms for a shell command, measured in a container). Where the hooks
+  find no Node.js, only `sudo`, `rm -rf`, forced pushes and `.env` files are refused, and a line at session start says so.
+- Bad: the guard reads command text. A command built at run time, a script file or a path with a wildcard passes, as it does
+  with the native rules.
+- Bad: the rules can arrive after a session's first action, so a short text in the project's instructions is still useful.
+- Bad: where the hooks cannot read the checkout, a push is checked by its command text only, not by the commits it sends.
+- Not measured: where a thread runs its hooks (the agent does not run in the machine that holds the checkout), this plugin in a real thread, the `ask` answer there, tools other than Bash in a thread, and Cowork.
+
+## Links
+
+- [ADR-0033](0033-paste-cleaning-wrapper-primary-hook-safety-net.md), [ADR-0072](0072-listed-terms-matched-locally-the-model-judge-retired.md),
+  [ADR-0073](0073-connector-acts-are-ruled-by-effect.md)
+- [Hooks in plugins, and how a plugin loads](https://code.claude.com/docs/en/plugins/loading)
