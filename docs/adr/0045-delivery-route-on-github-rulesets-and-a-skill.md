@@ -108,6 +108,7 @@ repository admin role, ~~because `version-main` pushes the bump commit and tag t
 `bypass_mode` is `pull_request`, so the role passes the ruleset only through a pull request, and a direct
 push to `main`, `version-main`'s bump push included, is refused once the rulesets are applied.)*
 *(Changed 2026-12-23: the release makes no such push; see the amendment of that date.)*
+*(Changed 2026-12-26: `main` has no bypass actor either; see the amendment of that date.)*
 
 **Applying them is the owner's act**, recorded as an `owner-action` Issue with the one-line command. It
 should follow the release that puts the workflow on `main`.
@@ -151,9 +152,10 @@ merge, with its version workflow green).
   **not** refuse a status written by another workflow of this repository that holds `statuses: write`,
   including one a same-repository pull request adds on a `pull_request` trigger. Such a pull request
   touches `.github/`, a harness path, so it needs the lens: that is review, not a mechanism.
-- **By bypass.** On `main` the repository admin role bypasses the ruleset, and the owner's account,
+- **By bypass.** ~~On `main` the repository admin role bypasses the ruleset, and the owner's account,
   which every agent uses, is that role: `gh pr merge --admin` would merge past it. Not doing so is an
-  instruction. `rc/next` has no bypass.
+  instruction. `rc/next` has no bypass.~~ Neither ruleset is declared with one *(2026-12-26; see the
+  amendment of that date)*. The same account can still edit a ruleset; not doing so is an instruction.
 
 So the rulesets hold against an honest mistake and a skipped step, not against an actor with write
 access who means to get past them: the same level the command had, now held where the merge happens.
@@ -274,8 +276,9 @@ and nothing in the release meets it any more: the version is bumped inside the r
 ([ADR-0002](0002-automatic-semver-cut-policy.md), amendment of the same date). `semver-label`, already in both rulesets (not applied yet), also checks the version on the pull request into `main`; the rulesets themselves
 do not change. The sync slice of the consequence above (QA B1 on PR #608) stays, for the release's merge
 commit instead of a bump commit, and it is now the slice that carries the version. The `main` bypass, in
-`pull_request` mode, is not needed by the release; it stays because the owner's own merge of a held
-candidate may rest on it (the first 2026-12-20 amendment above).
+`pull_request` mode, is not needed by the release; ~~it stays because the owner's own merge of a held
+candidate may rest on it (the first 2026-12-20 amendment above)~~ *(removed 2026-12-26; see the amendment of
+that date)*.
 
 ## Amendment 2026-12-24: `docs-baseline` is no longer required, and a run re-reads before it posts (#743)
 
@@ -309,6 +312,32 @@ posts nothing, so the next event or a re-run by hand has to judge.
 
 *Limit of the second read:* the read and the posts are not one act. A change between them, a few API calls, is not seen by that
 run; the statuses are then wrong only if a run that saw the change posts before those posts land.
+
+## Amendment 2026-12-26: `main` has no bypass (#607)
+
+**Status of this amendment:** the removal is accepted, [the owner's decision of 2026-12-26](https://github.com/tedeuxx/phw/issues/607#issuecomment-8102662565):
+remove it now, over removing it after one more release and over keeping it.
+
+**Decision.** The `delivery: main` ruleset is declared with `bypass_actors: []`, like `rc/next`, and the schema
+refuses any bypass actor on either. The live ruleset changes only when the owner edits it. Until this record's
+declaration matched, applying the file again would have brought the bypass back.
+
+**Why.** The bypass served the job that pushed the version bump, and since 2026-12-23 no job does. v12.1.0
+was released [without using it](https://github.com/tedeuxx/phw/issues/607#issuecomment-8077849149). What it still did
+was let the admin credential, which agents share, merge past the required checks.
+
+**Consequences.**
+
+- Good: a merge into `main` with a required check missing, `--admin` included, is refused by GitHub and no longer
+  only by an instruction. *Documented, not measured.*
+- Bad: the owner's own merge of a held release candidate (#737) no longer goes through on `main`. The verdict is then
+  `APPROVE-PENDING-HUMAN`, so `review/quality-assurance` is red, and the bypass was his only way past it. That closes
+  the hypothesis of the first 2026-12-20 amendment: there is nothing left to measure. His go is his comment, and the
+  gate merges after its re-verdict. The merge-authority contract does not change: it says what discharges a hold, not what
+  GitHub lets through.
+- Bad: when a required check can never report, only the owner can unblock the merge, by editing the ruleset.
+- Unchanged: the high-risk rule stays an instruction. Any account with write access can post the comment that
+  turns `review/quality-assurance` green, and the admin credential can edit a ruleset.
 
 ## Links
 
