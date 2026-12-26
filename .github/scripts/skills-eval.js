@@ -279,6 +279,25 @@ export function run(work, log) {
   return code;
 }
 
+/** compare, and what it means for the workflow. @param {Record<string, string>} options @param {string} version @param {(line: string) => void} log */
+function first({ work, head = '', base = '' }, version, log) {
+  const plan = compare({ root: ROOT, work, head, base, version });
+  if (plan.same) {
+    output({ pair: '', outcome: 'same' });
+    log('skills-eval: this pull request changes no skill and no agent, so there is nothing to compare and no model was called');
+    return 0;
+  }
+  const before = known(plan.pair, statusesOf(ROOT, base, head, process.env.REPOSITORY ?? ''));
+  output({ pair: plan.pair, outcome: before?.state ?? '' });
+  if (!before) {
+    log('skills-eval: a skill or an agent changed; pair ' + plan.pair + ', ' + plan.cases.length + ' cases, ' + RUNS + ' runs each on both versions');
+    return 0;
+  }
+  const failed = before.state === 'failure';
+  log((failed ? '::error::' : '') + 'skills-eval: these two texts were judged already (' + before.state + '), and that result is final: ' + before.url);
+  return failed ? 1 : 0;
+}
+
 /** @param {string[]} argv */
 export function main(argv) {
   const [command, ...rest] = argv;
@@ -303,15 +322,7 @@ export function main(argv) {
       fs.writeFileSync(file, JSON.stringify({ ...plan, ...realTools(options.work).install(version) }) + '\n');
       return 0;
     }
-    const { head = '', base = '' } = options;
-    const plan = compare({ root: ROOT, work: options.work, head, base, version });
-    const before = plan.same ? null : known(plan.pair, statusesOf(ROOT, base, head, process.env.REPOSITORY ?? ''));
-    output({ pair: plan.pair, outcome: plan.same ? 'same' : before?.state ?? '' });
-    if (plan.same) log('skills-eval: this pull request changes no skill and no agent, so there is nothing to compare and no model was called');
-    else if (before) log((before.state === 'failure' ? '::error::' : '') + 'skills-eval: these two texts were judged already (' + before.state + '), and that result is final: ' + before.url);
-    else log('skills-eval: a skill or an agent changed; pair ' + plan.pair + ', ' + plan.cases.length + ' cases, ' + RUNS + ' runs each on both versions');
-    if (before?.state === 'failure') return 1;
-    return 0;
+    return first(options, version, log);
   } catch (e) {
     log('::error::skills-eval: NOT JUDGED: ' + /** @type {Error} */ (e).message);
     return 3;
