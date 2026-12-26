@@ -20,7 +20,8 @@ The owner's rule (2026-10-05, Issue #60): *"os agentes mergeiam no rc/next, só 
   authorizing the merge, whose URL the gate's verdict at the same head cites before `quality-assurance`
   executes it (#133), **or his own merge of it** while the gate's newest verdict at its head is
   `APPROVE-PENDING-HUMAN`: that merge is his go, and nobody asks him for a comment or posts a re-verdict (#737, owner decision 2026-12-20,
-  https://github.com/tedeuxx/phw/issues/737#issuecomment-7889334071). High risk is `semver:major`, or a change to the deny floor, the hooks, the global
+  https://github.com/tedeuxx/phw/issues/737#issuecomment-7889334071). **On this repository the second way is closed**: the `main`
+  ruleset has no bypass, so ask him for the comment (*Releasing the candidate*, step 2). High risk is `semver:major`, or a change to the deny floor, the hooks, the global
   brief, the admin installer or the merge route itself, as the `github` skill's rule states and
   `node .github/scripts/release-risk.js` computes; what it cannot compute is high. After that merge, the
   install and the fresh-session canary are his.
@@ -90,7 +91,8 @@ pending; a pause for questions publishes nothing.
    merge commits only and an up-to-date head (a stale or conflicting head is refused). The skill's
    steps hold the rest: no other check pending or failed (`gh pr checks`), a clean merge state read and
    named, and the owner's go on a high-risk release candidate (his cited comment, or his own merge while
-   the newest verdict at that head is `APPROVE-PENDING-HUMAN`, #737). Then one command, a real merge commit
+   the newest verdict at that head is `APPROVE-PENDING-HUMAN`, #737; without a bypass on `main`, GitHub refuses
+   the second, see *Releasing the candidate*, step 2). Then one command, a real merge commit
    pinned to the head that was reviewed:
 
    ```
@@ -314,19 +316,26 @@ docker (`CONTAINER_RUNTIME`).
    agents act through the owner's account, so his merge and an agent's are the same on every public
    field. What separates them is the instruction that no agent merges a held PR without a clearance at
    its head. *An instruction; nothing reads it.*
+
+   **On this repository, ask him for the comment, not for the merge.** `APPROVE-PENDING-HUMAN` leaves
+   `review/quality-assurance` red, the `main` ruleset requires it, and that ruleset has no bypass
+   ([the owner's decision](https://github.com/tedeuxx/phw/issues/607#issuecomment-8102662565)). So
+   GitHub refuses his own merge at that verdict. His comment
+   works: the re-verdict turns the status green. *Read from the rules; no such refusal has been seen.*
 3. `version-main` tags the merge commit with the version it carries and creates the published GitHub Release
    in the same CI job, with `src/commands/release-bump.js tag`. It pushes that tag and never a branch, with
    the job's own token. It refuses, and tags nothing, when the merge does not carry `main`'s previous version
    bumped by the label, or when that tag is at another commit. Both workflows read the label the PR carries
    when they run. A label edited after the merge therefore never changes the version: it makes a run refuse
    until the label is put back. Tag-triggered downstream workflows are not
-   assumed: the Actions token normally does not trigger them. The `main` ruleset keeps one bypass, the
-   repository admin role, in `pull_request` mode
-   ([«Bypass só via PR»](https://github.com/tedeuxx/phw/pull/708#issuecomment-7872960828)): the role may
-   pass the rules only through a pull request, so a direct push to `main` is refused to everyone by the
-   active ruleset (not yet seen refusing one). The release needs no bypass. An agent acting through the
-   owner's admin account can still merge a pull request past the required checks
-   (`gh pr merge --admin`); not doing so is an instruction.
+   assumed: the Actions token normally does not trigger them. The `main` ruleset has no
+   bypass ([the owner's decision](https://github.com/tedeuxx/phw/issues/607#issuecomment-8102662565),
+   removed from the live ruleset on 2026-12-26), and the release needs none. A direct push to `main`, and a merge with a required check
+   missing, `gh pr merge --admin` included, are refused to everyone, the owner's admin account that
+   agents share included (neither refusal has been seen yet). Read the live state with
+   `gh api repos/tedeuxx/phw/rulesets/30509611 --jq .bypass_actors`; `[]` means no bypass. **If a required
+   check can never report**, for example because `review-status.yml` is broken on `main`, unblocking
+   the merge means editing the ruleset, which is the owner's act by rule.
 4. Prove the release as the `post-merge` skill says (~~`./mhw delivery verify --pr NUMBER`~~,
    struck 2026-11-23, #591): the PR is merged, the newest version workflow run for its head succeeded,
    and the latest release is published, stable, newer than the version before the merge, and contains

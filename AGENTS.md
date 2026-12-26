@@ -141,7 +141,8 @@ between the two is a defect.
   candidate is high risk on `semver:major` or a change to the deny floor, the hooks, the global brief, the admin installer or
   the merge route, per the `github` skill and `node .github/scripts/release-risk.js`; what it cannot compute is high. A
   high-risk one merges only once the verdict cites the URL of his own comment giving the go,
-  or he merges it himself while the newest verdict is `APPROVE-PENDING-HUMAN` (the fallback is in `github`). An unmet criterion
+  or he merges it himself while the newest verdict is `APPROVE-PENDING-HUMAN` (the fallback is in `github`). Ask here
+  for the comment: the `main` ruleset has no bypass, so its rules refuse his merge at that verdict (not yet seen). An unmet criterion
   is rework of the same Issue on the same PR, and every owner act is asked with its full URL. The install and canary after a
   release are his. A pause for questions publishes nothing.
 - Follow `workspace/README.md` and `workspace/session-policy.json`. The route is GitHub's own protection plus the `github`
