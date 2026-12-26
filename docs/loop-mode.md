@@ -34,7 +34,7 @@ it.~~ Nothing mechanical enforces the worktree rule or the turn to merge either.
 The owner's ruling, verbatim, given through the decision picker on 2026-11-20 and recorded on
 [Issue #522](https://github.com/tedeuxx/phw/issues/522#issuecomment-7049476494):
 
-> «phw passa a scrum»
+> «mhw passa a scrum»
 
 In English: tedeuxx/phw runs `scrum`, scoped by `loop-mode-repos` to this repository alone. The
 switch is an **act**, so `loop-mode-since` is dated to the day it lands, not back-dated. Not chosen:

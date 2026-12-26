@@ -135,7 +135,7 @@ test('ADR-0078: mhw is phw with one line of notice on stderr, as a package comma
     const p = spawnSync(process.execPath, [path.join(ROOT, file), ...args], { encoding: 'utf8', timeout: 60000 });
     return [p.status, p.stdout, p.stderr];
   };
-  const notice = 'mhw is now phw: run `phw` instead; the `mhw` command goes in the next major release\n';
+  const notice = 'mhw is now phw: run `phw` instead; the `mhw` command is removed in the next major release\n';
   for (const args of [['--help'], ['no-such-command']]) {
     const [code, out, err] = run('bin/phw.js', args);
     for (const file of ['bin/mhw.js', 'mhw']) assert.deepEqual(run(file, args), [code, out, notice + err], file + ' ' + args[0]);

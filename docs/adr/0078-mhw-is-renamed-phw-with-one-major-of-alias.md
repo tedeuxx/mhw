@@ -34,7 +34,7 @@ setup scripts, and an environment variable the owner filled by hand.
 Option 1, in a major release.
 
 - **The command and the npm package are `phw`.** The package also has `mhw`, which prints one line on stderr and runs the
-  same program. It goes in the next major.
+  same program. It is removed in the next major.
 - **`npx -y github:tedeuxx/phw install` crosses the rename alone:** after the confirmation it removes the former package,
   then installs this one. `mhw update` to this release stops at npm's `EEXIST` and changes nothing.
 - **The names on disk stay.** The directories and the `managed-by` mark never said mhw: they carry
@@ -51,6 +51,8 @@ Option 1, in a major release.
 - Good: one name for the command, the package, the repository and the documents.
 - Bad: an install that is updated with `npm install -g` or `mhw update` needs `npm uninstall -g mhw` first.
 - Bad: the directory names on disk still do not match the command.
+- The order matters: the owner renames the repository first, then v13.0.0 is released. Until both are done, the links and
+  the install lines that say `tedeuxx/phw` do not work.
 - Bad: GitHub redirects the old repository URL only while no other repository takes the old name.
 - Bad: GitHub [does not redirect an Action](https://docs.github.com/en/repositories/creating-and-managing-repositories/renaming-a-repository)
   of a renamed repository. A project that names `tedeuxx/mhw/actions/delivery-gates` must change to `tedeuxx/phw`. A search of the owner's

@@ -107,7 +107,7 @@ function updateNpm(wanted, verbose, yes, env, io, root) {
   const lines = /** @type {string[]} */ (r.out);
   if (wanted !== undefined && Number(RELEASE.exec(wanted)?.[1]) < RENAMED_IN) {
     // That release is another npm package, and npm refuses it while this one owns the `mhw` command.
-    io.err('REFUSE  ' + wanted + ' is from before the rename, when the npm package was mhw; nothing changed. To go back to it: '
+    io.err('REFUSE  ' + wanted + ' is from before the rename, when the npm package was mhw; nothing changed. To go back to it: `phw uninstall`, '
       + '`npm uninstall -g ' + packageName(root) + '`, `npm install -g github:' + REPO + '#' + wanted + '`, then `mhw install`\n');
     return 2;
   }

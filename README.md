@@ -77,7 +77,8 @@ npm install -g github:tedeuxx/phw#vX.Y.Z   # puts the phw command on PATH; insta
 phw install                                # lists what will change, asks for your password once if needed, installs
 ```
 
-If this machine has `mhw`, phw's former name, use the one-command form below: npm refuses the first line (`EEXIST`).
+If this machine has `mhw`, phw's former name, use the one-command form below: npm refuses the first line (`EEXIST`). Under Git Bash,
+run `npm uninstall -g mhw` and then the two lines above.
 
 **Without a profile of your own, `phw install` applies the one of this repository's owner.** Write yours first
 ([Install phw with your own profile](docs/new-workstation.md)), or run `WORKSTATION_OVERLAY=none phw install` for the baseline alone.
@@ -205,8 +206,8 @@ All of it is *written and tested*:
   line ran in the `Code` environment on v11.1.0, v11.2.0 and v11.4.0 (installed, recorded from fresh
   sessions on [#680](https://github.com/tedeuxx/phw/issues/680) and #711). ~~The block as written here is
   not in the environment yet; it ran once in a throwaway Ubuntu container and once in a cloud VM, with
-  throwaway directories.~~ *(Amended 2026-12-26:)* The `Default` environment has held the runbook's block since
-  2026-12-26, and it installed v12.1.0 in a fresh project thread there
+  throwaway directories.~~ *(Amended 2026-12-26:)* The `Default` environment has held the runbook's block of
+  that date, which asks for v12.1.0 or later, since 2026-12-26, and it installed v12.1.0 in a fresh project thread there
   ([record](https://github.com/tedeuxx/phw/issues/581#issuecomment-8094924195)). What it protects depends on the
   kind of session ([#798](https://github.com/tedeuxx/phw/issues/798)).
 
@@ -453,6 +454,8 @@ npm install -g github:tedeuxx/phw#vX.Y.Z   # puts the phw command on PATH; insta
 phw install                                # sets up this workstation
 ```
 
+For a release up to v12 the command is `mhw`: run `mhw install` as the second line.
+
 npm installs `phw` like any global package and ~~says one thing: run `mhw install`~~ runs no script of
 phw since #584 ([#113](https://github.com/tedeuxx/phw/issues/113)). `phw install` is the one door. It lists what will
 change, waits for RETURN, asks for your administrator password once on macOS and Linux (only when the system-wide
@@ -485,7 +488,7 @@ only with the option `--method`. The first install lists it.
   npm 11.13.0, from a tarball); both then stay installed, and `phw status` names the one to remove.
 - ~~`workstation` is a deprecated alias of `mhw` until the next major; it prints one notice.~~ *Removed in v7
   ([#206](https://github.com/tedeuxx/phw/issues/206)):* type `phw` (`./phw` in a checkout).
-- The install line names this repository. It changes when the repository is renamed (a separate step).
+- The install line uses the repository's new name. It works once the repository is renamed and v13.0.0 is released.
 
 The first installable tag is the first release that carries `package.json`; older tags fail in npm.
 `phw` takes the same subcommands as `./phw` below. **The public commands are six** (#596,

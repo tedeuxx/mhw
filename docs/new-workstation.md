@@ -22,6 +22,9 @@ with an example.
 Pick a [release](https://github.com/tedeuxx/phw/releases), v13.0.0 or later: earlier ones do not separate the baseline
 from the profile.
 
+If this machine has `mhw`, phw's former name, run `npm uninstall -g mhw` first: npm refuses the line below while that
+package is there (`EEXIST`). Your settings and protections stay in place.
+
 ```sh
 npm install -g github:tedeuxx/phw#vX.Y.Z
 ```

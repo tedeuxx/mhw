@@ -7,8 +7,8 @@ harness workstation); ~~`workstation` is a deprecated alias until the next major
 the deprecated `workstation` alias was removed in v7 ([#206](https://github.com/tedeuxx/phw/issues/206)).
 Every installation on the owner's machine is his act, in a fresh session afterwards.
 
-The install line names this repository by its current name. It changes when the repository is renamed,
-which is a separate step.
+The install line uses the repository's new name, `tedeuxx/phw`. It works once the repository is renamed and v13.0.0 is
+released.
 
 ## Needs
 
@@ -70,6 +70,8 @@ The two-step route stays valid on every OS, and is the only route for v10.1.1 an
 npm install -g github:tedeuxx/phw#vX.Y.Z
 phw install
 ```
+
+For a release up to v12 the command is `mhw`: run `mhw install` as the second line.
 
 Since [#113](https://github.com/tedeuxx/phw/issues/113) npm installs `phw` like any global package and
 installs nothing else. ~~Its `postinstall` (`bin/postinstall.js`) prints one line, on the terminal when
@@ -162,7 +164,9 @@ What to change by hand, when you can:
 - **`MHW_BLOCK_TERMS`, if you set it:** rename it to `PHW_BLOCK_TERMS`. Both are read.
 - **`## Adjustments to mhw skills` in a project's `AGENTS.md`:** write `phw`. Both are read.
 
-To go back: `npm uninstall -g phw`, then `npm install -g github:tedeuxx/phw#v12.1.0` and `mhw install`.
+To go back, run `phw uninstall` first: v12.1.0 does not know every file this release writes. Then `npm uninstall -g phw`,
+`npm install -g github:tedeuxx/phw#v12.1.0` and `mhw install`. If you renamed `MHW_BLOCK_TERMS`, restore the old name: v12.1.0
+reads only that one, and with the new name your listed terms stop blocking with no message.
 
 ## Upgrade from v4.1.0
 

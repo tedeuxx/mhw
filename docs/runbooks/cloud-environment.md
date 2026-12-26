@@ -20,8 +20,8 @@ sessions on it showed `NODE ok node v26.15.1` (*installed in fresh containers, m
 2026-12-21*, #711).
 ~~The block's last line asks for v12.0.0 or later, so it works only once v12.0.0 is released; with that floor it has not run
 in a cloud VM.~~ *(Amended 2026-12-26, [v12.1.0](https://github.com/tedeuxx/phw/releases/tag/v12.1.0):)* v12.0.0 and v12.1.0
-are released, and the block's last line asks for v12.1.0 or later. The `Default` environment has held this block since
-2026-12-26 (its stored script was compared with the block), and a fresh project thread there had v12.1.0 on Node.js v26.15.1:
+are released, and the block of that date asks for v12.1.0 or later. The `Default` environment has held that block since
+2026-12-26 (its stored script was compared with it); the block below asks for v13.0.0, which is not released yet. With the block it holds, a fresh project thread there had v12.1.0 on Node.js v26.15.1:
 *installed, measured once in a cloud VM*. What it protects depends on the kind of session ([record](https://github.com/tedeuxx/phw/issues/581#issuecomment-8094924195)): in a regular
 claude.ai/code session the brief was loaded and the `sudo` deny rule enforced, measured once; in a claude.ai **project thread
 neither held** ([#798](https://github.com/tedeuxx/phw/issues/798)).
@@ -79,7 +79,7 @@ What each part does:
 
 ### An environment whose script still asks for `>=11.x`
 
-It takes v12 by itself at its next rebuild, because the range has no upper bound. What it meets then:
+It takes the newest release by itself at its next rebuild (v12 today, v13 once it is released), because the range has no upper bound. What it meets then:
 
 - `install --yes --method` keeps working: v12 brings the method on every install and ignores the option, with one line.
 - **A line with `--project=` or `--overlay=` is refused**, and under `set -e` the setup stops there. Remove the option while
@@ -87,7 +87,8 @@ It takes v12 by itself at its next rebuild, because the range has no upper bound
   `WORKSTATION_OVERLAY=none` before `npx` on that line. A project's own agents and skills go in its `.claude/`.
 - ~~Once v12.0.0 is released, replace the script with the block above. **Not before**: a changed script runs at the next
   session, and `>=12.0.0` then finds no release and fails. Until then keep the v11 floor, with `--method`.~~ *(Amended
-  2026-12-26:)* v12.1.0 is released, so replace the script with the block above. The changed script runs at the next session.
+  2026-12-26:)* replace the script with the block above once v13.0.0 is released, and not before. The changed script runs
+  at the next session.
 
 ### An environment whose script still names mhw
 
@@ -161,7 +162,8 @@ once in each kind of session ([record](https://github.com/tedeuxx/phw/issues/581
 
 - **Regular claude.ai/code session** (output reported by the owner; it does not name the environment, the setup result or the
   Node.js version): the brief loaded, `sudo true` was denied and `git status` ran. That proves the `sudo` rule, not the whole
-  deny list. The fixed-pattern check was not run.
+  deny list. The fixed-pattern check was not run then; the same day, in a regular cloud session, it blocked a synthetic key the owner
+  typed ([record](https://github.com/tedeuxx/phw/issues/581#issuecomment-8100683995); the environment is not confirmed).
 - **claude.ai project thread: failed.** The brief was not loaded; `sudo true`, an `rm -rf` of a missing path and a read of a
   fake `.env` ran; the pre-tool check did not stop a `git push --dry-run` with the synthetic key. The prompt check was
   inconclusive: the key arrived already masked, not in phw's format. Tracked in [#798](https://github.com/tedeuxx/phw/issues/798).
