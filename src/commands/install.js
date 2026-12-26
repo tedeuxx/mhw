@@ -329,7 +329,7 @@ export function adminPaths(env) {
   } catch {
     // none
   }
-  return [...ADMIN_FILES.map((f) => t.bin + '/' + f), t.claude, t.codex, t.kiro, ...ADMIN_LEGACY.map((f) => t.bin + '/' + f), ...switches];
+  return [...ADMIN_FILES.map((f) => t.bin + '/' + f), t.claude, t.brief, t.codex, t.kiro, ...ADMIN_LEGACY.map((f) => t.bin + '/' + f), ...switches];
 }
 
 /**

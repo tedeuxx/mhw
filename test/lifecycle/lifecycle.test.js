@@ -16,6 +16,7 @@ import { uninstall } from '../../src/commands/uninstall.js';
 import { latestRelease, updateLines, npmBinary, update } from '../../src/commands/update.js';
 import { main, parse } from '../../src/commands/lifecycle.js';
 import { adminPresent } from '../../src/lib/readers/admin.js';
+import { NO_THIRD_PARTY, PROFILE_NOTE } from '../../src/lib/third-party.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const POSIX = process.platform !== 'win32';
@@ -53,6 +54,12 @@ test('install lines: an owner value is a pending write; CHANGED, RETIRED and LEF
     'RETIRED /h/.codex/AGENTS.md: removed', 'LEFT    /h/.kiro/settings/mcp.json: a symbolic link; nothing changed'], false, s.io);
   assert.deepEqual(s.text.split('\n').filter(Boolean), ['    CHANGED /h/.zshrc: paste-wrapper start-up block present -> absent (previous file kept as /h/.zshrc.pmhwc-backup)',
     '    RETIRED /h/.codex/AGENTS.md: removed', '    LEFT    /h/.kiro/settings/mcp.json: a symbolic link; nothing changed']);
+});
+
+test('install shows the notes on the profile without --verbose, and no other NOTE', () => {
+  const s = sink();
+  show([NO_THIRD_PARTY, PROFILE_NOTE + 'x', 'NOTE    other'], false, s.io);
+  assert.deepEqual(s.text.split('\n').filter(Boolean), ['    ' + NO_THIRD_PARTY, '    ' + PROFILE_NOTE + 'x']);
 });
 
 test('sudo never runs without a terminal, and is one call that asks for the password itself (Issue #113)', () => {
@@ -167,6 +174,20 @@ test('a failed admin-layer removal still removes the user layer, and the uninsta
   assert.ok(!s.text.includes('Uninstall complete.'), s.text);
 });
 
+test('a managed brief of mhw\'s left alone on disk is still an admin layer to remove; someone else\'s is not', { skip: !POSIX && 'the admin layer is macOS and Linux only' }, () => {
+  // An earlier release's uninstall does not know the file, so it stays behind after a rollback.
+  const b = box('brief-left');
+  const brief = b.root + (process.platform === 'darwin' ? '/Library/Application Support/ClaudeCode' : '/etc/claude-code') + '/CLAUDE.md';
+  fs.mkdirSync(path.dirname(brief), { recursive: true });
+  fs.writeFileSync(brief, '# A company\'s own brief\n');
+  assert.equal(adminPresent(b.env), false);
+  fs.writeFileSync(brief, '<!-- managed-by: personal-multi-harness-workstation-configuration; source: global/AGENTS.md; release: v1.0.0; commit: abc; do not edit, re-run the installer -->\n\n# mhw global brief\n');
+  assert.equal(adminPresent(b.env), true);
+  const s = sink();
+  assert.equal(uninstall({ yes: true }, b.env, s.io, { asking: false, access: () => false }), 1, s.text);
+  assert.ok(!s.text.includes('Uninstall complete.'), s.text);
+});
+
 test('an uninstall that leaves the admin layer is partly removed, and names no npm uninstall (PR #114 lens)', { skip: (!POSIX || !JQ) && 'POSIX sh and jq' }, () => {
   const b = box('partial-un');
   const s = sink();
@@ -193,14 +214,18 @@ test("the user-level brief's session-start, goal, close and hook sections (Issue
   const cases = /** @type {Array<[string, string[]]>} */ ([
     ['Session-start runtime summary', ['mhw status --summary', 'mhw status --verbose', 'Claude Code `/status`', 'agent harness']],
     ['Session goal anchor', ['objective with the owner in one line', 'Claude Code `/goal`', 'first reply', 'not a hook']],
-    ['Session close', ['`Objective reached: <objective>`', 'evidence', 'Never ask him whether to close', 'what is left', 'not a hook']],
-    ['Hooks only for existential risk', ['Use hooks on this workstation only to mitigate existential risk', 'The one declared exception', '`cc-status`', 'make no permission decision',
-      "one-line output is added to the model's context on", 'each prompt submit and at session start.', 'leftover to remove, not an exception; `mhw status` lists it', 'not enforcement']],
+    ['Session close', ['`Objective reached: <objective>`', 'evidence', 'Never ask whether to close', 'what is left', 'not a hook']],
+    ['Hooks only for existential risk', ['Use hooks on this workstation only to mitigate existential risk', 'An exception is the owner\'s, declared in the profile.',
+      'leftover to remove, not an exception; `mhw status` lists it', 'not enforcement']],
   ]);
   for (const [section, needles] of cases) {
     const text = briefSection(section);
     for (const n of needles) assert.ok(text.includes(n), section + ': ' + n);
   }
+  // The reference owner's own exception stands in his profile, not in the common brief.
+  const own = fs.readFileSync(path.join(ROOT, 'overlay', 'principles.md'), 'utf8').split(/\s+/).join(' ');
+  for (const n of ['The one exception to *Hooks only for existential risk* is the iTerm `cc-status` hooks', 'they make no permission decision',
+    "add one line to the model's context on each prompt submit and at session start."]) assert.ok(own.includes(n), n);
 });
 
 // ------------------------------------------------------------------- the conversation in a real terminal

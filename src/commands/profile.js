@@ -42,6 +42,7 @@ import { parse, helpText, terminalColumns } from '../lib/argparse.js';
 import { PyFloat, dumps, isPyWs } from '../lib/py.js';
 import { realpathLoose } from '../lib/confine.js';
 import { RETIRED_NAMES } from '../lib/retired.js';
+import { THIRD_PARTY_HEADING } from '../lib/third-party.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const MANAGED = 'personal-multi-harness-workstation-configuration/profile-v1';
@@ -534,6 +535,42 @@ export function loadProfile(source, ctx) {
 }
 
 /**
+ * The files, beside the profile, that a developer writes in their own words: each with the first line that marks it.
+ * The baseline carries none of it: principles.md holds what they hold themselves to, third-party.md what they owe others.
+ */
+export const OWN_RULES = Object.freeze({ 'principles.md': '## Principles', 'third-party.md': THIRD_PARTY_HEADING });
+
+/**
+ * The developer's own rules beside a profile, joined in the order above, or '' when there is no such file. A file that
+ * is there and cannot be used is refused: compiling without it would drop a protection in silence.
+ * @param {string} source the profile's path, as given
+ * @param {{ cwd: string, platform: string }} ctx
+ */
+export const ownRules = (source, ctx) => Object.entries(OWN_RULES).map(([name, heading]) => ownFile(source, name, heading, ctx))
+  .filter(Boolean).join('\n');
+
+/** @param {string} source @param {string} name @param {string} heading @param {{ cwd: string, platform: string }} ctx */
+function ownFile(source, name, heading, ctx) {
+  const P = ctx.platform === 'win32' ? path.win32 : path.posix;
+  const beside = P.join(P.dirname(source), name);
+  if (!lstat(P.isAbsolute(beside) ? beside : P.join(ctx.cwd, beside))) return '';
+  const file = confinedPath(beside, ctx);
+  let text;
+  try {
+    if (fs.statSync(file).size > MAX_BYTES) throw new Refuse(2, name + ' exceeds the size limit; contents omitted');
+    text = readText(file);
+  } catch (e) {
+    if (e instanceof Refuse) throw e;
+    throw new Refuse(3, 'cannot read ' + name + '; contents omitted');
+  }
+  const [first, ...rest] = text.split('\n');
+  if (first !== heading || !rest.join('').trim()) {
+    throw new Refuse(2, name + ': the first line must be "' + heading + '", with the rules after it');
+  }
+  return pyRstrip(text) + '\n';
+}
+
+/**
  * A validated profile as plain objects (every key is a schema name), for json.dumps and lookups.
  * @param {unknown} v
  * @returns {any}
@@ -584,9 +621,10 @@ export function planJson(profile) {
  * global/profile/locales (a test passes a synthetic one).
  * @param {any} profile a plain, validated profile
  * @param {string} [root]
+ * @param {string} [own] the developer's own rules (ownRules), appended to both briefs
  * @returns {Record<string, string>}
  */
-export function compileProfile(profile, root = ROOT) {
+export function compileProfile(profile, root = ROOT, own = '') {
   const conversation = profile.conversation;
   const interaction = profile.interaction;
   const locale = conversation.language;
@@ -642,10 +680,11 @@ export function compileProfile(profile, root = ROOT) {
     : "# No notice overrides: use the components' built-in English messages.\n";
   // A desktop handoff includes the floor, not merely the personal preferences.
   const floor = readText(path.join(root, 'global', 'AGENTS.md'));
+  const rules = own ? '\n' + own : '';
   return {
-    'AGENTS.md': '<!-- ' + marker + ' -->\n\n' + body,
+    'AGENTS.md': '<!-- ' + marker + ' -->\n\n' + body + rules,
     'clipboard.conf': '# ' + marker + '\n' + notices,
-    'desktop-instructions.md': '<!-- ' + marker + ' -->\n\n' + pyRstrip(floor) + '\n\n' + body,
+    'desktop-instructions.md': '<!-- ' + marker + ' -->\n\n' + pyRstrip(floor) + '\n\n' + body + rules,
     'profile-plan.json': planJson(profile) + '\n',
   };
 }
@@ -752,6 +791,7 @@ export function run(argv, io) {
     const needsOutput = command === 'render' || command === 'check';
     if (needsOutput !== (output !== undefined)) throw new Refuse(2, '--output is required only for render and check');
     const profile = plain(loadProfile(/** @type {string} */ (source), ctx));
+    const own = ownRules(/** @type {string} */ (source), ctx);
     if (command === 'validate') {
       io.out('OK: valid preference profile; no installation or permission grant\n');
     } else if (command === 'plan') {
@@ -759,7 +799,7 @@ export function run(argv, io) {
     } else {
       let compiled;
       try {
-        compiled = compileProfile(profile);
+        compiled = compileProfile(profile, ROOT, own);
       } catch {
         throw new IoFailure('compile');
       }

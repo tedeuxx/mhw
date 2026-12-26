@@ -192,15 +192,15 @@ test('the admin layer\'s fixed-pattern check blocks a dirty push and passes a cl
   assert.equal(passed.stdout + passed.stderr, '');
 });
 
-test('check after apply is clean, names each of the six files with the source\'s stamp, and the stamp names HEAD', { skip: SKIP }, () => {
+test('check after apply is clean, names each of the seven files with the source\'s stamp, and the stamp names HEAD', { skip: SKIP }, () => {
   const c = admin(['--check', '--root=' + r]);
   assert.equal(c.code, 0, c.out + c.err);
   const src = (/^SOURCE {2}(.*)$/m.exec(c.out) || [])[1] || '';
   const git = which('git');
   const head = git ? spawnSync(git, ['-C', ROOT, 'rev-parse', '--verify', 'HEAD'], { encoding: 'utf8' }).stdout.trim() : 'unknown';
   assert.match(src, new RegExp('^release: .*; commit: ' + head + '(-dirty)?$'));
-  assert.equal(c.out.split('\n').filter((l) => /^OK .*\(release: /.test(l)).length, 6);
-  for (const f of [t.claude, t.bin + '/hook/src/hooks/pattern-check.js', t.bin + '/hook/package.json', t.bin + '/clipboard.conf']) {
+  assert.equal(c.out.split('\n').filter((l) => /^OK .*\(release: /.test(l)).length, 7);
+  for (const f of [t.claude, t.brief, t.bin + '/hook/src/hooks/pattern-check.js', t.bin + '/hook/package.json', t.bin + '/clipboard.conf']) {
     assert.ok(fs.readFileSync(f, 'utf8').includes('; ' + src + ';'), f);
   }
 });
@@ -404,3 +404,76 @@ for (const mode of [[], ['--uninstall']]) {
   }
 }
 
+
+/** `mhw install-user ARGS` on this checkout. @param {string[]} args @param {Record<string, string>} env */
+function user(args, env) {
+  const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), 'install-user', ...args], { env, encoding: 'utf8', timeout: 300000 });
+  return { code: p.status, out: p.stdout, err: p.stderr };
+}
+
+test('the baseline goes to the managed CLAUDE.md, and the user brief then carries only the profile', { skip: SKIP }, () => {
+  const root = path.join(base, 'brief-root');
+  const home = path.join(base, 'brief-home');
+  for (const d of [root, home]) fs.mkdirSync(d);
+  const env = envFor({ HOME: home });
+  const managed = targetsOf(root).brief;
+  const mine = path.join(home, '.claude', 'CLAUDE.md');
+  const baseline = fs.readFileSync(path.join(ROOT, 'global', 'AGENTS.md'), 'utf8');
+  const profile = fs.readFileSync(path.join(ROOT, 'overlay', 'AGENTS.md'), 'utf8');
+  const [, st, hash] = /--apply="([^"]+)" --sha256=([0-9a-f]+)/.exec(admin(['--root=' + root], env).out) ?? assert.fail('no stage');
+  const apply = () => admin(['--apply=' + st, '--sha256=' + hash, '--root=' + root], env);
+  const check = () => admin(['--check', '--root=' + root], env);
+  const layers = () => assert.equal(user(['--managed-root=' + root], env).code, 0);
+
+  // No admin layer: the user brief carries both, so nothing is lost.
+  layers();
+  assert.ok(fs.readFileSync(mine, 'utf8').endsWith('\n\n' + baseline + profile));
+
+  assert.match(apply().out, new RegExp('^INSTALLED .*, ' + managed.replaceAll('.', '\\.') + '$', 'm'));
+  assert.equal(fs.readFileSync(managed, 'utf8').split('\n').slice(2).join('\n'), baseline);
+  assert.equal(fs.statSync(managed).mode & 0o777, 0o644);
+  assert.equal(check().code, 0);
+  assert.equal(user(['--check', '--managed-root=' + root], env).code, 1, 'the copy in the user brief is drift now');
+  layers();
+  const only = fs.readFileSync(mine, 'utf8');
+  assert.ok(only.endsWith(profile) && only.includes(managed));
+  assert.ok(!only.includes('## Ten commandments'));
+  assert.equal(user(['--check', '--managed-root=' + root], env).code, 0);
+
+  // Edited, stamped by another release, or missing: each fails the check, and the user brief takes the text back
+  // whenever the managed one is not this baseline word for word.
+  const good = fs.readFileSync(managed, 'utf8');
+  fs.writeFileSync(managed, good.replace(/; release: [^;]*;/, '; release: v0.0.1;'));
+  assert.match(check().out, /^STAMP   .*CLAUDE\.md/m);
+  layers();
+  assert.ok(!fs.readFileSync(mine, 'utf8').includes('## Ten commandments'), 'only the stamp differs');
+  fs.writeFileSync(managed, good.replace('no project, plugin', 'no plugin'));
+  assert.match(check().out, /^DRIFT   .*CLAUDE\.md/m);
+  layers();
+  assert.ok(fs.readFileSync(mine, 'utf8').includes('## Ten commandments'));
+  fs.unlinkSync(managed);
+  assert.match(check().out, /^MISSING .*CLAUDE\.md/m);
+
+  // One that mhw did not write is never replaced, judged as drift or removed, and the baseline stays with the user.
+  const link = path.join(base, 'elsewhere.md');
+  fs.writeFileSync(link, good);
+  for (const place of [() => fs.writeFileSync(managed, '# The company\n'), () => fs.symlinkSync(link, managed)]) {
+    fs.rmSync(managed, { force: true });
+    place();
+    const before = fs.readFileSync(managed, 'utf8');
+    const said = apply();
+    assert.equal(said.code, 0, said.err);
+    assert.match(said.out, /^NOTE {4}.*CLAUDE\.md exists and mhw did not write it, so it is left alone; the baseline stays in the user brief$/m);
+    assert.doesNotMatch(said.out, /^INSTALLED .*CLAUDE\.md/m);
+    assert.equal(check().code, 0);
+    assert.equal(admin(['--remove', '--root=' + root], env).code, 0);
+    assert.equal(fs.readFileSync(managed, 'utf8'), before);
+  }
+  fs.unlinkSync(managed);
+  apply();
+  assert.ok(fs.existsSync(managed));
+  admin(['--remove', '--root=' + root], env);
+  assert.ok(!fs.existsSync(managed), 'ours leaves with the layer');
+  layers();
+  assert.ok(fs.readFileSync(mine, 'utf8').includes('## Ten commandments'));
+});

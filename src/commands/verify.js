@@ -51,7 +51,7 @@ const HOOK_TIMEOUT_MS = 30000;
 
 /** The manual steps, one per item that a session must show. */
 export const MANUAL = Object.freeze({
-  'brief claude': 'open a fresh Claude Code session and run /memory: ~/.claude/CLAUDE.md is listed as user memory',
+  'brief claude': 'open a fresh Claude Code session and run /memory: ~/.claude/CLAUDE.md is listed as user memory and, with the admin layer installed, the managed CLAUDE.md too',
   'deny floor claude': 'open a fresh Claude Code session and run /permissions: the deny rules include Bash(sudo *)',
   'prompt hook claude': 'in a fresh Claude Code session submit a prompt holding a test token (ghp_ then 36 letters or digits): it is blocked',
 });

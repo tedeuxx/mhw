@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 ":" //; command -v node >/dev/null 2>&1 || { echo "mhw: node (26 or later) is required" >&2; exit 2; }; dir=$(cd "$(dirname "$0")" && pwd); exec node "$dir/bin/mhw.js" "$@"
-// mhw, the one entry point of the multi-harness managed workstation (Issue #67), in a checkout:
+// mhw, the one entry point (Issue #67), in a checkout:
 //   ./mhw install | install --admin | status [--verbose] | check | scan | update [vX.Y.Z] | uninstall
 // A Node file since #495 (S24 of #470), the same command as the npm `mhw` (Issue #68, ADR-0034): it runs
 // bin/mhw.js, so both give the same output. It was a shell script that ran global/workstation.py, now gone.

@@ -69,10 +69,13 @@ test('a cloud VM: install, no flag, writes the Claude Code layers and nothing el
   const r = mhw(['install', '--yes'], env);
   assert.equal(r.code, 0, r.out);
   assert.match(r.out, /Installation successful!/);
-  // The brief, with its marker and the global text.
+  // The user brief, with its marker.
   const brief = fs.readFileSync(path.join(m.home, '.claude', 'CLAUDE.md'), 'utf8');
   assert.ok(brief.includes(MARKER), 'the brief carries the marker');
-  assert.ok(brief.includes(BRIEF_HEAD), 'the brief carries the global text');
+  // The baseline is in the managed layer, and the user brief does not repeat it.
+  const managed = fs.readFileSync(path.join(path.dirname(adminDir(m.root)), 'CLAUDE.md'), 'utf8');
+  assert.ok(managed.includes(BRIEF_HEAD), 'the managed brief carries the baseline');
+  assert.ok(!brief.includes(BRIEF_HEAD), 'the user brief carries only the profile');
   // The user layer: no copy of the deny list, which the managed layer below carries whole.
   const settings = JSON.parse(fs.readFileSync(path.join(m.home, '.claude', 'settings.json'), 'utf8'));
   assert.ok(!settings.permissions.deny.includes(FLOOR_RULE), 'the user layer repeats no rule');

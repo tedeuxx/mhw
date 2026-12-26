@@ -7,14 +7,14 @@ purpose: "one text says what may interrupt the owner, by which route and in whic
 
 # Escalation
 
-**The user brief's *Escalating to the owner* reaches every session, and it is the floor: where it and this skill differ,
+**The common brief's *Escalating to the owner* reaches every session, and it is the floor: where it and this skill differ,
 follow the stricter.** Language and the number of options come from the owner overlay.
 
 **`scrum-master` assesses everything that work on a filed Issue raises for the owner, before it reaches him.** No
 other agent escalates to him, and neither does the main session on its own account. A question written in a
 verdict or a report is a request like any other. These are not escalations and do not take this route: a rite's
 own confirmation, an intake interview, a permission prompt, an answer to something he asked, and the report of an
-intervention that the user brief requires.
+intervention that the common brief requires.
 
 ## The route
 

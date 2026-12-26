@@ -18,7 +18,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { NAME, MARKER, inHome, managedRoot, isFile, runLines, resolvePath, homeOf,
   readJson, get } from '../lib/readers/common.js';
-import { adminState, adminInstalled, adminPresent, adminStamp, adminReport, issues, leadingWord } from '../lib/readers/admin.js';
+import { adminState, adminInstalled, adminPresent, adminStamp, adminReport, carriesBaseline, issues, leadingWord } from '../lib/readers/admin.js';
+import { overlayDir, targets as adminTargets } from '../lib/admin-paths.js';
 import { readHooks, hooksText, hookNodeText, termListsState } from '../lib/readers/hooks.js';
 import { readSettings, enabledPlugins, methodState, permissionsText, adminModeText, unreadSources, PLUGIN_OFF, METHOD_PLUGIN } from '../lib/readers/settings.js';
 import { workspace } from '../lib/readers/workspace.js';
@@ -31,6 +32,7 @@ import { workspaceFindings as baseUrlFindings } from '../lib/base-url.js';
 import { statusText as chromeStatus, systemName } from '../render/chrome-debugging.js';
 import { cmpStr, isPyWs } from '../lib/py.js';
 import { incompleteRun } from '../lib/journal.js';
+import { hasThirdPartyRules } from '../lib/third-party.js';
 import { secretLines } from '../lib/declared-secrets.js';
 import { isLeftover, leftoverTexts, SESSION_LEFT, ANALYTICS_LEFT } from '../lib/retired.js';
 
@@ -595,6 +597,15 @@ export function renderSummary(f, env) {
  */
 const slashed = (s) => s.replaceAll('\\', '/');
 
+/** Whether an installed brief was read and carries no third-party rules of its developer's. @param {string} file */
+function noThirdParty(file) {
+  try {
+    return !hasThirdPartyRules(fs.readFileSync(file, 'utf8'));
+  } catch {
+    return false;
+  }
+}
+
 /** @param {string[]} lines @param {Env} env */
 export function summariseProtections(lines, env) {
   const briefs = Object.values(briefPaths(env)).map(slashed);
@@ -602,7 +613,11 @@ export function summariseProtections(lines, env) {
   const brief = read.filter((l) => (l.startsWith('OK') || l.startsWith('STAMP')) && briefs.some((p) => l.includes(p))).length;
   let floor = 'not reported';
   for (const l of lines) if (l.startsWith('FLOOR   carried by: ')) floor = l.slice('FLOOR   carried by: '.length);
-  const text = brief ? 'installed (an instruction)' : 'NOT installed as this copy renders it';
+  // The baseline carries no rule on employers and clients: a brief with none is said, never left to be assumed.
+  const inAdmin = carriesBaseline(adminTargets(managedRoot(env)).brief, fs.readFileSync(path.join(ROOT, 'global', 'AGENTS.md'), 'utf8'));
+  const where = inAdmin ? '; the baseline is in the admin layer' + (overlayDir(env, ROOT) === null ? ', and no profile is chosen' : ', your profile in the user layer') : '';
+  const noRules = Object.values(briefPaths(env)).some(noThirdParty) ? ', with NO third-party rules' : '';
+  const text = brief ? 'installed (an instruction)' + where + noRules : 'NOT installed as this copy renders it';
   return { brief: text, floor, hooks: hooksText(readHooks(env)) };
 }
 

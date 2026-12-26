@@ -113,7 +113,7 @@ The record is the depth; the summary is what he reads.
 
 ### 6 · ONE owner activation, before any write
 
-This is a decision, so it follows the escalation rules in force (the user brief's **Escalating to the
+This is a decision, so it follows the escalation rules in force (the common brief's **Escalating to the
 owner**, the owner overlay, and the `escalation` skill's *How to ask the owner*). One picker, the
 counts in the stem (for example *N keep, N merge, N close, N type, N ready, N owner action*), the record
 linked, and three options:

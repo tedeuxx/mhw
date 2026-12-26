@@ -6,7 +6,7 @@ concrete lock, per capability of [#192](https://github.com/tedeuxx/mhw/issues/19
 ## Said first
 
 **The lock stays a rule, and no mhw gate checks it. Each project's own pipeline must.** Its agent half is an
-instruction in the global brief. Its deployment half is written policy: the contract, its validator and the gates
+instruction in the owner's profile. Its deployment half is written policy: the contract, its validator and the gates
 that read it left mhw on 2026-12-24 ([#700](https://github.com/tedeuxx/mhw/issues/700)). Neither of the owner's other
 two repositories names `project-policy.json` or the delivery gates Action on its default branch (code search,
 2026-12-24). A copy somewhere else was not looked for. No mhw gate enforces the lock now. What is lost is the
@@ -20,7 +20,7 @@ Evidence words, strongest last: *written* (in the source), *tested* (a suite in 
 
 | #192 capability | Carrier now | Evidence level | What was lost on 2026-12-24 |
 | --- | --- | --- | --- |
-| 1. The material-advancement refusal and its uncertainty rule (#243) | the global brief, on Claude Code; pasted by hand in the desktop apps | written and tested (generated-source drift). An instruction: no agent harness can check intent, so never *enforced* | nothing |
+| 1. The material-advancement refusal and its uncertainty rule (#243) | the owner's profile (`overlay/principles.md`), on Claude Code; pasted by hand in the desktop apps | written and tested (generated-source drift). An instruction: no agent harness can check intent, so never *enforced* | nothing |
 | 2. The versioned project-policy contract (#244) | none. The project's MADR, which the owner ratifies, holds the same facts in prose | written, as policy | the file, its schema and its examples |
 | 3. Conservative validation, fail closed (#245) | none | written, as policy | the `contract` gate, and its refusal of a coverage threshold below 85% |
 | 4. Exact-revision evidence before STG and PROD, and from the installed STG before PROD (#246) | the project's own pipeline ([what to check](reference-cicd.md)) | written | the `container` and `installed-stg` gates |

@@ -19,7 +19,7 @@ const NAME = 'personal-multi-harness-workstation-configuration';
 /** The digest --apply checks (the algorithm both installers implement): name, length and bytes per file. @param {string} dir */
 export function stageDigest(dir) {
   const names = ['clipboard.conf', 'hook/package.json',
-    'hook/src/lib/clean.js', 'hook/src/lib/clean-unicode.js', 'hook/src/hooks/pattern-check.js', '../claude.json'];
+    'hook/src/lib/clean.js', 'hook/src/lib/clean-unicode.js', 'hook/src/hooks/pattern-check.js', '../claude.json', '../CLAUDE.md'];
   const h = crypto.createHash('sha256');
   for (const n of names) {
     const data = fs.readFileSync(path.normalize(path.join(dir, 'bin', n)));
@@ -35,6 +35,7 @@ export function targetsOf(root) {
   const claudeDir = root + (darwin ? '/Library/Application Support/ClaudeCode' : '/etc/claude-code') + '/managed-settings.d';
   return {
     base, bin: base + '/bin', switches: base + '/breaking-glass', claudeDir, claude: claudeDir + '/50-' + NAME + '.json',
+    brief: path.posix.dirname(claudeDir) + '/CLAUDE.md',
     codexDir: root + '/etc/codex', codex: root + '/etc/codex/requirements.toml',
     kiro: root + (darwin ? '/Library/Application Support/Kiro/managed-settings.json' : '/etc/kiro/managed-settings.json'),
   };

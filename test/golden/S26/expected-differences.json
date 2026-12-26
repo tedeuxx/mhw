@@ -94,5 +94,19 @@
     "stream": "tree",
     "pattern": null,
     "why": "#759 (decision 62): the Claude Code drop-in also carries permissions.defaultMode and permissions.disableBypassPermissionsMode, and its rules come from global/permissions.json. admin-golden.test.js takes the two keys out of the drop-in before it is hashed, as it does the ask rules and autoMode. The frozen input is S25's, without the 11 Edit denies of credential files, so the transcripts of lifecycle, legacy-leftovers and tampered-stage were recorded again. Checked before recording, unhashed: those 11 rules are the only difference. test/install/admin.test.js and connector-acts.test.js hold the real list and the two keys."
+  },
+  {
+    "name": "the baseline brief is a file of the admin layer",
+    "stream": "stdout",
+    "pattern": "^(?:OK|STAMP|DRIFT|MISSING) +<T>/[^\\n]*/CLAUDE\\.md(?:[ :][^\\n]*)?\\n",
+    "replace": "",
+    "why": "ADR-0077: the admin layer also carries the baseline brief, global/AGENTS.md, as Claude Code's managed CLAUDE.md, so --check has one line more and --apply names one file more. The transcripts were recorded before it. Those two pieces of text are taken out and everything around them is compared; test/install/admin.test.js holds the file, its check, its removal and the refusal to replace one that mhw did not write."
+  },
+  {
+    "name": "--apply names the baseline brief it installed",
+    "stream": "stdout",
+    "pattern": "(?<=^INSTALLED [^\\n]*), <T>/[^\\n]*/CLAUDE\\.md$",
+    "replace": "",
+    "why": "ADR-0077: the admin layer also carries the baseline brief, global/AGENTS.md, as Claude Code's managed CLAUDE.md, so --check has one line more and --apply names one file more. The transcripts were recorded before it. Those two pieces of text are taken out and everything around them is compared; test/install/admin.test.js holds the file, its check, its removal and the refusal to replace one that mhw did not write."
   }
 ]
