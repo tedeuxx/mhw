@@ -43,12 +43,12 @@ Changing the model does not migrate the surrounding tools, permissions or workfl
 - **Model and effort defaults** select how new sessions begin. Their effective values need checking
   after startup, including account restrictions and session overrides.
 
-## Responsibilities across the three repositories
+## Responsibilities across the ~~three~~ two repositories
 
 | Repository | Responsibility | What should not be copied into it automatically |
 | --- | --- | --- |
 | This workstation repository | Personal policy, conversation preferences, integration source, authorization intent, session defaults and installers; and the working method in `method/`: reusable engineering knowledge, commands, roles and delivery workflow ([ADR-0032](adr/0032-this-repository-is-the-single-source-of-the-working-method.md)) | Rules that belong to one project, or account credentials |
-| `tadeumendonca-skills` | A mirror of the method in plugin form that nobody installs; it is not a source, and the method is not edited there | Personal account state or a weaker personal protection floor |
+| ~~`tadeumendonca-skills`~~ | ~~A mirror of the method in plugin form that nobody installs; it is not a source, and the method is not edited there~~ Abandoned on 2026-12-26: it holds nothing that is in force | ~~Personal account state or a weaker personal protection floor~~ |
 | `tadeumendonca-io` | Product requirements, project instructions, validation and deployment constraints | A second independently maintained copy of the personal profile |
 
 These are configuration responsibilities, not a claim about native precedence. Actual precedence,
