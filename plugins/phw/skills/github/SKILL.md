@@ -32,7 +32,7 @@ is `gitflow-multi-env`; one, or none for a consumed artifact, is `trunk-single-e
 - **Every other branch is short-lived** (`feature/*`, `fix/*`, `docs/*`, `chore/*`): cut it from `main`, and open its
   pull request into `main`. There is no `develop`, `release/*` or `hotfix/*`.
 - **The merge ships**: it deploys the application, or publishes a release of an artifact that each consumer opts in to.
-  It is the go/no-go, so never configure auto-merge into `main`.
+  It is the go/no-go, so never configure auto-merge into `main`. Where it publishes to production, the go is the owner's.
 
 ### `trunk-single-env` with the integration branch `rc/next`
 
@@ -146,6 +146,7 @@ The block is the contract, and the sections below add to it: they do not repeat 
     "harness-marker": "a harness diff with no `harness-engineer` verdict marker at the head being merged",
     "iac": "anything in `iac/`",
     "lens-escalate": "an explicit lens `ESCALATE`, or a `BLOCKING` truth finding from `product-lead`",
+    "production": "a merge that publishes to production",
     "boundary-class": "the boundary class itself",
     "release-candidate": "a high-risk release candidate under the risk rule in `github` (the promotion pull request from the declared integration branch to the trunk; a low-risk one is cleared as a slice)"
   },
@@ -163,7 +164,8 @@ The block is the contract, and the sections below add to it: they do not repeat 
       "hold-executor": "quality-assurance",
       "executor-blocked": "APPROVE-EXECUTOR-BLOCKED",
       "changes": "REQUEST-CHANGES",
-      "with-integration-branch": {"holds": ["release-candidate"], "promotion-executor": "quality-assurance"}
+      "with-integration-branch": {"holds": ["release-candidate"], "promotion-executor": "quality-assurance"},
+      "where-the-merge-publishes": {"holds": ["production"]}
     },
     "gitflow-multi-env": {
       "executor": "quality-assurance",
@@ -184,6 +186,7 @@ The block is the contract, and the sections below add to it: they do not repeat 
   refused wherever it is read.
 - **`with-integration-branch`** applies when the project's `AGENTS.md` names the branch its slices target. Slices then merge into that
   branch under the same rule, and the project cannot turn the release candidate's hold off.
+- **`where-the-merge-publishes`** applies as *A merge that publishes to production* says, below.
 - **Under `gitflow-multi-env` the boundary class is itself a hold**, because the integration branch is a place to look at
   a change before it ships. The promotion is held the same way, and an environment approval that the forge requires stays
   the owner's act.
@@ -247,6 +250,23 @@ trigger that fired, and its `owner-check:` line names what the owner should look
    the pull request, and holding the merge is what lets a human read it.
 4. **An explicit `ESCALATE` from a lens**, or a `BLOCKING` truth finding from `product-lead`. An `ESCALATE`
    holds the merge whatever its findings are marked.
+
+#### A merge that publishes to production
+
+**It waits for the owner, whatever its class, size or risk.** `quality-assurance` reviews it and leaves it ready. Every other
+merge stays the gate's, under the holds above.
+
+- **The branch it goes into decides.** The hold applies when a merge there deploys an application or puts content online, a hidden
+  piece included, with no later act of his. It does not apply to a merge into a branch that publishes nothing, or to a
+  release that each user installs.
+- **A project declares it** in its root `AGENTS.md`, on one line: ``**Production:** a merge into `main` publishes.`` Read that line on the
+  base branch: a pull request that removes or changes it is held too.
+- **With no such line, read what a push to that branch starts**, a hosting service connected to it included. If that publishes, or you cannot
+  tell, the hold applies. No text of a project takes it off.
+- **A repository that `gate-decides` names is not production.**
+- **Ask with a summary he can read on a phone**, on the pull request and in the message: what changes for a user, what was
+  proven, how it is undone, and the link.
+- When another hold applies too, name both in the one request. His go covers what the request named.
 
 #### Where the gate decides a hold itself
 
@@ -387,8 +407,8 @@ he cleared, an acceptance criterion he waived. The contract's `owner-evidence` i
 
 ### What a project declares
 
-A project never says who merges. Its root `AGENTS.md` may say, in plain text, which branch slices target and which paths or acts
-are boundary there. **Load `repository-settings` before you set or check a repository's protection, merge methods, required
+A project never says who merges. Its root `AGENTS.md` may say, in plain text, which branch slices target, which paths or acts
+are boundary there, and that a merge publishes to production. **Load `repository-settings` before you set or check a repository's protection, merge methods, required
 statuses or review app.**
 
 ### Where this contract is stated

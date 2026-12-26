@@ -1987,3 +1987,6 @@ told to.
 
 [ADR-0080](0080-the-gate-decides-releases-and-lens-escalations-in-this-repository.md) amends the merge contract recorded here, for this
 repository only. Its own status says whether it is in force.
+
+[ADR-0082](0082-a-merge-that-publishes-to-production-waits-for-the-owner.md) amends it too, for every repository: a merge that publishes to production waits
+for the owner. Its own status says whether it is in force too.

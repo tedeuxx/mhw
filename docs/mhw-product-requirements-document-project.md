@@ -73,7 +73,7 @@ loosens. The owner's words (translated) and where each was decided:
 | 0′ | ~~The mission stays on top; the loop is the product, the firewall its non-loosenable core~~ Replaced by decision 66 (2026-12-26) | «Missão no topo» | this interview |
 | 1 | Claude Code cloud is the main runtime; a session knows when it is behind the latest release and proposes the environment's setup script | «Cloud principal» | [ADR-0071](adr/0071-a-cloud-session-proposes-its-own-setup-script-at-the-latest-release.md), [grooming record](backlog-grooming/2026-12-19.md) |
 | 2 | Merge readiness is judged objectively and `quality-assurance` executes the merge | "merge readiness must be objective, executed by QA" | [#682](https://github.com/tedeuxx/mhw/issues/682#issuecomment-7869154185) |
-| 3 | That covers slices into `rc/next` and the release candidate into `main` | «QA mergeia tudo» | same |
+| 3 | That covers slices into `rc/next` and the release candidate into `main` *(2026-12-26: a merge that publishes to production waits for the owner, in every repository that has one: [ADR-0082](adr/0082-a-merge-that-publishes-to-production-waits-for-the-owner.md))* | «QA mergeia tudo» | same |
 | 4 | The criteria are written in the Definition of Ready, the Definition of Done and the Issue | "the criteria must be clear in DoR, DoD, Issue" | [#682](https://github.com/tedeuxx/mhw/issues/682#issuecomment-7869157352) |
 | 5 | The CI regression stack is required for every merge, with no bypass | "the CI regression stack must always be required" | same |
 | 6 | A release candidate merges on its own when low risk; ~~a high-risk one waits for his go (ADR-0015)~~ *(2026-12-26: in this repository the gate decides a high-risk one too, once a release carries [ADR-0080](adr/0080-the-gate-decides-releases-and-lens-escalations-in-this-repository.md) to `main`)* | «Regra de risco» | [#682](https://github.com/tedeuxx/mhw/issues/682#issuecomment-7869154185) |
@@ -169,7 +169,7 @@ flowchart LR
   of the same name would replace the whole gate or the whole lens: the main session checks for one before it dispatches
   either. This is an instruction: nothing refuses a project agent or skill that loosens a rule.
 - **May not loosen (firewall):** the deny floor, the hooks, the CI regression stack, and the owner's
-  approval of a high-risk PROD deployment (ADR-0015). The floor lives in the user and admin settings,
+  approval of a high-risk PROD deployment (ADR-0015) and of a merge that publishes to production, whatever its risk (ADR-0082). The floor lives in the user and admin settings,
   not in agents or skills, so a project folder cannot replace it ([ADR-0014](adr/0014-purpose-boundary-firewall-vs-plugin.md)).
 
 ### To verify before the build (facts, not decisions)

@@ -156,6 +156,9 @@ chose that it is required on every pull request, each slice and the release cand
 *(2026-12-26: [ADR-0080](0080-the-gate-decides-releases-and-lens-escalations-in-this-repository.md) changes the status line above, once accepted, for this
 repository: a release on `main` is not a PROD deployment.)*
 
+*(2026-12-26: [ADR-0082](0082-a-merge-that-publishes-to-production-waits-for-the-owner.md), once accepted, replaces the refusal of option 2 above for a merge
+that is itself the deployment: it waits for the owner, a low-risk one included.)*
+
 - **mhw's PROD is the owner's install.** mhw is a command-line tool with no STG or PROD environment.
   The place where a defect in it reaches him is `mhw install` on his workstation, after a release.
 - **Its regression evidence is the `tests` job `prod-canary-installed-not-enforced`.** It installs

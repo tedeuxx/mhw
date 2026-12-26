@@ -174,7 +174,7 @@ function checkGateDecides(c, where) {
   }
 }
 
-/** One model's keys, verdict mappings and holds, its integration-branch variant included. @param {string} name @param {any} m @param {Contract} c @param {string} where */
+/** One model's keys, verdict mappings and holds, its two variants included. @param {string} name @param {any} m @param {Contract} c @param {string} where */
 function checkModel(name, m, c, where) {
   for (const key of ['executor', 'safe', 'boundary', 'holds', 'on-hold', 'hold-executor', 'executor-blocked', 'changes']) {
     if (!pyIn(key, m)) throw new ContractError(where + ': model ' + name + ' lacks ' + key);
@@ -192,6 +192,13 @@ function checkModel(name, m, c, where) {
       throw new ContractError(where + ': model ' + name + ' has a malformed with-integration-branch');
     }
     extra = variant.holds;
+  }
+  const publishes = isDict(m) ? m['where-the-merge-publishes'] : undefined;
+  if (publishes !== undefined) {
+    if (!isDict(publishes) || !Array.isArray(publishes.holds) || !publishes.holds.length) {
+      throw new ContractError(where + ': model ' + name + ' has a malformed where-the-merge-publishes');
+    }
+    extra = [...extra, ...publishes.holds];
   }
   for (const h of [...pyList(m.holds, where + ': model ' + name), ...extra]) {
     if (!pyIn(h, c.holds)) throw new ContractError(where + ': model ' + name + ' names an unknown hold ' + pyStr(h));
@@ -248,6 +255,11 @@ function modelLine(name, m, c) {
     line += ' With a declared integration branch, slices merge into it under this rule, and '
       + (variant.holds.length > 1 ? 'these holds are added' : 'this hold is added') + ': '
       + variant.holds.map((/** @type {string} */ h) => pyStr(c.holds[h])).join('; ') + ' -> ' + vheld + '.';
+  }
+  const publishes = m['where-the-merge-publishes'];
+  if (isDict(publishes)) {
+    line += ' Whatever the class, this hold is added where it applies: '
+      + publishes.holds.map((/** @type {string} */ h) => pyStr(c.holds[h])).join('; ') + ' -> `' + pyStr(m['on-hold']) + '`, discharged the same way.';
   }
   return line;
 }
