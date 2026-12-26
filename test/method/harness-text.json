@@ -196,10 +196,10 @@
       }
     },
     "AGENTS.md": {
-      "personal-multi-harness-workstation-configuration — the harness-neutral brief > Hard rules for any agent working in this repository > Delivery contract": {
+      "mhw — the brief for agents that work in this repository > Hard rules for any agent working in this repository > Delivery contract": {
         "repo-high-risk-candidate": "only a high-risk release candidate waits for the owner.**"
       },
-      "personal-multi-harness-workstation-configuration — the harness-neutral brief > Hard rules for any agent working in this repository > Always": {
+      "mhw — the brief for agents that work in this repository > Hard rules for any agent working in this repository > Always": {
         "repo-no-secret": "**No secret value is ever committed here**",
         "repo-no-client": "**No client name, client artefact or employer-confidential content** is ever written into this repository, even as an example.",
         "repo-policy-is-his": "**Policy decisions are the owner's.** Agents propose, implement what was decided, and verify; they do not widen a permission or drop a protection on their own judgment."

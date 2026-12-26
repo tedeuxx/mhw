@@ -19,6 +19,12 @@ uncompiled profile. Nothing in mhw writes the overlay.
 - `AGENTS.md`, `clipboard.conf`, `desktop-instructions.md` and `profile-plan.json` in the
   output directory are generated. Edit the JSON and regenerate; do not edit the output by hand.
 
+Two more files in the output directory are written by hand, and both are optional: `principles.md`
+(the ethical base that a developer works by) and `third-party.md` (the rules on other people's
+property). The user brief carries them with the profile. A profile without them has no such rules:
+the common brief in the managed layer holds the mechanisms, not these choices. The reference owner's
+two files are his own and are not a default for an adopter.
+
 The generated notice file adds localization; it does not remove detection categories. The selected
 question-length limit is rendered into the brief as an instruction. English and Brazilian
 Portuguese are the currently supported languages. More locales require reviewed templates.
@@ -85,7 +91,7 @@ installers run the compiler's drift check before writing any target and refuse s
 overlay therefore requires node (26 or later) at installation too. Hand-authored overlays and `none` retain
 their previous dependency requirements. Neither check proves runtime enforcement.
 
-For Claude desktop, `desktop-instructions.md` includes the global protection brief followed by the
+For Claude desktop, `desktop-instructions.md` includes the common brief followed by the
 profile. Review it alongside existing account instructions before applying it through the product's
 supported settings. No automatic account merge, upload or activation is implemented here.
 

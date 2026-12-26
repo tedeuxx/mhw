@@ -194,13 +194,17 @@ test("the user-level brief's session-start, goal, close and hook sections (Issue
     ['Session-start runtime summary', ['mhw status --summary', 'mhw status --verbose', 'Claude Code `/status`', 'agent harness']],
     ['Session goal anchor', ['objective with the owner in one line', 'Claude Code `/goal`', 'first reply', 'not a hook']],
     ['Session close', ['`Objective reached: <objective>`', 'evidence', 'Never ask whether to close', 'what is left', 'not a hook']],
-    ['Hooks only for existential risk', ['Use hooks on this workstation only to mitigate existential risk', 'The one declared exception', '`cc-status`', 'make no permission decision',
-      "one-line output is added to the model's context on", 'each prompt submit and at session start.', 'leftover to remove, not an exception; `mhw status` lists it', 'not enforcement']],
+    ['Hooks only for existential risk', ['Use hooks on this workstation only to mitigate existential risk', 'An exception is the owner\'s, declared in the profile.',
+      'leftover to remove, not an exception; `mhw status` lists it', 'not enforcement']],
   ]);
   for (const [section, needles] of cases) {
     const text = briefSection(section);
     for (const n of needles) assert.ok(text.includes(n), section + ': ' + n);
   }
+  // The reference owner's own exception stands in his profile, not in the common brief.
+  const own = fs.readFileSync(path.join(ROOT, 'overlay', 'principles.md'), 'utf8').split(/\s+/).join(' ');
+  for (const n of ['The one exception to *Hooks only for existential risk* is the iTerm `cc-status` hooks', 'they make no permission decision',
+    "add one line to the model's context on each prompt submit and at session start."]) assert.ok(own.includes(n), n);
 });
 
 // ------------------------------------------------------------------- the conversation in a real terminal

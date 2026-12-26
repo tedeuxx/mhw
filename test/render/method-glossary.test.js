@@ -68,9 +68,9 @@ test('the owner words are the six fixed words, the same in the brief and the glo
 
 test('the brief writes the label rule, the no-approval rule and the glossary pointer (#431)', () => {
   const body = section(read('global/AGENTS.md'), 'Talking with the owner');
-  assert.ok(body.includes('every Issue or pull request reference\n   carries a short label'));
+  assert.ok(body.includes('every Issue or pull request reference carries a short label'));
   assert.ok(body.includes('`#456 (ADRs)`. Never a bare number.'));
-  assert.ok(body.includes('in every list, table cell and caption too, not only in prose, and each time the reference appears.'));
+  assert.ok(body.includes('in every list, table cell and\n   caption too, not only in prose, and each time the reference appears.'));
   assert.ok(body.includes('**No word is an approval.** "decide" records a decision; it does not authorise'));
   assert.ok(body.includes('the deny floor refuses'));
   assert.ok(body.includes('`method/glossary.md`'));
@@ -79,8 +79,8 @@ test('the brief writes the label rule, the no-approval rule and the glossary poi
 
 test('every question opens with a scenario line, outside the unchanged stem limit (#431)', () => {
   const escalation = section(read('global/AGENTS.md'), 'Escalating to the owner');
-  assert.ok(escalation.includes('Open every question with one or two plain lines\n   in the chat, just before the picker'));
-  assert.ok(escalation.includes('Those lines are not part of the question stem, so the stem\'s length limit is unchanged.'));
+  assert.ok(escalation.includes('Open every question with one or two plain lines in the chat, just\n   before the picker'));
+  assert.ok(escalation.includes('Those lines are not part of\n   the question stem, so the stem\'s length limit is unchanged.'));
   assert.ok(!escalation.includes('The question goes first'));
   const profile = JSON.parse(read('overlay/profile.json'));
   assert.equal(profile.interaction.max_question_chars, 280);
@@ -108,7 +108,7 @@ test('the rules and their pointers carry no bare reference (#431)', () => {
 
 test("another re-asks the same question with new options and keeps the queue (#431, owner decision on PR #630)", () => {
   const brief = section(read("global/AGENTS.md"), "Talking with the owner");
-  assert.ok(brief.includes("**another**: ask the same question again with as many new options as the escalation rules\n     allow, none of them already offered; do not move on to the next pending item."));
+  assert.ok(brief.includes("**another**: ask the same question again with as many new options as the escalation rules allow, none of them\n     already offered; do not move on to the next pending item."));
   // The generic brief names no count; the owner's three comes from his overlay.
   assert.ok(!/\*\*another\*\*:[^\n]*three/.test(brief));
   const row = table(section(read("method/glossary.md"), "Owner words")).find((r) => r[0] === "another");
@@ -154,7 +154,7 @@ test("the owner words in his language load from the overlay and equal the glossa
     + ", with the same effects as the English ones. No word is an approval.";
   for (const file of ["overlay/AGENTS.md", "overlay/desktop-instructions.md"]) assert.ok(read(file).includes(expected), file);
   assert.ok(compileProfile(profile)["AGENTS.md"].includes(expected));
-  assert.ok(read("global/AGENTS.md").includes("as the owner overlay below gives it in his language"));
+  assert.ok(read("global/AGENTS.md").includes("as the owner overlay gives it in their language"));
   // Without the field, or in English, the generator adds no line: older profiles compile to the same bytes.
   const { owner_words: _unused, ...rest } = profile.conversation;
   const without = { ...profile, conversation: rest };
