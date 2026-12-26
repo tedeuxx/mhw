@@ -9,8 +9,8 @@ loop-mode-repos: tedeuxx/phw
 ~~wip: 1~~
 
 This file records which loop mode is in force here, and decides nothing else. The working method lives in this
-repository, under `method/skills/`
-([ADR-0032](adr/0032-this-repository-is-the-single-source-of-the-working-method.md)): the
+repository, under `method/`: its agents in `method/agents/` and its skills in `method/skills/`
+([ADR-0032](adr/0032-this-repository-is-the-single-source-of-the-working-method.md)). The
 [`workflow`](../method/skills/workflow/SKILL.md) skill, *The loop-mode contract*, says what a mode may vary, and the
 [`autonomy`](../method/skills/autonomy/SKILL.md) skill runs the loop in that mode. A declaration line counts only at
 column 0 (`grep -m1 '^loop-mode: '`), so a struck line is history. The skills that name the line they read:
@@ -26,6 +26,11 @@ column 0 (`grep -m1 '^loop-mode: '`), so a struck line is history. The skills th
 The `wip:` line is retired (2026-10-19, #216, the owner's decision), and no skill reads it. Development runs one Issue
 per git worktree with no count; reviews run in parallel and merges one at a time (the same contract, rules 5 to 7).
 Nothing mechanical enforces the worktree rule or the turn to merge.
+
+**Correction, 2026-12-26 (#803):** the dated section below is kept as written, and its last paragraph says that nothing
+mechanical reads this record. That is no longer true. The status block of `autonomy` and the admission block of
+`github-milestones` are commands that parse it, and `test/render/method-commands.test.js` checks three of its lines. No
+hook and no CI workflow file reads it, and nothing makes a session follow the mode.
 
 ## 2026-11-20: switched to `scrum` (#522)
 
