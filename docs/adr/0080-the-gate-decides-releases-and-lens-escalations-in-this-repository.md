@@ -61,7 +61,7 @@ Option 1, as version 6 of the contract.
 PROD deployment. That replaces the status line of ADR-0015's 2026-11-08 amendment. Its bullet that calls the owner's install phw's
 PROD stays true for his workstation, where the install is his own act. **It does not cover every
 cloud session.** Where an environment's setup script installs phw with an open version range, the newest release arrives with no act of
-his. Where the account's plugin carries phw, a release arrives when he uploads a new copy (`docs/runbooks/cloud-environment.md`). The
+his. Where the account's plugin carries phw, a release arrives when he uploads a new copy, or by itself when the account syncs the marketplace of this repository. The
 lock is unchanged for every project, and so is the evidence required here before a merge: the regression stack has no bypass.
 
 ## Consequences
@@ -71,7 +71,7 @@ lock is unchanged for every project, and so is the evidence required here before
 - Bad: a release that changes the deny list, the hooks or the common brief reaches `main` with no human reading it first.
 - Bad: **an update that runs by itself leaves nothing of his between that merge and his sessions.** A cloud setup script with an open
   version range is one, and a plugin marketplace that syncs from this repository would be another. His install on the workstation, and a
-  plugin copy that he uploads, are still stops. Whoever proposes such an update puts this to him; this record does not decide it.
+  plugin copy that he uploads, are still stops. Asked about it the same day, he chose that a version `quality-assurance` approved may enter his sessions directly, over a trial in a test thread first or his own go.
 - Bad: the high-risk candidate no longer catches a slice whose hold was judged wrong. Whether loosening a deny rule that also binds the
   gate expands its authority is not written; until it is, the contract's rule for doubt applies, and it holds.
 - Bad: another person who adopts phw and wants the same in a fork changes the contract there, which their own gate holds.
