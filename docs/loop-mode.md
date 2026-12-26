@@ -27,10 +27,10 @@ The `wip:` line is retired (2026-10-19, #216, the owner's decision), and no skil
 per git worktree with no count; reviews run in parallel and merges one at a time (the same contract, rules 5 to 7).
 Nothing mechanical enforces the worktree rule or the turn to merge.
 
-**Correction, 2026-12-26 (#803):** the dated section below is kept as written, and its last paragraph says that nothing
-mechanical reads this record. That is no longer true. The status block of `autonomy` and the admission block of
-`github-milestones` are commands that parse it, and `test/render/method-commands.test.js` checks three of its lines. No
-hook and no CI workflow file reads it, and nothing makes a session follow the mode.
+**Correction, 2026-12-26 (#803):** the dated section below is kept as written, except its query (#805), and its last
+paragraph says that nothing mechanical reads this record. That is no longer true. The status block of `autonomy` and
+the admission block of `github-milestones` are commands that parse it, and `test/render/method-commands.test.js` checks
+three of its lines. No hook and no CI workflow file reads it, and nothing makes a session follow the mode.
 
 ## 2026-11-20: switched to `scrum` (#522)
 
@@ -47,14 +47,17 @@ What it changes here:
 
 - **The sprint is a commitment.** The pool is open issues labelled `loop` (or `product`) **and**
   `ready` **and** carrying the active iteration's milestone, where the active iteration is the oldest
-  open milestone that holds an eligible item. It is derived from the items and never from a typed title:
+  open milestone that holds an eligible item. It is derived from the items and never from a typed title.
+  Read page 1, 2 and so on until a page says fewer than 100: the active iteration is the lowest number
+  over all the pages, and `none` on every page means that there is none:
 
   ```
-  gh issue list --repo tedeuxx/phw --state open --limit 200 --json number,labels,milestone \
-    --jq '[.[]|select(.milestone!=null)
+  gh api repos/tedeuxx/phw/issues -X GET -f state=open -f per_page=100 -f page=1 \
+    --jq '"\(length) on this page",
+          ([.[]|select((.pull_request|not) and .milestone!=null)
             |select((.labels|map(.name)|index("ready"))
                     and ((.labels|map(.name)|index("product")) or (.labels|map(.name)|index("loop"))))
-            |.milestone.number]|min'
+            |.milestone.number]|min // "none")'
   ```
 
   The order inside it is the ranked body composed at `/sprint-planning`, not arrival order.
