@@ -155,13 +155,13 @@ the install, and Cowork are not measured.
 2. Put your profile where a thread reads it, because the published plugin holds nobody's: in your account's preferences, or
    in the project's instructions.
 3. In Customize > Plugins, choose Add > Add marketplace and type `tedeuxx/phw`. Install phw and turn on *Sync automatically*.
-4. Open a new thread. The plugin belongs to the account, so it loads in the threads of every project, not in one alone.
+4. Open a new thread. The plugin belongs to the account, so no project needs a setting of its own.
 
 The marketplace is this repository: `.claude-plugin/marketplace.json` at its root names `plugins/phw/`. The plugin has no version
-number, so each new commit is a new version
+number, so its commit serves as the version
 ([vendor](https://code.claude.com/docs/en/plugins/loading)). The vendor's page does not say which branch a personal account
 reads; the default branch, `main`, is assumed. Installing from GitHub was tested with Claude Code's command line on 2026-12-26, from
-`rc/next`. Installing through an account, and a new version reaching it, are not tested.
+`rc/next`. Installing through an account, a new version reaching it, and the plugin in a second project are not tested.
 
 **To try a change, or to carry your profile inside the plugin,** build a copy with `--mine`, zip the `phw` folder that it names,
 and upload the zip under Customize > Plugins > Add > Upload plugin. Use it in place of the marketplace's copy, not beside it.

@@ -83,7 +83,8 @@ run `npm uninstall -g mhw` and then the two lines above.
 **Without a profile of your own, `phw install` applies the one of this repository's owner.** Write yours first
 ([Install phw with your own profile](docs/new-workstation.md)), or run `WORKSTATION_OVERLAY=none phw install` for the baseline alone.
 
-**For claude.ai project threads, add phw's plugin to your account instead** (from v13.0.0): an install does not reach them.
+**For claude.ai project threads, add phw's plugin to your account instead** (from v13.0.0): of an install, only
+the skills reach them, not the rules or the protections.
 The steps are in [Where phw cannot be installed](docs/architecture.md#where-phw-cannot-be-installed-the-plugin).
 
 Replace `vX.Y.Z` with a [release](https://github.com/tedeuxx/phw/releases). Add `--no-admin` to install your user settings only, with no password. On macOS and

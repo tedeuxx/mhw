@@ -108,7 +108,8 @@ For the owner of this repository, it must keep three things true on his machine:
 **This repository holds the protections** that every session passes through, and the source of
 the **way of working**, in `method/`: agents, the delivery loop and skills. The method may add controls and must never weaken
 the floor. `phw install` carries it to the workstation, and the account's plugin in `plugins/phw/`, generated from the same
-sources, carries it to cloud sessions and project threads. No other repository holds a copy.
+sources, carries it to cloud sessions and project threads. No other repository is a
+source of it, and no copy elsewhere is kept up to date.
 
 The common brief is in the managed layer, which a project cannot exclude (the vendor's documentation, not measured), and it is still an instruction. The first
 mechanical control is the deny list in Claude Code's admin layer (`global/permissions.json`). It matches command

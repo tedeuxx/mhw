@@ -216,7 +216,7 @@ The plugin form of the method is generated inside this repository, in `plugins/p
 - The rule of this record ends: no method file describes a mirror. None did when this was written, because the notices
   had already left with the hooks they described.
 - `test/render/mirror-notice.test.js`, which held the notice's wording, is replaced by `test/render/one-source.test.js`:
-  no text of the method names the old repository or speaks of a plugin's hooks as something beside it.
+  no agent, skill or glossary text names the old repository or speaks of a plugin's hooks as something beside it.
 - The gate's hold 2 still recognises the old plugin's manifest as the sign of a method repository. That is part of
   what the gate may decide alone, so it is not changed here.
 - `phw status` and `phw install` still report that plugin when it is enabled, because a machine may still have it.
