@@ -186,7 +186,7 @@ test('2. fresh install', { skip }, () => {
     assert.equal(titles.filter((x) => t.split('\n').some((l) => l.startsWith(x))).length, 10, b);
     assert.ok(!t.includes('Talk like executives'), b);
     // ADR-0015's first lock, quoted word for word.
-    const lockBrief = section(t, /^## Ethical lock on the owner/).filter((l) => l.startsWith('> ')).map((l) => l.slice(2)).join(' ').replace(/ +/g, ' ').trim();
+    const lockBrief = section(t, /^### Ethical lock on the owner/).filter((l) => l.startsWith('> ')).map((l) => l.slice(2)).join(' ').replace(/ +/g, ' ').trim();
     assert.equal(lockBrief, LOCK_ADR, b);
     assert.ok(/none does yet, and until a project.s does, this half is written/.test(t), b);
     assert.ok(/^policy only and does not change that project.s merge route/m.test(t), b);
@@ -201,12 +201,12 @@ test('2. fresh install', { skip }, () => {
   assert.deepEqual(Object.keys(json(s).hooks).sort(), ['PreToolUse', 'UserPromptSubmit']);
 });
 
-/** The lines of a markdown section, from the heading matching re to the next ## heading. @param {string} t @param {RegExp} re */
+/** The lines of a markdown section, from the heading matching re to the next ## or ### heading. @param {string} t @param {RegExp} re */
 function section(t, re) {
   const lines = t.split('\n');
   const i = lines.findIndex((l) => re.test(l));
   if (i < 0) return [];
-  const j = lines.findIndex((l, k) => k > i && l.startsWith('## '));
+  const j = lines.findIndex((l, k) => k > i && /^###? /.test(l));
   return lines.slice(i + 1, j < 0 ? undefined : j);
 }
 const LOCK_ADR = (() => {

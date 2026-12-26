@@ -521,5 +521,19 @@
       "### Defined at both levels"
     ],
     "why": "#696: /blueprint names each agent and skill that both levels define, so its installed copy differs in text. No setting changes. Compared by kind and mode only while the base lacks that line."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "stdout",
+    "pattern": "^ *NOTE    no third-party rules in the brief: ",
+    "whenBaseLacks": "src/lib/third-party.js",
+    "why": "ADR-0077: the third-party rules left the baseline for the profile, and install-user names a brief that has none. One added line, only while the base does not have it yet."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "^\\.claude/CLAUDE\\.md$",
+    "whenBaseLacks": "src/lib/third-party.js",
+    "why": "ADR-0077: the baseline text changed and the personal rules moved to the profile, so the user brief's content differs from the base's. It is compared by kind and mode only while the base does not have the split yet; test/install/admin.test.js and test/profile/own-rules.test.js hold the content."
   }
 ]

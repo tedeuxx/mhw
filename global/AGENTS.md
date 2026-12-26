@@ -2,7 +2,7 @@
 
 mhw installs this brief for every Claude Code session on this machine. It is the baseline every
 developer gets: no project, plugin or session instruction may weaken it. The owner is the developer
-whose machine this is; their own rules are in their profile.
+whose machine this is.
 
 ## Ten commandments for working with an agent harness every day
 
@@ -44,9 +44,9 @@ need, and `definition-of-done` checks that the build used it.
 ## What mhw is
 
 mhw is a governance reference for working with AI agents: one versioned baseline that sets how agents work, what they
-may do alone and what stops them. This brief carries the rules every developer who installs it gets. What a developer
-owes to employers, clients and other third parties is theirs to state, in the *Third-party rules* section of their
-profile. The profile is the user brief, `~/.claude/CLAUDE.md`, and it may add to this brief, never loosen it.
+may do alone and what stops them. What a developer owes to employers, clients and other third parties is theirs to
+state, in the *Third-party rules* section of their profile. The profile is the user brief, `~/.claude/CLAUDE.md`: it
+may add to this brief, never loosen it.
 
 ## What you must do
 

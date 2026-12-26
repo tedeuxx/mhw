@@ -193,7 +193,7 @@ test("the user-level brief's session-start, goal, close and hook sections (Issue
   const cases = /** @type {Array<[string, string[]]>} */ ([
     ['Session-start runtime summary', ['mhw status --summary', 'mhw status --verbose', 'Claude Code `/status`', 'agent harness']],
     ['Session goal anchor', ['objective with the owner in one line', 'Claude Code `/goal`', 'first reply', 'not a hook']],
-    ['Session close', ['`Objective reached: <objective>`', 'evidence', 'Never ask him whether to close', 'what is left', 'not a hook']],
+    ['Session close', ['`Objective reached: <objective>`', 'evidence', 'Never ask whether to close', 'what is left', 'not a hook']],
     ['Hooks only for existential risk', ['Use hooks on this workstation only to mitigate existential risk', 'The one declared exception', '`cc-status`', 'make no permission decision',
       "one-line output is added to the model's context on", 'each prompt submit and at session start.', 'leftover to remove, not an exception; `mhw status` lists it', 'not enforcement']],
   ]);

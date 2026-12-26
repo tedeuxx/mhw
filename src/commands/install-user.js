@@ -472,8 +472,8 @@ export function floorWords(floor) {
 }
 
 /** What the user brief says in place of the baseline. @param {string} managed */
-const profileOnly = (managed) => '# mhw profile brief\n\nThe baseline is the managed brief, `' + managed
-  + '`, which every session loads first. This file carries only\nwhat is the owner\'s own.\n\n';
+const profileOnly = (managed) => '# mhw profile brief\n\nThe baseline is in the managed layer, `' + managed
+  + '`.\nEvery session loads it first. This file carries only what is the owner\'s own.\n\n';
 
 /**
  * The brief, the floor, the allow-list parse, the clipboard settings and the paste filter's command.

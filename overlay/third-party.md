@@ -1,6 +1,6 @@
 ## Third-party rules
 
-These are the owner's own rules about what he owes to others. They apply in full, with the brief's *What you must do*.
+The owner's own rules on what he owes to others. They apply in full, with the baseline's *What you must do*.
 
 ### Mission
 

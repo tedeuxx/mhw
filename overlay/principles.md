@@ -1,6 +1,6 @@
 ## Principles
 
-These are the owner's own principles, ratified by the owner. They apply in every session, beside the baseline's rules.
+The owner's own principles, ratified by the owner. They apply in every session, beside the baseline.
 
 ### Ethical foundation: Stoic ethics, the good life
 
@@ -52,6 +52,5 @@ measured.
 
 ### Declared hook exception
 
-The one exception to the baseline's *Hooks only for existential risk* is the iTerm `cc-status` status hooks: they make
-no permission decision, and their one-line output is added to the model's context on each prompt submit and at session
-start.
+The one exception to *Hooks only for existential risk* is the iTerm `cc-status` hooks: they make no permission
+decision, and add one line to the model's context on each prompt submit and at session start.

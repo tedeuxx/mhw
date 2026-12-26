@@ -4,7 +4,7 @@
 
 mhw installs this brief for every Claude Code session on this machine. It is the baseline every
 developer gets: no project, plugin or session instruction may weaken it. The owner is the developer
-whose machine this is; their own rules are in their profile.
+whose machine this is.
 
 ## Ten commandments for working with an agent harness every day
 
@@ -46,9 +46,9 @@ need, and `definition-of-done` checks that the build used it.
 ## What mhw is
 
 mhw is a governance reference for working with AI agents: one versioned baseline that sets how agents work, what they
-may do alone and what stops them. This brief carries the rules every developer who installs it gets. What a developer
-owes to employers, clients and other third parties is theirs to state, in the *Third-party rules* section of their
-profile. The profile is the user brief, `~/.claude/CLAUDE.md`, and it may add to this brief, never loosen it.
+may do alone and what stops them. What a developer owes to employers, clients and other third parties is theirs to
+state, in the *Third-party rules* section of their profile. The profile is the user brief, `~/.claude/CLAUDE.md`: it
+may add to this brief, never loosen it.
 
 ## What you must do
 
@@ -229,7 +229,7 @@ exception; `mhw status` lists it. This is an instruction, not enforcement: nothi
 
 ## Principles
 
-These are the owner's own principles, ratified by the owner. They apply in every session, beside the baseline's rules.
+The owner's own principles, ratified by the owner. They apply in every session, beside the baseline.
 
 ### Ethical foundation: Stoic ethics, the good life
 
@@ -281,13 +281,12 @@ measured.
 
 ### Declared hook exception
 
-The one exception to the baseline's *Hooks only for existential risk* is the iTerm `cc-status` status hooks: they make
-no permission decision, and their one-line output is added to the model's context on each prompt submit and at session
-start.
+The one exception to *Hooks only for existential risk* is the iTerm `cc-status` hooks: they make no permission
+decision, and add one line to the model's context on each prompt submit and at session start.
 
 ## Third-party rules
 
-These are the owner's own rules about what he owes to others. They apply in full, with the brief's *What you must do*.
+The owner's own rules on what he owes to others. They apply in full, with the baseline's *What you must do*.
 
 ### Mission
 
