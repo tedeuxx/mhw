@@ -121,14 +121,14 @@ It takes the newest release by itself at its next rebuild (v12 today, v13 once i
   `WORKSTATION_OVERLAY=none` before `npx` on that line. A project's own agents and skills go in its `.claude/`.
 - ~~Once v12.0.0 is released, replace the script with the block above. **Not before**: a changed script runs at the next
   session, and `>=12.0.0` then finds no release and fails. Until then keep the v11 floor, with `--method`.~~ *(Amended
-  2026-12-26:)* replace the script with the block above once v13.0.0 is released, and not before. The changed script runs
+  2026-12-26:)* replace the script with the block above, now that v13.0.0 is released. The changed script runs
   at the next session.
 
 ### An environment whose script still names mhw
 
-`github:tedeuxx/mhw#semver:>=12.1.0` has no upper bound, so its next rebuild after the release of v13.0.0 takes phw: GitHub sends the old
+`github:tedeuxx/mhw#semver:>=12.1.0` has no upper bound, so its next rebuild takes phw, released as v13.0.0 on 2026-12-26: GitHub sends the old
 repository name to the new one (vendor's documentation, not measured). The script's link to `$N/bin/mhw` then finds the alias, so `mhw`
-works and `phw` is not on the session PATH. Replace the script with the block above, **once v13.0.0 is released and not before**.
+works and `phw` is not on the session PATH. Replace the script with the block above.
 
 ### The release it takes
 
