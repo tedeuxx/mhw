@@ -169,7 +169,8 @@ once in each kind of session ([record](https://github.com/tedeuxx/phw/issues/581
   inconclusive: the key arrived already masked, not in phw's format. Tracked in [#798](https://github.com/tedeuxx/phw/issues/798).
 
 Still to run, in a fresh regular claude.ai/code session on an environment that holds the script above, with the network
-level left at *Limited*: step 1, the Node.js version of step 2, and step 5. ~~Run it again once the environment holds the script
+level left at *Limited*: step 1, the Node.js version of step 2, and step 5 with its ordinary
+prompt (the block itself was seen once, on an unconfirmed environment and version). ~~Run it again once the environment holds the script
 above, in a fresh environment with the network level left at *Limited*.~~ Use nothing real: the credential below is synthetic, an AWS-shaped
 access key id that belongs to no account.
 

@@ -71,7 +71,7 @@ npm install -g github:tedeuxx/phw#vX.Y.Z
 phw install
 ```
 
-For a release up to v12 the command is `mhw`: run `mhw install` as the second line.
+For v5 to v12 the command is `mhw`: run `mhw install` as the second line.
 
 Since [#113](https://github.com/tedeuxx/phw/issues/113) npm installs `phw` like any global package and
 installs nothing else. ~~Its `postinstall` (`bin/postinstall.js`) prints one line, on the terminal when
@@ -148,7 +148,7 @@ throwaway prefix and HOME): with and without `--ignore-scripts`, a real `phw` di
 
 ## Upgrade from a release named mhw
 
-Up to v12 the npm package and the command were `mhw` ([ADR-0078](../adr/0078-mhw-is-renamed-phw-with-one-major-of-alias.md)). Install phw over it with one command:
+From v5 to v12 the npm package and the command were `mhw` ([ADR-0078](../adr/0078-mhw-is-renamed-phw-with-one-major-of-alias.md)). Install phw over it with one command:
 
 ```sh
 npx -y github:tedeuxx/phw#vX.Y.Z install   # X.Y.Z: v13.0.0 or later

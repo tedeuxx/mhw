@@ -357,7 +357,7 @@ A platform of its own: an Ubuntu VM where the environment's setup script runs `p
 | Auto mode as the starting mode, its prose rules, and the switch that turns bypass mode off | *written* in the admin layer ([#759](https://github.com/tedeuxx/phw/issues/759)); whether a cloud session honours them is not measured. In Accept edits mode, which a cloud session also offers, most commands run without asking (documented): there only the deny list and the rulesets hold |
 | Allow list, `gh api` rules, model and effort | *written*; not checked there |
 | Connector acts | the ask spelling and one `hard_deny` marker rule stopped a call there, against a mock server and through `--settings` (2.1.355); from the admin layer, and on the real connectors, not measured |
-| Fixed-pattern check | *written*; the canary did not run it there |
+| Fixed-pattern check | *enforced*, once, in a regular cloud session (2026-12-26, [record](https://github.com/tedeuxx/phw/issues/581#issuecomment-8100683995)): a synthetic key was blocked. Reported by the owner; environment and version not confirmed, and a clean prompt was not tried |
 | Third-party term check | *written*; not run there. A fresh VM holds no list, so it blocks nothing until the owner supplies one |
 | Working method | *installed*, once (v11.2.0); its loading is not measured |
 | `chrome-devtools` | *written*: there is no Chrome of the owner's, so it starts its own headless one, with a temporary profile and no login ([#759](https://github.com/tedeuxx/phw/issues/759)). This form opened one page there (2026-12-24); not measured after an install. What needs his login stays on his machine |
@@ -454,7 +454,7 @@ npm install -g github:tedeuxx/phw#vX.Y.Z   # puts the phw command on PATH; insta
 phw install                                # sets up this workstation
 ```
 
-For a release up to v12 the command is `mhw`: run `mhw install` as the second line.
+For v5 to v12 the command is `mhw`: run `mhw install` as the second line.
 
 npm installs `phw` like any global package and ~~says one thing: run `mhw install`~~ runs no script of
 phw since #584 ([#113](https://github.com/tedeuxx/phw/issues/113)). `phw install` is the one door. It lists what will
