@@ -174,6 +174,16 @@ function checkGateDecides(c, where) {
   }
 }
 
+/** The holds that a model adds where the merge publishes, or none. @param {string} name @param {any} m @param {string} where @returns {unknown[]} */
+function publishingHolds(name, m, where) {
+  const publishes = isDict(m) ? m['where-the-merge-publishes'] : undefined;
+  if (publishes === undefined) return [];
+  if (!isDict(publishes) || !Array.isArray(publishes.holds) || !publishes.holds.length) {
+    throw new ContractError(where + ': model ' + name + ' has a malformed where-the-merge-publishes');
+  }
+  return publishes.holds;
+}
+
 /** One model's keys, verdict mappings and holds, its two variants included. @param {string} name @param {any} m @param {Contract} c @param {string} where */
 function checkModel(name, m, c, where) {
   for (const key of ['executor', 'safe', 'boundary', 'holds', 'on-hold', 'hold-executor', 'executor-blocked', 'changes']) {
@@ -193,13 +203,7 @@ function checkModel(name, m, c, where) {
     }
     extra = variant.holds;
   }
-  const publishes = isDict(m) ? m['where-the-merge-publishes'] : undefined;
-  if (publishes !== undefined) {
-    if (!isDict(publishes) || !Array.isArray(publishes.holds) || !publishes.holds.length) {
-      throw new ContractError(where + ': model ' + name + ' has a malformed where-the-merge-publishes');
-    }
-    extra = [...extra, ...publishes.holds];
-  }
+  extra = [...extra, ...publishingHolds(name, m, where)];
   for (const h of [...pyList(m.holds, where + ': model ' + name), ...extra]) {
     if (!pyIn(h, c.holds)) throw new ContractError(where + ': model ' + name + ' names an unknown hold ' + pyStr(h));
   }
