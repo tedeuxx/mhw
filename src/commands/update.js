@@ -23,7 +23,7 @@ import { ROOT, packageName } from '../lib/package.js';
 /** @typedef {{ code: number, out?: string[], err?: string }} Lines */
 
 export const REPO = 'tedeuxx/phw';
-/** The major whose npm package is named phw; an earlier one is mhw. */
+/** The major whose npm package is named phw: v5 to v12 are mhw, and v4 has an older name. */
 const RENAMED_IN = 13;
 const RELEASE = /^v(\d+)\.(\d+)\.(\d+)$/;
 
@@ -105,10 +105,11 @@ function updateNpm(wanted, verbose, yes, env, io, root) {
     return r.code;
   }
   const lines = /** @type {string[]} */ (r.out);
-  if (wanted !== undefined && Number(RELEASE.exec(wanted)?.[1]) < RENAMED_IN) {
+  const major = Number(RELEASE.exec(wanted ?? '')?.[1]);
+  if (major < RENAMED_IN) {
     // That release is another npm package, and npm refuses it while this one owns the `mhw` command.
-    io.err('REFUSE  ' + wanted + ' is from before the rename, when the npm package was mhw; nothing changed. To go back to it: `phw uninstall`, '
-      + '`npm uninstall -g ' + packageName(root) + '`, `npm install -g github:' + REPO + '#' + wanted + '`, then `mhw install`\n');
+    io.err('REFUSE  ' + wanted + ' is from before the rename to phw, when the npm package had another name; nothing changed. '
+      + 'To go back to it: `phw uninstall`, `npm uninstall -g ' + packageName(root) + '`, `npm install -g github:' + REPO + '#' + wanted + '`, then `' + (major < 5 ? 'workstation' : 'mhw') + ' install`\n');
     return 2;
   }
   const npm = npmBinary(env);

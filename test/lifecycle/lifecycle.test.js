@@ -123,6 +123,10 @@ test('ADR-0078: an npm install is not updated to a release from before the renam
   const s = sink();
   assert.equal(update('v12.1.0', {}, { PHW_NPM: npm }, s.io, { root }), 2);
   assert.ok(s.err.includes('`npm uninstall -g phw`, `npm install -g github:tedeuxx/phw#v12.1.0`, then `mhw install`'), s.err);
+  // v4's command had another name, so the way back names that one.
+  const old = sink();
+  assert.equal(update('v4.1.0', {}, { PHW_NPM: npm }, old.io, { root }), 2);
+  assert.ok(old.err.includes('#v4.1.0`, then `workstation install`'), old.err);
   assert.ok(!fs.existsSync(path.join(b.dir, 'ran')), 'npm ran');
   // Control: the first release under the new name reaches npm.
   assert.equal(update('v13.0.0', {}, { PHW_NPM: npm }, sink().io, { root }), 9);
