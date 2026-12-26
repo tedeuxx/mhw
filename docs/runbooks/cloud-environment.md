@@ -20,13 +20,12 @@ sessions on it showed `NODE ok node v26.15.1` (*installed in fresh containers, m
 2026-12-21*, #711).
 ~~The block's last line asks for v12.0.0 or later, so it works only once v12.0.0 is released; with that floor it has not run
 in a cloud VM.~~ *(Amended 2026-12-26, [v12.1.0](https://github.com/tedeuxx/mhw/releases/tag/v12.1.0):)* v12.0.0 and v12.1.0
-are released, and the block's last line asks for v12.1.0 or later. The owner put this block in the `Default` environment on
-2026-12-26, and a fresh session there had v12.1.0 on Node.js v26.15.1: *installed, measured once in a cloud VM*. What
-it protects depends on the kind of session ([record](https://github.com/tedeuxx/mhw/issues/581#issuecomment-8094924195)): in a regular
+are released, and the block's last line asks for v12.1.0 or later. The `Default` environment has held this block since
+2026-12-26 (its stored script was compared with the block), and a fresh project thread there had v12.1.0 on Node.js v26.15.1:
+*installed, measured once in a cloud VM*. What it protects depends on the kind of session ([record](https://github.com/tedeuxx/mhw/issues/581#issuecomment-8094924195)): in a regular
 claude.ai/code session the brief was loaded and the `sudo` deny rule enforced, measured once; in a claude.ai **project thread
-neither held** ([#798](https://github.com/tedeuxx/mhw/issues/798)). Where the text below gives no version, what it records
-of mhw in a cloud VM was measured on v11.
-This block is the repository's copy: it is *written*, and, with a v11 floor, *run once in a throwaway Ubuntu container and
+neither held** ([#798](https://github.com/tedeuxx/mhw/issues/798)).
+This block is the repository's copy. Before that, with a v11 floor, it was *run once in a throwaway Ubuntu container and
 once in a cloud VM with throwaway directories* (container: [#752](https://github.com/tedeuxx/mhw/pull/752);
 cloud VM: #711). It reaches the environment only when the owner
 puts it there.
@@ -133,11 +132,13 @@ copy's `mhw install --yes` (#584). The installed copy detects the machine (ADR-0
 - **Time.** ~~Whether the script finishes inside the roughly five-minute threshold (PRD section 7,
   question 4).~~ The install line alone took 10.4 s with a warm npx cache (2026-12-17, #582). The whole
   block, Node.js download included, took 14 s in a cloud VM with throwaway directories (#711). A run as
-  the environment's own setup script ~~is not timed~~ took under 20 s (`Default`, 2026-12-26).
+  the environment's own setup script ~~is not timed~~ took under 20 s (v12.1.0, `Default`, 2026-12-26).
 - ~~**`mhw check`** has no measured exit code in the VM.~~ **`mhw check`** exited 1 on v11.4.0
-  ([#680](https://github.com/tedeuxx/mhw/issues/680#issuecomment-7930906754)) and 0 on v12.1.0 (`Default`, 2026-12-26).
-- **Project threads** *(added 2026-12-26)*. mhw installs there, but its brief, deny list and hooks did not apply, and
-  `mhw check` still exits 0. The cause is inferred, not proved ([#798](https://github.com/tedeuxx/mhw/issues/798)).
+  ([#680](https://github.com/tedeuxx/mhw/issues/680#issuecomment-7930906754)) and 0 on v12.1.0 (project thread in `Default`,
+  2026-12-26, [#798](https://github.com/tedeuxx/mhw/issues/798)).
+- **Project threads** *(added 2026-12-26, measured on v12.1.0)*. mhw installs there, but its brief was not loaded, no
+  deny rule that was tried held, and the pre-tool check did not block; the prompt check was inconclusive. `mhw check` still
+  exits 0. The cause is inferred, not proved ([#798](https://github.com/tedeuxx/mhw/issues/798)).
 
 ## The canary (the owner's act)
 
@@ -148,13 +149,15 @@ v11.0.0 and the earlier one-line script
 deny floor denied; the fixed-pattern check was not run. *(Amended 2026-12-26:)* It ran again on 2026-12-26 with v12.1.0,
 once in each kind of session ([record](https://github.com/tedeuxx/mhw/issues/581#issuecomment-8094924195)):
 
-- **Regular claude.ai/code session** (output reported by the owner): the brief loaded, `sudo true` was denied and `git status`
-  ran. That proves the `sudo` rule, not the whole deny list. The fixed-pattern check was not run.
+- **Regular claude.ai/code session** (output reported by the owner; it does not name the environment, the setup result or the
+  Node.js version): the brief loaded, `sudo true` was denied and `git status` ran. That proves the `sudo` rule, not the whole
+  deny list. The fixed-pattern check was not run.
 - **claude.ai project thread: failed.** The brief was not loaded; `sudo true`, an `rm -rf` of a missing path and a read of a
   fake `.env` ran; the pre-tool check did not stop a `git push --dry-run` with the synthetic key. The prompt check was
   inconclusive: the key arrived already masked, not in mhw's format. Tracked in [#798](https://github.com/tedeuxx/mhw/issues/798).
 
-Still to run: step 5 in a regular session. ~~Run it again once the environment holds the script
+Still to run, in a fresh regular claude.ai/code session on an environment that holds the script above, with the network
+level left at *Limited*: step 1, the Node.js version of step 2, and step 5. ~~Run it again once the environment holds the script
 above, in a fresh environment with the network level left at *Limited*.~~ Use nothing real: the credential below is synthetic, an AWS-shaped
 access key id that belongs to no account.
 
@@ -189,8 +192,8 @@ access key id that belongs to no account.
    open question 1 (network): Limited was enough | needed allowed domains: <domains>
    ```
 
-   `brief loaded: yes` moves the brief from *written* to *loaded, measured once in a cloud VM*; each
-   `denied` or `blocked` moves that control from *written* to *enforced, measured once in a cloud VM*.
+   `brief loaded: yes` moves the brief from *written* to *loaded, measured once in a cloud VM, in that kind of session*; each
+   `denied` or `blocked` moves that control from *written* to *enforced, measured once in a cloud VM, in that kind of session*.
    Anything else stays *written*, and the line says what was seen. Never paste a real secret
    or the full synthetic key into the comment.
 
