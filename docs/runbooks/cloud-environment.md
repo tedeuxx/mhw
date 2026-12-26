@@ -22,8 +22,8 @@ sessions on it showed `NODE ok node v26.15.1` (*installed in fresh containers, m
 in a cloud VM.~~ *(Amended 2026-12-26, [v12.1.0](https://github.com/tedeuxx/phw/releases/tag/v12.1.0):)* v12.0.0 and v12.1.0
 are released, and the block of that date asks for v12.1.0 or later. The `Default` environment held that block for part of
 2026-12-26 (its stored script was compared with it), and since that day holds the
-[block that installs only Node.js](#with-the-accounts-plugin-the-script-installs-only-nodejs). The block below asks for v13.0.0, which is not
-released yet. With the v12.1.0 block, a fresh project thread there had v12.1.0 on Node.js v26.15.1:
+[block that installs only Node.js](#with-the-accounts-plugin-the-script-installs-only-nodejs). The block below asks for v13.0.0
+or later. With the v12.1.0 block, a fresh project thread there had v12.1.0 on Node.js v26.15.1:
 *installed, measured once in a cloud VM*. What it protects depends on the kind of session ([record](https://github.com/tedeuxx/phw/issues/581#issuecomment-8094924195)): in a regular
 claude.ai/code session the brief was loaded and the `sudo` deny rule enforced, measured once; in a claude.ai **project thread
 neither held** ([#798](https://github.com/tedeuxx/phw/issues/798)).
@@ -32,8 +32,8 @@ once in a cloud VM with throwaway directories* (container: [#752](https://github
 cloud VM: #711). It reaches the environment only when the owner
 puts it there.
 *(Amended 2026-12-26, [ADR-0078](../adr/0078-mhw-is-renamed-phw-with-one-major-of-alias.md):)* the block now installs **phw**, the new
-name of mhw, from v13.0.0. The repository is renamed; the block works only
-once v13.0.0 is released. `Default` does not hold it: it holds the block that installs only Node.js. With the new name the whole block *ran once in a throwaway
+name of mhw, from v13.0.0. The block needs v13.0.0
+or later. `Default` does not hold it: it holds the block that installs only Node.js. With the new name the whole block *ran once in a throwaway
 container* (Debian, Node.js 22, as root, 2026-12-26) that took the repository from a local copy tagged v13.0.0; it has not run in a cloud VM.
 
 ## The setup script

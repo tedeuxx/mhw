@@ -493,7 +493,7 @@ only with the option `--method`. The first install lists it.
   npm 11.13.0, from a tarball); both then stay installed, and `phw status` names the one to remove.
 - ~~`workstation` is a deprecated alias of `mhw` until the next major; it prints one notice.~~ *Removed in v7
   ([#206](https://github.com/tedeuxx/phw/issues/206)):* type `phw` (`./phw` in a checkout).
-- The install line uses the repository's new name. It works once the repository is renamed and v13.0.0 is released.
+- The install line uses the repository's new name. It needs v13.0.0 or later.
 
 The first installable tag is the first release that carries `package.json`; older tags fail in npm.
 `phw` takes the same subcommands as `./phw` below. **The public commands are six** (#596,
