@@ -71,7 +71,8 @@ and without the `phw` and `mhw` links. Node.js 26 stays because this repository'
 do not work on phw itself, leave the setup script empty. In a regular cloud session the plugin's hooks then stand in for the native
 permission rules, which is not measured there yet.
 
-*Run once in a throwaway container (Ubuntu 24.04, as root, 2026-12-26), then a second time in the same one; not run in a cloud VM.*
+*Run once in a throwaway container (Ubuntu 24.04, as root, 2026-12-26), then a second time in the same one; not run in a cloud VM. The `Default`
+environment holds this block since 2026-12-26, when the owner approved it, in place of the v12.1.0 one that the top of this page names.*
 
 ```sh
 set -eu
