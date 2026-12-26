@@ -5,7 +5,7 @@ loop-mode: scrum
 loop-mode-since: 2026-11-20
 ~~loop-mode-since: 2026-10-01~~
 loop-mode-enum: scrum kanban
-loop-mode-repos: tedeuxx/mhw
+loop-mode-repos: tedeuxx/phw
 ~~wip: 1~~
 
 This repository is a **consumer** of the `tadeumendonca-skills` plugin's loop: the ~~five~~ four
@@ -32,11 +32,11 @@ it.~~ Nothing mechanical enforces the worktree rule or the turn to merge either.
 ## 2026-11-20: switched to `scrum` (#522)
 
 The owner's ruling, verbatim, given through the decision picker on 2026-11-20 and recorded on
-[Issue #522](https://github.com/tedeuxx/mhw/issues/522#issuecomment-7049476494):
+[Issue #522](https://github.com/tedeuxx/phw/issues/522#issuecomment-7049476494):
 
-> «mhw passa a scrum»
+> «phw passa a scrum»
 
-In English: tedeuxx/mhw runs `scrum`, scoped by `loop-mode-repos` to this repository alone. The
+In English: tedeuxx/phw runs `scrum`, scoped by `loop-mode-repos` to this repository alone. The
 switch is an **act**, so `loop-mode-since` is dated to the day it lands, not back-dated. Not chosen:
 `kanban` with a machine-readable dependency field, and `kanban` with the sprint as a label only.
 
@@ -47,7 +47,7 @@ What it changes here:
   open milestone that holds an eligible item. It is derived from the items and never from a typed title:
 
   ```
-  gh issue list --repo tedeuxx/mhw --state open --limit 200 --json number,labels,milestone \
+  gh issue list --repo tedeuxx/phw --state open --limit 200 --json number,labels,milestone \
     --jq '[.[]|select(.milestone!=null)
             |select((.labels|map(.name)|index("ready"))
                     and ((.labels|map(.name)|index("product")) or (.labels|map(.name)|index("loop"))))
@@ -59,7 +59,7 @@ What it changes here:
   `/sprint-retrospective`, then `/sprint-planning`.
 - **This sprint is this repository's own.** It is not composed with tadeumendonca-io's sprint, and
   `loop-mode-repos` keeps it apart. For this repository, the ruling supersedes the owner's 2026-11-01
-  ruling that sprints are a tadeumendonca-io construct and that mhw runs an independent kanban tracker
+  ruling that sprints are a tadeumendonca-io construct and that phw runs an independent kanban tracker
   ([ADR-0043](adr/0043-backlog-grooming-batch-confirmation-and-scrum-for-mhw.md)).
 
 Nothing mechanical reads this record. The mode is an instruction the `autonomy` command and the rites

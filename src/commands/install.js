@@ -1,20 +1,20 @@
-// mhw install (Issue #113), moved from global/workstation.py by #495 (S24 of #470): the one door,
+// phw install (Issue #113), moved from global/workstation.py by #495 (S24 of #470): the one door,
 // Homebrew-style. It says what will change, waits for RETURN, asks for the administrator password once
 // and only when the admin layer changes, installs the admin layer and then the user layer, and ends with
 // the result and numbered next steps. Without a terminal it only says what it would do, unless --yes.
 //
-//   mhw install [--yes] [--verbose]   the admin layer (when it changes) and the user layer, the
+//   phw install [--yes] [--verbose]   the admin layer (when it changes) and the user layer, the
 //                                     working method (method/: agents and skills) included
-//   mhw install --no-admin            the user layer only, no password asked
-//   mhw install --admin               the admin layer only
+//   phw install --no-admin            the user layer only, no password asked
+//   phw install --admin               the admin layer only
 //
-// Run by `npx -y github:tedeuxx/mhw install` (Issue #584), this copy sits in npx's cache, which npm may
+// Run by `npx -y github:tedeuxx/phw install` (Issue #584), this copy sits in npx's cache, which npm may
 // clear at any time, so the workstation is never installed from it: after the one confirmation it puts
-// mhw on PATH with `npm install -g` of this very copy (packed, so the bits are the ones confirmed), then
-// runs the installed mhw's own install with --yes, which asks for the administrator password once.
+// phw on PATH with `npm install -g` of this very copy (packed, so the bits are the ones confirmed), then
+// runs the installed phw's own install with --yes, which asks for the administrator password once.
 //
 // Every write of a run is recorded as it happens in a write journal (#550, src/lib/journal.js): paths and
-// digests only, never content. A run that stops part-way is named by `mhw status`, and the next install
+// digests only, never content. A run that stops part-way is named by `phw status`, and the next install
 // offers to roll it back from its backups (#551, src/lib/rollback.js): after one y, in a terminal, before its
 // own plan. Without a terminal or with --yes it never rolls back; it says so and goes on, and the install
 // that goes on finishes the stopped run instead. No seventh command: the owner's ruling on #551.
@@ -42,10 +42,10 @@ import { JOURNAL_ENV, openRun, closeRun, journaled, incompleteRun } from '../lib
 import { planRollback, applyRollback, recordRollback, pidAlive, journalOwnerOk } from '../lib/rollback.js';
 
 /**
- * Set by the npx copy for the installed mhw it runs with --yes, naming the run whose roll-back the owner just
+ * Set by the npx copy for the installed phw it runs with --yes, naming the run whose roll-back the owner just
  * declined. Only that run's notice is shortened; the notice is never dropped.
  */
-export const DECLINED_ENV = 'MHW_ROLLBACK_DECLINED';
+export const DECLINED_ENV = 'PHW_ROLLBACK_DECLINED';
 
 /** @typedef {import('../lib/readers/common.js').Env} Env */
 /** @typedef {import('../lib/lifecycle.js').Io} Io */
@@ -53,7 +53,7 @@ export const DECLINED_ENV = 'MHW_ROLLBACK_DECLINED';
 /** @typedef {{ user: number, admin: 'skipped' | 'absent' | 'current' | 'differs', admin_count: number, retired?: string, session?: string, analytics?: string,
  *   method?: string, plugin?: boolean, kept?: string[] }} Plan retired, session, analytics: how many Codex and Kiro files, files of the removed container sessions, and files
  *   that start the removed analytics server, are cleaned, in words; method: what the working method brings when this machine has none of it; plugin: its
- *   plugin form is on in Claude Code; kept: the user's own agents and skills under a name of mhw's, each in one sentence */
+ *   plugin form is on in Claude Code; kept: the user's own agents and skills under a name of phw's, each in one sentence */
 
 /** installSteps' code for a run whose user layer is in place and whose admin layer was not asked for (no terminal). */
 const PARTLY = -1;
@@ -98,7 +98,7 @@ function planAdmin(plan, env, run) {
 }
 
 /**
- * What `mhw install` would change, read-only: the user-layer targets that differ, and the admin layer's
+ * What `phw install` would change, read-only: the user-layer targets that differ, and the admin layer's
  * state ('current', 'absent', 'differs' or 'skipped').
  * @param {boolean} adminWanted @param {boolean} userWanted @param {Env} env @param {Runner} [run]
  * @returns {Plan}
@@ -117,7 +117,7 @@ export function installPlan(adminWanted, userWanted, env, run = capture) {
  */
 function retiredStep(env, noAdmin, cmd) {
   if (!noAdmin || !adminSupported() || !retiredAdminPresent(env)) return [];
-  return ['System-wide files mhw installed for Codex or Kiro, no longer supported, are still there. Run `' + cmd
+  return ['System-wide files phw installed for Codex or Kiro, no longer supported, are still there. Run `' + cmd
     + ' install` without --no-admin to remove them (one that holds content of yours stays, and is named); it asks for your administrator password.'];
 }
 
@@ -128,12 +128,12 @@ function retiredStep(env, noAdmin, cmd) {
 export function profileLine(env, cmd) {
   const at = env[OVERLAY_ENV];
   if (at === 'none' || at === '') return 'Profile: none. WORKSTATION_OVERLAY chooses one';
-  return 'Profile: ' + (at === undefined ? 'overlay/ of this copy of mhw, which is its owner\'s own' : at)
+  return 'Profile: ' + (at === undefined ? 'overlay/ of this copy of phw, which is its owner\'s own' : at)
     + ' (instructions, model and rules, where it has them). For none: `WORKSTATION_OVERLAY=none ' + cmd + ' install`';
 }
 
 /** The line the npx route adds to the plan (Issue #584). @param {string} version */
-export const commandLine = (version) => 'The mhw command: install mhw ' + version.replace(/^v+/, '') + ' with npm, so `mhw` stays on PATH (no password needed)';
+export const commandLine = (version) => 'The phw command: install phw ' + version.replace(/^v+/, '') + ' with npm, so `phw` stays on PATH (no password needed)';
 
 /**
  * @param {Plan} plan
@@ -145,14 +145,14 @@ export function planLines(plan, root = false) {
   const out = [];
   if (plan.user) out.push('Your settings in Claude Code: ' + plan.user + ' file(s) to write (no password needed)');
   if (plan.retired) {
-    out.push('Codex and Kiro, no longer supported: remove what mhw installed for them (' + plan.retired + '; a copy of each is kept; your own '
-      + 'content stays where mhw can tell it from its own, and is in the copy where it cannot). If you still use either, mhw no longer protects it');
+    out.push('Codex and Kiro, no longer supported: remove what phw installed for them (' + plan.retired + '; a copy of each is kept; your own '
+      + 'content stays where phw can tell it from its own, and is in the copy where it cannot). If you still use either, phw no longer protects it');
   }
-  if (plan.session) out.push('Local container sessions, no longer part of mhw: remove what mhw installed for them (' + plan.session + '; a copy of each is kept)');
-  if (plan.analytics) out.push('The site-analytics read server, no longer part of mhw: take it out of your MCP configuration (' + plan.analytics + '; a copy of each is kept)');
+  if (plan.session) out.push('Local container sessions, no longer part of phw: remove what phw installed for them (' + plan.session + '; a copy of each is kept)');
+  if (plan.analytics) out.push('The site-analytics read server, no longer part of phw: take it out of your MCP configuration (' + plan.analytics + '; a copy of each is kept)');
   if (plan.method) {
     out.push('The working method, new on this machine: ' + plan.method.replace(', ', ' and ') + ' for Claude Code, among the files above');
-    if (plan.plugin) out.push('The ' + METHOD_PLUGIN + ' plugin is on in Claude Code and carries the same method, so each agent and skill will appear twice. mhw does not turn it off: ' + PLUGIN_OFF);
+    if (plan.plugin) out.push('The ' + METHOD_PLUGIN + ' plugin is on in Claude Code and carries the same method, so each agent and skill will appear twice. phw does not turn it off: ' + PLUGIN_OFF);
   }
   if (plan.admin === 'absent') {
     out.push('System-wide protections that no session can switch off: install them ' + how);
@@ -164,12 +164,12 @@ export function planLines(plan, root = false) {
 
 /**
  * @param {{ adminOnly?: boolean, verbose?: boolean, yes?: boolean, noAdmin?: boolean }} o
- * @param {Env} env the environment the installers get (MHW_CMD, MHW_NODE and the overlay already set)
+ * @param {Env} env the environment the installers get (PHW_CMD, PHW_NODE and the overlay already set)
  * @param {Io} io
  * @param {{ asking?: boolean, access?: typeof adminAccess, confirm?: typeof confirm, ask?: typeof askYes, run?: Runner, root?: string,
  *   npx?: boolean, pass?: typeof passThrough }} [t]
  *   tests only: a terminal or not, the admin-access, RETURN and roll-back answers, the runner, the copy's root,
- *   whether it is npx's copy, and what runs the installed mhw
+ *   whether it is npx's copy, and what runs the installed phw
  * @returns {number}
  */
 export function install(o, env, io, t = {}) {
@@ -195,12 +195,12 @@ export function install(o, env, io, t = {}) {
   const kept = plan.kept ?? [];
   const profile = profileLine(env, cmd);
   if (!changes.length) {
-    heading(w.npm ? 'mhw ' + version.replace(/^v+/, '') + ' is already installed and up to date' : 'This workstation already matches this checkout', env, io);
+    heading(w.npm ? 'phw ' + version.replace(/^v+/, '') + ' is already installed and up to date' : 'This workstation already matches this checkout', env, io);
     for (const line of [...kept, profile]) io.out('  - ' + line + '\n');
     nextSteps([...retiredStep(env, noAdmin, cmd), 'Run `' + cmd + ' status` to see what is installed.'], env, io);
     return 0;
   }
-  heading(w.npm ? 'mhw ' + version.replace(/^v+/, '') + ' will change this workstation:' : 'mhw will change this workstation from this checkout:', env, io);
+  heading(w.npm ? 'phw ' + version.replace(/^v+/, '') + ' will change this workstation:' : 'phw will change this workstation from this checkout:', env, io);
   for (const line of [...changes, ...kept, profile]) io.out('  - ' + line + '\n');
   if (!asking && !yes) {
     io.out('\nNothing was changed: no terminal to confirm in.\n');
@@ -214,13 +214,13 @@ export function install(o, env, io, t = {}) {
       return 1;
     }
   }
-  // The installed mhw runs with --yes: told that the owner already declined, it does not repeat the offer (A4, #647).
+  // The installed phw runs with --yes: told that the owner already declined, it does not repeat the offer (A4, #647).
   if (npx) return fromNpx(root, version, o, { ...env, ...(declined ? { [DECLINED_ENV]: declined } : {}) }, io, run, t.pass);
   // The write journal (#550): opened after the one confirmation, before the first write; every step this run
-  // starts gets its file in MHW_JOURNAL. A journal that cannot be opened is said, and the install goes on.
+  // starts gets its file in PHW_JOURNAL. A journal that cannot be opened is said, and the install goes on.
   const opened = openRun(env, 'install');
   if (opened.file === null) io.out('NOTE    write journal: not opened (' + opened.why + '); this run is not recorded\n');
-  // Not opened: an inherited MHW_JOURNAL is dropped, so no step appends to a file this run did not open.
+  // Not opened: an inherited PHW_JOURNAL is dropped, so no step appends to a file this run did not open.
   const jenv = { ...env };
   if (opened.file === null) delete jenv[JOURNAL_ENV];
   else jenv[JOURNAL_ENV] = opened.file;
@@ -317,7 +317,7 @@ export function offerRollback(stopped, cmd, asking, yes, env, io, ask, uid = pro
 }
 
 /**
- * The admin layer's files as `mhw install-admin --apply` writes or removes them, for the journal.
+ * The admin layer's files as `phw install-admin --apply` writes or removes them, for the journal.
  * @param {Env} env
  */
 export function adminPaths(env) {
@@ -419,13 +419,13 @@ function installSteps(i) {
 /**
  * The release this copy is, as a package spec pinned to it, so a next step that names the npx command
  * installs this same release again. npx sets npm_config_package only for --package, never for the
- * positional spec the docs use (`npx -y github:tedeuxx/mhw#vX.Y.Z install`, measured, npm 11.13.0), so
+ * positional spec the docs use (`npx -y github:tedeuxx/phw#vX.Y.Z install`, measured, npm 11.13.0), so
  * the pin is read from the copy itself: its archive stamp's exact release tag (`describe: vX.Y.Z`), else
  * its commit, else `v` and package.json's version.
  * @param {Env} _env @param {string} [root] the copy
  */
 export function npxSpec(_env, root = ROOT) {
-  const repo = 'github:tedeuxx/mhw#';
+  const repo = 'github:tedeuxx/phw#';
   let text = '';
   try {
     text = fs.readFileSync(path.join(root, '.workstation-archive'), 'utf8');
@@ -437,7 +437,7 @@ export function npxSpec(_env, root = ROOT) {
   const commit = /^commit: ([0-9a-f]{40})$/m.exec(text);
   if (commit) return repo + commit[1];
   const v = packageVersion(root);
-  return /^v\d+\.\d+\.\d+$/.test(v) ? repo + v : 'github:tedeuxx/mhw';
+  return /^v\d+\.\d+\.\d+$/.test(v) ? repo + v : 'github:tedeuxx/phw';
 }
 
 /**
@@ -453,15 +453,32 @@ export function installFailedSteps(env, spec) {
     'npm installs global packages under ' + prefix + '. If you cannot write there (a root-owned prefix, such as the /usr of a'
       + ' distribution\'s node, is one possible cause, not checked here), set a prefix you own: `npm config set prefix ~/.npm-global`,'
       + ' with ~/.npm-global/bin on PATH, then run `npx -y ' + spec + ' install` again.',
-    'Or install in two steps: `npm install -g ' + spec + '`, then `mhw install`.',
+    'Or install in two steps: `npm install -g ' + spec + '`, then `phw install`.',
   ];
+}
+
+/** The npm package's name before the rename to phw. */
+export const FORMER_NAME = 'mhw';
+
+/**
+ * Whether the package under its former name is installed in npm's global directory.
+ * @param {Env} env @param {Runner} run @param {string} npm
+ */
+function formerPackage(env, run, npm) {
+  const prefix = env.npm_config_global_prefix;
+  let modules = prefix && path.isAbsolute(prefix) ? path.join(prefix, 'lib', 'node_modules') : '';
+  if (!modules) {
+    const [code, lines] = run(npm, ['root', '-g'], env);
+    modules = code === 0 ? lines.map((l) => l.trim()).find((l) => path.isAbsolute(l)) ?? '' : '';
+  }
+  return modules !== '' && fs.existsSync(path.join(modules, FORMER_NAME, 'package.json')) && packageName(path.join(modules, FORMER_NAME)) === FORMER_NAME;
 }
 
 /**
  * The npx route after the one confirmation (Issue #584): put this copy on PATH with npm, then run the
  * installed copy's own install with --yes, so the owner confirms once and types the password once.
  * @param {string} root this copy, in npx's cache @param {string} version @param {Parameters<typeof install>[0]} o
- * @param {Env} env @param {Io} io @param {Runner} run @param {typeof passThrough} [pass] what runs the installed mhw
+ * @param {Env} env @param {Io} io @param {Runner} run @param {typeof passThrough} [pass] what runs the installed phw
  * @param {typeof npmBinary} [findNpm] tests only: where npm is
  * @returns {number}
  */
@@ -471,12 +488,13 @@ export function fromNpx(root, version, o, env, io, run, pass = passThrough, find
   const again = 'Run `npx -y ' + spec + ' install` again.';
   const npm = findNpm(env);
   if (npm === null) {
-    io.out('\n' + styled('31;1', 'Installation incomplete:', env, io) + ' no npm beside the node running mhw (' + process.execPath + ').\n');
-    nextSteps(['Install mhw with npm (docs/runbooks/npm-install.md), then run `mhw install`.'], env, io);
+    io.out('\n' + styled('31;1', 'Installation incomplete:', env, io) + ' no npm beside the node running phw (' + process.execPath + ').\n');
+    nextSteps(['Install phw with npm (docs/runbooks/npm-install.md), then run `phw install`.'], env, io);
     return 1;
   }
-  heading('Installing the mhw command', env, io);
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-npx-'));
+  heading('Installing the phw command', env, io);
+  const former = formerPackage(env, run, npm);
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'phw-npx-'));
   try {
     const quiet = ['--no-fund', '--no-audit', '--loglevel=error'];
     const [pcode, plines] = run(npm, ['pack', root, '--pack-destination', tmp, ...quiet], env);
@@ -486,6 +504,18 @@ export function fromNpx(root, version, o, env, io, run, pass = passThrough, find
       io.out('\n' + styled('31;1', 'Installation incomplete:', env, io) + ' npm pack exited ' + pcode + '; nothing was installed.\n');
       nextSteps([again], env, io);
       return pcode || 1;
+    }
+    // The former package owns the `mhw` command, which this one keeps as an alias: npm refuses to write over another
+    // package's command (EEXIST), so the former one goes first, once the new one is packed and ready.
+    if (former) {
+      const [ucode, ulines] = run(npm, ['uninstall', '-g', ...quiet, FORMER_NAME], env);
+      show(ulines, verbose || ucode !== 0, io);
+      if (ucode !== 0) {
+        io.out('\n' + styled('31;1', 'Installation incomplete:', env, io) + ' the package under its former name, ' + FORMER_NAME + ', could not be removed (npm exited ' + ucode + '); nothing was installed.\n');
+        nextSteps(['Run `npm uninstall -g ' + FORMER_NAME + '`, then `npx -y ' + spec + ' install` again.'], env, io);
+        return ucode;
+      }
+      io.out('Removed the package under its former name, ' + FORMER_NAME + '; the `mhw` command stays as an alias of `phw`.\n');
     }
     const [icode, ilines] = run(npm, ['install', '-g', ...quiet, tarball], env);
     show(ilines, verbose || icode !== 0, io);
@@ -501,7 +531,7 @@ export function fromNpx(root, version, o, env, io, run, pass = passThrough, find
   // read only without it, because npm masks a path segment that looks like a secret (measured, npm 11.13.0:
   // a UUID-like directory name came back as ***).
   /** @param {string | null | undefined} modules */
-  const entryIn = (modules) => (modules && path.isAbsolute(modules) ? path.join(modules, packageName(root), 'bin', 'mhw.js') : '');
+  const entryIn = (modules) => (modules && path.isAbsolute(modules) ? path.join(modules, packageName(root), 'bin', 'phw.js') : '');
   const prefix = env.npm_config_global_prefix;
   let entry = prefix && path.isAbsolute(prefix) ? entryIn(path.join(prefix, 'lib', 'node_modules')) : '';
   let rcode = 0;
@@ -511,11 +541,11 @@ export function fromNpx(root, version, o, env, io, run, pass = passThrough, find
     entry = code === 0 ? entryIn(rlines.map((l) => l.trim()).find((l) => path.isAbsolute(l))) : '';
   }
   if (!entry || !fs.existsSync(entry)) {
-    io.out('\n' + styled('31;1', 'Installation incomplete:', env, io) + ' the installed mhw was not found (npm root -g exited ' + rcode + ').\n');
-    nextSteps(['Run `mhw install` once `mhw` is on PATH, or ' + again.charAt(0).toLowerCase() + again.slice(1)], env, io);
+    io.out('\n' + styled('31;1', 'Installation incomplete:', env, io) + ' the installed phw was not found (npm root -g exited ' + rcode + ').\n');
+    nextSteps(['Run `phw install` once `phw` is on PATH, or ' + again.charAt(0).toLowerCase() + again.slice(1)], env, io);
     return 1;
   }
-  io.out('mhw ' + version.replace(/^v+/, '') + ' is on PATH (' + entry + ').\n');
+  io.out('phw ' + version.replace(/^v+/, '') + ' is on PATH (' + entry + ').\n');
   const flags = [...(adminOnly ? ['--admin'] : []), ...(noAdmin ? ['--no-admin'] : []), ...uxFlags(verbose, true)];
   return pass(process.execPath, [entry, 'install', ...flags], env, io);
 }

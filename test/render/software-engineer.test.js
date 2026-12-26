@@ -1,12 +1,12 @@
 // The agent that builds is `software-engineer` (#735) and its brief holds its mandate only (#757). Drift checks over
 // STRINGS for the brief: they assert that the rules are written, never that a session follows them. The install tests run
-// the renderer and mhw itself over throwaway homes.
+// the renderer and phw itself over throwaway homes.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { ROOT, SOURCE, MARKER, methodHome, tempDir, read, flatten, spawnMhw, fieldsOf } from '../helpers/method-home.js';
+import { ROOT, SOURCE, MARKER, methodHome, tempDir, read, flatten, spawnPhw, fieldsOf } from '../helpers/method-home.js';
 import { previousRelease } from '../helpers/previous-release.js';
 import { RENAMED_AGENTS } from '../../src/render/method.js';
 
@@ -128,17 +128,17 @@ function upgraded(label) {
   const home = methodHome(label);
   const env = { PATH: process.env.PATH || '', HOME: home.root, WORKSTATION_MANAGED_ROOT: tempDir(label + '-admin') };
   /** @param {string} bin @param {string[]} args */
-  const mhw = (bin, args) => spawnMhw(bin, args, { cwd: home.root, env });
-  const first = mhw(String(old), ['install', '--yes', '--no-admin', '--method']);
+  const phw = (bin, args) => spawnPhw(bin, args, { cwd: home.root, env });
+  const first = phw(String(old), ['install', '--yes', '--no-admin', '--method']);
   assert.ok(read(home.p(OLD)).includes(MARKER), 'the previous release installed it\n' + first.out.slice(-2000));
-  const now = (/** @type {string[]} */ ...args) => mhw(path.join(ROOT, 'bin', 'mhw.js'), args);
-  return { home, mhw: now, install: () => now('install', '--yes', '--no-admin', '--verbose') };
+  const now = (/** @type {string[]} */ ...args) => phw(path.join(ROOT, 'bin', 'phw.js'), args);
+  return { home, phw: now, install: () => now('install', '--yes', '--no-admin', '--verbose') };
 }
 
 describe('an install over the previous release', { skip: SKIP }, () => {
   test('check names the old file, install removes it with no backup, and a second run changes nothing', () => {
-    const { home, mhw, install } = upgraded('se-clean');
-    const c = mhw('check');
+    const { home, phw, install } = upgraded('se-clean');
+    const c = phw('check');
     assert.ok(c.out.includes('STALE   ' + home.p(OLD)), c.out);
     const r = install();
     assert.equal(r.code, 0, r.out);
@@ -168,18 +168,18 @@ describe('an install over the previous release', { skip: SKIP }, () => {
     assert.equal(read(a.home.p(OLD)), mine);
     assert.ok(read(a.home.p(NEW)).includes(MARKER));
 
-    const { home, mhw, install } = upgraded('se-own-new');
+    const { home, phw, install } = upgraded('se-own-new');
     const before = read(home.p(OLD));
     fs.writeFileSync(home.p(NEW), mine);
     for (let n = 0; n < 2; n++) {
       const r = install();
       assert.equal(r.code, 0, r.out); // yours stays, and that is no failure
       assert.equal(read(home.p(NEW)), mine);
-      assert.equal(read(home.p(OLD)), before, "mhw's own copy stays while the new name is taken");
-      for (const words of [home.p(NEW) + ': your own agent stays, so mhw\'s ' + NAME + ' is not installed',
-        "mhw's copy stays under its former name, in " + home.p(OLD), 'rename or move yours, then run install again']) assert.ok(r.out.includes(words), words + '\n' + r.out);
+      assert.equal(read(home.p(OLD)), before, "phw's own copy stays while the new name is taken");
+      for (const words of [home.p(NEW) + ': your own agent stays, so phw\'s ' + NAME + ' is not installed',
+        "phw's copy stays under its former name, in " + home.p(OLD), 'rename or move yours, then run install again']) assert.ok(r.out.includes(words), words + '\n' + r.out);
     }
-    const c = mhw('check');
+    const c = phw('check');
     assert.ok(c.out.includes('HELD    ' + home.p(OLD)) && !c.out.includes('STALE   ' + home.p(OLD)), c.out);
     fs.renameSync(home.p(NEW), home.p('.claude/agents/mine.md'));
     const done = install();
@@ -189,8 +189,8 @@ describe('an install over the previous release', { skip: SKIP }, () => {
   });
 
   test('uninstall removes the old file too', () => {
-    const { home, mhw } = upgraded('se-uninstall');
-    const u = mhw('uninstall', '--yes', '--verbose');
+    const { home, phw } = upgraded('se-uninstall');
+    const u = phw('uninstall', '--yes', '--verbose');
     assert.ok(u.out.includes('REMOVED ' + home.p(OLD)) && !fs.existsSync(home.p(OLD)), u.out);
   });
 });

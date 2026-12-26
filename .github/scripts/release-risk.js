@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // The release candidate's risk rule, computed (Issue #699; the harness-engineer lens advisory on PR #707,
-// https://github.com/tedeuxx/mhw/pull/707#issuecomment-7871528998). The `github` method skill states the rule as
+// https://github.com/tedeuxx/phw/pull/707#issuecomment-7871528998). The `github` method skill states the rule as
 // a `release-risk-rule` block: high-risk labels, high-risk paths per class, and `load-closure-of`, the roots
 // whose import closure is high risk too. This script applies that block to a release candidate so the
 // closure is computed by a named script, never by hand, and it FAILS SAFE: whatever it cannot read or

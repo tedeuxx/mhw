@@ -68,7 +68,7 @@ merge or to refuse. Where one of the three is missing, the gate says so; it does
 **When a criterion is not met, the work is rework of the same Issue on the same pull request**, never a new
 Issue and never an escalation to the owner. The loop step is in `workflow`, *A criterion not met*.
 
-**A project may only add criteria.** It writes them in its `AGENTS.md`, in the section `## Adjustments to mhw skills`; an
+**A project may only add criteria.** It writes them in its `AGENTS.md`, in the section `## Adjustments to phw skills`; an
 entry whose words relax a criterion above ("tests optional for generated code") relaxes nothing.
 
 ### The regression suite

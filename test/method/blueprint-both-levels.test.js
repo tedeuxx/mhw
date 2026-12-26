@@ -17,7 +17,7 @@ after(() => dirs.forEach((d) => fs.rmSync(d, { recursive: true, force: true })))
 
 /** A user folder and a repository, holding the files given. @param {Record<string, string>} files */
 function world(files) {
-  const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-696-')));
+  const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'phw-696-')));
   dirs.push(root);
   const git = (/** @type {string[]} */ ...args) => assert.equal(spawnSync('git', args, { cwd: path.join(root, 'repo') }).status, 0, args.join(' '));
   for (const d of ['home/.claude', 'repo/deep/er']) fs.mkdirSync(path.join(root, d), { recursive: true });

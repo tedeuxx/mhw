@@ -15,8 +15,8 @@ import { ROOT, SOURCE, methodHome, sourceCopy, read } from '../helpers/method-ho
 const OLD = 'agents-lead';
 const LIVE = ['method', 'src', 'global', '.github', 'workspace', 'AGENTS.md', 'README.md', 'test', 'docs/runbooks', 'docs/prerequisites.md'];
 const HISTORY = [/^test\/golden\//, /\/fixtures\//, /^test\/render\/harness-engineer-rename\.test\.js$/];
-// A rename note: the old name followed, on the same line, by "until #699" or "until mhw#699".
-const NOTE = /agents-lead`? until (?:mhw)?#699/g;
+// A rename note: the old name followed, on the same line, by "until #699" or "until phw#699".
+const NOTE = /agents-lead`? until (?:phw)?#699/g;
 
 /** The tracked files under the live surfaces that carry the old name. */
 function carriers() {
@@ -49,7 +49,7 @@ test('the grep rule itself: a live mention is found, a struck one and a rename n
   assert.deepEqual(live('~~the `agents-lead` lens~~ the harness-engineer lens'), []);
   assert.deepEqual(live('~~a\nmulti-line `agents-lead`\nstrike~~ kept'), []);
   assert.deepEqual(live('named `agents-lead` until #699'), []);
-  assert.deepEqual(live('named agents-lead until mhw#699, and agents-lead again'), ['named , and agents-lead again']);
+  assert.deepEqual(live('named agents-lead until phw#699, and agents-lead again'), ['named , and agents-lead again']);
 });
 
 test('install removes an earlier install\'s agents-lead copy from each agent harness (#699)', () => {

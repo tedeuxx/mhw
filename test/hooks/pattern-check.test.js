@@ -18,12 +18,12 @@ import { simpleCommands, actionsOf, pushRevisions, bodyFiles, addedBlocks, patch
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SCRIPT = path.join(ROOT, 'src', 'hooks', 'pattern-check.js');
-const MHW = path.join(ROOT, 'bin', 'mhw.js');
+const PHW = path.join(ROOT, 'bin', 'phw.js');
 const GIT = which('git');
 const TOKEN = J('gh', 'p_', 'A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8');
 const EMAIL = J('synthetic.person', '@', 'fixture-mail.dev');
 const VENDOR = J('noreply', '@', 'anthropic.com');
-const BASE = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-588-')));
+const BASE = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'phw-588-')));
 after(() => fs.rmSync(BASE, { recursive: true, force: true }));
 
 /** Run the script with one payload. @param {string[]} args @param {unknown} payload @param {Record<string, string>} [env] */
@@ -61,7 +61,7 @@ test('prompt: a clean prompt passes silently, and the --harness value changes no
 test('prompt: an e-mail address blocks; a term category is not this hook\'s', () => {
   const r = hook(['prompt', '--harness', 'claude'], { prompt: 'write to ' + EMAIL });
   assert.match(JSON.parse(r.stdout).reason, /email in this prompt/);
-  // A health code is a pattern of a term category (health), left to `mhw hook prompt`.
+  // A health code is a pattern of a term category (health), left to `phw hook prompt`.
   assert.deepEqual(hook(['prompt', '--harness', 'claude'], { prompt: J('CID F', '32.1') + ' only' }), { code: 0, stdout: '', stderr: '' });
 });
 
@@ -80,7 +80,7 @@ test('prompt: the configured block_categories and notices apply', () => {
 
 test('the check is the only prompt hook since #600: it blocks in every session, and the deferral flag is gone', () => {
   const payload = { prompt: 'key ' + TOKEN + ' and ' + EMAIL };
-  // The paste wrapper's session marker silences nothing: `mhw hook prompt`, which let a wrapped session's
+  // The paste wrapper's session marker silences nothing: `phw hook prompt`, which let a wrapped session's
   // prompts through, left the CLI, and the check blocks what is typed there as everywhere else.
   for (const marker of /** @type {Array<Record<string, string>>} */ ([{}, { PMHWC_PASTE_WRAPPER: '1' }])) {
     assert.match(hook(['prompt', '--harness', 'claude'], payload, marker).stdout, /"decision": "block"/, JSON.stringify(marker));
@@ -89,8 +89,8 @@ test('the check is the only prompt hook since #600: it blocks in every session, 
   const r = hook(['prompt', '--harness', 'claude', '--defer-to-paste-filter'], payload);
   assert.equal(r.code, 2);
   assert.match(r.stderr, /unknown or incomplete argument: --defer-to-paste-filter/);
-  // And mhw itself no longer answers a hook: `mhw hook prompt` is an unknown command.
-  const o = spawnSync(process.execPath, [MHW, 'hook', 'prompt', '--harness', 'claude'], { input: JSON.stringify(payload), encoding: 'utf8', env: { PATH: process.env.PATH || '', HOME: path.join(BASE, 'nohome') } });
+  // And phw itself no longer answers a hook: `phw hook prompt` is an unknown command.
+  const o = spawnSync(process.execPath, [PHW, 'hook', 'prompt', '--harness', 'claude'], { input: JSON.stringify(payload), encoding: 'utf8', env: { PATH: process.env.PATH || '', HOME: path.join(BASE, 'nohome') } });
   assert.equal(o.status, 2);
   assert.equal(o.stdout, '');
   assert.ok(!o.stderr.includes(TOKEN));
@@ -311,7 +311,7 @@ test('#724: preToolCheck passes the inline trailer beside git push and still ref
 
 // QA on PR #605: synchronous work cannot be interrupted by the asynchronous deadline, so each place that can
 // run long is bounded where it runs. Each row: what is slow or endless, the expected answer, and a wall-clock
-// ceiling well under the harness's 30 s. The deadline is shortened to 1.5 s (MHW_HOOK_TEST=1 only).
+// ceiling well under the harness's 30 s. The deadline is shortened to 1.5 s (PHW_HOOK_TEST=1 only).
 test('the pre-tool deadline holds where synchronous work could outlast it (table)', { skip: (!GIT && 'git is not on PATH') || (process.platform === 'win32' && 'POSIX: a FIFO and a shell-script git') }, () => {
   const dir = path.join(BASE, 'deadline');
   fs.mkdirSync(dir);
@@ -325,7 +325,7 @@ test('the pre-tool deadline holds where synchronous work could outlast it (table
   const huge = path.join(r, 'huge.md');
   fs.writeFileSync(huge, '');
   fs.truncateSync(huge, 2_000_000); // over max_bytes (1 000 000), sparse
-  const env = { MHW_HOOK_TEST: '1', MHW_HOOK_DEADLINE_MS: '1500' };
+  const env = { PHW_HOOK_TEST: '1', PHW_HOOK_DEADLINE_MS: '1500' };
   /** @type {Array<{ name: string, command: string, env?: Record<string, string>, code: number, stderr: RegExp, ms: number }>} */
   const rows = [
     { name: 'a slow git is killed at the deadline', command: 'git push', env: { PATH: slow + ':' + (process.env.PATH || '') }, code: 2, stderr: /could not run \(TimeoutError\)/, ms: 6000 },

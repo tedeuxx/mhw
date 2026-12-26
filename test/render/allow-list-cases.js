@@ -4,7 +4,7 @@
 //   T/home   the HOME (its tree is what a transcript records after each run)
 //   T/pkg    the package the step runs from: global/allow-list.conf, global/allow-retired.conf and
 //            overlay/allow-list.conf, frozen copies taken from the tree on 2026-11-19 (test/golden/S19/inputs);
-//            under T/lib/node_modules/mhw instead when the scenario is an npm layout
+//            under T/lib/node_modules/phw instead when the scenario is an npm layout
 //   T/admin  the throwaway admin root (--managed-root): never the real one
 // A step is a run, or a fixture change before it. Paths in a fixture change start with H/ (HOME), P/ (the
 // package) or A/ (the admin root).
@@ -73,7 +73,7 @@ export const SCENARIOS = [
     runs: [install] },
   { name: 'settings-a-symbolic-link', setup: [{ write: 'H/real-settings.json', text: '{"permissions": {"allow": ["Bash(find:*)"]}}\n' },
     { symlink: 'H/.claude/settings.json', to: '../real-settings.json' }], runs: [install] },
-  { name: 'mhw-command-named', cmd: 'mhw', admin: 'full', runs: [{ ...install, before: [{ admin: 'none' }] }, { ...check, before: [{ admin: 'full' }] }] },
+  { name: 'phw-command-named', cmd: 'phw', admin: 'full', runs: [{ ...install, before: [{ admin: 'none' }] }, { ...check, before: [{ admin: 'full' }] }] },
   { name: 'npm-layout', layout: 'npm', runs: [install] },
   { name: 'npm-layout-with-git', layout: 'npm', setup: [{ write: 'P/.git', text: 'gitdir: /nowhere\n' }], runs: [install] },
   { name: 'no-overlay', runs: [{ ...install, overlay: false }] },
@@ -104,9 +104,9 @@ export const SCENARIOS = [
     ['jq-only-trailing-nul', '{"permissions": {"allow": ["Bash(find:*)", "Bash(git status:*)"]}}\n\u0000']].map(([name, text]) => (/** @type {Scenario} */ ({
     name, declared: true, setup: [{ write: 'H/.claude/settings.json', text }], runs: [check, dry, install, { phase: 'uninstall' }] }))),
   { name: 'parse-refusals', runs: [{ phase: 'parse', before: [{ write: 'P/overlay/allow-list.conf',
-    text: 'wide cmd git push\nnarrow cmd sudo -n\r\n  # a comment\n\n\twide runner sh global/../x.sh\nloose cmd x\nwide\nwide route mhw milestone read\n'
+    text: 'wide cmd git push\nnarrow cmd sudo -n\r\n  # a comment\n\n\twide runner sh global/../x.sh\nloose cmd x\nwide\nwide route phw milestone read\n'
       + 'narrow cmd gh pr -Rx\nwide cmd GIT_PAGER=x git diff\nwide runner python3 -X global/x.py\nnarrow cmd git log\n'
-      + 'wide cmd git add\nwide cmd git commit -F\nwide cmd gh api\nwide cmd python3.12 -m x\nwide cmd mhw x\nwide cmd git -C x\n'
+      + 'wide cmd git add\nwide cmd git commit -F\nwide cmd gh api\nwide cmd python3.12 -m x\nwide cmd phw x\nwide cmd git -C x\n'
       + 'narrow cmd café\nwide deny git diff --no-index\nwide runner bash a/b.c/d-e_f.py\n' }] }] },
   { name: 'parse-source-missing', runs: [{ phase: 'parse', before: [{ rm: 'P/global/allow-list.conf' }] }] },
   { name: 'parse-no-entry', runs: [{ phase: 'parse', before: [{ write: 'P/global/allow-list.conf', text: '# nothing\n' },

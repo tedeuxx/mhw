@@ -1,4 +1,4 @@
-// The prerequisites section of mhw check (Issue #89), moved from global/prerequisites_test.py with the check
+// The prerequisites section of phw check (Issue #89), moved from global/prerequisites_test.py with the check
 // (#494, S23 of #470). Throwaway HOME, fake tool shims on a PATH that holds nothing else, a stub gh that
 // never contacts GitHub, and a loopback service (test/check/fake-service.js, its own process) standing in
 // for SonarCloud and HCP Terraform. Never a real account, never a real credential, never a write outside
@@ -104,7 +104,7 @@ describe('the declaration', () => {
   });
 
   test('the merge standard is the closed set of three', () => {
-    // #206: the standard file names exactly the three settings mhw check reads.
+    // #206: the standard file names exactly the three settings phw check reads.
     assert.deepEqual(pq.repoStandard().map(([k]) => k), ['allow_merge_commit', 'allow_rebase_merge', 'allow_squash_merge']);
     assert.deepEqual(pq.repoStandard().map(([, w]) => w), [true, false, false]);
     assert.ok(!fs.existsSync(path.join(REPO, 'global', 'github-repo-settings.sh')));

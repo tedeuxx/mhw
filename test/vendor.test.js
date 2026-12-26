@@ -1,5 +1,5 @@
-// src/vendor/ carries third-party code shipped inside the package (#472): a git install of mhw left npm
-// runtime dependencies unmet, so mhw has none. Each vendored package must be byte-identical to the same
+// src/vendor/ carries third-party code shipped inside the package (#472): a git install of phw left npm
+// runtime dependencies unmet, so phw has none. Each vendored package must be byte-identical to the same
 // version installed as a devDependency, which npm ci fetched against the integrity in
 // npm-shrinkwrap.json and npm audit covers. So the vendored copy is exactly the audited, pinned one.
 // node-pty (#487) was vendored here for the paste wrapper's pty; #590 removed the wrapper, the vendored tree
@@ -28,7 +28,7 @@ const vendored = fs.readdirSync(VENDOR).sort();
 /** The file each vendored package is loaded through. @type {Record<string, string>} */
 const ENTRY = { 'smol-toml': 'dist/index.js' };
 
-test('mhw has no npm runtime dependency; every vendored package is a pinned devDependency', () => {
+test('phw has no npm runtime dependency; every vendored package is a pinned devDependency', () => {
   assert.equal(pkg.dependencies, undefined);
   assert.deepEqual(vendored, ['smol-toml']);
   for (const name of vendored) {
@@ -47,7 +47,7 @@ test('each vendored file is byte-identical to the installed devDependency', (t) 
       t.skip('node_modules/' + name + ' is not installed (run npm ci)');
       return;
     }
-    // package.json is mhw's own reduced manifest (no upstream author fields); everything else is copied.
+    // package.json is phw's own reduced manifest (no upstream author fields); everything else is copied.
     const mine = files(path.join(VENDOR, name)).filter((rel) => rel !== 'package.json');
     assert.ok(mine.includes(ENTRY[name]), name);
     for (const rel of mine) {

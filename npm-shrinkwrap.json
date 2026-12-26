@@ -1,14 +1,15 @@
 {
-  "name": "mhw",
+  "name": "phw",
   "version": "12.1.0",
   "lockfileVersion": 3,
   "requires": true,
   "packages": {
     "": {
-      "name": "mhw",
+      "name": "phw",
       "version": "12.1.0",
       "bin": {
-        "mhw": "bin/mhw.js"
+        "mhw": "bin/mhw.js",
+        "phw": "bin/phw.js"
       },
       "devDependencies": {
         "@types/node": "26.6.6",

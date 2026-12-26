@@ -10,7 +10,7 @@ import { CASES, MAX_USD, RUNS, TOKEN, caseNames, evalArgs, judge, methodOf, prep
 import { ROOT, read } from '../helpers/method-home.js';
 import { onPath } from '../../src/lib/onpath.js';
 
-const work = fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-758-eval-'));
+const work = fs.mkdtempSync(path.join(os.tmpdir(), 'phw-758-eval-'));
 after(() => fs.rmSync(work, { recursive: true, force: true }));
 const YAML = read(path.join(ROOT, '.github/workflows/skills-eval.yml')).replaceAll('\r\n', '\n');
 const CODE = YAML.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');

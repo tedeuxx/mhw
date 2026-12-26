@@ -31,7 +31,7 @@ its own `.claude/agents/` and `.claude/skills/`. **A project carries the content
 these files.** Where the project carries no content lane, none of them exists: do not dispatch or load one, and say
 so.
 
-**Every `mhw install` renders it**, through `src/render/method.js`, on Windows under WSL or Git Bash. `mhw check`,
+**Every `phw install` renders it**, through `src/render/method.js`, on Windows under WSL or Git Bash. `phw check`,
 `status` and `uninstall` cover it the same way. Every rendered file carries the provenance stamp.
 
 **A script reaches a home only when a brief or a skill names it.** `scripts/<name>.mjs`, named as
@@ -41,7 +41,7 @@ imports `node:` modules only. Today that is `scripts/hold-2.mjs`, which `quality
 change with no lens marker. The other files in `scripts/` are run from a checkout or the npm package and are not
 installed. A script no text names any more is reported `STALE` by `check` and removed by the next install.
 
-**`/welcome` explains mhw and finishes the setup, and its tour is generated.** It has text for the dev package, the one that exists, and for the base package, which is not built yet. `method/skills/welcome/SKILL.md` ends with a
+**`/welcome` explains phw and finishes the setup, and its tour is generated.** It has text for the dev package, the one that exists, and for the base package, which is not built yet. `method/skills/welcome/SKILL.md` ends with a
 block that `node src/render/welcome.js` writes from the `purpose` and `example` of every skill that
 declares `user-invocable: true` and from the tables of `glossary.md`; `--check` and `test/render/method-welcome.test.js` fail while it is stale.
 After adding or changing a command or a glossary row, run the generator and commit the result.

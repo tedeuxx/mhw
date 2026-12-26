@@ -1,19 +1,19 @@
 # ADR-0015's first concrete lock: the coverage report
 
 What carries [ADR-0015](adr/0015-master-of-first-principles-ethical-locks-on-own-aims.md)'s first
-concrete lock, per capability of [#192](https://github.com/tedeuxx/mhw/issues/192), at its real evidence level.
+concrete lock, per capability of [#192](https://github.com/tedeuxx/phw/issues/192), at its real evidence level.
 
 ## Said first
 
-**The lock stays a rule, and no mhw gate checks it. Each project's own pipeline must.** Its agent half is an
+**The lock stays a rule, and no phw gate checks it. Each project's own pipeline must.** Its agent half is an
 instruction in the owner's profile. Its deployment half is written policy: the contract, its validator and the gates
-that read it left mhw on 2026-12-24 ([#700](https://github.com/tedeuxx/mhw/issues/700)). Neither of the owner's other
+that read it left phw on 2026-12-24 ([#700](https://github.com/tedeuxx/phw/issues/700)). Neither of the owner's other
 two repositories names `project-policy.json` or the delivery gates Action on its default branch (code search,
-2026-12-24). A copy somewhere else was not looked for. No mhw gate enforces the lock now. What is lost is the
+2026-12-24). A copy somewhere else was not looked for. No phw gate enforces the lock now. What is lost is the
 ready-made
 check a project could have adopted. No hook carries any of it, by design.
 
-Evidence words, strongest last: *written* (in the source), *tested* (a suite in mhw's CI), *installed*,
+Evidence words, strongest last: *written* (in the source), *tested* (a suite in phw's CI), *installed*,
 *loaded*, *enforced*. The last three are claims about a place, so each says where.
 
 ## Per capability
@@ -36,7 +36,7 @@ Evidence words, strongest last: *written* (in the source), *tested* (a suite in 
 - **The rollback environment without a reviewer.** An automatic rollback needs one, and any job on the trunk that names
   it deploys to PROD without the owner's approval. Only a review of the project's workflows holds that
   ([how to narrow it](recovery-reference.md#the-rollback-environment)).
-- **Another repository.** mhw installs nothing in a project, and cannot see whether its pipeline makes these checks.
+- **Another repository.** phw installs nothing in a project, and cannot see whether its pipeline makes these checks.
 - **A deploying project without an STG.** It cannot prove an installed revision before PROD, and needs its own decision.
 
 ## What each deploying project owes

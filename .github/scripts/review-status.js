@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // The review verdicts as commit statuses a GitHub ruleset can require (Issue #591, ADR-0045). It replaces
-// the review half of the removed `mhw delivery merge`: the same strict-header reading of the
+// the review half of the removed `phw delivery merge`: the same strict-header reading of the
 // quality-assurance verdict and of the harness-engineer lens marker, with the same carry-forward rule, but its
 // answer is a commit status on the pull request's head instead of a merge. node: modules only.
 //

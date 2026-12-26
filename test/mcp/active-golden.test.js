@@ -129,7 +129,7 @@ async function play(c, side) {
   for (const [i, step] of c.steps.entries()) {
     step.pre?.(w);
     /** @type {Record<string, string>} */
-    const env = { PATH: path.dirname(NODE) + path.delimiter + (process.env.PATH || ''), HOME: home, LANG: 'C.UTF-8', MHW_NODE: NODE, TMPDIR: h.env.TMPDIR };
+    const env = { PATH: path.dirname(NODE) + path.delimiter + (process.env.PATH || ''), HOME: home, LANG: 'C.UTF-8', PHW_NODE: NODE, TMPDIR: h.env.TMPDIR };
     for (const [k, v] of Object.entries(step.env || {})) env[k] = fill(v);
     for (const k of step.unset || []) delete env[k];
     const p = await runAsync([...side.argv, ...step.args.map(fill)], env, base);

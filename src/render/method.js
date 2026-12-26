@@ -6,8 +6,8 @@
 // Every install renders the whole method. It writes nothing into a project: a project's own agents and skills are
 // files it keeps in its .claude directory.
 //
-// mhw install-user runs this as its own rendering step and passes the provenance stamp it derived (ADR-0029), so the
-// stamp is derived once. ./mhw install, check, status and uninstall reach it through that command.
+// phw install-user runs this as its own rendering step and passes the provenance stamp it derived (ADR-0029), so the
+// stamp is derived once. ./phw install, check, status and uninstall reach it through that command.
 //
 // What is written:
 //     Agents       ~/.claude/agents/<n>.md (tools, disallowedTools, model, effort, skills)
@@ -576,7 +576,7 @@ export function homes(ctx) {
   return { claude: join(platform, home, '.claude'), scripts: join(platform, data, 'personal-multi-harness-workstation-configuration', 'method', 'scripts') };
 }
 
-/** The user's directories earlier releases rendered the method into for the harnesses mhw no longer supports. @param {Ctx} ctx */
+/** The user's directories earlier releases rendered the method into for the harnesses phw no longer supports. @param {Ctx} ctx */
 export function retiredRoots(ctx) {
   const { env, platform } = ctx;
   const home = homeDir(ctx);
@@ -586,7 +586,7 @@ export function retiredRoots(ctx) {
 
 /**
  * Whether a Claude Code skill is a link of the owner's into one of those directories: retired-harnesses.js keeps the
- * file it leads to, so it is not removed here either. mhw makes no links. An agent is a file, so its parent is the
+ * file it leads to, so it is not removed here either. phw makes no links. An agent is a file, so its parent is the
  * whole agents directory, and a link there says nothing about the one agent.
  * @param {string} file @param {string[]} roots @param {string} platform
  */
@@ -757,7 +757,7 @@ function refusalOf(file, o, held, platform) {
   const say = {
     dead: () => ({ what: DEAD, act: 'remove or repair the link', blocker: 'that link', until: 'finds no skill' }),
     shared: (/** @type {Shared} */ { to, another }) => ({ what: ' is a link to ' + to + (another ? ', which is another skill\'s directory, so writing there would replace that skill; '
-      : ', which is inside the skills directory, so mhw does not write there; '),
+      : ', which is inside the skills directory, so phw does not write there; '),
       act: 'remove the link only (what it leads to stays)' + (another ? '' : '; to keep a store of your own, move it outside the skills directory and link there'), blocker: 'that link', until: 'gets what the link leads to' }),
   };
   if (o.kind === 'other') return 'exists and is NOT managed by this project\'s method step; move it aside or merge it by hand';
@@ -765,7 +765,7 @@ function refusalOf(file, o, held, platform) {
   const what = dir + t.what;
   const until = (isAgent ? 'a dispatch of ' : 'an agent that loads ') + renderedName(file, platform) + ' ' + t.until;
   if (held === null) return what + 'until that is fixed ' + until + '; ' + t.act + ', then run install again';
-  return what + t.blocker + ' blocks the new name of mhw\'s ' + (isAgent ? 'agent ' : 'skill ') + renderedName(held, platform) + ', so mhw\'s copy stays in ' + held
+  return what + t.blocker + ' blocks the new name of phw\'s ' + (isAgent ? 'agent ' : 'skill ') + renderedName(held, platform) + ', so phw\'s copy stays in ' + held
     + '. Until then ' + until + '. ' + t.act[0].toUpperCase() + t.act.slice(1)
     + ', then run install again: it finishes the rename';
 }
@@ -775,7 +775,7 @@ const DEAD = ' is a link that leads nowhere, so nothing can be written there; ';
 export const KEPT = 'KEPT    ';
 
 /**
- * What is said of the user's own agent or skill under a name mhw uses: it stays, and what that means. It is not a
+ * What is said of the user's own agent or skill under a name phw uses: it stays, and what that means. It is not a
  * failure: the rest of the method is installed, and the exit code does not count it.
  * @param {string} file @param {string | null} held the former copy of a renamed skill, which stays while its new name is taken
  * @param {string} platform
@@ -784,11 +784,11 @@ function keptOf(file, held, platform) {
   const name = renderedName(file, platform);
   const what = basename(file, platform) === 'SKILL.md' ? 'skill' : 'agent';
   const effect = what === 'agent' && name === 'quality-assurance'
-    ? 'This one decides who judges a merge: mhw\'s quality-assurance agent checks each pull request against the written criteria and merges it, and while yours is there yours does that instead, by its own rules'
-    : 'Whatever of mhw\'s names ' + name + ' gets yours';
-  return KEPT + file + ': your own ' + what + ' stays, so mhw\'s ' + name + ' is not installed. ' + effect
-    + (held === null ? '' : '. mhw\'s copy stays under its former name, in ' + held)
-    + '. To have mhw\'s, rename or move yours, then run install again';
+    ? 'This one decides who judges a merge: phw\'s quality-assurance agent checks each pull request against the written criteria and merges it, and while yours is there yours does that instead, by its own rules'
+    : 'Whatever of phw\'s names ' + name + ' gets yours';
+  return KEPT + file + ': your own ' + what + ' stays, so phw\'s ' + name + ' is not installed. ' + effect
+    + (held === null ? '' : '. phw\'s copy stays under its former name, in ' + held)
+    + '. To have phw\'s, rename or move yours, then run install again';
 }
 
 /** How the text on disk compares with the wanted one. @param {string} file @param {string} text @returns {'missing' | 'same' | 'stamp' | 'drift'} */
@@ -820,7 +820,7 @@ function writeTarget(file, text, restamp, platform) {
 /**
  * One run. shared: linkedToAnother's answer for the targets being written. dead: the links above whole directories
  * already refused, each said once and not once per file. isUsers: the file is in Claude Code's own directories, where a
- * user keeps his; one in mhw's data directory is not.
+ * user keeps his; one in phw's data directory is not.
  * @typedef {{ mode: string, stamp: string, say: (s: string) => void, warn: (s: string) => void, platform: string,
  *   shared: Map<string, Shared>, dead: Set<string>, isUsers: (file: string) => boolean }} Run
  */
@@ -925,8 +925,8 @@ function renameOf(file, platform) {
 }
 
 /**
- * The renamed skills and agents whose new name the user's own file or link holds: the refused target, then mhw's former copy.
- * That copy stays, so a refusal leaves mhw's own installed under its old name; a run after the name is free moves it.
+ * The renamed skills and agents whose new name the user's own file or link holds: the refused target, then phw's former copy.
+ * That copy stays, so a refusal leaves phw's own installed under its old name; a run after the name is free moves it.
  * @param {Target[]} wanted @param {string[]} candidates @param {Map<string, Shared>} shared @param {string} platform @returns {Map<string, string>}
  */
 function blockedRenames(wanted, candidates, shared, platform) {
@@ -942,15 +942,15 @@ function blockedRenames(wanted, candidates, shared, platform) {
 }
 
 /**
- * The agents and skills mhw no longer has at all: writing and publishing content is a project's own work. Install
+ * The agents and skills phw no longer has at all: writing and publishing content is a project's own work. Install
  * removes the user-level copy an earlier release left, always with a copy, since nothing installs them again.
  */
 export const LEFT_THE_METHOD = new Set(['content-writer', 'content-reviewer', 'published-voice', 'content-publishing', 'positioning-sync', 'funnel-review']);
-const THEIR_PLACE = 'mhw no longer has it; a project that uses it keeps its own in its .claude directory';
+const THEIR_PLACE = 'phw no longer has it; a project that uses it keeps its own in its .claude directory';
 
 /**
  * Where the text of a file being removed is kept: beside it, under a name that should not load. A file of
- * LEFT_THE_METHOD always gets a copy. The former copy of a renamed skill or agent gets one when mhw cannot show that it
+ * LEFT_THE_METHOD always gets a copy. The former copy of a renamed skill or agent gets one when phw cannot show that it
  * wrote that text: the write journal does not hold the file's own digest, so something of the user's may be in it. Null for any
  * other file.
  * @param {string} file @param {Map<string, Set<string>>} written @param {string} platform
@@ -1042,7 +1042,7 @@ export function run(argv, opts = {}) {
   for (const t of wanted) processTarget(st, r, t, blocked.get(t[0]));
   const heldNames = new Set(blocked.values());
   const keep = new Set(wanted.map((t) => key(t[0], platform)));
-  // By real path too: a link can lead from a name mhw no longer carries to a file this run keeps.
+  // By real path too: a link can lead from a name phw no longer carries to a file this run keeps.
   const found = candidateFiles(ctx);
   const kept = new Set([...wanted.map((t) => t[0]), ...heldNames].map(real));
   const written = writtenDigests(ctx.env);
@@ -1056,7 +1056,7 @@ export function run(argv, opts = {}) {
     if (kept.has(real(file))) continue;
     const bak = editedCopy(file, written, platform);
     const gone = LEFT_THE_METHOD.has(renderedName(file, platform));
-    const why = gone ? '; ' + THEIR_PLACE + '. Install will keep a copy in ' : '; mhw has no record that it wrote this text, so install will keep a copy in ';
+    const why = gone ? '; ' + THEIR_PLACE + '. Install will keep a copy in ' : '; phw has no record that it wrote this text, so install will keep a copy in ';
     const copied = bak === null ? '' : why + bak;
     if (mode === 'check') {
       say('STALE   ' + file + ': rendered by an earlier method; install removes it' + copied);
@@ -1067,7 +1067,7 @@ export function run(argv, opts = {}) {
       if (bak !== null) {
         journaled('backup', bak, () => privateCopy(file, bak, { platform, env: ctx.env }), { env: ctx.env });
         if (gone) say('LEFT    ' + bak + ': the text of ' + file + '; ' + THEIR_PLACE);
-        else say('LEFT    ' + bak + ': the text of ' + file + ', which mhw has no record of writing; the ' + renamed?.kind + ' is now ' + renamed?.now + ', so move what is yours to ' + (renamed?.kind === 'agent' ? 'an agent' : 'a skill') + ' of your own');
+        else say('LEFT    ' + bak + ': the text of ' + file + ', which phw has no record of writing; the ' + renamed?.kind + ' is now ' + renamed?.now + ', so move what is yours to ' + (renamed?.kind === 'agent' ? 'an agent' : 'a skill') + ' of your own');
       }
       remove(file, ctx);
       say('REMOVED ' + file + ' (no longer in method/)');
@@ -1089,7 +1089,7 @@ export function run(argv, opts = {}) {
   const absent = !before && (mode === 'check' || mode === 'dry-run');
   say('METHOD  ' + (absent ? 'not installed: ' : 'installed: ') + (counts.agents - st.agents) + ' agents, ' + (counts.skills - st.skills) + ' skills (' + counts.typed + ' typed by the user as /<name>) from method/ ' + (absent ? 'go ' : '') + 'into '
     + 'Claude Code; the documents its rites name in ' + homes(ctx).scripts
-    + (scripts ? carried : ' (no scripts: the rites run mhw commands)'));
+    + (scripts ? carried : ' (no scripts: the rites run phw commands)'));
   return st.status;
 }
 

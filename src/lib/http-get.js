@@ -1,4 +1,4 @@
-// One HTTPS or loopback-HTTP GET for the prerequisites section of mhw check (#494, S23 of #470), made
+// One HTTPS or loopback-HTTP GET for the prerequisites section of phw check (#494, S23 of #470), made
 // synchronous so the check stays one synchronous pass, as global/prerequisites.py's urllib call was.
 //
 // getSync() runs the GET in a worker thread and waits for it (Atomics.wait), then reads the answer off a

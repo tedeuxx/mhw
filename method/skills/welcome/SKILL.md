@@ -1,8 +1,8 @@
 ---
 name: "welcome"
-description: "Explain what mhw does for this person and finish their setup, for the package they have. It explains first, then asks a few questions, proposes the connectors, plugins and MCP servers, points to each one that still needs a sign-in, and says what is on and what is missing; the dev package ends with a tour of the owner commands and the glossary. Use when a first-time user, or the owner, asks how to start, what mhw does, what is left to connect, or what the commands are. Changes no file and no setting."
+description: "Explain what phw does for this person and finish their setup, for the package they have. It explains first, then asks a few questions, proposes the connectors, plugins and MCP servers, points to each one that still needs a sign-in, and says what is on and what is missing; the dev package ends with a tour of the owner commands and the glossary. Use when a first-time user, or the owner, asks how to start, what phw does, what is left to connect, or what the commands are. Changes no file and no setting."
 user-invocable: true
-purpose: "a first-time user learns what mhw does for them, connects what they use and, in the dev package, learns the owner commands, so the setup can be picked up by someone who did not build it"
+purpose: "a first-time user learns what phw does for them, connects what they use and, in the dev package, learns the owner commands, so the setup can be picked up by someone who did not build it"
 example: "/welcome"
 ---
 
@@ -11,13 +11,13 @@ step 4, and `/welcome status` to step 3.
 
 ## Which package this is
 
-Look at the skills this session lists, and do not ask. With `workflow` and `new-issue` from mhw there, it is the
+Look at the skills this session lists, and do not ask. With `workflow` and `new-issue` from phw there, it is the
 **dev** package. Without them it is the **base** package: use none of the dev rows or words below, and name no
 Issue, pull request, terminal or repository.
 
 ## 1. Explain, then let them choose
 
-Say what mhw does for them, one line each:
+Say what phw does for them, one line each:
 
 | What it does | Base | Dev adds |
 | --- | --- | --- |
@@ -58,9 +58,9 @@ Close with one question: set up now, or stop here. The dev package has a third c
 5. **Their preferences.** Show the text of their answers and where it goes. In the base package they paste it in the
    preferences of their Claude account. In the dev package it goes in their profile, the folder that
    `WORKSTATION_OVERLAY` names: `profile.json` for language and tone, `principles.md` and `third-party.md` for limits. They
-   compile it there, `node "$(npm root -g)/mhw/src/commands/profile.js" render --source profile.json --output .`, then run
-   `mhw install`. With `WORKSTATION_OVERLAY` not set, install applies the profile of mhw's own owner: they create a
-   profile first, with the guide at https://github.com/tedeuxx/mhw/blob/main/docs/new-workstation.md.
+   compile it there, `node "$(npm root -g)/phw/src/commands/profile.js" render --source profile.json --output .`, then run
+   `phw install`. With `WORKSTATION_OVERLAY` not set, install applies the profile of phw's own owner: they create a
+   profile first, with the guide at https://github.com/tedeuxx/phw/blob/main/docs/new-workstation.md.
 
 ## 3. Say what is on and what is missing
 
@@ -153,7 +153,7 @@ test suite fail while the block is stale.
 
 ### `/welcome`
 
-**What it is for:** a first-time user learns what mhw does for them, connects what they use and, in the dev package, learns the owner commands, so the setup can be picked up by someone who did not build it.
+**What it is for:** a first-time user learns what phw does for them, connects what they use and, in the dev package, learns the owner commands, so the setup can be picked up by someone who did not build it.
 
 **Example:** `/welcome`
 
@@ -200,7 +200,7 @@ test suite fail while the block is stale.
 | decision | A pending item where the owner supplies judgement; it gets a picker. | decisão | Uma pendência em que o dono fornece julgamento; recebe um seletor de opções. |
 | action | A pending item where the decision is taken and only the owner's hand remains; it gets one line. | ação | Uma pendência em que a decisão já foi tomada e só falta a mão do dono; recebe uma linha. |
 | scenario line | One or two plain lines before a question, on what is happening and why it matters. | linha de cenário | Uma ou duas linhas simples antes de uma pergunta, sobre o que está acontecendo e por que importa. |
-| deny floor | The deny rules mhw installs for Claude Code: command patterns and credential files. What each harness enforces is in the README's Current state. | piso de negação | As regras de negação que o mhw instala para o Claude Code: padrões de comando e arquivos de credenciais. O que cada harness aplica está em Current state, no README. |
+| deny floor | The deny rules phw installs for Claude Code: command patterns and credential files. What each harness enforces is in the README's Current state. | piso de negação | As regras de negação que o phw instala para o Claude Code: padrões de comando e arquivos de credenciais. O que cada harness aplica está em Current state, no README. |
 | overlay | The owner's personal profile, loaded from the user layer beside the common brief in the managed layer. | overlay | O perfil pessoal do dono, carregado da camada de usuário ao lado do brief comum, que fica na camada managed. |
 | brief | The instruction file an agent harness loads at session start. | brief | O arquivo de instruções que o harness carrega no início da sessão. |
 | written | Evidence level: in the source and tested in CI. | escrito | Nível de evidência: no código-fonte e testado no CI. |

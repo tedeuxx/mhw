@@ -1,6 +1,6 @@
-// #700: the site-analytics read server left mhw. `mhw install` takes it out of each MCP configuration an earlier
+// #700: the site-analytics read server left phw. `phw install` takes it out of each MCP configuration an earlier
 // release or its owner put it in, with a copy first. The entries are the shapes src/render/mcp-config.js writes (through
-// mhw's launcher) and a direct one. Every value is SYNTHETIC; each case has its own throwaway HOME and runs the
+// phw's launcher) and a direct one. Every value is SYNTHETIC; each case has its own throwaway HOME and runs the
 // program install-user runs, src/render/retired-harnesses.js.
 import '../helpers/isolate.js';
 import { test, after } from 'node:test';
@@ -64,7 +64,7 @@ test('install takes the server out of each file, with a 0600 copy, and leaves ev
     assert.equal(fs.statSync(m.copy(f)).mode & 0o777, 0o600);
   }
   for (const f of [m.at.claude, m.at.desktop, m.at.definition]) assert.ok(r.out.includes('RETIRED ' + f + ': the MCP server '), r.out);
-  assert.match(r.out, /still in the login Keychain as mcp\.google-analytics\.GA_SERVICE_ACCOUNT_KEY; mhw does not remove it/);
+  assert.match(r.out, /still in the login Keychain as mcp\.google-analytics\.GA_SERVICE_ACCOUNT_KEY; phw does not remove it/);
   const after1 = m.all();
   const again = m.run('install');
   assert.deepEqual([again.code, again.out], [0, '']);
@@ -108,7 +108,7 @@ test('a linked and an unparsable file stay and are named; the others go; the rec
   assert.match(c.out, /^NOTE {4}Site-analytics read server, removed: 2 left for you: /m);
 });
 
-test('a server of another file name, or one that only mentions the file, is not mhw\'s to take', { skip }, () => {
+test('a server of another file name, or one that only mentions the file, is not phw\'s to take', { skip }, () => {
   const m = machine();
   const doc = { mcpServers: { mine: { command: 'node', args: ['/site/tools/analytics-read.js'] }, note: { command: 'echo', args: ['src/mcp/analytics-read.js is gone'] } } };
   for (const f of [m.at.desktop, m.at.definition]) fs.unlinkSync(f);
@@ -118,7 +118,7 @@ test('a server of another file name, or one that only mentions the file, is not 
   assert.deepEqual(json(m.at.claude), doc);
 });
 
-test('a path where nothing is any more is mhw\'s only when its record names the entry; a file that is there never is', { skip }, () => {
+test('a path where nothing is any more is phw\'s only when its record names the entry; a file that is there never is', { skip }, () => {
   const m = machine();
   const at = path.join(m.home, 'gone', 'src', 'mcp', 'analytics-read.js');
   const doc = { mcpServers: { recorded: { command: 'node', args: [at] }, unrecorded: { command: 'node', args: [at] } } };

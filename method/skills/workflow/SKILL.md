@@ -152,7 +152,7 @@ refused by name. Where a record and this contract disagree, this contract wins, 
 
 **No project replaces `quality-assurance` or `harness-engineer`. Before dispatching either, the main session checks that
 the checkout's `.claude/agents/` defines neither; if it does, stop and tell the owner.** A project agent of the same name
-is dispatched in place of mhw's, with no warning. Run two commands, each as its own call:
+is dispatched in place of phw's, with no warning. Run two commands, each as its own call:
 
 ```
 git worktree list

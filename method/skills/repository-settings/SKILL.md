@@ -7,7 +7,7 @@ purpose: "give every repository the same merge route: settings on GitHub that re
 
 Set up the repository side of the merge route, or check it. The rules themselves, who merges and what holds a merge, are
 in `github`: nothing a repository declares or sets here changes them. Documentation and the project's own adjustments to
-an mhw skill are in `repository-onboarding`.
+a phw skill are in `repository-onboarding`.
 
 ## What a project's brief says
 
@@ -25,7 +25,7 @@ them. No program reads it: a reviewer refuses a change that breaks this.
   asks before this read.
 - A `gitflow-multi-env` production deploy uses a **GitHub Environment** with a required reviewer.
 - The rulesets that require the statuses in `github`, *The statuses the rulesets require*, are declared in
-  `global/github-repo-settings.json` in mhw's own repository. Applying a ruleset is the owner's act.
+  `global/github-repo-settings.json` in phw's own repository. Applying a ruleset is the owner's act.
 
 ## Merge commits only
 
@@ -34,7 +34,7 @@ them. No program reads it: a reviewer refuses a change that breaks this.
   `global/github-repo-settings.json`: `allow_merge_commit: true`, `allow_squash_merge: false`,
   `allow_rebase_merge: false`.
   - Check: `gh api repos/OWNER/REPO --jq '[.allow_merge_commit, .allow_squash_merge, .allow_rebase_merge]'`
-    (read-only). `mhw check` runs the same read against the standard and reports drift.
+    (read-only). `phw check` runs the same read against the standard and reports drift.
   - Apply: `gh repo edit OWNER/REPO --enable-merge-commit --enable-squash-merge=false
     --enable-rebase-merge=false` — **the owner's act**; then run the check again.
 

@@ -1,6 +1,6 @@
-// The fixed-pattern check as `mhw install-user` installs it (#588), in a throwaway HOME: the hook entries of
-// Claude Code points at the installed script, never at mhw (since #600 nothing renders
-// `mhw hook prompt`, and an earlier install's entries are removed), and the INSTALLED commands, run
+// The fixed-pattern check as `phw install-user` installs it (#588), in a throwaway HOME: the hook entries of
+// Claude Code points at the installed script, never at phw (since #600 nothing renders
+// `phw hook prompt`, and an earlier install's entries are removed), and the INSTALLED commands, run
 // the way each harness runs a command hook (through a shell, one payload on stdin), block a synthetic
 // finding and pass a clean one. Then --check is clean and uninstall removes every file. POSIX only: the user
 // layer is macOS and Linux (#497). Fixtures are assembled at run time (J).
@@ -21,18 +21,18 @@ const POSIX = process.platform !== 'win32';
 const GIT = which('git');
 const skip = (!POSIX && 'the user layer is POSIX') || (!GIT && 'git is not on PATH');
 const TOKEN = J('gh', 'p_', 'A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8');
-const BASE = POSIX ? fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-588-install-'))) : '';
+const BASE = POSIX ? fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'phw-588-install-'))) : '';
 after(() => {
   if (BASE) fs.rmSync(BASE, { recursive: true, force: true });
 });
 
 /** @param {string} home @param {string[]} args @param {Record<string, string>} [extra] */
 function install(home, args, extra = {}) {
-  const env = { PATH: '/usr/bin:/bin', HOME: home, TMPDIR: path.join(BASE, 'tmp'), SHELL: '/bin/zsh', LANG: 'C', MHW_NODE: process.execPath, ...extra };
+  const env = { PATH: '/usr/bin:/bin', HOME: home, TMPDIR: path.join(BASE, 'tmp'), SHELL: '/bin/zsh', LANG: 'C', PHW_NODE: process.execPath, ...extra };
   fs.mkdirSync(env.TMPDIR, { recursive: true });
   // A machine that carries Codex and Kiro: install-user writes nothing for either.
   for (const d of ['.codex', '.kiro']) fs.mkdirSync(path.join(home, d), { recursive: true });
-  const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), 'install-user', '--overlay=none',
+  const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'phw.js'), 'install-user', '--overlay=none',
     '--managed-root=' + path.join(BASE, 'admin'), ...args], { env, encoding: 'utf8', timeout: 120000 });
   return { code: p.status, out: p.stdout + p.stderr };
 }
@@ -85,19 +85,19 @@ test('install writes Claude Code\'s hook entries at the installed script; the in
   assert.equal(settings.hooks.PreToolUse.find((/** @type {any} */ g) => g.hooks.some((/** @type {any} */ h) => h.command === cmds.tool)).matcher, 'Bash');
   for (const cmd of [cmds.prompt, cmds.tool]) {
     assert.ok(cmd && cmd.includes('"' + script + '"'), 'names the installed script');
-    assert.ok(!cmd.includes('mhw.js') && !/\bmhw\b(?!-)/.test(cmd.replaceAll(NAME, '')), 'never mhw');
+    assert.ok(!cmd.includes('phw.js') && !/\bphw\b(?!-)/.test(cmd.replaceAll(NAME, '')), 'never phw');
     assert.ok(cmd.includes('--harness claude'));
   }
-  // #600: `mhw hook prompt` left the CLI. No rendered hook names it, its module or the deferral flag, and the
+  // #600: `phw hook prompt` left the CLI. No rendered hook names it, its module or the deferral flag, and the
   // check's entry is the only prompt hook.
   const everything = JSON.stringify(settings);
-  for (const gone of ['hook prompt', 'hook-entry', 'hook-prompt', 'defer-to-paste-filter', 'bin/mhw.js']) assert.ok(!everything.includes(gone), 'a rendered hook names ' + gone);
+  for (const gone of ['hook prompt', 'hook-entry', 'hook-prompt', 'defer-to-paste-filter', 'bin/phw.js']) assert.ok(!everything.includes(gone), 'a rendered hook names ' + gone);
   // ~~#589: the third-party term check is one `prompt`-type UserPromptSubmit entry, on Claude Code only.~~
   // #733 (ADR-0072): the model judge is retired, so no harness gets a `prompt`-type hook, and install never
-  // writes the owner's term list: MHW_BLOCK_TERMS is his to fill by hand in the settings `env`.
+  // writes the owner's term list: PHW_BLOCK_TERMS is his to fill by hand in the settings `env`.
   assert.deepEqual(promptHooksOf(settings, 'UserPromptSubmit'), []);
   assert.deepEqual(promptHooksOf(settings, 'PreToolUse'), []);
-  assert.ok(!JSON.stringify(settings).includes('MHW_BLOCK_TERMS'), 'install never writes the term list');
+  assert.ok(!JSON.stringify(settings).includes('PHW_BLOCK_TERMS'), 'install never writes the term list');
   assert.ok(!everything.includes(JUDGE_ID) && !everything.includes('third-party term check'), 'the retired term check is rendered nowhere');
 
   const dirty = repo('dirty', 'key ' + TOKEN + '\n');
@@ -132,7 +132,7 @@ test('install writes Claude Code\'s hook entries at the installed script; the in
   assert.ok(!JSON.stringify(after).includes('third-party term check'), 'uninstall removes the term check');
 });
 
-test('install over a home an earlier release set up removes every `mhw hook prompt` entry (#600), its Codex and Kiro files included', { skip }, () => {
+test('install over a home an earlier release set up removes every `phw hook prompt` entry (#600), its Codex and Kiro files included', { skip }, () => {
   const home = path.join(BASE, 'home-upgrade');
   fs.mkdirSync(home);
   const data = path.join(home, '.local', 'share', NAME);
@@ -157,7 +157,7 @@ test('install over a home an earlier release set up removes every `mhw hook prom
   assert.match(r.out, /^REMOVED .*-paste-filter\.json$/m);
   assert.ok(!fs.existsSync(oldKiro));
   const settings = JSON.parse(fs.readFileSync(path.join(home, '.claude', 'settings.json'), 'utf8'));
-  assert.ok(!fs.existsSync(path.join(home, '.codex', 'hooks.json')), 'it held nothing but mhw\'s hook');
+  assert.ok(!fs.existsSync(path.join(home, '.codex', 'hooks.json')), 'it held nothing but phw\'s hook');
   assert.ok(!JSON.stringify(settings).includes('hook prompt'), JSON.stringify(settings.hooks));
   assert.ok(!JSON.stringify(settings).includes(JUDGE_ID), 'install removes the retired term check (#733)');
   assert.deepEqual(promptHooksOf(settings, 'UserPromptSubmit'), []);

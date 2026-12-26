@@ -40,7 +40,7 @@ ps -ax -o pid=,args= | grep -E -- 'chrome-devtools-mcp[^ ]* .*--(autoConnect|hea
   nobody and write no report. Only the owner can restart his session, so give him this one line:
 
 ```
-SWEEP-BROWSER-UNREADY — run mhw install, start a fresh session, then ask for the sprint review again: https://github.com/tedeuxx/mhw#readme
+SWEEP-BROWSER-UNREADY — run phw install, start a fresh session, then ask for the sprint review again: https://github.com/tedeuxx/phw#readme
 ```
 
 In a Claude Code cloud session the server has its own Chrome, with no login. It opens pages that need none, on the hosts that

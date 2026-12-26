@@ -114,6 +114,6 @@ test('the corpus plants every phrase in every copy and reaches the Unicode edges
   assert.equal(CONSUMERS.length, 4);
 });
 
-test('golden: the Node live-prose reading answers the corpus as merge_authority.py did', { skip: UPDATE && 'MHW_UPDATE_GOLDEN=1' }, () => {
+test('golden: the Node live-prose reading answers the corpus as merge_authority.py did', { skip: UPDATE && 'PHW_UPDATE_GOLDEN=1' }, () => {
   assert.deepEqual(firstDiffs(readGolden(SLICE, 'prose.json'), nodeAnswers()), []);
 });

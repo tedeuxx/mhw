@@ -1,8 +1,8 @@
-// mhw uninstall [--yes] [--verbose] (Issue #113), moved from global/workstation.py by #495 (S24 of #470):
+// phw uninstall [--yes] [--verbose] (Issue #113), moved from global/workstation.py by #495 (S24 of #470):
 // the same conversation as install. It says what goes, waits for RETURN, asks for the administrator
 // password once when the system-wide protections are installed, removes them, then the user layer.
 // Without a terminal it only says what it would do, unless --yes. In an npm install it runs before
-// `npm uninstall -g mhw` (npm runs no uninstall script, measured with npm 11.13.0), and it names that step
+// `npm uninstall -g phw` (npm runs no uninstall script, measured with npm 11.13.0), and it names that step
 // only when the admin layer is gone: the package holds the only tool able to remove it. node: modules only.
 import { adminPresent, protectionsPresent } from '../lib/readers/admin.js';
 import {
@@ -34,8 +34,8 @@ export function uninstall(o, env, io, t = {}) {
   const npm = t.npm ?? w.npm;
   const asking = t.asking ?? interactive();
   const admin = adminPresent(env) && adminSupported();
-  heading('mhw will remove from this workstation:', env, io);
-  io.out('  - Your settings in Claude Code that mhw wrote, and anything it still has in Codex or Kiro, or from local container sessions (your own entries stay; in Codex and Kiro where mhw can tell them from its own, and a copy of each file is kept)\n');
+  heading('phw will remove from this workstation:', env, io);
+  io.out('  - Your settings in Claude Code that phw wrote, and anything it still has in Codex or Kiro, or from local container sessions (your own entries stay; in Codex and Kiro where phw can tell them from its own, and a copy of each file is kept)\n');
   if (admin) io.out('  - The system-wide protections (needs your administrator password, once)\n');
   if (!asking && !yes) {
     io.out('\nNothing was changed: no terminal to confirm in.\n');
@@ -72,10 +72,10 @@ export function uninstall(o, env, io, t = {}) {
   show(lines, verbose, io, ['KEPT']);
   if (code !== 0) failed.push('Your settings (exit ' + code + '; `' + cmd + ' uninstall --verbose` shows why)');
   // Its settings removed, an install that had stopped part-way has nothing left to roll back or finish: its
-  // journal says so, and `mhw status` stops naming it (#551; lens advisory on PR #644).
+  // journal says so, and `phw status` stops naming it (#551; lens advisory on PR #644).
   else supersede(env, 'uninstall');
   // The admin layer still on disk (skipped or failed): not a success, and the package that holds the only
-  // tool able to remove it (mhw install-admin --remove) must stay (PR #114 lens).
+  // tool able to remove it (phw install-admin --remove) must stay (PR #114 lens).
   // What a removal that ran left for the owner to judge (a Codex or Kiro file he edited) is his, and was named.
   const left = admin && (removed ? protectionsPresent(env) : adminPresent(env));
   io.out('\n');
@@ -88,7 +88,7 @@ export function uninstall(o, env, io, t = {}) {
     io.out(styled('32;1', 'Uninstall complete.', env, io) + '\n');
   }
   steps.push(FRESH);
-  if (npm && !left) steps.push('Run `npm uninstall -g ' + packageName(root) + '` to remove the mhw command itself.');
+  if (npm && !left) steps.push('Run `npm uninstall -g ' + packageName(root) + '` to remove the phw command itself.');
   nextSteps(steps, env, io);
   return failed.length || left ? 1 : 0;
 }

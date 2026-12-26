@@ -93,7 +93,7 @@ const policy = (h, m, more = [], env = undefined) => run(h, ['--policy', '--mode
 const { manifest } = mcpHomes(BASE, RENDER);
 /** The definition is read by the active set only (#759). @param {string} h @param {string[]} [more] */
 const reads = (h, more = []) => run(h, ['--active', '--mode=check', '--stamp=' + STAMP, ...more]);
-/** The launcher's installed copy, as a declaration outside mhw starts it, after an install. @param {string} h @param {string} source @param {string[]} [pre] */
+/** The launcher's installed copy, as a declaration outside phw starts it, after an install. @param {string} h @param {string} source @param {string[]} [pre] */
 function declaredLaunch(h, source, pre = []) {
   assert.equal(policy(h, 'install').code, 0);
   return [path.join(data(h), M.LAUNCHER_NAME), ...pre, '--secret', 'FAKE_API_TOKEN=' + source, '--', NODE, FAKE_SERVER, OUT, 'FAKE_API_TOKEN'];
@@ -385,7 +385,7 @@ group('what an earlier release rendered leaves', { skip: !POSIX && 'not applied 
     const p = policy(h, 'install');
     assert.equal(p.code, 0, p.all);
     const got = jload(cfg);
-    assert.deepEqual(Object.keys(got.mcpServers), ['hand-made', 'chrome-devtools'], 'chrome-devtools is the one server mhw renders');
+    assert.deepEqual(Object.keys(got.mcpServers), ['hand-made', 'chrome-devtools'], 'chrome-devtools is the one server phw renders');
     assert.deepEqual(got.mcpServers['hand-made'], jload(cfg + M.BACKUP).mcpServers['hand-made']);
     assert.equal(got.numStartups, 3);
     assert.deepEqual(Object.keys(jload(cfg + M.BACKUP).mcpServers), ['fake-plain', 'fake-secret', 'hand-made', 'chrome-devtools'], 'the copy holds what left');
@@ -617,9 +617,9 @@ test('usage errors and help; the local render is gone, whatever its old argument
   assert.equal(help.code, 0);
   assert.match(help.stdout, /^usage: node src\/render\/mcp\.js/);
   for (const args of [[], ['--check'], ['--scan'], ['--help'], ['--policy', '--mode=install']]) {
-    const p = spawnSync(NODE, [path.join(ROOT, 'bin', 'mhw.js'), 'mcp', 'render', ...args], { env: cleanEnv(h), encoding: 'utf8' });
+    const p = spawnSync(NODE, [path.join(ROOT, 'bin', 'phw.js'), 'mcp', 'render', ...args], { env: cleanEnv(h), encoding: 'utf8' });
     assert.equal(p.status, 2);
-    assert.match(p.stderr, /^mhw: mcp render left the CLI \(#759\).*Run mhw mcp, or mhw install, which includes it\. Drift: mhw check\./);
+    assert.match(p.stderr, /^phw: mcp render left the CLI \(#759\).*Run phw mcp, or phw install, which includes it\. Drift: phw check\./);
   }
   assert.deepEqual(fingerprint(h), seed);
 });
@@ -882,7 +882,7 @@ group('the policy servers (ADR-0038)', () => {
     const seed = read(cfg);
     const p = policy(h, 'install');
     assert.equal(p.code, 3);
-    assert.match(p.stderr, /not written by mhw/);
+    assert.match(p.stderr, /not written by phw/);
     assert.equal(read(cfg), seed);
     assert.ok(!fs.existsSync(cfg + M.POLICY_BACKUP));
     put(cfg, '{ nope');
@@ -986,14 +986,14 @@ function realSecurityRefusal(base, args, env, input) {
 
 group('the real security binary (PMHWC_REAL_KEYCHAIN_TESTS=1, GitHub Actions macOS only)', { skip: !REAL_OPT_IN && 'the CI opt-in is not set here: the real binary and the real Keychain are never used outside the ephemeral macOS runner' }, () => {
   test('a keychain secret reaches only the server; a deleted item exits 3; a non-printable value is refused', () => {
-    const base = fs.realpathSync(fs.mkdtempSync(path.join(/** @type {string} */ (process.env.RUNNER_TEMP), 'mhw-real-keychain-')));
+    const base = fs.realpathSync(fs.mkdtempSync(path.join(/** @type {string} */ (process.env.RUNNER_TEMP), 'phw-real-keychain-')));
     const h = path.join(base, 'home');
     fs.mkdirSync(path.join(h, '.claude'), { recursive: true });
     const env = cleanEnv(h);
     const kc = path.join(base, 'mcp-secret.keychain-db');
     const service = PROJECT + '.mcp-real-test-' + process.pid;
     const value = synth();
-    const account = 'mhw-test';
+    const account = 'phw-test';
     try {
       assert.equal(realSecurity(base, ['create-keychain', '-p', synth('throwaway-pw'), kc], env).status, 0, 'the throwaway keychain is not created');
       const add = 'add-generic-password -s "' + service + '" -a "' + account + '" -w "' + value + '" "' + kc + '"\n';

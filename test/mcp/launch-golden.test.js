@@ -1,10 +1,10 @@
-// S12 parity (#483, convention 3 of #470): `mhw mcp launch` against the deleted global/mcp/mcp-launch.sh. Throwaway HOMEs and SYNTHETIC values only; keychain: cases use the Node security stub
+// S12 parity (#483, convention 3 of #470): `phw mcp launch` against the deleted global/mcp/mcp-launch.sh. Throwaway HOMEs and SYNTHETIC values only; keychain: cases use the Node security stub
 // on both sides (the base launcher through a copy whose /usr/bin/security is the stub, the head through
 // test/helpers/mcp-launch-driver.js), never the real binary or Keychain.
 //   golden: each case runs on the head and is compared with the transcript recorded from the original:
 //           exit code, signal, stdout and stderr.
 //   live:   where the base revision still holds mcp-launch.sh, the original runs beside the head on the
-//           same case. MHW_UPDATE_GOLDEN=1 rewrites the golden transcripts from the original side only.
+//           same case. PHW_UPDATE_GOLDEN=1 rewrites the golden transcripts from the original side only.
 // POSIX only: the original is a POSIX sh script and the signal cases are POSIX signals. The intended
 // differences are in test/golden/S12/expected-differences.json, with their reasons.
 import { test, after } from 'node:test';
@@ -22,7 +22,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const SLICE = 'S12';
 const POSIX = process.platform !== 'win32';
 const NODE = process.execPath;
-const BIN = path.join(ROOT, 'bin', 'mhw.js');
+const BIN = path.join(ROOT, 'bin', 'phw.js');
 const STUB = path.join(ROOT, 'test', 'helpers', 'security-stub.js');
 const DRIVER = path.join(ROOT, 'test', 'helpers', 'mcp-launch-driver.js');
 const FAKE = path.join(ROOT, 'test', 'helpers', 'mcp-fake-server.js');
@@ -205,7 +205,7 @@ test('no golden transcript carries a synthetic secret value', () => {
   }
 });
 
-test('golden: mhw mcp launch matches the shell launcher\'s transcripts', { skip: (!POSIX && 'POSIX only') || (UPDATE && 'MHW_UPDATE_GOLDEN=1') }, async () => {
+test('golden: phw mcp launch matches the shell launcher\'s transcripts', { skip: (!POSIX && 'POSIX only') || (UPDATE && 'PHW_UPDATE_GOLDEN=1') }, async () => {
   /** @type {string[]} */
   const diffs = [];
   for (const c of LAUNCH) diffs.push(...differences(c.name, readGolden(SLICE, goldenName(c.name)), await playLaunch(c, 'head')));
@@ -217,7 +217,7 @@ function baseTree() {
   if (!POSIX) return 'POSIX only';
   if (!GIT) return 'needs git on PATH';
   const base = parityBase(GIT, ROOT);
-  if (!base) return 'no base revision (MHW_PARITY_BASE unset, no merge-base with origin/rc/next)';
+  if (!base) return 'no base revision (PHW_PARITY_BASE unset, no merge-base with origin/rc/next)';
   const dest = path.join(fs.mkdtempSync(path.join(h.dir, 'base-')), 'tree');
   if (!extractRevision(ROOT, base, dest)) return 'base revision ' + base + ' is not readable here';
   if (!fs.existsSync(path.join(dest, 'global', 'mcp', 'mcp-launch.sh'))) return 'the base revision no longer holds mcp-launch.sh (this slice has merged)';

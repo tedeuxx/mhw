@@ -3,13 +3,13 @@
 // and the Claude desktop app have it configured, and say whether it answers an MCP initialize.
 //
 //   node src/render/mcp.js --active --mode=connect [--timeout=SECONDS] [--source=FILE]
-//   mhw mcp check [--timeout=SECONDS]   (src/commands/mcp-check.js, #595; status --mcp-connect until v11)
+//   phw mcp check [--timeout=SECONDS]   (src/commands/mcp-check.js, #595; status --mcp-connect until v11)
 //
 // Opt-in, never part of the default status: starting a server has side effects (a package fetch, a sign-in
 // prompt, a process) and costs time. Per server and surface where it is configured:
 //
 //   stdio   the configured command, args and env, spawned as the app would (a secret-bearing server
-//           through the Node launcher, mhw mcp launch (#483), which reads the secret itself; this probe never
+//           through the Node launcher, phw mcp launch (#483), which reads the secret itself; this probe never
 //           reads one), in a new session, so it leads its own process group. One initialize request on stdin;
 //           ok on the matching result, "fail: error response" on the matching error, "fail: exited <code>" or
 //           "fail: timeout" otherwise. Then the whole process group is killed (SIGKILL), always.
@@ -41,14 +41,14 @@ import { PROJECT, SURFACES, isD, get, home, surfaceTarget, readJson, entries, ke
 
 export const TAG = '(MCP connect)';
 export const DEFAULT_TIMEOUT = 30;
-export const USER_AGENT = 'mhw-mcp-connect/1 (+' + PROJECT + ')';
+export const USER_AGENT = 'phw-mcp-connect/1 (+' + PROJECT + ')';
 export const INITIALIZE = {
   jsonrpc: '2.0', id: 1, method: 'initialize',
-  params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'mhw-mcp-connect', version: '1' } },
+  params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'phw-mcp-connect', version: '1' } },
 };
 // json.dumps(INITIALIZE): CPython's default separators.
 export const INITIALIZE_TEXT = '{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18", '
-  + '"capabilities": {}, "clientInfo": {"name": "mhw-mcp-connect", "version": "1"}}}';
+  + '"capabilities": {}, "clientInfo": {"name": "phw-mcp-connect", "version": "1"}}}';
 const VAR_RE = /\$\{([A-Za-z_]\w*)(?::-([^}]*))?\}/g;
 // How long a server that exited may stay silent on stdout before its exit is the result (a child it left
 // behind can hold stdout open): the original's poll interval.

@@ -1,5 +1,5 @@
 // A JSON Schema (draft 2020-12) validator for the keywords method/scripts/worklog-contract/event.schema.json and
-// global/github-repo-settings.schema.json use, and no others (#594, #700). The worklog left the CLI with `mhw worklog`, and its hand validator with it;
+// global/github-repo-settings.schema.json use, and no others (#594, #700). The worklog left the CLI with `phw worklog`, and its hand validator with it;
 // the contract stays the JSON Schema, so the test that holds the worklog skill reads the schema itself.
 // A keyword the schema uses that this file does not know stops the validation (an unknown keyword is an
 // error, never ignored), so a schema change cannot pass by being skipped. `format` is an annotation in

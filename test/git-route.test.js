@@ -1,4 +1,4 @@
-// The git install route (ADR-0034: `npm install -g github:tedeuxx/mhw#<ref>` is a git dependency to
+// The git install route (ADR-0034: `npm install -g github:tedeuxx/phw#<ref>` is a git dependency to
 // npm), exercised with git+file:// of a commit made from this working tree, into a throwaway prefix,
 // cache and HOME. It fails when `npm ls -g --all` reports a problem (an UNMET DEPENDENCY among them),
 // when the installed package cannot load its TOML module, or when a devDependency is installed.
@@ -24,7 +24,7 @@ test('a git install resolves every runtime dependency and installs no devDepende
   skip: !POSIX ? 'POSIX (npm by absolute path beside node)' : !GIT ? 'needs git' : false,
   timeout: 600000,
 }, () => {
-  const t = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-git-route-')));
+  const t = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'phw-git-route-')));
   try {
     const src = path.join(t, 'src');
     copyWorkingTree(ROOT, src);
@@ -47,7 +47,7 @@ test('a git install resolves every runtime dependency and installs no devDepende
     const ls = spawnSync(NPM, ['ls', '-g', '--all'], { env, cwd: t, encoding: 'utf8' });
     assert.doesNotMatch(ls.stdout, /UNMET|missing|invalid|extraneous/, ls.stdout);
     assert.equal(ls.status, 0, 'npm ls -g --all reports a problem:\n' + ls.stdout + ls.stderr);
-    const pkg = path.join(t, 'prefix', 'lib', 'node_modules', 'mhw');
+    const pkg = path.join(t, 'prefix', 'lib', 'node_modules', 'phw');
     assert.ok(fs.statSync(pkg).isDirectory() && !fs.lstatSync(pkg).isSymbolicLink());
     const load = spawnSync(process.execPath, ['--input-type=module', '-e',
       'const m = await import(' + JSON.stringify(pathToFileURL(path.join(pkg, 'src', 'lib', 'toml.js')).href) + ');' +
@@ -63,7 +63,7 @@ test('a git install resolves every runtime dependency and installs no devDepende
     fs.mkdirSync(uhome);
     fs.mkdirSync(empty);
     const ienv = { ...env, HOME: uhome, PATH: [path.dirname(process.execPath), process.env.PATH || ''].join(path.delimiter), SHELL: '/bin/sh' };
-    const inst = spawnSync(process.execPath, [path.join(pkg, 'bin', 'mhw.js'), 'install-user', '--managed-root=' + empty], { env: ienv, cwd: t, encoding: 'utf8' });
+    const inst = spawnSync(process.execPath, [path.join(pkg, 'bin', 'phw.js'), 'install-user', '--managed-root=' + empty], { env: ienv, cwd: t, encoding: 'utf8' });
     assert.equal(inst.status, 0, inst.stdout + inst.stderr);
     const deny = JSON.parse(fs.readFileSync(path.join(uhome, '.claude', 'settings.json'), 'utf8')).permissions.deny;
     assert.ok(deny.includes('Edit(/' + fs.realpathSync(pkg) + '/**)'), 'no Edit deny on the installed package: ' + JSON.stringify(deny));

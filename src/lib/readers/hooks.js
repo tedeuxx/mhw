@@ -15,22 +15,22 @@ import { termLeftovers } from '../term-leftovers.js';
 export const GUARD = 'hitl-escalation-guard.sh';
 export const LEFTOVER = 'removed picker guard still registered (Claude Code)';
 // The prompt hook (ADR-0033) is the fixed-pattern check's prompt half since #600 (src/hooks/pattern-check.js,
-// installed as a file by #588); it was `mhw hook prompt` (Node since #488) until then. Its command, as both
+// installed as a file by #588); it was `phw hook prompt` (Node since #488) until then. Its command, as both
 // installers render it: /usr/bin/env -u NODE_OPTIONS -u NODE_ICU_DATA -u NODE_PATH -u NODE_COMPILE_CACHE
 // "<node>" "<.../pattern-check.js>" prompt --harness H --config "<conf>". It counts only when its entry is
 // registered AND the node and the script it runs are files. ~~Status still names it the paste filter: its
 // notices are the paste filter's, and the wrapper beside it is too (until #590).~~ Since #606 status names it
-// the fixed-pattern check on its hooks line, the wrapper being gone (#590). An entry of `mhw hook prompt`,
+// the fixed-pattern check on its hooks line, the wrapper being gone (#590). An entry of `phw hook prompt`,
 // or of the Python core before it, that an earlier install left registered is named as a leftover.
 export const PASTE = '--harness ';
 export const OLD_PASTE = 'clipboard_guard.py';
 /** @param {string} harness */
 export const oldPasteLeftover = (harness) => 'removed Python paste filter still registered (' + harness + ')';
 const PASTE_NODE = /^(?:\/bin\/sh -c ')?\/usr\/bin\/env -u NODE_OPTIONS -u NODE_ICU_DATA -u NODE_PATH -u NODE_COMPILE_CACHE "([^"]+)" "([^"]+)" prompt --harness /;
-/** `mhw hook prompt`'s command (user layer: bin/mhw.js; admin layer: its hook-entry.js copy), removed by #600. */
-const HOOK_PROMPT = /"[^"]*[\\/](?:bin[\\/]mhw|hook-entry)\.js" (?:hook prompt )?--harness /;
+/** `phw hook prompt`'s command (user layer: bin/phw.js; admin layer: its hook-entry.js copy), removed by #600. */
+const HOOK_PROMPT = /"[^"]*[\\/](?:bin[\\/]phw|hook-entry)\.js" (?:hook prompt )?--harness /;
 /** @param {string} harness */
-export const hookPromptLeftover = (harness) => 'removed mhw hook prompt still registered (' + harness + ')';
+export const hookPromptLeftover = (harness) => 'removed phw hook prompt still registered (' + harness + ')';
 
 /** [node, script] of our prompt hook command, or null. @param {string} cmd */
 export function pasteParts(cmd) {
@@ -38,7 +38,7 @@ export function pasteParts(cmd) {
   return m && /[\\/]pattern-check\.js$/.test(m[2]) ? [m[1], m[2]] : null; // either separator: the readers also run on Windows
 }
 
-/** True when one of cmds is `mhw hook prompt`'s entry, which #600 removed. @param {string[]} cmds */
+/** True when one of cmds is `phw hook prompt`'s entry, which #600 removed. @param {string[]} cmds */
 export const hookPromptRegistered = (cmds) => cmds.some((c) => HOOK_PROMPT.test(c));
 
 /**
@@ -175,7 +175,7 @@ export function hookNodeText(env) {
 
 /**
  * A node path and whether a process running as this user can replace it, or a directory above it, or the
- * libraries it loads: '<node> (owner-writable: …)' or '<node> (not writable by you)'. mhw install-admin
+ * libraries it loads: '<node> (owner-writable: …)' or '<node> (not writable by you)'. phw install-admin
  * prints it on its NODE line (#496), and hookNodeText above reads it for status.
  * @param {string} n an absolute path
  */
@@ -206,7 +206,7 @@ export function nodeOwnership(n) {
 
 /**
  * [ok, text] for what an earlier install left of the term lists (#589): the salt and the hashed lists that
- * `mhw add-term` wrote. Nothing reads them since #589 (no hashed list; since #733 the owner's own terms are the plain MHW_BLOCK_TERMS), so a leftover is not a
+ * `phw add-term` wrote. Nothing reads them since #589 (no hashed list; since #733 the owner's own terms are the plain PHW_BLOCK_TERMS), so a leftover is not a
  * gap in a check: it is a file install removes. ok is false while one is there, so the summary names it.
  * @param {Env} env
  * @returns {[boolean, string]}
@@ -214,5 +214,5 @@ export function nodeOwnership(n) {
 export function termListsState(env) {
   const left = termLeftovers(pathlibJoin(dataDir(env), ['local-overlay']));
   if (!left.length) return [true, 'none (no hashed term list since #589)'];
-  return [false, left.join(', ') + ': left by an earlier install, no longer read (#589); mhw install moves them aside'];
+  return [false, left.join(', ') + ': left by an earlier install, no longer read (#589); phw install moves them aside'];
 }

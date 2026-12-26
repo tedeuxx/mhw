@@ -1,13 +1,13 @@
-// The npm package mhw (Issue #68, ADR-0034), as node:test since #495 (S24 of #470; it was
-// global/npm_package_test.py): the launchers (bin/mhw.js, and the checkout's ./mhw, a Node file since #495),
+// The npm package phw (Issue #68, ADR-0034), as node:test since #495 (S24 of #470; it was
+// global/npm_package_test.py): the launchers (bin/phw.js, and the checkout's ./phw, a Node file since #495),
 // no lifecycle script (the postinstall left at #584), the archive provenance stamp read when there is no .git,
 // the packed file list, npm-mode install, update and uninstall, and the npx route (Issue #584). Throwaway HOMEs, npm prefixes, caches and
 // admin roots only; never a registry, never a real configuration, never sudo.
 // An npm install from GitHub downloads the source archive GitHub builds with git archive. These tests build
 // the same thing: this working tree's files, with .workstation-archive as `git archive HEAD` fills it in,
-// then npm pack and npm install -g of that into a throwaway prefix, --offline (mhw has no npm runtime
+// then npm pack and npm install -g of that into a throwaway prefix, --offline (phw has no npm runtime
 // dependency since #472, so a runtime dependency added later fails them loudly). One test installs through
-// npm's git-dependency route (git+file://), where pacote would run its preparation step if mhw had a
+// npm's git-dependency route (git+file://), where pacote would run its preparation step if phw had a
 // lifecycle script.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -26,7 +26,7 @@ const NPM = which('npm');
 const GIT = which('git');
 const JQ = !!which('jq');
 const GLOB = 'v[0-9]*.[0-9]*.[0-9]*';
-const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-test-npm-package-')));
+const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'phw-test-npm-package-')));
 after(() => fs.rmSync(base, { recursive: true, force: true }));
 const PKG = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
 const VERSION = PKG.version;
@@ -111,7 +111,7 @@ function pack(tree) {
 /** @param {string} cwd @param {Record<string, string>} env @param {string[]} args */
 const npm = (cwd, env, ...args) => spawnSync(/** @type {string} */ (NPM), args, { cwd, env, encoding: 'utf8' });
 /** @param {string} d @param {Record<string, string>} env @param {string[]} args */
-const mhw = (d, env, ...args) => spawnSync(path.join(d, 'prefix', 'bin', 'mhw'), args, { cwd: path.join(d, 'proj'), env, encoding: 'utf8' });
+const phw = (d, env, ...args) => spawnSync(path.join(d, 'prefix', 'bin', 'phw'), args, { cwd: path.join(d, 'proj'), env, encoding: 'utf8' });
 /** The installed Claude Code brief's first line, or null. @param {string} d */
 const brief = (d) => {
   const p = path.join(d, 'home', '.claude', 'CLAUDE.md');
@@ -127,47 +127,47 @@ test('the npm launcher resolves the package, not the current directory', { skip:
   const d = fresh('launcher');
   fs.mkdirSync(path.join(d, 'bin'));
   fs.mkdirSync(path.join(d, 'elsewhere'));
-  const link = path.join(d, 'bin', 'mhw');
-  fs.symlinkSync(path.join(ROOT, 'bin', 'mhw.js'), link);
+  const link = path.join(d, 'bin', 'phw');
+  fs.symlinkSync(path.join(ROOT, 'bin', 'phw.js'), link);
   let p = spawnSync(link, ['--help'], { cwd: path.join(d, 'elsewhere'), encoding: 'utf8' });
   assert.equal(p.status, 0, p.stderr);
-  assert.ok(p.stdout.includes('./mhw install --admin'));
+  assert.ok(p.stdout.includes('./phw install --admin'));
   assert.equal(p.stderr, '');
   p = spawnSync(link, ['no-such-subcommand'], { cwd: path.join(d, 'elsewhere'), encoding: 'utf8' });
   assert.equal(p.status, 2);
-  assert.ok(p.stderr.includes('mhw: unknown subcommand no-such-subcommand'));
+  assert.ok(p.stderr.includes('phw: unknown subcommand no-such-subcommand'));
 });
 
-test("the checkout's ./mhw is a Node file and answers exactly as the npm mhw", { skip: !POSIX && 'POSIX: ./mhw is run by its #! line' }, () => {
-  const text = fs.readFileSync(path.join(ROOT, 'mhw'), 'utf8');
+test("the checkout's ./phw is a Node file and answers exactly as the npm phw", { skip: !POSIX && 'POSIX: ./phw is run by its #! line' }, () => {
+  const text = fs.readFileSync(path.join(ROOT, 'phw'), 'utf8');
   assert.equal(text.split('\n')[0], '#!/usr/bin/env node');
-  assert.ok((fs.statSync(path.join(ROOT, 'mhw')).mode & 0o111) !== 0, './mhw is executable');
+  assert.ok((fs.statSync(path.join(ROOT, 'phw')).mode & 0o111) !== 0, './phw is executable');
   const env = { PATH: path.dirname(NODE) + ':/usr/bin:/bin', HOME: fresh('same-home'), LANG: 'C.UTF-8' };
   // Every command here is refused or prints before any git call: `update v4.2` ran `git fetch --tags` on this
   // checkout before refusing the tag (measured with a git shim, lens B2 on PR #650), so `update --nope` stands in.
   for (const args of [['--help'], [], ['nope'], ['postinstall'], ['install', '--admin', '--no-admin'], ['update', '--nope'], ['install', '--overlay=none'],
     ['delivery', '--help'], ['policy', 'check', '--file=/nonexistent/x.json']]) {
-    const a = spawnSync(path.join(ROOT, 'mhw'), args, { env, encoding: 'utf8' });
-    const b = spawnSync(NODE, [path.join(ROOT, 'bin', 'mhw.js'), ...args], { env, encoding: 'utf8' });
+    const a = spawnSync(path.join(ROOT, 'phw'), args, { env, encoding: 'utf8' });
+    const b = spawnSync(NODE, [path.join(ROOT, 'bin', 'phw.js'), ...args], { env, encoding: 'utf8' });
     assert.deepEqual([a.status, a.stdout, a.stderr], [b.status, b.stdout, b.stderr], args.join(' '));
-    // An earlier release's `mhw update` (npm mode) runs `/bin/sh <the new package>/mhw install`: under sh,
-    // line 2 execs node on bin/mhw.js, so that caller meets the same command.
-    const c = spawnSync('/bin/sh', [path.join(ROOT, 'mhw'), ...args], { env, encoding: 'utf8' });
+    // An earlier release's `phw update` (npm mode) runs `/bin/sh <the new package>/phw install`: under sh,
+    // line 2 execs node on bin/phw.js, so that caller meets the same command.
+    const c = spawnSync('/bin/sh', [path.join(ROOT, 'phw'), ...args], { env, encoding: 'utf8' });
     assert.deepEqual([c.status, c.stdout, c.stderr], [b.status, b.stdout, b.stderr], 'sh ' + args.join(' '));
   }
-  // Without node on PATH, ./mhw fails at its #! line, and under sh it says so; no Python behind it any more.
-  const p = spawnSync(path.join(ROOT, 'mhw'), ['--help'], { env: { PATH: '/nonexistent' }, encoding: 'utf8' });
+  // Without node on PATH, ./phw fails at its #! line, and under sh it says so; no Python behind it any more.
+  const p = spawnSync(path.join(ROOT, 'phw'), ['--help'], { env: { PATH: '/nonexistent' }, encoding: 'utf8' });
   assert.notEqual(p.status, 0);
   assert.equal(p.stdout, '');
-  const q = spawnSync('/bin/sh', [path.join(ROOT, 'mhw'), '--help'], { env: { PATH: '/nonexistent' }, encoding: 'utf8' });
-  assert.deepEqual([q.status, q.stdout, q.stderr], [2, '', 'mhw: node (26 or later) is required\n']);
+  const q = spawnSync('/bin/sh', [path.join(ROOT, 'phw'), '--help'], { env: { PATH: '/nonexistent' }, encoding: 'utf8' });
+  assert.deepEqual([q.status, q.stdout, q.stderr], [2, '', 'phw: node (26 or later) is required\n']);
 });
 
-test('the workstation alias is gone (Issue #206), and mhw prints no rename notice', () => {
+test('the workstation alias is gone (Issue #206), and phw prints no rename notice', () => {
   assert.ok(!fs.existsSync(path.join(ROOT, 'workstation')));
   assert.ok(!fs.existsSync(path.join(ROOT, 'bin', 'workstation.js')));
   for (const args of [['--help'], ['no-such-subcommand']]) {
-    const p = spawnSync(NODE, [path.join(ROOT, 'bin', 'mhw.js'), ...args], { encoding: 'utf8' });
+    const p = spawnSync(NODE, [path.join(ROOT, 'bin', 'phw.js'), ...args], { encoding: 'utf8' });
     assert.ok(!(p.stderr + p.stdout).includes('renamed'));
   }
 });
@@ -178,9 +178,9 @@ test('package.json: name, bin, ESM, no runtime dependency, no lifecycle script',
   assert.equal(PKG.version, /^current_version\s*=\s*"([^"]+)"/m.exec(toml)?.[1]);
   assert.ok(toml.includes('filename = "package.json"'));
   assert.equal(PKG.private, true);
-  assert.equal(PKG.name, 'mhw');
-  assert.equal(PKG.description, 'managed workstation configuration for Claude Code');
-  assert.deepEqual(PKG.bin, { mhw: 'bin/mhw.js' });
+  assert.equal(PKG.name, 'phw');
+  assert.equal(PKG.description, 'personal harness workstation: managed configuration for Claude Code');
+  assert.deepEqual(PKG.bin, { phw: 'bin/phw.js', mhw: 'bin/mhw.js' });
   assert.equal(PKG.type, 'module');
   // #472: no npm runtime dependency (the TOML library is vendored); devDependencies exact, locked.
   assert.ok(!('dependencies' in PKG));
@@ -202,7 +202,7 @@ test('package.json: name, bin, ESM, no runtime dependency, no lifecycle script',
 
 /** install.sh --check's SOURCE line for a tree. @param {string} tree @param {Record<string, string>} env */
 function sourceLine(tree, env) {
-  const p = spawnSync(process.execPath, [path.join(tree, 'bin', 'mhw.js'), 'install-user', '--check', '--overlay=none'], { env, encoding: 'utf8' });
+  const p = spawnSync(process.execPath, [path.join(tree, 'bin', 'phw.js'), 'install-user', '--check', '--overlay=none'], { env, encoding: 'utf8' });
   return /^SOURCE {2}(.*)$/m.exec(p.stdout)?.[1];
 }
 
@@ -246,14 +246,14 @@ let packed = null;
 /** The packed tarball of this tree, made once. */
 const tarball = () => (packed ??= pack(sourceTree(fresh('src'), archiveText())));
 
-test('the packed file list: what mhw needs, no Python file, nothing private (npm pack --dry-run --json)', { skip: npmSkip }, () => {
+test('the packed file list: what phw needs, no Python file, nothing private (npm pack --dry-run --json)', { skip: npmSkip }, () => {
   const tree = sourceTree(fresh('files'), archiveText());
   fs.writeFileSync(path.join(tree, 'overlay', 'mcp-servers.json'), '{}');
   fs.writeFileSync(path.join(tree, 'overlay', 'x.local.json'), '{}');
   const p = spawnSync(/** @type {string} */ (NPM), ['pack', '--dry-run', '--json', '--cache', path.join(base, 'cache')], { cwd: tree, encoding: 'utf8' });
   assert.equal(p.status, 0, p.stderr);
   const names = new Set(JSON.parse(p.stdout)[0].files.map((/** @type {{ path: string }} */ f) => f.path));
-  for (const needed of ['mhw', '.bumpversion.toml', '.workstation-archive', 'bin/mhw.js', 'src/lib/package.js', 'src/cli.js', 'src/lib/toml.js',
+  for (const needed of ['phw', '.bumpversion.toml', '.workstation-archive', 'bin/phw.js', 'src/lib/package.js', 'src/cli.js', 'src/lib/toml.js',
     'npm-shrinkwrap.json', 'src/vendor/smol-toml/dist/index.js', 'src/vendor/smol-toml/LICENSE', 'src/commands/install.js', 'src/commands/update.js',
     'src/commands/uninstall.js', 'src/commands/lifecycle.js', 'src/lib/lifecycle.js', 'src/commands/status.js',
     'src/commands/check.js', 'src/lib/prerequisites.js', 'src/lib/http-get.js', 'src/lib/merge-authority.js', 'src/commands/install-user.js', 'src/commands/install-admin.js',
@@ -278,35 +278,35 @@ test('a global install is the pinned tree, without devDependencies', { skip: npm
   let p = npm(d, env, 'install', '-g', '--offline', tarball());
   assert.equal(p.status, 0, p.stdout + p.stderr);
   p = npm(d, env, 'ls', '-g', '--all', '--json');
-  const tree = JSON.parse(p.stdout).dependencies.mhw.dependencies || {};
+  const tree = JSON.parse(p.stdout).dependencies.phw.dependencies || {};
   const lock = JSON.parse(fs.readFileSync(path.join(ROOT, 'npm-shrinkwrap.json'), 'utf8')).packages;
   const pinned = Object.fromEntries(Object.entries(lock).filter(([k, v]) => k.startsWith('node_modules/') && !v.dev && !v.optional).map(([k, v]) => [k.slice('node_modules/'.length), v.version]));
   assert.deepEqual(Object.fromEntries(Object.entries(tree).map(([k, v]) => [k, /** @type {any} */ (v).version])), pinned);
-  for (const name of Object.keys(PKG.devDependencies)) assert.ok(!fs.existsSync(path.join(d, 'prefix', 'lib', 'node_modules', 'mhw', 'node_modules', name)), name);
+  for (const name of Object.keys(PKG.devDependencies)) assert.ok(!fs.existsSync(path.join(d, 'prefix', 'lib', 'node_modules', 'phw', 'node_modules', name)), name);
 });
 
-test('npm installs nothing and prints nothing; mhw install sets up; update runs npm, then the new install; uninstall before npm uninstall', { skip: npmSkip }, () => {
+test('npm installs nothing and prints nothing; phw install sets up; update runs npm, then the new install; uninstall before npm uninstall', { skip: npmSkip }, () => {
   const { d, env } = npmEnv('e2e');
   let p = npm(d, env, 'install', '-g', '--offline', '--foreground-scripts', tarball());
   assert.equal(p.status, 0, p.stdout + p.stderr);
-  const pkg = path.join(d, 'prefix', 'lib', 'node_modules', 'mhw');
+  const pkg = path.join(d, 'prefix', 'lib', 'node_modules', 'phw');
   assert.ok(!fs.lstatSync(pkg).isSymbolicLink());
   assert.ok(!fs.existsSync(path.join(pkg, '.git')));
-  // Issue #113: npm installs mhw like any global package; since #584 no script of mhw runs or prints.
-  assert.ok(!(p.stdout + p.stderr).includes('mhw install'), p.stdout);
+  // Issue #113: npm installs phw like any global package; since #584 no script of phw runs or prints.
+  assert.ok(!(p.stdout + p.stderr).includes('phw install'), p.stdout);
   assert.ok(!(p.stdout + p.stderr).includes('sudo'));
   assert.equal(brief(d), null);
   assert.deepEqual(fs.readdirSync(path.join(d, 'root')), []);
-  p = mhw(d, env, 'status');
+  p = phw(d, env, 'status');
   assert.ok(p.stdout.includes(NOT_RUN), p.stdout);
-  // No terminal: mhw install says what it would do and changes nothing.
-  p = mhw(d, env, 'install');
+  // No terminal: phw install says what it would do and changes nothing.
+  p = phw(d, env, 'install');
   assert.equal(p.status, 0, p.stdout + p.stderr);
   assert.ok(p.stdout.includes('Nothing was changed: no terminal to confirm in.'));
   assert.equal(brief(d), null);
-  p = mhw(d, env, 'install', '--yes');
+  p = phw(d, env, 'install', '--yes');
   assert.equal(p.status, 0, p.stdout + p.stderr);
-  assert.ok(p.stdout.includes('==> mhw ' + VERSION + ' will change this workstation:\n'), p.stdout);
+  assert.ok(p.stdout.includes('==> phw ' + VERSION + ' will change this workstation:\n'), p.stdout);
   assert.ok(p.stdout.includes('\nInstallation successful!\n'), p.stdout);
   assert.doesNotMatch(p.stdout, /^(RUN|STAGED|FLOOR|ADMIN|THEN|ACTION) /m);
   assert.ok(brief(d)?.includes('; ' + expectedStamp() + ';'), String(brief(d)));
@@ -316,29 +316,29 @@ test('npm installs nothing and prints nothing; mhw install sets up; update runs 
   p = npm(d, env, 'install', '-g', '--offline', tarball());
   assert.equal(p.status, 0, p.stdout + p.stderr);
   assert.deepEqual(fs.readFileSync(path.join(d, 'home', '.claude', 'CLAUDE.md')), before);
-  p = mhw(d, env, 'status');
+  p = phw(d, env, 'status');
   assert.equal(p.status, 0, p.stderr);
   assert.ok(!p.stdout.includes(NOT_RUN));
   assert.ok(!p.stdout.includes('  npm  '));
   assert.ok(!fs.existsSync(path.join(d, 'prefix', 'bin', 'workstation')), 'Issue #206: no workstation bin');
-  // mhw update runs npm itself (a stand-in here: no network), then the new package's install.
+  // phw update runs npm itself (a stand-in here: no network), then the new package's install.
   const log = path.join(d, 'npm-args');
   const fake = path.join(d, 'fake-npm');
   writeExe(fake, "#!/bin/sh\nprintf '%s\\n' \"$@\" > '" + log + "'\n");
-  p = mhw(d, { ...env, MHW_NPM: fake }, 'update', '--yes');
+  p = phw(d, { ...env, PHW_NPM: fake }, 'update', '--yes');
   assert.equal(p.status, 0, p.stdout + p.stderr);
-  assert.ok(fs.readFileSync(log, 'utf8').split('\n').includes('github:tedeuxx/mhw#semver:^' + VERSION));
-  assert.ok(p.stdout.includes('==> Updating mhw (to the newest release of this major version)\n'));
-  assert.ok(p.stdout.includes('==> mhw ' + VERSION + ' is already installed and up to date\n'), p.stdout);
-  p = mhw(d, env, 'update', 'main');
+  assert.ok(fs.readFileSync(log, 'utf8').split('\n').includes('github:tedeuxx/phw#semver:^' + VERSION));
+  assert.ok(p.stdout.includes('==> Updating phw (to the newest release of this major version)\n'));
+  assert.ok(p.stdout.includes('==> phw ' + VERSION + ' is already installed and up to date\n'), p.stdout);
+  p = phw(d, env, 'update', 'main');
   assert.equal(p.status, 2);
-  // mhw uninstall first (npm runs no uninstall script), then npm uninstall -g mhw.
-  p = mhw(d, env, 'uninstall', '--yes');
+  // phw uninstall first (npm runs no uninstall script), then npm uninstall -g phw.
+  p = phw(d, env, 'uninstall', '--yes');
   assert.equal(p.status, 0, p.stdout + p.stderr);
-  assert.ok(p.stdout.includes('Run `npm uninstall -g mhw` to remove the mhw command itself.'));
+  assert.ok(p.stdout.includes('Run `npm uninstall -g phw` to remove the phw command itself.'));
   assert.equal(brief(d), null);
   assert.deepEqual(filesUnder(path.join(d, 'root')), []);
-  p = npm(d, env, 'uninstall', '-g', 'mhw');
+  p = npm(d, env, 'uninstall', '-g', 'phw');
   assert.equal(p.status, 0, p.stdout + p.stderr);
   assert.ok(!fs.existsSync(pkg));
 });
@@ -350,56 +350,56 @@ test('a refused install says what to fix (Issue #110, #113)', { skip: npmSkip },
   fs.writeFileSync(foreign, "the owner's own brief, not managed by this project\n");
   let p = npm(d, env, 'install', '-g', '--offline', '--foreground-scripts', tarball());
   assert.equal(p.status, 0, p.stdout + p.stderr);
-  assert.ok(fs.existsSync(path.join(d, 'prefix', 'lib', 'node_modules', 'mhw', 'src', 'commands', 'install-admin.js')));
-  p = mhw(d, env, 'install', '--yes', '--no-admin');
+  assert.ok(fs.existsSync(path.join(d, 'prefix', 'lib', 'node_modules', 'phw', 'src', 'commands', 'install-admin.js')));
+  p = phw(d, env, 'install', '--yes', '--no-admin');
   assert.equal(p.status, 1, p.stdout + p.stderr);
   assert.match(p.stdout, /^ {4}REFUSE {2}.*CLAUDE\.md: exists and is NOT managed/m);
   assert.ok(p.stdout.includes('Installation incomplete:'));
-  assert.match(p.stdout, /^1\. Fix what is named above, then run `mhw install` again\.$/m);
+  assert.match(p.stdout, /^1\. Fix what is named above, then run `phw install` again\.$/m);
   assert.equal(fs.readFileSync(foreign, 'utf8'), "the owner's own brief, not managed by this project\n");
 });
 
-test('npm uninstall -g runs no script, so the user layer stays until mhw uninstall (measured npm behaviour)', { skip: npmSkip }, () => {
+test('npm uninstall -g runs no script, so the user layer stays until phw uninstall (measured npm behaviour)', { skip: npmSkip }, () => {
   const { d, env } = npmEnv('un');
   assert.equal(npm(d, env, 'install', '-g', '--offline', tarball()).status, 0);
-  assert.equal(mhw(d, env, 'install', '--yes').status, 0);
+  assert.equal(phw(d, env, 'install', '--yes').status, 0);
   assert.notEqual(brief(d), null);
-  const p = npm(d, env, 'uninstall', '-g', 'mhw');
+  const p = npm(d, env, 'uninstall', '-g', 'phw');
   assert.equal(p.status, 0, p.stdout + p.stderr);
-  assert.ok(!fs.existsSync(path.join(d, 'prefix', 'lib', 'node_modules', 'mhw')));
+  assert.ok(!fs.existsSync(path.join(d, 'prefix', 'lib', 'node_modules', 'phw')));
   assert.notEqual(brief(d), null);
 });
 
-test('--ignore-scripts is reported by status and check, and mhw install still sets up', { skip: npmSkip }, () => {
+test('--ignore-scripts is reported by status and check, and phw install still sets up', { skip: npmSkip }, () => {
   const { d, env } = npmEnv('ign');
   let p = npm(d, env, 'install', '-g', '--offline', '--ignore-scripts', tarball());
   assert.equal(p.status, 0, p.stdout + p.stderr);
   assert.equal(brief(d), null);
-  p = mhw(d, env, 'status');
+  p = phw(d, env, 'status');
   assert.equal(p.status, 0, p.stderr);
-  assert.match(p.stdout, /^ {2}npm {14}installed by npm; the workstation is not set up from it yet: .*the user layer carries nothing; run mhw install$/m);
-  p = mhw(d, env, 'check');
+  assert.match(p.stdout, /^ {2}npm {14}installed by npm; the workstation is not set up from it yet: .*the user layer carries nothing; run phw install$/m);
+  p = phw(d, env, 'check');
   assert.notEqual(p.status, 0);
   assert.match(p.stdout, /^NPM {5}installed by npm; the workstation is not set up from it yet/m);
-  p = mhw(d, env, 'install', '--yes');
+  p = phw(d, env, 'install', '--yes');
   assert.equal(p.status, 0, p.stdout + p.stderr);
-  p = mhw(d, env, 'status');
+  p = phw(d, env, 'status');
   assert.ok(!p.stdout.includes(NOT_RUN));
 });
 
-test('as a local dependency npm installs mhw and nothing else', { skip: npmSkip }, () => {
+test('as a local dependency npm installs phw and nothing else', { skip: npmSkip }, () => {
   const { d, env } = npmEnv('local');
   fs.writeFileSync(path.join(d, 'proj', 'package.json'), '{"name":"consumer","version":"1.0.0","private":true}\n');
   const p = spawnSync(/** @type {string} */ (NPM), ['install', '--offline', '--foreground-scripts', tarball()], { env, cwd: path.join(d, 'proj'), encoding: 'utf8' });
   assert.equal(p.status, 0, p.stdout + p.stderr);
-  assert.ok(!p.stdout.includes('mhw install'));
+  assert.ok(!p.stdout.includes('phw install'));
   assert.ok(!fs.existsSync(path.join(d, 'home', '.claude')));
   assert.ok(!fs.existsSync(path.join(d, 'home', '.codex')));
 });
 
 test("npm's git-dependency preparation (git+file://) leaves a real package directory", { skip: npmSkip }, () => {
   // With a lifecycle script, the github: route goes through pacote's git preparation, which runs an inner
-  // install in a temporary clone and (with --global inherited) links that clone into the prefix. mhw has no
+  // install in a temporary clone and (with --global inherited) links that clone into the prefix. phw has no
   // lifecycle script since #584, so there is no preparation and no link to undo; this pins that.
   const src = sourceTree(fresh('gitsrc'), archiveText());
   spawnSync(/** @type {string} */ (GIT), ['init', '-q', src]);
@@ -408,13 +408,13 @@ test("npm's git-dependency preparation (git+file://) leaves a real package direc
   const { d, env } = npmEnv('git');
   let p = npm(d, env, 'install', '-g', '--foreground-scripts', 'git+file://' + src);
   assert.equal(p.status, 0, p.stdout + p.stderr);
-  const pkg = path.join(d, 'prefix', 'lib', 'node_modules', 'mhw');
+  const pkg = path.join(d, 'prefix', 'lib', 'node_modules', 'phw');
   assert.ok(fs.lstatSync(pkg).isDirectory() && !fs.lstatSync(pkg).isSymbolicLink());
   assert.ok(fs.existsSync(path.join(pkg, 'src', 'commands', 'install.js')));
   assert.equal(brief(d), null);
-  assert.equal(mhw(d, env, 'install', '--yes').status, 0);
+  assert.equal(phw(d, env, 'install', '--yes').status, 0);
   assert.ok(brief(d)?.includes('; ' + expectedStamp() + ';'));
-  p = mhw(d, env, 'status');
+  p = phw(d, env, 'status');
   assert.equal(p.status, 0, p.stderr);
   assert.ok(!p.stdout.includes(NOT_RUN));
 });
@@ -428,24 +428,24 @@ test('the upgrade from the package before the rename (v4.1.0)', { skip: npmSkip 
   const oldTgz = pack(old);
   let { d, env } = npmEnv('up');
   assert.equal(npm(d, env, 'install', '-g', '--offline', oldTgz).status, 0);
-  // Since Issue #206 mhw has no workstation bin, so nothing collides; status names the one to remove.
+  // Since Issue #206 phw has no workstation bin, so nothing collides; status names the one to remove.
   let p = npm(d, env, 'install', '-g', '--offline', tarball());
   assert.equal(p.status, 0, p.stdout + p.stderr);
-  assert.ok(fs.existsSync(path.join(d, 'prefix', 'lib', 'node_modules', 'mhw')));
+  assert.ok(fs.existsSync(path.join(d, 'prefix', 'lib', 'node_modules', 'phw')));
   assert.ok(fs.existsSync(path.join(d, 'prefix', 'lib', 'node_modules', LEGACY_PACKAGE)));
-  p = mhw(d, env, 'status');
-  assert.ok(p.stdout.includes('  npm              the v4.1.0 package (the name before mhw) is still installed beside mhw; ' + UPGRADE_FIRST + ', then run mhw update'), p.stdout);
+  p = phw(d, env, 'status');
+  assert.ok(p.stdout.includes('  npm              the v4.1.0 package (the name before phw) is still installed beside phw; ' + UPGRADE_FIRST + ', then run phw update'), p.stdout);
   for (const doc of ['README.md', 'docs/runbooks/npm-install.md']) assert.ok(fs.readFileSync(path.join(ROOT, doc), 'utf8').includes(UPGRADE_FIRST), doc);
   ({ d, env } = npmEnv('up2'));
   assert.equal(npm(d, env, 'install', '-g', '--offline', oldTgz).status, 0);
   assert.equal(npm(d, env, 'uninstall', '-g', LEGACY_PACKAGE).status, 0);
   p = npm(d, env, 'install', '-g', '--offline', tarball());
   assert.equal(p.status, 0, p.stdout + p.stderr);
-  assert.equal(mhw(d, env, 'install', '--yes').status, 0);
+  assert.equal(phw(d, env, 'install', '--yes').status, 0);
   assert.ok(brief(d)?.includes('; ' + expectedStamp() + ';'));
-  p = mhw(d, env, 'status');
+  p = phw(d, env, 'status');
   assert.equal(p.status, 0, p.stderr);
-  assert.ok(!p.stdout.includes('still installed beside mhw'));
+  assert.ok(!p.stdout.includes('still installed beside phw'));
   assert.ok(!fs.existsSync(path.join(d, 'prefix', 'bin', 'workstation')));
 });
 
@@ -454,42 +454,42 @@ test('the upgrade from the package before the rename (v4.1.0)', { skip: npmSkip 
 /** Every file under a directory whose content names a path. @param {string} dir @param {string} needle */
 const filesNaming = (dir, needle) => filesUnder(dir).map((e) => path.join(e.parentPath, e.name)).filter((f) => fs.readFileSync(f, 'latin1').includes(needle));
 
-test('npx … install: one confirmation puts mhw on PATH and sets up from the installed copy, never from npx\'s cache', { skip: npmSkip }, () => {
+test('npx … install: one confirmation puts phw on PATH and sets up from the installed copy, never from npx\'s cache', { skip: npmSkip }, () => {
   const NPX = path.join(path.dirname(/** @type {string} */ (NPM)), 'npx');
   const { d, env } = npmEnv('npx');
-  // npx's own cache, so the copy it runs is laid out as on the owner's machine: <cache>/_npx/<hash>/node_modules/mhw.
-  const npxEnv = { ...env, npm_config_cache: path.join(d, 'npx-cache'), MHW_NPM: /** @type {string} */ (NPM) };
+  // npx's own cache, so the copy it runs is laid out as on the owner's machine: <cache>/_npx/<hash>/node_modules/phw.
+  const npxEnv = { ...env, npm_config_cache: path.join(d, 'npx-cache'), PHW_NPM: /** @type {string} */ (NPM) };
   /** @param {string[]} args */
-  const npx = (...args) => spawnSync(NPX, ['-y', '--offline', '--package=' + tarball(), 'mhw', ...args], { cwd: path.join(d, 'proj'), env: npxEnv, encoding: 'utf8' });
-  // No terminal and no --yes: it says what it would do, mhw is not put on PATH, nothing is written.
+  const npx = (...args) => spawnSync(NPX, ['-y', '--offline', '--package=' + tarball(), 'phw', ...args], { cwd: path.join(d, 'proj'), env: npxEnv, encoding: 'utf8' });
+  // No terminal and no --yes: it says what it would do, phw is not put on PATH, nothing is written.
   let p = npx('install');
   assert.equal(p.status, 0, p.stdout + p.stderr);
-  assert.ok(p.stdout.includes('  - The mhw command: install mhw ' + VERSION + ' with npm, so `mhw` stays on PATH (no password needed)\n'), p.stdout);
+  assert.ok(p.stdout.includes('  - The phw command: install phw ' + VERSION + ' with npm, so `phw` stays on PATH (no password needed)\n'), p.stdout);
   assert.ok(p.stdout.includes('Nothing was changed: no terminal to confirm in.'), p.stdout);
-  assert.ok(!fs.existsSync(path.join(d, 'prefix', 'bin', 'mhw')));
+  assert.ok(!fs.existsSync(path.join(d, 'prefix', 'bin', 'phw')));
   assert.equal(brief(d), null);
   // --yes: the install runs through.
   p = npx('install', '--yes');
   assert.equal(p.status, 0, p.stdout + p.stderr);
-  assert.ok(p.stdout.includes('==> Installing the mhw command\n'), p.stdout);
+  assert.ok(p.stdout.includes('==> Installing the phw command\n'), p.stdout);
   assert.ok(p.stdout.includes('\nInstallation successful!\n'), p.stdout);
-  const pkg = path.join(d, 'prefix', 'lib', 'node_modules', 'mhw');
+  const pkg = path.join(d, 'prefix', 'lib', 'node_modules', 'phw');
   assert.ok(fs.lstatSync(pkg).isDirectory() && !fs.lstatSync(pkg).isSymbolicLink(), 'a real package directory, not a link into the cache');
-  assert.equal(fs.realpathSync(path.join(d, 'prefix', 'bin', 'mhw')), path.join(fs.realpathSync(pkg), 'bin', 'mhw.js'));
+  assert.equal(fs.realpathSync(path.join(d, 'prefix', 'bin', 'phw')), path.join(fs.realpathSync(pkg), 'bin', 'phw.js'));
   assert.ok(brief(d)?.includes('; ' + expectedStamp() + ';'), String(brief(d)));
   const cache = fs.realpathSync(path.join(d, 'npx-cache'));
   assert.ok(fs.readdirSync(path.join(cache, '_npx')).length > 0, 'npx ran from its cache');
   // Nothing installed names npx's cache: the setup came from the installed copy.
   assert.deepEqual([...filesNaming(path.join(d, 'home'), cache), ...filesNaming(path.join(d, 'root'), cache)], []);
   assert.ok(filesNaming(path.join(d, 'home'), fs.realpathSync(pkg)).length + filesUnder(path.join(d, 'root')).length > 0);
-  // npm may clear its cache at any time: with it gone, the installed mhw still checks clean.
+  // npm may clear its cache at any time: with it gone, the installed phw still checks clean.
   fs.rmSync(path.join(d, 'npx-cache'), { recursive: true, force: true });
-  // `mhw check`'s exit code also counts missing prerequisites (claude and codex are absent on a CI runner),
+  // `phw check`'s exit code also counts missing prerequisites (claude and codex are absent on a CI runner),
   // so the installed targets are read from its lines: every one OK, none differing.
-  p = mhw(d, env, 'check');
+  p = phw(d, env, 'check');
   const lines = p.stdout.split('\n');
   assert.ok(lines.some((l) => /^OK +\/.*\/\.claude\/CLAUDE\.md /.test(l)), p.stdout);
   assert.deepEqual(lines.filter((l) => /^(DRIFT|STALE|REFUSE|MISSING) +\//.test(l)), [], p.stdout);
-  p = mhw(d, env, 'install', '--yes');
-  assert.ok(p.stdout.includes('==> mhw ' + VERSION + ' is already installed and up to date\n'), p.stdout);
+  p = phw(d, env, 'install', '--yes');
+  assert.ok(p.stdout.includes('==> phw ' + VERSION + ' is already installed and up to date\n'), p.stdout);
 });

@@ -215,7 +215,7 @@ async function pinnedNode(arch, log) {
   const sum = /** @type {Record<string, string>} */ (HOST_NODE.sha256)[arch];
   if (!sum) throw new Error('no pinned Node for darwin/' + arch);
   const name = 'node-v' + HOST_NODE.version + '-darwin-' + arch;
-  const cache = path.join(os.tmpdir(), 'mhw-portable-suite-node');
+  const cache = path.join(os.tmpdir(), 'phw-portable-suite-node');
   const dir = path.join(cache, name);
   const stamp = path.join(dir, '.sha256');
   if (fs.existsSync(stamp) && fs.readFileSync(stamp, 'utf8') === sum) return dir;
@@ -300,7 +300,7 @@ export async function run(o) {
     return fail('test/portable/boundary.json does not list the derived macOS-specific files; run node --test test/portable/run.test.js');
   }
 
-  const work = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-portable-suite-')));
+  const work = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'phw-portable-suite-')));
   try {
     const bundle = path.join(work, 'suite.bundle');
     const b = spawnSync(git, ['-C', root, 'bundle', 'create', '--quiet', bundle, 'HEAD', '--remotes=origin', '--tags'], { encoding: 'utf8' });
@@ -309,7 +309,7 @@ export async function run(o) {
     // The portable leg.
     const containerfile = fs.readFileSync(path.join(root, 'test', 'portable', 'Containerfile'), 'utf8');
     const pins = containerfilePins(containerfile);
-    const tag = 'localhost/mhw-portable-suite:' + crypto.createHash('sha256').update(containerfile).digest('hex').slice(0, 12);
+    const tag = 'localhost/phw-portable-suite:' + crypto.createHash('sha256').update(containerfile).digest('hex').slice(0, 12);
     const rtVersion = first(rt.exe, ['--version'], env) || rt.name;
     if (spawnSync(rt.exe, ['image', 'inspect', tag], { stdio: 'ignore', env }).status !== 0) {
       log('portable-suite: building ' + tag + '\n');
@@ -344,7 +344,7 @@ export async function run(o) {
     fs.mkdirSync(home);
     fs.mkdirSync(tmp);
     /** @type {NodeJS.ProcessEnv} */
-    const hostEnv = { PATH: path.join(nodeDir, 'bin') + path.delimiter + (env.PATH || '/usr/bin:/bin'), HOME: home, TMPDIR: tmp, CI: 'true', npm_config_cache: path.join(os.tmpdir(), 'mhw-portable-suite-npm-cache') };
+    const hostEnv = { PATH: path.join(nodeDir, 'bin') + path.delimiter + (env.PATH || '/usr/bin:/bin'), HOME: home, TMPDIR: tmp, CI: 'true', npm_config_cache: path.join(os.tmpdir(), 'phw-portable-suite-npm-cache') };
     if (env.LANG) hostEnv.LANG = env.LANG;
     for (const args of [
       ['clone', '--quiet', '--no-checkout', bundle, src],

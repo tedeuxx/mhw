@@ -27,7 +27,7 @@ const must = (name, args) => {
   return p.stdout;
 };
 // Private to one user, root while it is filled and nobody after that. nobody must be able to walk to it.
-const base = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'mhw-as-nobody-'));
+const base = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'phw-as-nobody-'));
 let code = 1;
 try {
   const copy = path.join(base, 'copy');

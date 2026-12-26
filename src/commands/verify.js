@@ -1,14 +1,14 @@
-// mhw check --verify (#429; PRD "Blueprint import, concepts only", section 1.2): after an install, measure each
+// phw check --verify (#429; PRD "Blueprint import, concepts only", section 1.2): after an install, measure each
 // check that needs no person, one line each, and print the one manual step for each item it cannot measure.
-// It was `mhw verify` until #596 (ADR-0057): the owner folded it into check so the CLI keeps six public
+// It was `phw verify` until #596 (ADR-0057): the owner folded it into check so the CLI keeps six public
 // commands. src/commands/check.js reads the arguments and calls verify() and render() below.
 //
-//   mhw check --verify   (the overlay as for mhw check: WORKSTATION_OVERLAY, else the repository's overlay/)
+//   phw check --verify   (the overlay as for phw check: WORKSTATION_OVERLAY, else the repository's overlay/)
 //                  CHECK   <item>  <result> (evidence: none | installed | loaded)
 //                  MANUAL  <item>  <the one step a person takes in a fresh session>
 //
 // The list of checks is fixed here (CHECKS), in this order. What each one measures, and the most it can claim:
-//   user layer          `mhw install-user --check`, as `mhw check` runs it: the installed files match this copy.
+//   user layer          `phw install-user --check`, as `phw check` runs it: the installed files match this copy.
 //                       installed at most; it never reads a session.
 //   brief claude        Claude Code loads its brief only in a session: manual.
 //   deny floor claude   manual, for the same reason.
@@ -46,7 +46,7 @@ import { words } from './status.js';
 export const HARNESSES = Object.freeze({ claude: 'Claude Code' });
 /** A GitHub token shape (a credential pattern of src/lib/clean.js), assembled so no source line carries one. */
 export const testToken = () => ['gh', 'p_', 'Ve'.repeat(18)].join('');
-export const CLEAN_PROMPT = 'mhw check --verify: a clean prompt with nothing to block';
+export const CLEAN_PROMPT = 'phw check --verify: a clean prompt with nothing to block';
 const HOOK_TIMEOUT_MS = 30000;
 
 /** The manual steps, one per item that a session must show. */
@@ -61,7 +61,7 @@ export const CHECKS = Object.freeze(['user layer', 'brief claude', 'deny floor c
 
 /** A private directory under the OS temporary directory, removed after fn. @template T @param {(dir: string) => T} fn @returns {T} */
 function inScratch(fn) {
-  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-verify-')));
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'phw-verify-')));
   try {
     return fn(dir);
   } finally {
@@ -151,7 +151,7 @@ export function verify(env) {
 /** The item verify prints instead of the prompt-hook item on a Windows node. */
 export const NO_HOOKS_HERE = Object.freeze({
   item: 'prompt hooks', ok: null, evidence: /** @type {Evidence} */ ('none'),
-  result: 'do not apply: install registers no fixed-pattern hook on Windows outside WSL (#606, ADR-0055); run mhw under WSL for them',
+  result: 'do not apply: install registers no fixed-pattern hook on Windows outside WSL (#606, ADR-0055); run phw under WSL for them',
 });
 
 /**

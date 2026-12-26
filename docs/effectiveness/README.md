@@ -1,14 +1,14 @@
 # Effectiveness aggregates
 
 Each `<since>_<until>.json` file here is the aggregate of one effectiveness report over that window. The
-owner's ruling D2 on [#531](https://github.com/tedeuxx/mhw/issues/531) decides the split: the raw signals
+owner's ruling D2 on [#531](https://github.com/tedeuxx/phw/issues/531) decides the split: the raw signals
 stay on the tracker as the source, the aggregate is generated on demand into this directory, and no tracker
-comment is written. The generator is slice (d), [#555](https://github.com/tedeuxx/mhw/issues/555).
+comment is written. The generator is slice (d), [#555](https://github.com/tedeuxx/phw/issues/555).
 
 ## Generate one
 
 ```sh
-node method/scripts/effectiveness-aggregate.js --repo=tedeuxx/mhw --since=YYYY-MM-DD --until=YYYY-MM-DD
+node method/scripts/effectiveness-aggregate.js --repo=tedeuxx/phw --since=YYYY-MM-DD --until=YYYY-MM-DD
 ```
 
 This runs the read-only report of `method/scripts/effectiveness-report.js` (#552) in process and writes

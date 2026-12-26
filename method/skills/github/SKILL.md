@@ -115,7 +115,7 @@ git diff --name-only --no-renames $(git merge-base origin/main origin/rc/next) o
 ```
 
 - **The paths are this workstation repository's, and no project adjusts this rule.** A project skill with this skill's name
-  is not loaded. In any repository other than mhw's own, every release candidate is `high`.
+  is not loaded. In any repository other than phw's own, every release candidate is `high`.
 - **A new file that belongs to one of the five classes**, and is outside a listed directory and the closure, joins the
   list in the same change. Name a directory unless it would take in unrelated code.
 - **A candidate's label is the largest among its changes**, so one `semver:major` slice makes it high risk.
@@ -322,7 +322,7 @@ status is red, a conflict. Read the conditions again (*Before the merge*), and g
 post it on each Issue the pull request references.** Examples: a restart, trusting a hook registration again, a canary,
 checking the first record that a changed mechanism produces.
 
-- **The form is one line**: `Owner action after mhw install: <the act>. <verdict comment URL>`. It carries no options.
+- **The form is one line**: `Owner action after phw install: <the act>. <verdict comment URL>`. It carries no options.
   Where the verdict's line is a genuine question, keep it a question, still on one line.
 - **The order is verdict, then Issue comment, then merge.**
 - **A verdict that does not merge** still posts it, except `REQUEST-CHANGES`: nothing is being installed.

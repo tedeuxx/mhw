@@ -78,7 +78,7 @@ const issue = (n, o) => ({
 /** A report with every case a sum or a tally can get wrong: out of order, unknowns, nulls, OTHER. */
 function sample() {
   return {
-    schema: 'mhw-effectiveness-report:v1',
+    schema: 'phw-effectiveness-report:v1',
     repo: REPO,
     window: { since: '2026-11-01', until: '2026-11-30' },
     git: { commit: SHA },
@@ -105,7 +105,7 @@ function sample() {
 test('the aggregate: totals, tallies in a fixed order, medians, unknowns kept apart from zeros', () => {
   const a = /** @type {any} */ (aggregate(sample(), REPO));
   assert.equal(a.schema, SCHEMA);
-  assert.deepEqual(a.source, { schema: 'mhw-effectiveness-report:v1', repo: REPO, window: { since: '2026-11-01', until: '2026-11-30' }, git: { commit: SHA } });
+  assert.deepEqual(a.source, { schema: 'phw-effectiveness-report:v1', repo: REPO, window: { since: '2026-11-01', until: '2026-11-30' }, git: { commit: SHA } });
   assert.deepEqual(a.pull_requests, { count: 4, numbers: [10, 11, 12, 13] });
   assert.deepEqual(a.gate, {
     rounds: 6,
@@ -182,7 +182,7 @@ function strings(v) {
  * @param {string} repo @param {string} sha @param {string[]} dates
  */
 function allowedStrings(repo, sha, dates) {
-  return new Set([...strings(METRICS), SCHEMA, 'mhw-effectiveness-report:v1', repo, sha, ...dates,
+  return new Set([...strings(METRICS), SCHEMA, 'phw-effectiveness-report:v1', repo, sha, ...dates,
     'firewall_interventions', 'unavailable', 'schema', 'source', 'repo', 'window', 'since', 'until', 'git', 'commit', 'metrics',
     'not_counted', 'pull_requests', 'count', 'numbers', 'gate', 'rounds', 'prs_without_round', 'rounds_per_pr_median',
     'rounds_per_pr_max', 'literals', 'reversals', 'prs_with_reversal', 'lens', 'prs_with_round', 'states', 'ceiling_h', 'known',

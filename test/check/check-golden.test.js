@@ -1,12 +1,12 @@
-// S23 parity (#494, convention 3 of #470): `mhw check` in Node (src/commands/check.js, src/lib/prerequisites.js)
+// S23 parity (#494, convention 3 of #470): `phw check` in Node (src/commands/check.js, src/lib/prerequisites.js)
 // against the deleted check of global/workstation.py, prerequisites.py and
 // merge_authority.py. Throwaway HOMEs, a throwaway admin root and SYNTHETIC values only: gh is a stand-in,
 // the services are test/check/fake-service.js on 127.0.0.1, and every token is fake.
-// Each case (test/check/cases.js) runs its steps on a fresh HOME through `node <tree>/bin/mhw.js`, on a copy
+// Each case (test/check/cases.js) runs its steps on a fresh HOME through `node <tree>/bin/phw.js`, on a copy
 // of the tree with a synthetic provenance stamp (.workstation-archive) so both sides print the same stamp.
 // A 'bare' case runs on a PATH holding only its stand-ins (and dirname and cat, which the stand-in gh
 // needs); a 'full' case on the tools the installers need, the stand-ins, /usr/bin and /bin. Since #502 (S32
-// of #470, one Node runtime) neither side puts python3 on the PATH: the base's ./mhw no longer runs.
+// of #470, one Node runtime) neither side puts python3 on the PATH: the base's ./phw no longer runs.
 //   golden: each case runs on the head and is compared with the transcript recorded from the original
 //           (macOS, where the transcripts were recorded: the installers' target lists differ per OS).
 //           The transcripts are frozen: the live arm against the base's merge_authority.py retired when
@@ -39,8 +39,8 @@ const COMMIT = 'c'.repeat(40);
 const FULL_TOOLS = ['node', 'jq', 'git'];
 const BARE_TOOLS = ['dirname', 'cat'];
 const h = throwawayHome('check-golden');
-// Development only: MHW_S23_ONLY=<case,...> plays (and with MHW_UPDATE_GOLDEN=1 records) those cases.
-const ONLY = (process.env.MHW_S23_ONLY || '').split(',').filter(Boolean);
+// Development only: PHW_S23_ONLY=<case,...> plays (and with PHW_UPDATE_GOLDEN=1 records) those cases.
+const ONLY = (process.env.PHW_S23_ONLY || '').split(',').filter(Boolean);
 const PLAYED = CASES.filter((c) => !ONLY.length || ONLY.includes(c.name));
 after(() => h.cleanup());
 
@@ -56,7 +56,7 @@ function archive(tree, describe) {
   fs.writeFileSync(path.join(tree, '.workstation-archive'), 'commit: ' + COMMIT + '\ndescribe: ' + describe + '\n');
 }
 
-/** A copy of a tree, stamped v3.1.0 and with a .git marker (a checkout to mhw, no repository to git). @param {string} from @param {string} label */
+/** A copy of a tree, stamped v3.1.0 and with a .git marker (a checkout to phw, no repository to git). @param {string} from @param {string} label */
 function prepare(from, label) {
   const tree = path.join(fs.mkdtempSync(path.join(h.dir, label + '-')), 'tree');
   if (from === ROOT) copyWorkingTree(ROOT, tree);
@@ -70,7 +70,7 @@ function prepare(from, label) {
 function normalise(text, subs) {
   let t = text.replaceAll('\r\n', '\n');
   for (const [a, b] of [...subs].sort((x, y) => y[0].length - x[0].length)) if (a) t = t.replaceAll(a, b);
-  // The python3 the base's ./mhw runs is on the bare PATH, so the repository declaration finds it; its
+  // The python3 the base's ./phw runs is on the bare PATH, so the repository declaration finds it; its
   // version is this machine's, not the code's.
   return t.replaceAll(/^(OK|DRIFT) +python3 \[required\]: present \(python3 [^)]*\).*$/gm, '<the python3 item: present, this machine\'s version>')
     .replaceAll(/Traceback \(most recent call last\):\n(?:[ \t][^\n]*\n|\^+\n)*[A-Za-z.]+Error[^\n]*\n/g, '<traceback>\n');
@@ -190,7 +190,7 @@ test('every case has a golden transcript, every golden a case, and every expecte
   }
 });
 
-test('golden: the Node check matches the transcripts of workstation.py', { skip: (!DARWIN && 'the transcripts were recorded on macOS; these cases run in CI on the release candidate only') || missing() || (UPDATE && 'MHW_UPDATE_GOLDEN=1') }, () => {
+test('golden: the Node check matches the transcripts of workstation.py', { skip: (!DARWIN && 'the transcripts were recorded on macOS; these cases run in CI on the release candidate only') || missing() || (UPDATE && 'PHW_UPDATE_GOLDEN=1') }, () => {
   const tree = prepare(ROOT, 'head');
   /** @type {string[]} */
   const diffs = [];

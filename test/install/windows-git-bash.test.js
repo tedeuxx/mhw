@@ -1,4 +1,4 @@
-// #606 (ADR-0055): Windows runs the same `mhw install` as macOS and Linux, under WSL or Git Bash. Under Git
+// #606 (ADR-0055): Windows runs the same `phw install` as macOS and Linux, under WSL or Git Bash. Under Git
 // Bash the node is the Windows node (process.platform 'win32'), whose paths the hooks' /bin/sh command lines
 // cannot name, so install-user registers no fixed-pattern hook there, says so in one NOTE line, and does not
 // fail: the briefs, the deny floor and the rest are installed.
@@ -20,8 +20,8 @@ import { adminSupported } from '../../src/lib/environment.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const skip = process.platform === 'win32' && 'a simulation of the platform word on a POSIX runner; CI does not run on Windows';
-const base = fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-win-git-bash-'));
-// A program that mhw started may still be writing here (seen in CI, ENOTEMPTY; the writer was not identified). The
+const base = fs.mkdtempSync(path.join(os.tmpdir(), 'phw-win-git-bash-'));
+// A program that phw started may still be writing here (seen in CI, ENOTEMPTY; the writer was not identified). The
 // retry is bounded; what outlasts it still fails the suite. The same as in retired-harnesses.test.js.
 after(() => fs.rmSync(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
 const FAKE = path.join(base, 'fake-win32.mjs');
@@ -38,10 +38,10 @@ function installUser(name, platform, extra = []) {
   const tmp = path.join(dir, 'tmp');
   for (const d of [home, tmp, path.join(dir, 'root')]) fs.mkdirSync(d, { recursive: true });
   /** @type {Record<string, string>} */
-  const env = { PATH: path.dirname(process.execPath) + ':/usr/bin:/bin', HOME: home, TMPDIR: tmp, TEMP: tmp, LANG: 'C.UTF-8', MHW_NODE: process.execPath };
+  const env = { PATH: path.dirname(process.execPath) + ':/usr/bin:/bin', HOME: home, TMPDIR: tmp, TEMP: tmp, LANG: 'C.UTF-8', PHW_NODE: process.execPath };
   // NODE_OPTIONS carries the preload to every node the installer starts (the allow list, the floor report).
   if (platform) env.NODE_OPTIONS = '--import=' + FAKE;
-  const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), 'install-user', '--managed-root=' + path.join(dir, 'root'),
+  const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'phw.js'), 'install-user', '--managed-root=' + path.join(dir, 'root'),
     '--overlay=none', '--shell-rc=none', ...extra], { env, cwd: dir, encoding: 'utf8' });
   const settings = path.join(home, '.claude', 'settings.json');
   return { code: p.status, out: p.stdout, err: p.stderr, home, settings: fs.existsSync(settings) ? fs.readFileSync(settings, 'utf8') : '' };
@@ -81,11 +81,11 @@ test('control: the same run on this platform registers the hook and prints no su
 });
 
 /**
- * `mhw <args>` in a fresh throwaway HOME and admin root. With platform 'win32' every node
+ * `phw <args>` in a fresh throwaway HOME and admin root. With platform 'win32' every node
  * the run starts reads process.platform as 'win32' (NODE_OPTIONS carries the preload to the installers).
  * @param {string} name @param {'win32' | null} platform @param {string[][]} runs
  */
-function mhw(name, platform, runs) {
+function phw(name, platform, runs) {
   const dir = path.join(base, name);
   const home = path.join(dir, 'home');
   const tmp = path.join(dir, 'tmp');
@@ -95,14 +95,14 @@ function mhw(name, platform, runs) {
     WORKSTATION_OVERLAY: 'none', WORKSTATION_MANAGED_ROOT: path.join(dir, 'root') };
   if (platform) env.NODE_OPTIONS = '--import=' + FAKE;
   return runs.map((args) => {
-    const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), ...args], { env, cwd: dir, encoding: 'utf8' });
+    const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'phw.js'), ...args], { env, cwd: dir, encoding: 'utf8' });
     return { code: p.status, text: p.stdout + p.stderr };
   });
 }
 
 // Lens B1 and B6 on PR #650: the NOTE reaches the owner without --verbose, and nothing offers an admin layer (or its password) that Windows lacks.
-test('mhw install and status under Git Bash: the NOTE shown, no admin layer offered', { skip }, () => {
-  const [inst, st] = mhw('win32-cli', 'win32', [['install', '--yes'], ['status']]);
+test('phw install and status under Git Bash: the NOTE shown, no admin layer offered', { skip }, () => {
+  const [inst, st] = phw('win32-cli', 'win32', [['install', '--yes'], ['status']]);
   assert.equal(inst.code, 0, inst.text);
   assert.ok(inst.text.includes('    ' + WINDOWS_HOOKS_NOTE + '\n'), inst.text);
   assert.equal(st.code, 0, st.text);
@@ -116,7 +116,7 @@ test('mhw install and status under Git Bash: the NOTE shown, no admin layer offe
 test('control: on this platform install keeps the admin offer, and prints no NOTE', { skip }, () => {
   assert.ok(adminSupported());
   assert.ok(!adminSupported('win32'));
-  const [inst, st] = mhw('posix-cli', null, [['install', '--yes', '--no-admin'], ['status']]);
+  const [inst, st] = phw('posix-cli', null, [['install', '--yes', '--no-admin'], ['status']]);
   assert.equal(inst.code, 0, inst.text);
   assert.ok(!inst.text.includes(WINDOWS_HOOKS_NOTE), inst.text);
   assert.ok(st.text.includes('administrator password'), st.text);

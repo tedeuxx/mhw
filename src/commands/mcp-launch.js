@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// `mhw mcp launch` (#483, S12 of #470; it replaces global/mcp/mcp-launch.sh, ADR-0017). It starts one local
+// `phw mcp launch` (#483, S12 of #470; it replaces global/mcp/mcp-launch.sh, ADR-0017). It starts one local
 // MCP server with its credentials taken from the OS secret store at process start. The harness config
 // that starts it holds only secret NAMES, never a value.
 //
-//   mhw mcp launch [--keychain PATH] [--secret NAME=SOURCE]... -- <server command> [server args...]
+//   phw mcp launch [--keychain PATH] [--secret NAME=SOURCE]... -- <server command> [server args...]
 //
-// Every `mhw install` puts a copy of this file at <data dir>/mcp-launch.mjs (src/render/mcp.js, #749), and a
-// declaration outside mhw (a project's .mcp.json) starts it as `node <that copy> --secret ... -- <command>`. So the
+// Every `phw install` puts a copy of this file at <data dir>/mcp-launch.mjs (src/render/mcp.js, #749), and a
+// declaration outside phw (a project's .mcp.json) starts it as `node <that copy> --secret ... -- <command>`. So the
 // file must run on its own: node: modules only.
 //
 // --keychain PATH names one keychain FILE that every keychain: read uses instead of the default search
@@ -43,7 +43,7 @@ import { constants as osConstants } from 'node:os';
 import { pathToFileURL } from 'node:url';
 
 export const SECURITY = '/usr/bin/security';
-const USAGE = 'mhw mcp launch [--secret NAME=SOURCE]... -- command [args...]';
+const USAGE = 'phw mcp launch [--secret NAME=SOURCE]... -- command [args...]';
 const NAME_RE = /^[A-Za-z_]\w*$/;
 const CHAIN_RE = /^env:([A-Za-z_]\w*),keychain:(.+)$/s;
 // Under exec the server owned the harness's pid and received every signal sent to it. These are the

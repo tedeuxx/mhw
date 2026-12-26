@@ -1,11 +1,11 @@
 // #700 and #751: what an install does over a home the previous release itself wrote (v11.4.0, from git), where the user
-// has files of his own under names mhw now installs by default, an empty WORKSTATION_OVERLAY, or the site-analytics read
+// has files of his own under names phw now installs by default, an empty WORKSTATION_OVERLAY, or the site-analytics read
 // server beside one of his own site's. Each home and administrator root is a throwaway one; the user layer only. POSIX.
 import { test, describe, before } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ROOT, methodHome, spawnMhw, tempDir, read } from '../helpers/method-home.js';
+import { ROOT, methodHome, spawnPhw, tempDir, read } from '../helpers/method-home.js';
 import { previousRelease } from '../helpers/previous-release.js';
 
 const old = process.platform === 'win32' ? null : previousRelease(tempDir('o114-previous'));
@@ -14,7 +14,7 @@ const DATA = '.local/share/personal-multi-harness-workstation-configuration';
 const MINE = '---\nname: mine\ndescription: mine\n---\nmy own text\n';
 const agent = (/** @type {string} */ n) => '.claude/agents/' + n + '.md';
 const skill = (/** @type {string} */ n) => '.claude/skills/' + n + '/SKILL.md';
-const NOW = path.join(ROOT, 'bin', 'mhw.js');
+const NOW = path.join(ROOT, 'bin', 'phw.js');
 const json = (/** @type {string} */ f) => JSON.parse(read(f));
 /** @param {string} f @param {string} text */
 function put(f, text) {
@@ -30,23 +30,23 @@ function machine(label, first = () => {}) {
   fs.writeFileSync(none, '{"items": []}\n');
   /** @type {Record<string, string>} */
   const env = { PATH: process.env.PATH || '', HOME: home.root, WORKSTATION_MANAGED_ROOT: tempDir(label + '-admin'), WORKSTATION_OVERLAY: 'none', WORKSTATION_PREREQUISITES: none };
-  const at = (/** @type {string} */ bin, /** @type {string[]} */ args, more = {}) => spawnMhw(bin, args, { cwd: home.root, env: { ...env, ...more } });
+  const at = (/** @type {string} */ bin, /** @type {string[]} */ args, more = {}) => spawnPhw(bin, args, { cwd: home.root, env: { ...env, ...more } });
   const r = at(String(old), ['install', '--yes', '--no-admin']);
   assert.equal(r.code, 0, 'control: 11.4.0 installs\n' + r.out);
-  return { p: home.p, admin: env.WORKSTATION_MANAGED_ROOT, old: (/** @type {string[]} */ args, more = {}) => at(String(old), args, more), mhw: (/** @type {string[]} */ args, more = {}) => at(NOW, args, more) };
+  return { p: home.p, admin: env.WORKSTATION_MANAGED_ROOT, old: (/** @type {string[]} */ args, more = {}) => at(String(old), args, more), phw: (/** @type {string[]} */ args, more = {}) => at(NOW, args, more) };
 }
 
 describe('an install over 11.4.0', { skip: SKIP }, () => {
   test('the user\'s own agents and skill stay, the rest is installed, each is named before and after, and the exit is 0', () => {
     const own = [agent('software-engineer'), agent('quality-assurance'), skill('github')];
     const m = machine('own', (p) => own.forEach((f) => put(p(f), MINE)));
-    const plan = m.mhw(['install', '--no-admin']);
+    const plan = m.phw(['install', '--no-admin']);
     const named = (/** @type {string} */ out, /** @type {string} */ f) => out.split('  - ' + m.p(f) + ': your own ').length - 1;
     for (const f of own) assert.equal(named(plan.out, f), 1, 'the plan names ' + f + '\n' + plan.out);
     const agents = fs.readdirSync(path.join(ROOT, 'method', 'agents')).length;
     const skills = fs.readdirSync(path.join(ROOT, 'method', 'skills')).length;
     assert.ok(plan.out.includes(': ' + (agents - 2) + ' agents and ' + (skills - 1) + ' skills for Claude Code'), plan.out);
-    const r = m.mhw(['install', '--yes', '--no-admin']);
+    const r = m.phw(['install', '--yes', '--no-admin']);
     assert.equal(r.code, 0, r.out);
     assert.ok(r.out.includes('Installation successful!') && !r.out.includes('REFUSE'), r.out);
     for (const f of own) {
@@ -59,15 +59,15 @@ describe('an install over 11.4.0', { skip: SKIP }, () => {
     for (const out of [plan.out, r.out]) {
       assert.ok(out.split('\n').filter((l) => l.includes(JUDGE)).every((l) => l.includes(m.p(agent('quality-assurance')))) && out.includes(JUDGE), out);
     }
-    const c = m.mhw(['check']);
+    const c = m.phw(['check']);
     assert.equal(c.code, 0, c.out);
     for (const f of own) assert.ok(c.out.includes('KEPT    ' + m.p(f) + ': your own '), c.out);
     assert.ok(c.out.includes(JUDGE), c.out);
-    const again = m.mhw(['install', '--yes', '--no-admin']);
+    const again = m.phw(['install', '--yes', '--no-admin']);
     assert.equal(again.code, 0);
     assert.match(again.out, /already/);
     for (const f of own) assert.equal(named(again.out, f), 1, 'nothing to change, and still named\n' + again.out);
-    assert.equal(m.mhw(['uninstall', '--yes']).code, 0);
+    assert.equal(m.phw(['uninstall', '--yes']).code, 0);
     for (const f of own) assert.equal(read(m.p(f)), MINE, 'uninstall leaves ' + f);
   });
 
@@ -76,7 +76,7 @@ describe('an install over 11.4.0', { skip: SKIP }, () => {
       put(p(skill('my-git')), MINE);
       fs.symlinkSync('my-git', p('.claude/skills/github'));
     });
-    const r = m.mhw(['install', '--yes', '--no-admin']);
+    const r = m.phw(['install', '--yes', '--no-admin']);
     assert.equal(r.code, 0, r.out);
     assert.equal(read(m.p(skill('my-git'))), MINE);
     assert.ok(r.out.includes('  - ' + m.p(skill('github')) + ': your own skill stays'), r.out);
@@ -96,20 +96,20 @@ describe('an install over 11.4.0', { skip: SKIP }, () => {
     };
     assert.equal(m.old(['install', '--yes', '--no-admin'], empty).code, 0, 'control: 11.4.0 took it');
     assert.deepEqual(has(), [false, false, false], 'control: 11.4.0 applied none');
-    const r = m.mhw(['install', '--yes', '--no-admin'], empty);
+    const r = m.phw(['install', '--yes', '--no-admin'], empty);
     assert.equal(r.code, 0, r.out);
     assert.deepEqual(has(), [false, false, false]);
     assert.ok(r.out.includes('  - Profile: none.'), r.out);
-    assert.deepEqual([m.mhw(['check'], empty).code, m.mhw(['check'], { WORKSTATION_OVERLAY: 'none' }).code, m.mhw(['check'], { WORKSTATION_OVERLAY: profile }).code], [0, 0, 1]);
+    assert.deepEqual([m.phw(['check'], empty).code, m.phw(['check'], { WORKSTATION_OVERLAY: 'none' }).code, m.phw(['check'], { WORKSTATION_OVERLAY: profile }).code], [0, 0, 1]);
     // The installer alone reads it the same way.
-    const direct = m.mhw(['install-user', '--check', '--managed-root=' + m.admin], empty);
+    const direct = m.phw(['install-user', '--check', '--managed-root=' + m.admin], empty);
     assert.ok(!/^(DRIFT|MISSING) /m.test(direct.out), direct.out);
-    assert.equal(m.mhw(['status', '--summary'], empty).code, 0);
+    assert.equal(m.phw(['status', '--summary'], empty).code, 0);
     // The three are really the profile's: with it named, the same home has them all, and the plan says which profile.
-    const own = m.mhw(['install', '--yes', '--no-admin'], { WORKSTATION_OVERLAY: profile });
+    const own = m.phw(['install', '--yes', '--no-admin'], { WORKSTATION_OVERLAY: profile });
     assert.deepEqual(has(), [true, true, true], own.out);
     assert.ok(own.out.includes('  - Profile: ' + profile + ' ('), own.out);
-    assert.equal(m.mhw(['uninstall', '--yes'], empty).code, 0);
+    assert.equal(m.phw(['uninstall', '--yes'], empty).code, 0);
   });
 
   describe('the site-analytics read server', () => {
@@ -134,9 +134,9 @@ describe('an install over 11.4.0', { skip: SKIP }, () => {
       fs.writeFileSync(m.p('.claude.json'), JSON.stringify(doc, null, 2) + '\n');
     });
 
-    // The server mhw rendered from the definition leaves with the local render (#759), named and with a copy; the definition itself stays.
-    test('mhw\'s goes; the site\'s own and a project\'s entry stay and are named', () => {
-      const r = m.mhw(['install', '--yes', '--no-admin']);
+    // The server phw rendered from the definition leaves with the local render (#759), named and with a copy; the definition itself stays.
+    test('phw\'s goes; the site\'s own and a project\'s entry stay and are named', () => {
+      const r = m.phw(['install', '--yes', '--no-admin']);
       assert.equal(r.code, 0, r.out);
       const doc = json(m.p('.claude.json'));
       assert.deepEqual(Object.keys(doc.mcpServers).filter((n) => n !== 'chrome-devtools'), ['site-ga']);
@@ -144,11 +144,11 @@ describe('an install over 11.4.0', { skip: SKIP }, () => {
       assert.deepEqual(doc.mcpServers['site-ga'], site);
       assert.deepEqual(doc.projects, { '/work/x': project });
       assert.deepEqual(Object.keys(json(m.p(DATA + '/local-overlay/mcp-servers.json')).servers), ['site-rendered']);
-      const c = m.mhw(['check']);
+      const c = m.phw(['check']);
       assert.equal(c.code, 0, c.out);
       for (const out of [r.out, c.out]) {
-        for (const said of ['the server site-ga starts a file named analytics-read.js that mhw cannot show to be its own, so it stays', 'the server site-rendered starts',
-          'the server project-ga of the project /work/x starts a file named analytics-read.js; mhw does not touch a project\'s entry']) assert.ok(out.includes(said), said + '\n' + out);
+        for (const said of ['the server site-ga starts a file named analytics-read.js that phw cannot show to be its own, so it stays', 'the server site-rendered starts',
+          'the server project-ga of the project /work/x starts a file named analytics-read.js; phw does not touch a project\'s entry']) assert.ok(out.includes(said), said + '\n' + out);
         assert.doesNotMatch(out, /claude\.json(?:: | \()the server site-rendered/, 'nothing says a server stays that the next step takes out');
         assert.ok(!out.includes(site.args[0]), 'no value of an entry is printed');
       }

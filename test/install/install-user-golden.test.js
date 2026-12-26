@@ -1,12 +1,12 @@
 // S25 parity (#503, convention 3 of #470): the user-layer installer, global/install.sh until this slice and
-// `mhw install-user` (src/commands/install-user.js) since, end to end on a throwaway HOME.
+// `phw install-user` (src/commands/install-user.js) since, end to end on a throwaway HOME.
 //   golden: transcripts/<scenario>.json holds, per run of each scenario in cases.js (install, check, dry run,
 //           uninstall), the exit code, stdout, stderr and the HOME's tree (path, kind, mode, and each file's
 //           text, or its sha256 past 2 KiB), recorded from the base revision's install.sh.
-//   head:   the same runs of this tree's `mhw install-user`. A declared scenario has its Node transcript as
+//   head:   the same runs of this tree's `phw install-user`. A declared scenario has its Node transcript as
 //           <scenario>.node.json, and the difference is named in expected-differences.json.
 //   live:   while the base revision still holds install.sh (until this slice merges), both run on the same
-//           inputs. MHW_UPDATE_GOLDEN=1 rewrites the goldens from the base side (and the declared Node ones).
+//           inputs. PHW_UPDATE_GOLDEN=1 rewrites the goldens from the base side (and the declared Node ones).
 // Both sides run a tree assembled in the scenario's directory from their own src/ and bin/ and the
 // frozen inputs of test/golden/S25/inputs (the global brief, the floor, the allow list, the clipboard
 // defaults, the policy MCP servers, an owner overlay and the method), so a later change to those sources
@@ -21,7 +21,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { readGolden, writeGolden, goldenPath, UPDATE } from '../helpers/golden.js';
+import { readGolden, writeGolden, goldenPath, asRecorded, renamed, copyRenamed, UPDATE } from '../helpers/golden.js';
 import { apply as applyChange, baseRevision, assertTranscriptInventory } from '../helpers/install-golden.js';
 import { extractRevision, normalise } from '../helpers/parity.js';
 import { SCENARIOS } from './cases.js';
@@ -51,13 +51,13 @@ function freshDir(label) {
  */
 export function assemble(source, dest, shell) {
   for (const p of ['src', 'bin', 'package.json', '.bumpversion.toml']) fs.cpSync(path.join(source, p), path.join(dest, p), { recursive: true });
-  fs.cpSync(path.join(INPUTS, 'global'), path.join(dest, 'global'), { recursive: true });
+  copyRenamed(path.join(INPUTS, 'global'), path.join(dest, 'global'));
   // The method is a frozen input too: hooks-managed-and-method installs it and the tree pins each file's sha256,
   // so the checkout's own method/ would move the golden on every method change, and with install.sh retired
   // the golden can no longer be re-recorded. Copied from origin/rc/next at 7cfb551, the method the goldens hold, then
   // brought to the form the renderer requires (#757, named in expected-differences.json).
-  fs.cpSync(path.join(INPUTS, 'method'), path.join(dest, 'method'), { recursive: true });
-  fs.cpSync(path.join(INPUTS, 'overlay'), path.join(dest, 'overlay'), { recursive: true });
+  copyRenamed(path.join(INPUTS, 'method'), path.join(dest, 'method'));
+  copyRenamed(path.join(INPUTS, 'overlay'), path.join(dest, 'overlay'));
   if (shell) fs.copyFileSync(path.join(source, 'global', 'install.sh'), path.join(dest, 'global', 'install.sh'));
 }
 
@@ -81,7 +81,7 @@ function tree(dir, norm) {
         walk(r);
       } else {
         const text = stripMcpFile(norm(stripFile(fs.readFileSync(path.join(dir, r), 'utf8'))));
-        out.push({ path: r, kind: 'file', mode, data: text.length > 2048 ? 'sha256:' + crypto.createHash('sha256').update(text).digest('hex') : text });
+        out.push({ path: r, kind: 'file', mode, data: text.length > 2048 ? 'sha256:' + crypto.createHash('sha256').update(asRecorded(text)).digest('hex') : text });
       }
     }
   };
@@ -90,7 +90,7 @@ function tree(dir, norm) {
 }
 
 /**
- * Run one scenario on the given tree: its install.sh (shell) or its `mhw install-user` (node).
+ * Run one scenario on the given tree: its install.sh (shell) or its `phw install-user` (node).
  * @param {import('./cases.js').Scenario} sc @param {string} source @param {'shell' | 'node'} side
  */
 export function runScenario(sc, source, side) {
@@ -109,7 +109,7 @@ export function runScenario(sc, source, side) {
     let out = normalise(s, [[T, '<T>'], [process.execPath, '<NODE>'], [nodeReal, '<NODE>']]);
     out = out.replaceAll('<T>/home/Library/Application Support/Google/Chrome/Local State', '<CHROME_LOCAL_STATE>')
       .replaceAll('<T>/home/.config/google-chrome/Local State', '<CHROME_LOCAL_STATE>');
-    return out.replace(/^(WOULD WRITE .* \()\d+( bytes\):)$/gm, '$1<N>$2');
+    return renamed(out).replace(/^(WOULD WRITE .* \()\d+( bytes\):)$/gm, '$1<N>$2');
   };
   /** @param {string} v */
   const at = (v) => v.replace(/^T\//, T + '/');
@@ -117,7 +117,7 @@ export function runScenario(sc, source, side) {
   for (const r of sc.runs) {
     for (const c of r.before || []) apply(c);
     /** @type {Record<string, string>} */
-    const env = { PATH: '/usr/bin:/bin', HOME: d.H, LANG: 'C', TMPDIR: path.join(T, 'tmp'), SHELL: '/bin/zsh', MHW_NODE: process.execPath };
+    const env = { PATH: '/usr/bin:/bin', HOME: d.H, LANG: 'C', TMPDIR: path.join(T, 'tmp'), SHELL: '/bin/zsh', PHW_NODE: process.execPath };
     for (const [k, v] of Object.entries({ ...sc.env, ...r.env })) {
       if (v === null) delete env[k];
       else env[k] = at(v);
@@ -127,7 +127,7 @@ export function runScenario(sc, source, side) {
     args.push('--managed-root=' + path.join(T, 'admin'));
     const p = side === 'shell'
       ? spawnSync('/bin/sh', [path.join(treeDir, 'global', 'install.sh'), ...args], { encoding: 'utf8', env, cwd: T, timeout: 120000 })
-      : spawnSync(process.execPath, [path.join(treeDir, 'bin', 'mhw.js'), 'install-user', ...args], { encoding: 'utf8', env, cwd: T, timeout: 120000 });
+      : spawnSync(process.execPath, [path.join(treeDir, 'bin', 'phw.js'), 'install-user', ...args], { encoding: 'utf8', env, cwd: T, timeout: 120000 });
     runs.push({ run: r.label || r.args.join(' ') || 'install', code: p.status, stdout: stripOutput(norm(p.stdout)), stderr: stripOutput(norm(p.stderr)), tree: tree(d.H, norm) });
   }
   return runs;
@@ -153,26 +153,26 @@ function fold(runs, name) {
   });
 }
 
-// CI sets MHW_S25_LIVE_REQUIRED=1 in its S25 step: there, a base that still holds install.sh and cannot be
+// CI sets PHW_S25_LIVE_REQUIRED=1 in its S25 step: there, a base that still holds install.sh and cannot be
 // run (no base, not extractable) is a failure, not a skip. A base without install.sh retires the live arm.
-const LIVE_REQUIRED = process.env.MHW_S25_LIVE_REQUIRED === '1';
+const LIVE_REQUIRED = process.env.PHW_S25_LIVE_REQUIRED === '1';
 
 /** @param {import('node:test').TestContext} t @param {string} why */
 function skipOrFail(t, why) {
-  if (LIVE_REQUIRED) assert.fail('MHW_S25_LIVE_REQUIRED=1: ' + why);
+  if (LIVE_REQUIRED) assert.fail('PHW_S25_LIVE_REQUIRED=1: ' + why);
   t.skip(why);
 }
 
 /** The base revision extracted once, or null with the reason. @returns {[string | null, string]} */
 function baseTree() {
   const base = baseRevision(ROOT);
-  if (!base) return [null, 'no base revision (MHW_PARITY_BASE, or the merge-base with origin/rc/next)'];
+  if (!base) return [null, 'no base revision (PHW_PARITY_BASE, or the merge-base with origin/rc/next)'];
   const dest = path.join(freshDir('base'), 'rev');
   if (!extractRevision(ROOT, base, dest)) return [null, 'the base revision ' + base + ' could not be extracted'];
   return [dest, base];
 }
 
-test('golden: mhw install-user matches the transcripts recorded from install.sh', { skip: (!POSIX && 'POSIX only') || (UPDATE && 'MHW_UPDATE_GOLDEN=1') }, () => {
+test('golden: phw install-user matches the transcripts recorded from install.sh', { skip: (!POSIX && 'POSIX only') || (UPDATE && 'PHW_UPDATE_GOLDEN=1') }, () => {
   assertTranscriptInventory(SLICE, SCENARIOS);
   for (const sc of SCENARIOS) {
     const want = readGolden(SLICE, 'transcripts/' + sc.name + (sc.declared ? '.node.json' : '.json'));
@@ -184,7 +184,7 @@ test('golden: mhw install-user matches the transcripts recorded from install.sh'
   }
 });
 
-test('live: install.sh at the base revision, and mhw install-user here, on the same inputs', { skip: !POSIX && 'POSIX only', timeout: 1800000 }, (t) => {
+test('live: install.sh at the base revision, and phw install-user here, on the same inputs', { skip: !POSIX && 'POSIX only', timeout: 1800000 }, (t) => {
   const [base, why] = baseTree();
   if (!base) return skipOrFail(t, why);
   if (!fs.existsSync(path.join(base, 'global', 'install.sh'))) {

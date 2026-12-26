@@ -36,7 +36,7 @@ after(() => cleanups.forEach((c) => c()));
 
 /** @param {string} label */
 function freshDir(label) {
-  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-allow-' + label + '-')));
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'phw-allow-' + label + '-')));
   cleanups.push(() => fs.rmSync(dir, { recursive: true, force: true }));
   return dir;
 }
@@ -71,7 +71,7 @@ test('the repository allow list parses against the repository floor', () => {
   assert.deepEqual(errors, []);
   assert.ok(parsed.narrow.cmd.length > 0 && parsed.wide.cmd.length > 0);
   assert.deepEqual(parsed.wide.deny, [], 'no allow of ours needs a fence');
-  assert.deepEqual(parsed.wide.route, [], 'no route since #593 (mhw milestone left the CLI)');
+  assert.deepEqual(parsed.wide.route, [], 'no route since #593 (phw milestone left the CLI)');
   assert.deepEqual(parsed.narrow.runner, []);
   assert.deepEqual(parsed.narrow.route, []);
 });
@@ -80,7 +80,7 @@ test('the repository allow list parses against the repository floor', () => {
 const BAD = ['wide cmd git push', 'narrow cmd sudo -n', 'narrow cmd git *', 'loose cmd git status', 'wide tool Edit',
   'wide cmd python3', 'wide cmd python3.12 -m pytest', 'narrow cmd bash', 'narrow cmd sh -c', 'wide cmd env',
   'wide cmd xargs', 'wide cmd node', 'wide cmd perl', 'wide cmd ruby', 'wide cmd zsh', 'wide runner npm test',
-  'wide runner make test', 'narrow cmd ./workstation status', 'narrow cmd mhw status', 'wide cmd workstation', 'wide cmd /bin/sh',
+  'wide runner make test', 'narrow cmd ./workstation status', 'narrow cmd phw status', 'wide cmd workstation', 'wide cmd /bin/sh',
   'narrow cmd git diff', 'narrow cmd git log --oneline', 'narrow cmd git show', 'narrow cmd git grep',
   'narrow cmd git blame', 'narrow cmd git ls-files', 'narrow cmd git branch --list', 'narrow cmd git fetch',
   'wide cmd git add', 'wide cmd git commit', 'wide cmd git commit -F', 'wide cmd git worktree add',
@@ -94,10 +94,10 @@ const BAD = ['wide cmd git push', 'narrow cmd sudo -n', 'narrow cmd git *', 'loo
   'wide cmd gh pr --repo=o', 'wide cmd gh pr view -Ro',
   'wide cmd GIT_CONFIG_PARAMETERS=x git log', 'narrow cmd GIT_PAGER=x git status',
   'wide deny GIT_PAGER=x git diff',
-  'wide script python3 milestone-read.py', 'narrow route mhw milestone read',
-  'wide route mhw milestone create', 'wide route mhw milestone', 'wide route mhw',
-  'wide route mhw install', 'wide route workstation milestone read', 'wide route mhw milestone read 7',
-  'wide route mhw milestone read --repo', 'wide cmd mhw milestone read',
+  'wide script python3 milestone-read.py', 'narrow route phw milestone read',
+  'wide route phw milestone create', 'wide route phw milestone', 'wide route phw',
+  'wide route phw install', 'wide route workstation milestone read', 'wide route phw milestone read 7',
+  'wide route phw milestone read --repo', 'wide cmd phw milestone read',
   // Added in the port: each remaining branch of the checks.
   'wide', 'narrow cmd', 'wide runner sh .x.sh', 'wide runner sh a//b.sh', 'wide runner sh .sh', 'wide runner bash a/./b.sh',
   'wide runner python3 -I -X x.py', 'narrow cmd pypy3 x', 'narrow cmd perl5.30 x', 'narrow cmd gh api x', 'wide cmd git pull',
@@ -120,7 +120,7 @@ test('an option before the gh or git subcommand is refused for that reason (QA B
 
 test('valid entries of each kind are accepted', () => {
   for (const good of ['narrow cmd git status', 'wide cmd git add --', 'wide cmd git commit -m', 'wide runner sh global/x.sh',
-    'wide runner python3 -B -I a/b-c/d_e.f.py', 'wide runner bash -x.sh', 'wide route mhw milestone read', 'wide deny git diff --no-index',
+    'wide runner python3 -B -I a/b-c/d_e.f.py', 'wide runner bash -x.sh', 'wide route phw milestone read', 'wide deny git diff --no-index',
     'narrow cmd pythonic x', 'wide cmd gh pr view']) {
     assert.deepEqual(parseList(good + '\nnarrow cmd git status\n', FLOOR.cmd).errors, [], good);
   }
@@ -363,7 +363,7 @@ function stepArgs(d) {
     home,
     args: /** @type {Record<string, string>} */ ({ '--phase': 'step', '--mode': 'install', '--stamp': STAMP, '--source': conf,
       '--retired': path.join(d, 'allow-retired.conf'), '--floor-words': f.cmd, '--floor-claude': f.claude, '--managed-root': root,
-      '--settings': home + '/.claude/settings.json', '--home': home, '--codex-home': '', '--repo-root': d, '--cmd': './mhw' }),
+      '--settings': home + '/.claude/settings.json', '--home': home, '--codex-home': '', '--repo-root': d, '--cmd': './phw' }),
   };
 }
 
@@ -423,7 +423,7 @@ test('each tier input missing renders the narrow tier and the RISK line (the mai
     const perms = /** @type {Map<string, any>} */ (/** @type {Map<string, any>} */ (s).get('permissions'));
     assert.ok(!perms.has('defaultMode'), where + ': no permission mode');
     const allow = /** @type {string[]} */ (perms.get('allow'));
-    assert.ok(!allow.some((a) => /^Bash\((git diff|git commit|git add|python3|sh|mhw) /.test(a)), where + ': no wide rule');
+    assert.ok(!allow.some((a) => /^Bash\((git diff|git commit|git add|python3|sh|phw) /.test(a)), where + ': no wide rule');
   }
 });
 
@@ -470,7 +470,7 @@ test('the retired list skips blank and comment lines, and keeps a carriage retur
 
 test('npmPackage: a real directory under node_modules with package.json and no .git', { skip: !POSIX && 'POSIX paths' }, () => {
   const d = freshDir('npm');
-  const pkg = path.join(d, 'lib', 'node_modules', 'mhw');
+  const pkg = path.join(d, 'lib', 'node_modules', 'phw');
   fs.mkdirSync(pkg, { recursive: true });
   assert.equal(npmPackage(pkg), null, 'no package.json');
   fs.writeFileSync(path.join(pkg, 'package.json'), '{}');
@@ -478,7 +478,7 @@ test('npmPackage: a real directory under node_modules with package.json and no .
   fs.symlinkSync('/nowhere', path.join(pkg, '.git'));
   assert.equal(npmPackage(pkg), null, 'a dangling .git link');
   fs.rmSync(path.join(pkg, '.git'));
-  const link = path.join(d, 'node_modules', 'mhw');
+  const link = path.join(d, 'node_modules', 'phw');
   fs.mkdirSync(path.dirname(link));
   fs.symlinkSync(path.join(d, 'checkout'), link);
   fs.mkdirSync(path.join(d, 'checkout'));
@@ -494,17 +494,17 @@ const PARSED = parseList(SOURCE, FLOOR.cmd).parsed;
 // ---- install.sh end to end (the shell suite's cases 1 to 7 and 9) ----------------------------------
 
 const JQ = which('jq');
-// The user-layer installer, `mhw install-user` (global/install.sh until #503), run on this node.
-const INSTALL = path.join(ROOT, 'bin', 'mhw.js');
-/** The admin-layer installer, `mhw install-admin` (global/install-managed.sh until #496), on this node. */
-const MANAGED = [path.join(ROOT, 'bin', 'mhw.js'), 'install-admin'];
+// The user-layer installer, `phw install-user` (global/install.sh until #503), run on this node.
+const INSTALL = path.join(ROOT, 'bin', 'phw.js');
+/** The admin-layer installer, `phw install-admin` (global/install-managed.sh until #496), on this node. */
+const MANAGED = [path.join(ROOT, 'bin', 'phw.js'), 'install-admin'];
 const E2E = !POSIX ? 'POSIX only (install.sh)' : (!JQ && 'jq is not on PATH');
 
 /** @param {string} home @param {Record<string, string>} [extra] */
 function env(home, extra = {}) {
   /** @type {Record<string, string>} */
   const e = { PATH: process.env.PATH || '', HOME: home, SHELL: '/bin/sh', TMPDIR: process.env.TMPDIR || os.tmpdir(),
-    MHW_NODE: process.execPath, LANG: 'C', ...extra };
+    PHW_NODE: process.execPath, LANG: 'C', ...extra };
   return e;
 }
 
@@ -592,7 +592,7 @@ test('install.sh: narrow without an admin floor, wide with it, narrow again with
   for (const a of ['Bash(git switch -c:*)', 'Bash(git add --:*)', 'Bash(git commit -m:*)', ...ghApi.claudeAllow]) assert.ok(allowOf(s).includes(a), a);
   // Behind the admin layer the user layer keeps no copy of the list, only the Edit deny of the script it allows.
   assert.deepEqual(denyOf(s), ['Edit(/' + script + ')']);
-  assert.equal(allowOf(s).filter((a) => a.startsWith('Bash(mhw') || a.startsWith('Bash(workstation')).length, 0, 'no mhw route since #593');
+  assert.equal(allowOf(s).filter((a) => a.startsWith('Bash(phw') || a.startsWith('Bash(workstation')).length, 0, 'no phw route since #593');
 
   // Deny beats allow: no rendered allow rule overlaps a rule of the deny list.
   const allowWords = allowOf(s).filter((a) => a.startsWith('Bash(') && a.endsWith(':*)')).map((a) => a.slice(5, -3));
@@ -608,7 +608,7 @@ test('install.sh: narrow without an admin floor, wide with it, narrow again with
 });
 
 test('install.sh: invalid entries stop the run before anything is written', { skip: E2E }, () => {
-  for (const bad of ['wide cmd git push', 'narrow cmd sh -c', 'wide route mhw install', 'narrow cmd GIT_PAGER=x git status']) {
+  for (const bad of ['wide cmd git push', 'narrow cmd sh -c', 'wide route phw install', 'narrow cmd GIT_PAGER=x git status']) {
     const d = freshDir('bad');
     const ov = path.join(d, 'ov');
     fs.mkdirSync(ov);
@@ -636,8 +636,8 @@ function snapshot(dir) {
 const NO_NODE = POSIX ? pathWithoutNode() : null;
 /** @type {Array<[string, () => Record<string, string>, string | false]>} */
 const NODELESS = [
-  ['MHW_NODE is not node', () => ({ MHW_NODE: '/usr/bin/true' }), false],
-  ['no node on PATH', () => ({ MHW_NODE: '', PATH: /** @type {string} */ (NO_NODE) }),
+  ['PHW_NODE is not node', () => ({ PHW_NODE: '/usr/bin/true' }), false],
+  ['no node on PATH', () => ({ PHW_NODE: '', PATH: /** @type {string} */ (NO_NODE) }),
     NO_NODE ? false : 'jq shares its directory with node on this machine, so PATH cannot hold one without the other'],
 ];
 for (const tier of ['narrow', 'wide']) for (const [how, extra, cannot] of NODELESS) {
@@ -653,7 +653,7 @@ for (const tier of ['narrow', 'wide']) for (const [how, extra, cannot] of NODELE
     const before = snapshot(h);
     r = install(h, ['--uninstall'], extra());
     assert.equal(r.code, 2, r.out);
-    assert.match(r.out, /^REFUSE  uninstall: the allow list this installer wrote cannot be removed without node, .*nothing uninstalled\. Re-run with node 26 or later on PATH \(or MHW_NODE\)$/m);
+    assert.match(r.out, /^REFUSE  uninstall: the allow list this installer wrote cannot be removed without node, .*nothing uninstalled\. Re-run with node 26 or later on PATH \(or PHW_NODE\)$/m);
     assert.deepEqual(snapshot(h), before, 'nothing uninstalled');
     // With a node, the same uninstall removes both.
     r = install(h, ['--uninstall']);
@@ -673,7 +673,7 @@ test('install.sh: the no-node uninstall guard refuses while the ownership key is
   fs.mkdirSync(path.join(d, 'root'));
   assert.equal(install(h, ['--managed-root=' + path.join(d, 'root')]).code, 0);
   const before = snapshot(h);
-  const r = install(h, ['--uninstall'], { MHW_NODE: '/usr/bin/true' });
+  const r = install(h, ['--uninstall'], { PHW_NODE: '/usr/bin/true' });
   assert.equal(r.code, 2, r.out);
   assert.match(r.out, /^REFUSE  uninstall: the allow list this installer wrote cannot be removed without node/m);
   assert.deepEqual(snapshot(h), before);
@@ -787,26 +787,26 @@ test('install.sh: an uninstall without node and nothing of the allow list left s
   const h = path.join(d, 'home');
   fs.mkdirSync(h + '/.claude', { recursive: true });
   fs.writeFileSync(h + '/.claude/settings.json', '{"permissions": {"allow": ["Bash(make:*)"]}}\n');
-  const r = install(h, ['--uninstall'], { MHW_NODE: '/usr/bin/true' });
+  const r = install(h, ['--uninstall'], { PHW_NODE: '/usr/bin/true' });
   assert.equal(r.code, 2, r.out);
   assert.match(r.out, /^REFUSE  the allow list: \/usr\/bin\/true did not run as node; nothing written$/m);
   assert.doesNotMatch(r.out, /^REFUSE  uninstall:/m);
 });
 
-test('install.sh: a MHW_NODE that does not run as node is refused, never a silent success (lens A1)', { skip: E2E }, () => {
+test('install.sh: a PHW_NODE that does not run as node is refused, never a silent success (lens A1)', { skip: E2E }, () => {
   const d = freshDir('a1');
   const h = path.join(d, 'home');
-  const r = install(h, ['--overlay=none', '--managed-root=' + d], { MHW_NODE: '/usr/bin/true' });
+  const r = install(h, ['--overlay=none', '--managed-root=' + d], { PHW_NODE: '/usr/bin/true' });
   assert.notEqual(r.code, 0, r.out);
   assert.match(r.out, /^REFUSE  the allow list: \/usr\/bin\/true did not run as node; nothing written$/m);
 });
 
-test('install.sh: an absolute MHW_NODE that is not executable is refused and no allow file is written', { skip: E2E }, () => {
+test('install.sh: an absolute PHW_NODE that is not executable is refused and no allow file is written', { skip: E2E }, () => {
   const d = freshDir('badnode');
   const h = path.join(d, 'home');
-  const r = install(h, ['--overlay=none', '--managed-root=' + d], { MHW_NODE: path.join(d, 'no-node') });
+  const r = install(h, ['--overlay=none', '--managed-root=' + d], { PHW_NODE: path.join(d, 'no-node') });
   assert.notEqual(r.code, 0);
-  assert.match(r.out, /^REFUSE  the allow list: MHW_NODE \(.*no-node\) is not an executable file; nothing written$/m);
+  assert.match(r.out, /^REFUSE  the allow list: PHW_NODE \(.*no-node\) is not an executable file; nothing written$/m);
 });
 
 test('install.sh: the owner\'s rules and mode survive install and uninstall', { skip: E2E }, () => {
@@ -832,14 +832,14 @@ test('install.sh: the owner\'s rules and mode survive install and uninstall', { 
 test('install.sh: an npm layout Edit-denies its own package directory, a checkout or a copy does not', { skip: E2E }, () => {
   for (const layout of ['npm', 'copy', 'npm-with-git']) {
     const d = freshDir(layout);
-    const pkg = layout === 'copy' ? path.join(d, 'plain-copy', 'mhw') : path.join(d, 'lib', 'node_modules', 'mhw');
+    const pkg = layout === 'copy' ? path.join(d, 'plain-copy', 'phw') : path.join(d, 'lib', 'node_modules', 'phw');
     fs.mkdirSync(pkg, { recursive: true });
     for (const x of ['global', 'overlay', 'bin', 'src', 'method']) fs.cpSync(path.join(ROOT, x), path.join(pkg, x), { recursive: true });
     for (const x of ['.bumpversion.toml', 'package.json', '.workstation-archive']) fs.copyFileSync(path.join(ROOT, x), path.join(pkg, x));
     if (layout === 'npm-with-git') fs.writeFileSync(path.join(pkg, '.git'), 'gitdir: /nowhere\n');
     const h = path.join(d, 'home');
     fs.mkdirSync(h);
-    const p = spawnSync(process.execPath, [path.join(pkg, 'bin', 'mhw.js'), 'install-user', '--managed-root=' + path.join(d, 'root')], { encoding: 'utf8', env: env(h) });
+    const p = spawnSync(process.execPath, [path.join(pkg, 'bin', 'phw.js'), 'install-user', '--managed-root=' + path.join(d, 'root')], { encoding: 'utf8', env: env(h) });
     assert.equal(p.status, 0, layout + p.stdout + p.stderr);
     const whole = denyOf(h + '/.claude/settings.json').filter((x) => /^Edit\(\/\/.*\/\*\*\)$/.test(x));
     assert.deepEqual(whole, layout === 'npm' ? ['Edit(/' + fs.realpathSync(pkg) + '/**)'] : [], layout);
@@ -906,17 +906,17 @@ test('#727: the rule admits the github command and no other node invocation', ()
   }
 });
 
-test('#733: the allow list\'s dry run never prints a settings env value (the owner\'s MHW_BLOCK_TERMS)', { skip: !POSIX && 'POSIX paths' }, () => {
+test('#733: the allow list\'s dry run never prints a settings env value (the owner\'s PHW_BLOCK_TERMS)', { skip: !POSIX && 'POSIX paths' }, () => {
   const d = freshDir('envmask');
   const { home, args } = stepArgs(d);
   fs.mkdirSync(home + '/.claude', { recursive: true });
   const value = 'employer-client=Examplecorp Holdings;colleague=Zelia Placeholder';
-  fs.writeFileSync(home + '/.claude/settings.json', JSON.stringify({ env: { MHW_BLOCK_TERMS: value } }, null, 2));
+  fs.writeFileSync(home + '/.claude/settings.json', JSON.stringify({ env: { PHW_BLOCK_TERMS: value } }, null, 2));
   args['--mode'] = 'dry-run';
   const r = run(argv(args), 'linux');
   assert.equal(r.code, 0, r.err);
   assert.match(r.out, /WOULD MERGE /);
-  assert.match(r.out, /"MHW_BLOCK_TERMS": "<value hidden>"/, 'the key stays visible');
+  assert.match(r.out, /"PHW_BLOCK_TERMS": "<value hidden>"/, 'the key stays visible');
   for (const v of [value, 'Examplecorp', 'examplecorp', 'Zelia', 'zelia', 'placeholder']) assert.ok(!(r.out + r.err).includes(v), v);
 });
 

@@ -47,7 +47,7 @@ the largest part among them.
 
 `.bumpversion.toml`, at the repository's root, holds the version and the list of files that carry it. **The delivery gates
 Action applies the rule in every project**: gate `version` is the required check, and gate `version-tag` makes the tag
-after the merge. `/github-actions` has the wiring. mhw itself runs the same script, `src/commands/release-bump.js`,
+after the merge. `/github-actions` has the wiring. phw itself runs the same script, `src/commands/release-bump.js`,
 from its own checkout.
 ```toml
 [tool.bumpversion]
@@ -72,7 +72,7 @@ repository that ships it, generated from it at build time, never typed twice. An
 file is deleted or no longer has a version there.
 
 **The version commit in another project is made by hand**: change the version in `.bumpversion.toml` and in every file it
-lists, in one commit. A refusal of the check names the version to write. Do not copy mhw's script into a project: the copy
+lists, in one commit. A refusal of the check names the version to write. Do not copy phw's script into a project: the copy
 ages.
 
 ## Release notes

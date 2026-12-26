@@ -1,15 +1,15 @@
-// Takes out the site-analytics read server an earlier release brought, which mhw no longer has: the site that uses it
+// Takes out the site-analytics read server an earlier release brought, which phw no longer has: the site that uses it
 // keeps its own. Its file left this package, so an entry that still starts it could only fail. retired-harnesses.js
 // runs this after its own cleanup, in the same modes and into the same directory of copies.
 //
-// An MCP server entry goes when it starts mhw's own copy, <mhw>/src/mcp/analytics-read.js, through mhw's launcher or not,
+// An MCP server entry goes when it starts phw's own copy, <phw>/src/mcp/analytics-read.js, through phw's launcher or not,
 // whatever its name: in Claude Code's ~/.claude.json, in Claude desktop's configuration, and in the owner's own
-// definition, <data dir>/local-overlay/mcp-servers.json. The copy is mhw's when <mhw> is mhw's package (its package.json,
-// or npm's node_modules/mhw), or when nothing is at that path any more and mhw's record says mhw wrote that entry. Its
+// definition, <data dir>/local-overlay/mcp-servers.json. The copy is phw's when <phw> is phw's package (its package.json,
+// or npm's node_modules/mhw: every release that had the server used that name), or when nothing is at that path any more and phw's record says phw wrote that entry. Its
 // name then leaves that record. Nothing else in those files moves.
 //
-// Named, never touched: an entry that starts a file of that name mhw cannot show to be its own (a site's own server, for
-// one), an entry of one project in ~/.claude.json, a symbolic link, and a file mhw cannot parse that names the server.
+// Named, never touched: an entry that starts a file of that name phw cannot show to be its own (a site's own server, for
+// one), an entry of one project in ~/.claude.json, a symbolic link, and a file phw cannot parse that names the server.
 //
 // Every file is copied first, 0600 (src/lib/retire-files.js); no value of an entry is ever printed. The credential in
 // the Keychain is not read and not removed: the last line names it. node: modules only.
@@ -38,30 +38,30 @@ const starting = (servers) => (isObject(servers) ? Object.keys(servers).flatMap(
 }) : []);
 
 /**
- * Is the file at this path mhw's own? Its package says so: package.json, or the place npm gave it when that is gone.
- * Else only mhw's record can, and only when nothing is there any more: a file that exists outside mhw is somebody's.
- * @param {string} at @param {boolean} recorded mhw's record names the entry
+ * Is the file at this path phw's own? Its package says so: package.json, or the place npm gave it when that is gone.
+ * Else only phw's record can, and only when nothing is there any more: a file that exists outside phw is somebody's.
+ * @param {string} at @param {boolean} recorded phw's record names the entry
  */
-function isMhws(at, recorded) {
+function isPhws(at, recorded) {
   const root = at.replace(STARTS, '');
   if (/(?:^|[\\/])node_modules[\\/]mhw$/.test(root)) return true;
   try {
     if (JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))?.name === 'mhw') return path.isAbsolute(at);
   } catch {
-    // no package there, or not one mhw can read
+    // no package there, or not one phw can read
   }
   return recorded && path.isAbsolute(at) && !lstat(at);
 }
 
 /** The servers of single projects in ~/.claude.json that start a file of that name. @param {string} file @param {unknown} projects @returns {Left[]} */
 const inProjects = (file, projects) => (isObject(projects) ? Object.entries(projects).flatMap(([dir, p]) => (isObject(p) ? starting(p.mcpServers) : [])
-  .map(([n]) => ({ file, why: 'the server ' + n + ' of the project ' + dir + ' starts a file named ' + FILE + '; mhw does not touch a project\'s entry. If it was mhw\'s, take it out by hand' }))) : []);
+  .map(([n]) => ({ file, why: 'the server ' + n + ' of the project ' + dir + ' starts a file named ' + FILE + '; phw does not touch a project\'s entry. If it was phw\'s, take it out by hand' }))) : []);
 
 /**
  * What one file needs: an edit, nothing, or why it is left. It throws nothing.
  * @param {string} file @param {string} member the object that holds the servers @param {string[]} stops
- * @param {string[]} recorded the servers mhw's record names for this file
- * @param {boolean} rendered a file mhw rendered into: the MCP step takes out, or names, each recorded server (#759)
+ * @param {string[]} recorded the servers phw's record names for this file
+ * @param {boolean} rendered a file phw rendered into: the MCP step takes out, or names, each recorded server (#759)
  * @returns {Edit | Left | null}
  */
 function editOf(file, member, stops, recorded, rendered) {
@@ -69,19 +69,19 @@ function editOf(file, member, stops, recorded, rendered) {
   if (!st) return null;
   const read = readStrict(file);
   if (!read?.text.includes(FILE)) return null;
-  const left = (/** @type {string} */ why) => ({ file, why: why + '; it names ' + FILE + ', so if a server there starts mhw\'s own, take that one out by hand' });
+  const left = (/** @type {string} */ why) => ({ file, why: why + '; it names ' + FILE + ', so if a server there starts phw\'s own, take that one out by hand' });
   if (!st.isFile() || linked(file, stops)) return left('reached through a symbolic link, so it is not touched');
   try {
     const doc = JSON.parse(read.text);
     const found = starting(doc?.[member]);
-    const names = found.filter(([n, at]) => isMhws(at, recorded.includes(n))).map(([n]) => n);
+    const names = found.filter(([n, at]) => isPhws(at, recorded.includes(n))).map(([n]) => n);
     const others = found.filter(([n]) => !names.includes(n) && !(rendered && recorded.includes(n))).map(([n]) => ({ file, why: 'the server ' + n + ' starts a file named ' + FILE
-      + ' that mhw cannot show to be its own, so it stays' }));
+      + ' that phw cannot show to be its own, so it stays' }));
     let { text } = read;
     for (const n of names) text = editMember(text, [member, n]);
     return { file, text, base: read.sha, names, left: [...others, ...inProjects(file, doc?.projects)] };
   } catch (e) {
-    return left(e instanceof JsonEditError ? e.message : 'mhw cannot parse it');
+    return left(e instanceof JsonEditError ? e.message : 'phw cannot parse it');
   }
 }
 
@@ -96,7 +96,7 @@ function files(home, dataDir, env) {
 }
 
 /**
- * mhw's record of the servers it wrote, without the names this run takes out of each surface; null when it says
+ * phw's record of the servers it wrote, without the names this run takes out of each surface; null when it says
  * nothing about them.
  * @param {string} dataDir @param {Map<string, string[]>} gone the names, by surface @returns {Edit | null}
  */
@@ -118,7 +118,7 @@ function recordOf(dataDir, gone) {
   }
 }
 
-/** The names mhw's record holds, by surface; {} when there is no record it can read. @param {string} dataDir @returns {Record<string, string[]>} */
+/** The names phw's record holds, by surface; {} when there is no record it can read. @param {string} dataDir @returns {Record<string, string[]>} */
 function recordedNames(dataDir) {
   try {
     const surfaces = JSON.parse(readStrict(dataDir + '/mcp-managed.json')?.text ?? '{}')?.surfaces;
@@ -131,7 +131,7 @@ function recordedNames(dataDir) {
 /** The check line; 1 when install would change a file. @param {Edit[]} edits @param {Left[]} left @param {Env} env @param {(line: string) => void} say */
 function sayCheck(edits, left, env, say) {
   const kept = left.length ? left.length + ' left for you: ' + left.map((l) => l.file + ' (' + l.why + ')').join(', ') : '';
-  if (edits.length) say('STALE   ' + ANALYTICS_LEFT + edits.length + ' file(s) still start it; ' + (env.MHW_CMD || './mhw') + ' install takes it out' + (kept ? '; ' + kept : ''));
+  if (edits.length) say('STALE   ' + ANALYTICS_LEFT + edits.length + ' file(s) still start it; ' + (env.PHW_CMD || './phw') + ' install takes it out' + (kept ? '; ' + kept : ''));
   else if (kept) say('NOTE    ' + ANALYTICS_LEFT + kept);
   return edits.length ? 1 : 0;
 }
@@ -149,7 +149,7 @@ function plan(home, dataDir, env, stops) {
   const gone = new Map();
   const recorded = recordedNames(dataDir);
   for (const { file, member, surface } of files(home, dataDir, env)) {
-    // The definition is what mhw rendered every surface from, so a name recorded for any of them is one it read there.
+    // The definition is what phw rendered every surface from, so a name recorded for any of them is one it read there.
     const e = editOf(file, member, stops, surface ? recorded[surface] ?? [] : Object.values(recorded).flat(), Boolean(surface));
     if (e === null) continue;
     if ('why' in e) {
@@ -174,7 +174,7 @@ export function retireAnalytics(mode, env, say, { home, dataDir, copies }) {
   const { edits, left, gone } = plan(home, dataDir, env, stops);
   if (mode === 'check') return sayCheck(edits, left, env, say);
   if (mode === 'dry-run') {
-    for (const e of edits) say('WOULD CHANGE ' + e.file + ' (the MCP server ' + e.names.join(', ') + ', which starts ' + FILE + ', out; mhw no longer has it)');
+    for (const e of edits) say('WOULD CHANGE ' + e.file + ' (the MCP server ' + e.names.join(', ') + ', which starts ' + FILE + ', out; phw no longer has it)');
     for (const l of left) say('LEFT    ' + l.file + ': ' + l.why);
     return 0;
   }
@@ -194,12 +194,12 @@ export function retireAnalytics(mode, env, say, { home, dataDir, copies }) {
     }
   };
   edits.forEach(one);
-  // The record says what mhw wrote there: it stays whole while a file it describes could not be changed.
+  // The record says what phw wrote there: it stays whole while a file it describes could not be changed.
   const record = failed.length ? null : recordOf(dataDir, gone);
   if (record) one(record);
   if (done) {
-    say('RETIRED the site-analytics read server is no longer part of mhw: a site that uses it declares its own. Its credential, if you stored '
-      + 'one, is still in the login Keychain as ' + KEY_ITEM + '; mhw does not remove it');
+    say('RETIRED the site-analytics read server is no longer part of phw: a site that uses it declares its own. Its credential, if you stored '
+      + 'one, is still in the login Keychain as ' + KEY_ITEM + '; phw does not remove it');
     say('RETIRED a copy of each file, as it was, is kept in ' + dir + ' (0600; delete it when you no longer need it)');
   }
   for (const l of [...left, ...failed]) say('LEFT    ' + l.file + ': ' + l.why);

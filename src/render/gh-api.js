@@ -1,4 +1,4 @@
-// The `gh api` calls mhw pre-authorises. The source is global/gh-api.conf, read here; src/render/allow-list.js
+// The `gh api` calls phw pre-authorises. The source is global/gh-api.conf, read here; src/render/allow-list.js
 // renders it when run with --gh-api=<that file>. Only the spelling with the endpoint first is allowed, and only
 // for the repositories <overlay>/gh-api.conf names ("allow-repo <owner>/<repo>"): with none named, no rule is
 // rendered and every such call is judged like any other command.

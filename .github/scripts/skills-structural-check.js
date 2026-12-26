@@ -1,5 +1,5 @@
 // skills-structural-check (#553, slice (b) of #531): the CI half of the owner's ruling D1 on #531
-// (https://github.com/tedeuxx/mhw/issues/531#issuecomment-7050884946): CI keeps a structural, deterministic
+// (https://github.com/tedeuxx/phw/issues/531#issuecomment-7050884946): CI keeps a structural, deterministic
 // eval of the method's skills that blocks; the model-graded eval runs locally before the release candidate
 // (slice (c)). It calls no model and opens no network connection: it reads method/ and docs/adr/ from the
 // checkout and renders the method in memory, writing nothing.

@@ -1,6 +1,6 @@
 // The review verdicts as commit statuses (Issue #591, ADR-0045): .github/scripts/review-status.js against
 // synthetic payloads only (o/r, example.invalid, SHAs of one repeated hex digit). The verdict and lens
-// cases are the removed `mhw delivery merge` gate's, now read as statuses instead of a merge decision.
+// cases are the removed `phw delivery merge` gate's, now read as statuses instead of a merge decision.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

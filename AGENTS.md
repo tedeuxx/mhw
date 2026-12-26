@@ -1,4 +1,4 @@
-# mhw — the brief for agents that work in this repository
+# phw — the brief for agents that work in this repository
 
 sphere: personal
 
@@ -10,7 +10,7 @@ authored, not generated.
 
 ## Mission
 
-**mhw is a governance reference for working with AI agents.** It proves, on one developer's daily work, a model
+**phw is a governance reference for working with AI agents.** It proves, on one developer's daily work, a model
 that a company could adopt: one versioned baseline that sets how agents work, what they may do alone and what
 stops them.
 
@@ -32,7 +32,7 @@ Before you add or change a rule, ask: **should another developer follow it too?*
   for others, and to the user layer: `profile.json` for preferences, `principles.md` for his principles, `third-party.md`
   for what he owes to others.
 
-Never write a personal rule, a name or a gender into the baseline. [How mhw is built, and why](docs/architecture.md)
+Never write a personal rule, a name or a gender into the baseline. [How phw is built, and why](docs/architecture.md)
 explains the design.
 
 ### What the protections cover
@@ -43,7 +43,7 @@ explains the design.
 - **Third parties' property**, by the rules of each developer's profile.
 
 On detection the response is **human-in-the-loop only, with no auditable record kept on the workstation**. **Nothing cleans a
-paste when it is pasted:** a credential or another fixed-format finding, and a term listed in `MHW_BLOCK_TERMS`, is caught
+paste when it is pasted:** a credential or another fixed-format finding, and a term listed in `PHW_BLOCK_TERMS`, is caught
 only when the prompt is **submitted**. A prompt hook on Claude Code blocks it and shows a redacted copy to send again.
 
 Operational judgement is delegated to the agent harness to minimise human error; legal responsibility stays with the owner.
@@ -93,7 +93,7 @@ For the owner of this repository, it must keep three things true on his machine:
 3. **Automatic versioning.** Every merge to `main` cuts a **purely numeric SemVer** tag (`vMAJOR.MINOR.PATCH`, no
    pre-release suffix) with the Node script `src/commands/release-bump.js`, configured in
    [`.bumpversion.toml`](.bumpversion.toml). The part bumped:
-   - **major** — only a break of the **public interface**: a command or option of the `mhw` CLI is removed or changes
+   - **major** — only a break of the **public interface**: a command or option of the `phw` CLI is removed or changes
      meaning, or the overlay schema the user writes becomes incompatible;
    - **minor** — a new functionality, including a new control, skill or harness;
    - **patch** — a fix or an incremental change to something that exists (method, skills, briefs, controls, docs, tests, CI).
@@ -107,7 +107,7 @@ For the owner of this repository, it must keep three things true on his machine:
 
 **This repository holds the protections** that every session passes through, and the source of
 the **way of working**, in `method/`: agents, the delivery loop and skills. The method may add controls and must never weaken
-the floor. `mhw install` carries it to the workstation. The `tadeumendonca-skills` plugin is a mirror generated from
+the floor. `phw install` carries it to the workstation. The `tadeumendonca-skills` plugin is a mirror generated from
 `method/` that nobody installs.
 
 The common brief is in the managed layer, which a project cannot exclude (the vendor's documentation, not measured), and it is still an instruction. The first
@@ -159,7 +159,7 @@ between the two is a defect.
 
 ### Always
 
-- **Cloud, no mhw**: no `mhw` on PATH, no `managed-by` in `~/.claude/CLAUDE.md`? Run `./mhw status --summary`, propose its
+- **Cloud, no phw**: no `phw` on PATH, no `managed-by` in `~/.claude/CLAUDE.md`? Run `./phw status --summary`, propose its
   `fix:`.
 - **No secret value is ever committed here** — not tokens, API keys, passwords, OAuth client secrets, service-account files, nor
   a config file copied verbatim from a machine that contains them. Reference secrets by name and location only.
@@ -167,7 +167,7 @@ between the two is a defect.
   Describe by sector or category.
 - **In every repository the owner authors, the root instruction file is `AGENTS.md` alone.** Do not add a `CLAUDE.md`,
   `.claude/CLAUDE.md` or `CLAUDE.local.md`, not even an `@AGENTS.md` bridge: any one of them makes Claude Code ignore
-  `AGENTS.md`. Keep `AGENTS.md` under 30,000 bytes (the suite holds it). `mhw status` names the first case; it is a check you
+  `AGENTS.md`. Keep `AGENTS.md` under 30,000 bytes (the suite holds it). `phw status` names the first case; it is a check you
   run, not a hook. The user-level brief stays `~/.claude/CLAUDE.md`.
 - **A control is reported at its real evidence level**: written, installed, loaded, enforced — four different claims. Never state
   the stronger one on evidence for the weaker.
@@ -184,26 +184,26 @@ The short form, so an agent reading only this file does not over-claim: what `rc
 and tested* (and probed in throwaway homes where the table says so); **none of that is installed on the owner's reference
 machine** until the release candidate merges and he installs it and runs the canary, in a fresh session.
 
-- **Install.** `npx -y github:tedeuxx/mhw install` is the one install command: one confirmation, the password once, on macOS and
-  Linux. Nothing is published to the npm registry. A failure can leave a partial install; the next `mhw install`, in a terminal,
+- **Install.** `npx -y github:tedeuxx/phw install` is the one install command: one confirmation, the password once, on macOS and
+  Linux. Nothing is published to the npm registry. A failure can leave a partial install; the next `phw install`, in a terminal,
   offers to roll it back from its write journal, after one `y`.
 - **The CLI** is six public commands (`install`, `update`, `uninstall`, `status`, `check`, `mcp`) and two documented internals
-  (`install-user`, `install-admin`). The profile and Chrome debugging steps run inside `mhw install`, which refuses a stale
+  (`install-user`, `install-admin`). The profile and Chrome debugging steps run inside `phw install`, which refuses a stale
   profile; the compiler is the script `node src/commands/profile.js`.
 - **Session-start model and effort.** Claude Code's model is the alias `opus[1m]`, at medium effort, from `overlay/model-defaults.json`
   through `src/render/model-defaults.js`. Install writes it over any other value, reports old -> new and records the replaced
   value, which uninstall restores. No default has been checked in a new session.
 - **The allow list.** Install removes the wildcard allows of `find` and `awk` from the Claude Code user allow list
   (`global/allow-retired.conf`), keeping a backup. It also takes out the shell start-up block that an earlier install wrote.
-  A leftover `aws-api` table or an enabled plugin is removed by hand; `mhw status` names the plugin.
+  A leftover `aws-api` table or an enabled plugin is removed by hand; `phw status` names the plugin.
 - **Outbound scan.** In an agent harness, the fixed-pattern check's `PreToolUse` hook blocks a `git push` or `gh pr create` that
   would send a fixed-format finding. The `outbound-scan` CI check runs the same engine from `.github/scripts/outbound-scan.js` on
   every pull request and prints `file:line`, the category and the length, never the text. The CI check never blocks; employer and
   client terms are not checked on the runner, and a push from the owner's own terminal is checked by nothing on the workstation.
-- **Owner-action queue.** Actions only the owner can take are Issues in mhw labelled `owner-action`, and `mhw status` shows their
+- **Owner-action queue.** Actions only the owner can take are Issues in phw labelled `owner-action`, and `phw status` shows their
   open count, or `not read` with a reason, never a false 0. Not shown on Windows.
 - **CI's operating systems.** The tests run on Linux on every pull request, on macOS only on the release candidate, and never on
   Windows. A defect only macOS shows is therefore found at the release candidate, not on the slice that brought it.
-- **Codex and Kiro.** `mhw install` writes nothing for either and removes what an earlier release wrote.
-- **Windows** means WSL or Git Bash, running the same `mhw install`. Under Git Bash everything is *written*, not tested by CI, and
+- **Codex and Kiro.** `phw install` writes nothing for either and removes what an earlier release wrote.
+- **Windows** means WSL or Git Bash, running the same `phw install`. Under Git Bash everything is *written*, not tested by CI, and
   no fixed-pattern hook is registered; WSL is Linux, not measured.

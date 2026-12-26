@@ -1,4 +1,4 @@
-// The parity harness (convention 3 of #470, D5). It runs one command of two mhw trees, each on its own
+// The parity harness (convention 3 of #470, D5). It runs one command of two phw trees, each on its own
 // throwaway HOME, and records what a user could observe: stdout, stderr, the exit code and the file tree
 // written under HOME (content, mode, symlink-ness). A normaliser replaces what legitimately differs
 // between two runs (the trees' and HOMEs' paths, stamps, timestamps) before the two are compared.
@@ -67,16 +67,19 @@ export function normalise(text, subs) {
     .replace(/\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:?\d{2})?/g, '<TIMESTAMP>');
 }
 
+/** The CLI entry of a tree: bin/phw.js, or bin/mhw.js in a revision from before the rename. @param {string} root */
+const entryOf = (root) => [path.join(root, 'bin', 'phw.js'), path.join(root, 'bin', 'mhw.js')].find((f) => fs.existsSync(f)) ?? path.join(root, 'bin', 'phw.js');
+
 /**
  * Run one case of the tree at root on a fresh throwaway HOME, and normalise the transcript.
- * @param {string} root an mhw tree (a checkout, or a revision extracted with extractRevision)
+ * @param {string} root a phw tree (a checkout, or a revision extracted with extractRevision)
  * @param {Case} c
  * @returns {Transcript}
  */
 export function transcript(root, c) {
   const h = throwawayHome('parity', c.env || {});
   try {
-    const p = spawnSync(process.execPath, [path.join(root, 'bin', 'mhw.js'), ...c.args], {
+    const p = spawnSync(process.execPath, [entryOf(root), ...c.args], {
       env: h.env, cwd: h.dir, encoding: 'utf8', timeout: 120000,
     });
     const subs = /** @type {Array<[string, string]>} */ ([
@@ -136,7 +139,7 @@ export function differences(base, head) {
 /**
  * Copy the working tree at repo (tracked and new files, as git lists them; never .git or node_modules)
  * into dest. Both sides of a comparison then run as a package does, with no .git beside them: a
- * checkout makes ./mhw answer differently (and `update` would check out a tag in it).
+ * checkout makes ./phw answer differently (and `update` would check out a tag in it).
  * @param {string} repo
  * @param {string} dest
  */
@@ -198,7 +201,7 @@ export function setRelease(dir, release) {
  * (a shallow clone), so a caller can skip with that reason.
  *
  * The extracted tree carries the release of repo's working tree, not its own: the release is an input every
- * install prints ("==> mhw <release> will change this workstation"), and a parity arm compares behaviour, not
+ * install prints ("==> phw <release> will change this workstation"), and a parity arm compares behaviour, not
  * which release each side was cut at. On the release candidate (PR #672) the head is the merge ref, which
  * carries main's bump commit, while the base is rc/next's tip, so the two releases differ there and nowhere
  * else; without this the live arms failed on that string alone.

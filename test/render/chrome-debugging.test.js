@@ -1,10 +1,10 @@
-// S09 parity (#480, convention 3 of #470): `mhw chrome-debugging` against the deleted
+// S09 parity (#480, convention 3 of #470): `phw chrome-debugging` against the deleted
 // global/chrome_debugging.py, on the cases of its own suite (chrome_debugging_test.py) plus the JSON
 // round-trip, path and argument forms it depends on. Every case runs on a throwaway HOME with a synthetic
 // Local State; the real Chrome profile is never read or written.
 //   golden: each case is run by the Node command in process (system pinned, "is Chrome running" answered
-//           by the case) on every OS, and in a node child that imports its main (through bin/mhw.js
-//           until #596, when `mhw chrome-debugging` left the CLI) with a pgrep stub on PATH (POSIX, the
+//           by the case) on every OS, and in a node child that imports its main (through bin/phw.js
+//           until #596, when `phw chrome-debugging` left the CLI) with a pgrep stub on PATH (POSIX, the
 //           running system). Each run is compared with the transcript recorded from the Python original:
 //           stdout, stderr, exit code, and every file under HOME after the run (its bytes and its mode).
 //   The live arm and its probe (test/helpers/chrome-debugging-probe.py) were deleted by #502 (S32 of
@@ -36,7 +36,7 @@ after(() => cleanups.forEach((c) => c()));
 
 /** A fresh, resolved directory under the OS temporary directory. */
 function freshDir() {
-  const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-s09-')));
+  const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'phw-s09-')));
   cleanups.push(() => {
     try {
       fs.chmodSync(dir, 0o700);
@@ -247,9 +247,9 @@ function spawn(cmd, env) {
   return { code: p.status ?? -1, stdout: p.stdout || '', stderr: p.stderr || '' };
 }
 
-// `mhw chrome-debugging` left the CLI at #596 (ADR-0057, the owner's ruling «Remover agora»): mhw install-user
+// `phw chrome-debugging` left the CLI at #596 (ADR-0057, the owner's ruling «Remover agora»): phw install-user
 // runs it in process. This runner keeps the process boundary and the real pgrep route: a node child that
-// imports the module's main, as bin/mhw.js did until #596, with the same arguments and environment.
+// imports the module's main, as bin/phw.js did until #596, with the same arguments and environment.
 const MAIN = 'const m = await import(process.argv[1]); process.exitCode = m.main(process.argv.slice(2), process.env);';
 /** @type {Runner} */
 const binRunner = { name: 'chrome-debugging.js main', system: () => cd.systemName(), run: (c, args, _home, env) => {
@@ -347,7 +347,7 @@ test('every case has a golden transcript, every golden a case, and every expecte
   }
 });
 
-test('golden: the Node command, in process and in a node child, matches the original\'s transcripts', { skip: UPDATE && 'MHW_UPDATE_GOLDEN=1' }, (t) => {
+test('golden: the Node command, in process and in a node child, matches the original\'s transcripts', { skip: UPDATE && 'PHW_UPDATE_GOLDEN=1' }, (t) => {
   /** @type {string[]} */
   const diffs = [];
   let compared = 0;
@@ -555,7 +555,7 @@ test('systemName is platform.system()\'s word', () => {
   assert.equal(cd.systemName(), t === 'Windows_NT' ? 'Windows' : t);
 });
 
-test('--mode=status prints the status line and exits 0, in a node child (bin/mhw.js until #596)', { skip: !POSIX && 'POSIX only' }, () => {
+test('--mode=status prints the status line and exits 0, in a node child (bin/phw.js until #596)', { skip: !POSIX && 'POSIX only' }, () => {
   const system = cd.systemName();
   if (!PROFILE_PARTS[/** @type {'Darwin'} */ (system)]) return;
   const home = freshDir();
@@ -565,11 +565,11 @@ test('--mode=status prints the status line and exits 0, in a node child (bin/mhw
   assert.equal(p.status, 0, p.stderr);
   assert.equal(p.stdout, 'no Chrome Local State found\n');
   assert.equal(p.stdout, cd.statusText(system, home) + '\n');
-  // The word itself is refused since #596: mhw install runs the toggle.
-  const viaBin = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), 'chrome-debugging', '--mode=status'],
+  // The word itself is refused since #596: phw install runs the toggle.
+  const viaBin = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'phw.js'), 'chrome-debugging', '--mode=status'],
     { env: { PATH: process.env.PATH || '', HOME: home }, encoding: 'utf8' });
   assert.equal(viaBin.status, 2);
-  assert.match(viaBin.stderr, /^mhw: chrome-debugging runs inside `mhw install` \(#596\)/);
+  assert.match(viaBin.stderr, /^phw: chrome-debugging runs inside `phw install` \(#596\)/);
 });
 
 test('main reads HOME from the environment it is given', () => {

@@ -102,7 +102,7 @@ export function enabledPlugins(env, wsRoot) {
 }
 
 export const METHOD_PLUGIN = 'tadeumendonca-skills';
-/** What the owner does about it: no mhw command edits a plugin. */
+/** What the owner does about it: no phw command edits a plugin. */
 export const PLUGIN_OFF = 'disable it with /plugin in Claude Code';
 
 /**

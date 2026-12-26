@@ -1,14 +1,14 @@
-// S22 parity (#493, convention 3 of #470): `mhw status` in Node (src/commands/status.js) against the
+// S22 parity (#493, convention 3 of #470): `phw status` in Node (src/commands/status.js) against the
 // deleted status view of global/workstation.py and global/owner_actions.py. Throwaway HOMEs, a throwaway
 // admin root and SYNTHETIC values only; gh is always a stand-in (test/status/cases.js), never the real one.
-// Each case (test/status/cases.js) runs its steps on a fresh HOME through `node <tree>/bin/mhw.js`, on a
+// Each case (test/status/cases.js) runs its steps on a fresh HOME through `node <tree>/bin/phw.js`, on a
 // copy of the tree with a synthetic provenance stamp (.workstation-archive) so both sides print the same
 // stamp, and a PATH holding only the tools the installers need, the stand-ins, /usr/bin and /bin.
 //   golden: each case runs on the head and is compared with the transcript recorded from the original
 //           (macOS, where the transcripts were recorded: the installers' target lists differ per OS).
 //   live:   where the base revision still holds owner_actions.py, the original runs beside the head on
-//           the same case (macOS and Linux). MHW_UPDATE_GOLDEN=1 rewrites the transcripts from the
-//           original side only. MHW_S22_LIVE_REQUIRED=1 turns a skip into a failure while the base
+//           the same case (macOS and Linux). PHW_UPDATE_GOLDEN=1 rewrites the transcripts from the
+//           original side only. PHW_S22_LIVE_REQUIRED=1 turns a skip into a failure while the base
 //           still holds it.
 // Every status step is also held read-only: the HOME and admin root are the same before and after it.
 // The intended differences are in test/golden/S22/expected-differences.json, with reasons.
@@ -38,8 +38,8 @@ const RECORDED = readGolden(SLICE, 'recorded-from.json');
 const COMMIT = 'c'.repeat(40);
 const TOOLS = ['node', 'python3', 'jq', 'git'];
 const h = throwawayHome('status-golden');
-// Development only: MHW_S22_ONLY=<case,...> plays (and with MHW_UPDATE_GOLDEN=1 records) those cases.
-const ONLY = (process.env.MHW_S22_ONLY || '').split(',').filter(Boolean);
+// Development only: PHW_S22_ONLY=<case,...> plays (and with PHW_UPDATE_GOLDEN=1 records) those cases.
+const ONLY = (process.env.PHW_S22_ONLY || '').split(',').filter(Boolean);
 const PLAYED = CASES.filter((c) => !ONLY.length || ONLY.includes(c.name));
 after(() => h.cleanup());
 
@@ -56,8 +56,8 @@ function archive(tree, describe) {
 }
 
 /**
- * A copy of tree under the test's directory, stamped v3.1.0 and with a .git marker, so mhw reads it as a
- * checkout (./mhw) while install.sh, finding no repository there, takes the stamp from the archive.
+ * A copy of tree under the test's directory, stamped v3.1.0 and with a .git marker, so phw reads it as a
+ * checkout (./phw) while install.sh, finding no repository there, takes the stamp from the archive.
  * @param {string} from @param {string} label
  */
 function prepare(from, label) {
@@ -161,7 +161,7 @@ test('every case has a golden transcript, every golden a case, and every expecte
   }
 });
 
-test('golden: the Node status view matches the transcripts of workstation.py', { skip: (!DARWIN && 'the transcripts were recorded on macOS; these cases run in CI on the release candidate only') || missing() || (UPDATE && 'MHW_UPDATE_GOLDEN=1') }, () => {
+test('golden: the Node status view matches the transcripts of workstation.py', { skip: (!DARWIN && 'the transcripts were recorded on macOS; these cases run in CI on the release candidate only') || missing() || (UPDATE && 'PHW_UPDATE_GOLDEN=1') }, () => {
   const tree = prepare(ROOT, 'head');
   /** @type {string[]} */
   const diffs = [];
@@ -176,7 +176,7 @@ test('live: the status view of the base revision\'s workstation.py, side by side
   const holds = why || (version !== RECORDED.cpython && 'needs CPython ' + RECORDED.cpython + ' (found ' + (version || 'none') + ')') || '';
   const base = holds || baseTree({ root: ROOT, dir: h.dir, holds: path.join('global', 'owner_actions.py') });
   if (!path.isAbsolute(base)) {
-    if (process.env.MHW_S22_LIVE_REQUIRED === '1' && !base.includes('has merged')) assert.fail('the live arm is required here: ' + base);
+    if (process.env.PHW_S22_LIVE_REQUIRED === '1' && !base.includes('has merged')) assert.fail('the live arm is required here: ' + base);
     t.skip(base);
     return;
   }

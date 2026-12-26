@@ -1,5 +1,5 @@
-// The write journal of `mhw install` (#550): every write recorded as it happens, paths and digests only,
-// never content; `mhw status` names a run that stopped part-way and the command that rolls it back or
+// The write journal of `phw install` (#550): every write recorded as it happens, paths and digests only,
+// never content; `phw status` names a run that stopped part-way and the command that rolls it back or
 // finishes it (#551; the roll-back itself is test/install/rollback.test.js).
 // Throwaway HOMEs and admin roots only (WORKSTATION_MANAGED_ROOT, so no sudo ever runs).
 import { test, after } from 'node:test';
@@ -27,7 +27,7 @@ function box(label, extra = {}) {
   const h = throwawayHome(label);
   cleanups.push(h.cleanup);
   const env = { PATH: process.env.PATH || '', HOME: h.home, TMPDIR: path.join(h.dir, 'tmp'), WORKSTATION_MANAGED_ROOT: h.root, SHELL: '/bin/sh',
-    LANG: 'C.UTF-8', WORKSTATION_OVERLAY: 'none', MHW_NODE: process.execPath, MHW_CMD: './mhw', ...extra };
+    LANG: 'C.UTF-8', WORKSTATION_OVERLAY: 'none', PHW_NODE: process.execPath, PHW_CMD: './phw', ...extra };
   return { ...h, env };
 }
 
@@ -68,7 +68,7 @@ const KEYS = /** @type {Record<string, string[]>} */ ({
 test('a run: begin, intent before the write, done after it with digests, end; nothing without an open run', () => {
   const b = box('journal-unit');
   const target = path.join(b.home, 'f.txt');
-  // Without MHW_JOURNAL the write runs and nothing is recorded.
+  // Without PHW_JOURNAL the write runs and nothing is recorded.
   assert.equal(journaled('write', target, () => { fs.writeFileSync(target, 'one'); return 7; }, { env: b.env }), 7);
   assert.equal(fs.existsSync(journalDir(b.env)), false);
   const r = openRun(b.env, 'install');
@@ -120,7 +120,7 @@ test('the journal keeps the newest KEEP runs', () => {
   assert.match(runs[0], /^20260101T000003000Z-/);
 });
 
-test('mhw install records every write as it happens, paths and digests only, never content (#550)', { skip: (!POSIX || !JQ) && 'POSIX sh and jq' }, () => {
+test('phw install records every write as it happens, paths and digests only, never content (#550)', { skip: (!POSIX || !JQ) && 'POSIX sh and jq' }, () => {
   const sentinel = 'JOURNAL-SENTINEL-' + crypto.randomBytes(8).toString('hex');
   const b = box('journal-install');
   const overlay = path.join(b.dir, 'overlay');
@@ -192,7 +192,7 @@ test('mhw install records every write as it happens, paths and digests only, nev
   assert.equal(incompleteRun(env), null);
 });
 
-test('an install that stops part-way is named by mhw status, with the command that rolls it back or finishes it (#550)', { skip: (!POSIX || !JQ) && 'POSIX sh and jq' }, () => {
+test('an install that stops part-way is named by phw status, with the command that rolls it back or finishes it (#550)', { skip: (!POSIX || !JQ) && 'POSIX sh and jq' }, () => {
   const b = box('journal-stop');
   // A file where a harness directory must be: the user layer stops part-way.
   fs.writeFileSync(path.join(b.home, '.claude'), 'not a directory\n');
@@ -260,7 +260,7 @@ test("a step's journal NOTE is shown without --verbose; an OK line is not", () =
   assert.equal(s.text, '    ' + JOURNAL_NOTE + '/h/j.jsonl could not be appended (EACCES); this run is not fully recorded\n');
 });
 
-test('a journal that cannot be opened drops an inherited MHW_JOURNAL: no step appends to another file', { skip: (!POSIX || !JQ) && 'POSIX sh and jq' }, () => {
+test('a journal that cannot be opened drops an inherited PHW_JOURNAL: no step appends to another file', { skip: (!POSIX || !JQ) && 'POSIX sh and jq' }, () => {
   const b = box('journal-unopened');
   // A file where the state directory must be: openRun fails.
   fs.mkdirSync(path.join(b.home, '.local'), { recursive: true });

@@ -1,7 +1,7 @@
 // The S31 golden cases (#501): each is a fresh fixture repository (test/helpers/s31.js) and the canary's
 // steps run in order inside it. {D} is the case directory and {sha:TAG} the fixture commit a tag names.
 // The fixture tags: fx-old (the floor without `cmd git reset --hard`), fx-good (with it), fx-broken (the
-// fake mhw breaks every check it can), fx-install-fails (its `mhw install --yes` exits 1); HEAD is
+// fake phw breaks every check it can), fx-install-fails (its `phw install --yes` exits 1); HEAD is
 // fx-install-fails, and rel/x names fx-old (a tag whose default package name is sanitised). Every value is synthetic.
 
 /**
@@ -13,7 +13,7 @@
  */
 
 const run = (/** @type {string} */ src, /** @type {string} */ tgz, /** @type {string} */ work, /** @type {string[]} */ more = []) =>
-  ['run', '--source', '{D}/pkg/src-' + src, '--tgz', '{D}/pkg/mhw-' + tgz + '.tgz', '--work', '{D}/' + work, ...more];
+  ['run', '--source', '{D}/pkg/src-' + src, '--tgz', '{D}/pkg/phw-' + tgz + '.tgz', '--work', '{D}/' + work, ...more];
 
 /** @type {Case[]} */
 export const CASES = [
@@ -29,7 +29,7 @@ export const CASES = [
       { canary: ['pack', '--ref', 'HEAD', '--name', 'HEAD', '--out', '{D}/pkg'] },
       { canary: ['pack', '--ref', 'rel/x', '--out', '{D}/pkg2'] },
     ],
-    tarballs: ['pkg/mhw-HEAD.tgz', 'pkg/mhw-fx-old.tgz', 'pkg/mhw-good.tgz', 'pkg2/mhw-rel_x.tgz'],
+    tarballs: ['pkg/phw-HEAD.tgz', 'pkg/phw-fx-old.tgz', 'pkg/phw-good.tgz', 'pkg2/phw-rel_x.tgz'],
   },
   {
     name: 'run-good',
@@ -38,7 +38,7 @@ export const CASES = [
       { canary: ['pack', '--ref', 'fx-good', '--name', 'good', '--out', '{D}/pkg'] },
       { canary: ['pack', '--ref', 'fx-old', '--name', 'old', '--out', '{D}/pkg'] },
       { canary: run('good', 'good', 'fresh', ['--commit', '{sha:fx-good}']) },
-      { canary: run('good', 'good', 'upgrade', ['--from-tgz', '{D}/pkg/mhw-old.tgz', '--commit', '{sha:fx-good}']) },
+      { canary: run('good', 'good', 'upgrade', ['--from-tgz', '{D}/pkg/phw-old.tgz', '--commit', '{sha:fx-good}']) },
       { canary: run('good', 'good', 'wrong-commit', ['--commit', '{sha:fx-old}']) },
       { canary: run('good', 'good', 'no-commit') },
     ],
@@ -62,12 +62,12 @@ export const CASES = [
   },
   {
     name: 'run-install-fails',
-    why: 'mhw install exiting 1, and npm refusing a tgz that is not one, both stop the run at exit 1 with no summary',
+    why: 'phw install exiting 1, and npm refusing a tgz that is not one, both stop the run at exit 1 with no summary',
     steps: [
       { canary: ['pack', '--ref', 'HEAD', '--name', 'HEAD', '--out', '{D}/pkg'] },
       { canary: run('HEAD', 'HEAD', 'fresh') },
-      { write: 'pkg/mhw-garbage.tgz', text: 'not a tarball\n' },
-      { canary: run('HEAD', 'HEAD', 'upgrade', ['--from-tgz', '{D}/pkg/mhw-garbage.tgz']) },
+      { write: 'pkg/phw-garbage.tgz', text: 'not a tarball\n' },
+      { canary: run('HEAD', 'HEAD', 'upgrade', ['--from-tgz', '{D}/pkg/phw-garbage.tgz']) },
     ],
   },
   {
@@ -78,15 +78,15 @@ export const CASES = [
       { write: 'busy/x', text: 'x\n' },
       { canary: run('good', 'good', 'busy') },
       { write: 'bad/global/permissions.json', text: '{"deny": {"Synthetic": [1]}}\n' },
-      { canary: ['run', '--source', '{D}/bad', '--tgz', '{D}/pkg/mhw-good.tgz', '--work', '{D}/w-bad'] },
+      { canary: ['run', '--source', '{D}/bad', '--tgz', '{D}/pkg/phw-good.tgz', '--work', '{D}/w-bad'] },
       { write: 'bad2/global/permissions.json', text: '{}\n' },
-      { canary: ['run', '--source', '{D}/bad2', '--tgz', '{D}/pkg/mhw-good.tgz', '--work', '{D}/w-bad2'] },
+      { canary: ['run', '--source', '{D}/bad2', '--tgz', '{D}/pkg/phw-good.tgz', '--work', '{D}/w-bad2'] },
       { write: 'outside/permissions.json', text: '{"deny": {"Synthetic": ["Bash(ls)"]}}\n' },
       { mkdir: 'linked/global' },
       { symlink: 'linked/global/permissions.json', target: '{D}/outside/permissions.json' },
-      { canary: ['run', '--source', '{D}/linked', '--tgz', '{D}/pkg/mhw-good.tgz', '--work', '{D}/w-linked'] },
+      { canary: ['run', '--source', '{D}/linked', '--tgz', '{D}/pkg/phw-good.tgz', '--work', '{D}/w-linked'] },
       { write: 'empty/global/permissions.json', text: '{"deny": {}}\n' },
-      { canary: ['run', '--source', '{D}/empty', '--tgz', '{D}/pkg/mhw-good.tgz', '--work', '{D}/w-empty'] },
+      { canary: ['run', '--source', '{D}/empty', '--tgz', '{D}/pkg/phw-good.tgz', '--work', '{D}/w-empty'] },
     ],
   },
   {

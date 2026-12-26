@@ -32,7 +32,7 @@ const skill = (rule) => '# github\n\n```release-risk-rule\n' + JSON.stringify(ru
  * @param {{ rule?: string, tree?: Record<string, string>, at?: string }} [o] at: where the trunk holds the rule
  */
 function repo(change, o = {}) {
-  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-699-risk-')));
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'phw-699-risk-')));
   cleanups.push(() => fs.rmSync(dir, { recursive: true, force: true }));
   const git = (/** @type {string[]} */ ...args) => {
     const r = spawnSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...args], { encoding: 'utf8' });

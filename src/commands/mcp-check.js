@@ -1,17 +1,17 @@
-// mhw mcp check (#595, slice 9 of the CLI native baseline PRD, section 4): the MCP connection test, which
-// was `mhw status --mcp-connect[=SECONDS]` until v11. `mhw status` starts no process any more; this command
+// phw mcp check (#595, slice 9 of the CLI native baseline PRD, section 4): the MCP connection test, which
+// was `phw status --mcp-connect[=SECONDS]` until v11. `phw status` starts no process any more; this command
 // does, on purpose.
 //
-//   mhw mcp check [--timeout=SECONDS]   start each MCP active-set server as each agent harness has it
+//   phw mcp check [--timeout=SECONDS]   start each MCP active-set server as each agent harness has it
 //                                       configured and say whether it answers an MCP initialize
 //                                       (SECONDS 1 to 9999, default 30, per server)
 //
 // The check itself is src/commands/mcp-connect.js, run as `node src/render/mcp.js --active --mode=connect` in a
-// child process (the renderer loads the vendored TOML parser, which stays off the import graph of `mhw hook prompt`,
+// child process (the renderer loads the vendored TOML parser, which stays off the import graph of `phw hook prompt`,
 // convention 5 of #470). This file shows its lines under one heading, as status did. Exit 0 when every set
 // member answers, 1 when one fails (or the check could not run), 2 on a usage error.
 //
-// Not to be confused with `mhw check`, which compares the installed MCP configuration with what install writes
+// Not to be confused with `phw check`, which compares the installed MCP configuration with what install writes
 // (drift) and starts nothing. node: modules only.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -25,7 +25,7 @@ import { MCP_INDENT } from './status.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const DEFAULT_TIMEOUT = 30;
-export const USAGE = 'usage: mhw mcp check [--timeout=SECONDS]   start each MCP active-set server and say whether it answers (SECONDS 1 to 9999, default 30)';
+export const USAGE = 'usage: phw mcp check [--timeout=SECONDS]   start each MCP active-set server and say whether it answers (SECONDS 1 to 9999, default 30)';
 
 /**
  * The connection check's own lines, under one heading; its tag and its word are dropped. Untagged lines
@@ -68,7 +68,7 @@ function splitFirstWord(t) {
  */
 export function connectCheck(timeout, env, out) {
   const r = runAbsolute(process.execPath, [path.join(ROOT, 'src', 'render', 'mcp.js'), '--active', '--mode=connect', '--timeout=' + timeout],
-    { env: { ...env, MHW_NODE: process.execPath }, stdio: ['inherit', 'pipe', 'pipe'] });
+    { env: { ...env, PHW_NODE: process.execPath }, stdio: ['inherit', 'pipe', 'pipe'] });
   for (const line of mcpConnectLines(splitlines(r.stdout + r.stderr), r.code)) out(line);
   return r.code ? 1 : 0;
 }
@@ -89,7 +89,7 @@ export function main(argv, env, o = {}) {
       out(USAGE);
       return 0;
     } else {
-      err('mhw: unknown argument for mcp check: ' + arg);
+      err('phw: unknown argument for mcp check: ' + arg);
       err(USAGE);
       return 2;
     }

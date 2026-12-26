@@ -75,16 +75,16 @@ jobs:
             end
           end
           exit(bad.zero? ? 0 : 1)'
-      # #495 (S24 of #470): the checkout's ./mhw is a Node file too (an ES module with no extension, under
+      # #495 (S24 of #470): the checkout's ./phw is a Node file too (an ES module with no extension, under
       # package.json's "type": "module"), so it is checked here rather than by shellcheck.
       - name: node syntax check of the npm launcher and the checkout launcher (Issue #68; no postinstall since #584)
         run: |
           node --version
-          node --check bin/mhw.js
-          node --check mhw
+          node --check bin/phw.js
+          node --check phw
           node --check .github/scripts/prod-canary.js
 
-  # #502 (S32 of #470, ADR-0050): mhw runs one runtime, Node. runtime-guard fails on any tracked *.py, *.sh or
+  # #502 (S32 of #470, ADR-0050): phw runs one runtime, Node. runtime-guard fails on any tracked *.py, *.sh or
   # *.ps1 (and *.bash, *.zsh, *.psm1, *.psd1), on any tracked file whose #! line names sh, bash, dash, zsh,
   # ksh, python, pwsh or powershell (directly or through env), and on any workflow line that names python,
   # pip, pwsh, powershell or bump-my-version or uses setup-python, outside the explicit list
@@ -111,7 +111,7 @@ jobs:
           TMPDIR: ${{ runner.temp }}
         run: node --test test/ci/runtime-guard.test.js
 
-  # #553 (slice (b) of #531; owner ruling D1, https://github.com/tedeuxx/mhw/issues/531#issuecomment-7050884946):
+  # #553 (slice (b) of #531; owner ruling D1, https://github.com/tedeuxx/phw/issues/531#issuecomment-7050884946):
   # the structural, deterministic skills eval, blocking through delivery-ci. Named for what it proves: over the
   # rendered method sources, front matter loads through the renderer's parser, relative links and backticked
   # /names resolve (or are declared in .github/skills-structural-allowance.json, stale entries red), and the
@@ -179,7 +179,7 @@ jobs:
         with:
           node-version: 26.13.1
       # --ignore-scripts: no dependency's install script runs (Sonar githubactions:S6505). None of the
-      # devDependencies needs one, and mhw has no lifecycle script since #584.
+      # devDependencies needs one, and phw has no lifecycle script since #584.
       - name: npm ci (lockfile npm-shrinkwrap.json; refuses a missing or stale one)
         shell: bash
         run: |
@@ -286,11 +286,11 @@ jobs:
           [ -z "$(find "$ZDOTDIR" -mindepth 1 -print)" ]
 
   # Issue #452, ADR-0015 2026-11-08 amendment (~~proposed~~ accepted 2026-11-18, #506): the PROD
-  # install canary. mhw's PROD is the owner's own install, so this installs the npm package packed
+  # install canary. phw's PROD is the owner's own install, so this installs the npm package packed
   # from the exact PR head the way GitHub serves a tag (git archive, then npm pack), fresh and as an upgrade from the latest published tag,
   # then checks it: the deny floor in the admin layer (in a throwaway root) equals
   # global/permissions.json, with no copy in the user settings; the installed prompt hook blocks a synthetic credential and
-  # passes a clean prompt with the paste-wrapper marker unset; mhw status and check; uninstall restores.
+  # passes a clean prompt with the paste-wrapper marker unset; phw status and check; uninstall restores.
   # Here: a clean Linux container whose image is pinned by digest. macos-canary runs the same script in a
   # throwaway HOME on the release candidate.
   # #501 (S31 of #470): the canary is .github/scripts/prod-canary.js (Node; prod_canary.py and
@@ -449,7 +449,7 @@ jobs:
         run: |
           set -eu
           node --version; jq --version
-          node .github/scripts/prod-canary.js run --source "$CANARY_PKG/src-HEAD" --tgz "$CANARY_PKG/mhw-HEAD.tgz" \
+          node .github/scripts/prod-canary.js run --source "$CANARY_PKG/src-HEAD" --tgz "$CANARY_PKG/phw-HEAD.tgz" \
             --work "$RUNNER_TEMP/prod-canary-fresh" --commit "$CANARY_HEAD" --legacy "$CANARY_LEGACY"
-          node .github/scripts/prod-canary.js run --source "$CANARY_PKG/src-HEAD" --tgz "$CANARY_PKG/mhw-HEAD.tgz" \
-            --from-tgz "$CANARY_PKG/mhw-from.tgz" --work "$RUNNER_TEMP/prod-canary-upgrade" --commit "$CANARY_HEAD" --legacy "$CANARY_LEGACY"
+          node .github/scripts/prod-canary.js run --source "$CANARY_PKG/src-HEAD" --tgz "$CANARY_PKG/phw-HEAD.tgz" \
+            --from-tgz "$CANARY_PKG/phw-from.tgz" --work "$RUNNER_TEMP/prod-canary-upgrade" --commit "$CANARY_HEAD" --legacy "$CANARY_LEGACY"

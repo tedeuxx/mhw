@@ -60,9 +60,9 @@ describe('the source shape', () => {
       'escalation',
       // #757: the sprint, out of workflow.
       'github-milestones', 'sprint-coordination',
-      // #594: the worklog, which replaced mhw worklog.
+      // #594: the worklog, which replaced phw worklog.
       'worklog',
-      // #599: onboarding, which replaced mhw onboard.
+      // #599: onboarding, which replaced phw onboard.
       'repository-onboarding',
       // The four rites moved at #130 (owner, 2026-10-12) and became skills on 2026-10-26 (owner: "para mim sao skills").
       // #577: published-voice, content-publishing, positioning-sync and funnel-review left for project level.
@@ -265,7 +265,7 @@ describe('capability skills', () => {
   });
 });
 
-// Issue #176 (owner, 2026-10-13: "Mover pro mhw"): the review routing, the loop-mode contract and the ask
+// Issue #176 (owner, 2026-10-13: "Mover pro phw"): the review routing, the loop-mode contract and the ask
 // rules live in the method's `workflow` skill, not in a project's root brief.
 const ORCHESTRATION = src('skills/workflow/SKILL.md');
 const ESCALATION = src('skills/escalation/SKILL.md');
@@ -757,7 +757,7 @@ describe('render', () => {
   });
 
   test('the home argument wins over HOME', () => {
-    // mhw install-windows (install.ps1 until #497; removed by #606) passed --home=<profile> so a HOME set on Windows was never written to.
+    // phw install-windows (install.ps1 until #497; removed by #606) passed --home=<profile> so a HOME set on Windows was never written to.
     const home = methodHome();
     const other = methodHome('other');
     const r = home.run(['--mode=install', '--home=' + other.root]);
@@ -766,7 +766,7 @@ describe('render', () => {
     assert.deepEqual(home.files(), []);
   });
 
-  test('the user\'s own file is kept, named, and not a failure; one in mhw\'s own directory is refused', () => {
+  test('the user\'s own file is kept, named, and not a failure; one in phw\'s own directory is refused', () => {
     const home = methodHome();
     const mine = home.p('.claude/agents/software-engineer.md');
     fs.mkdirSync(path.dirname(mine), { recursive: true });
@@ -776,11 +776,11 @@ describe('render', () => {
     assert.match(r.out, /^KEPT {4}.*software-engineer\.md: your own agent stays/m);
     assert.equal(fs.readFileSync(mine, 'utf8'), "owner's own agent\n");
     const script = home.p(SCRIPTS_DIR + '/hold-2.mjs');
-    fs.writeFileSync(script, 'not the one mhw wrote\n');
+    fs.writeFileSync(script, 'not the one phw wrote\n');
     const s = home.run(['--mode=install']);
     assert.equal(s.code, 3, s.out);
     assert.ok(s.out.includes('REFUSE  ' + script + ': exists and is NOT managed'), s.out);
-    assert.equal(fs.readFileSync(script, 'utf8'), 'not the one mhw wrote\n');
+    assert.equal(fs.readFileSync(script, 'utf8'), 'not the one phw wrote\n');
   });
 
   test('STALE and uninstall touch only method files', () => {
@@ -832,7 +832,7 @@ describe('render', () => {
 
   test('no store contract is installed since #599, and the rite names no installed document', () => {
     // Issue #181 AC1 installed the funnel-review store contract beside the scripts; #599 removed it with
-    // `mhw funnel-review`, and the rite now carries the collection file's shape itself. The worklog
+    // `phw funnel-review`, and the rite now carries the collection file's shape itself. The worklog
     // contract is read only by a test in this source tree.
     const scripts = h.p(SCRIPTS_DIR);
     assert.ok(fs.statSync(src('scripts/worklog-contract/README.md')).isFile());
@@ -976,13 +976,13 @@ describe('render', () => {
 });
 
 describe('through the installer', { skip: !POSIX && 'POSIX only: the throwaway trees of this suite are POSIX; Windows is not tested by CI' }, () => {
-  // mhw install-user (install.sh until #503) runs the method as its own step, with its own stamp, by the
-  // node that runs mhw; uninstall removes it. The admin root is a throwaway directory, as every installer run here.
+  // phw install-user (install.sh until #503) runs the method as its own step, with its own stamp, by the
+  // node that runs phw; uninstall removes it. The admin root is a throwaway directory, as every installer run here.
   /** @param {string} home @param {string[]} args */
   function installer(home, args) {
-    const env = { PATH: process.env.PATH || '', HOME: home, MHW_NODE: process.execPath, WORKSTATION_MANAGED_ROOT: path.join(home, '..', 'admin'), TMPDIR: path.join(home, '..', 'tmp') };
+    const env = { PATH: process.env.PATH || '', HOME: home, PHW_NODE: process.execPath, WORKSTATION_MANAGED_ROOT: path.join(home, '..', 'admin'), TMPDIR: path.join(home, '..', 'tmp') };
     fs.mkdirSync(env.TMPDIR, { recursive: true });
-    const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), 'install-user', ...args, '--managed-root=' + env.WORKSTATION_MANAGED_ROOT], { env, encoding: 'utf8' });
+    const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'phw.js'), 'install-user', ...args, '--managed-root=' + env.WORKSTATION_MANAGED_ROOT], { env, encoding: 'utf8' });
     return { code: p.status, out: p.stdout + p.stderr, stdout: p.stdout };
   }
 
@@ -1031,9 +1031,9 @@ describe('through the installer', { skip: !POSIX && 'POSIX only: the throwaway t
     const root = tempDir('installer');
     const home = path.join(root, 'home');
     fs.mkdirSync(home);
-    const env = { PATH: process.env.PATH || '', HOME: home, MHW_NODE: path.join(root, 'no-node'), WORKSTATION_MANAGED_ROOT: path.join(root, 'admin'), TMPDIR: root };
-    const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), 'install-user', '--overlay=none', '--managed-root=' + path.join(root, 'admin')], { env, encoding: 'utf8' });
-    assert.ok(p.stdout.includes('REFUSE  the working method (method/): MHW_NODE (' + env.MHW_NODE + ') is not an executable file; nothing written'), p.stdout + p.stderr);
+    const env = { PATH: process.env.PATH || '', HOME: home, PHW_NODE: path.join(root, 'no-node'), WORKSTATION_MANAGED_ROOT: path.join(root, 'admin'), TMPDIR: root };
+    const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'phw.js'), 'install-user', '--overlay=none', '--managed-root=' + path.join(root, 'admin')], { env, encoding: 'utf8' });
+    assert.ok(p.stdout.includes('REFUSE  the working method (method/): PHW_NODE (' + env.PHW_NODE + ') is not an executable file; nothing written'), p.stdout + p.stderr);
     assert.ok(!fs.existsSync(path.join(home, '.claude', 'agents')));
   });
 });
@@ -1045,7 +1045,7 @@ describe('through the installer', { skip: !POSIX && 'POSIX only: the throwaway t
 // Drift checks over STRINGS, at the *written* level: they cannot tell whether a project's rule exists.
 const PRODUCT_LEAD = 'agents/product-lead.md';
 const MARKET_CONSUMER = new RegExp(CONSUMER_WORDS.source + String.raw`|routes\.mjs|positioning\.md|surfaces\.md|cloudfront|linkedin`, 'i');
-const METHOD_REPOS = /\btedeuxx\/mhw\b|(?:\btedeuxx\/)?\btadeumendonca-skills\b/gi;
+const METHOD_REPOS = /\btedeuxx\/phw\b|(?:\btedeuxx\/)?\btadeumendonca-skills\b/gi;
 /** Lines that name a consumer, after the method's own repositories are masked. CRLF-safe. @param {string} text */
 const consumerLines = (text) => text.split(/\r?\n/).map((l) => l.replace(METHOD_REPOS, '')).filter((l) => MARKET_CONSUMER.test(l));
 
@@ -1060,8 +1060,8 @@ describe('product-lead: the core stays, the market side is the project\'s (#578)
       assert.equal(consumerLines(hit).length, 1, hit);
     }
     assert.equal(consumerLines('the boundary is `tadeumendonca-io`\r\nnext line').length, 1, 'CRLF');
-    for (const clean of ['`tedeuxx/mhw` is the source; `tedeuxx/tadeumendonca-skills` is its mirror',
-      'https://github.com/tedeuxx/mhw/issues/437', 'the plugin mirror `-skills`']) {
+    for (const clean of ['`tedeuxx/phw` is the source; `tedeuxx/tadeumendonca-skills` is its mirror',
+      'https://github.com/tedeuxx/phw/issues/437', 'the plugin mirror `-skills`']) {
       assert.deepEqual(consumerLines(clean), [], clean);
     }
   });

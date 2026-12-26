@@ -1,7 +1,7 @@
 // S15 (#486): what the scan transcripts cannot show. The declared differences from the Python original
 // (test/golden/S15/expected-differences.json) each with a test; that no term list is read (#589); that the file
 // opened is always git's own entry; that no matched text reaches stdout or stderr; the entries that
-// reach the script (outbound-scan.yml; since #600 no `mhw scan` and no ./mhw route); and unit tests of the
+// reach the script (outbound-scan.yml; since #600 no `phw scan` and no ./phw route); and unit tests of the
 // helpers.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -25,7 +25,7 @@ after(() => cleanups.forEach((c) => c()));
 
 /** A throwaway HOME and a repository with one committed file, on a feature branch over `base`. */
 function box() {
-  const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-s15n-')));
+  const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'phw-s15n-')));
   cleanups.push(() => fs.rmSync(dir, { recursive: true, force: true }));
   const home = path.join(dir, 'home');
   const repo = path.join(dir, 'repo');
@@ -180,22 +180,22 @@ test('no matched text reaches stdout or stderr, in any mode', { skip: !GIT && 'n
   assert.equal(outs[3].code, 2);
 });
 
-test('mhw scan and mhw hook are unknown commands; the CLI carries neither module (#600)', { skip: !POSIX && './mhw is the POSIX entry' }, () => {
+test('phw scan and phw hook are unknown commands; the CLI carries neither module (#600)', { skip: !POSIX && './phw is the POSIX entry' }, () => {
   const b = box();
   fs.writeFileSync(path.join(b.dir, 'post.txt'), 'x ' + CPF + '\n');
   for (const args of [['scan', '--file=' + path.join(b.dir, 'post.txt')], ['scan'], ['hook', 'prompt', '--harness', 'claude'], ['hook', 'check-config'], ['hook']]) {
-    for (const entry of [[path.join(ROOT, 'mhw')], [process.execPath, path.join(ROOT, 'bin', 'mhw.js')]]) {
+    for (const entry of [[path.join(ROOT, 'phw')], [process.execPath, path.join(ROOT, 'bin', 'phw.js')]]) {
       const r = spawnSync(entry[0], [...entry.slice(1), ...args], { input: '{"prompt": "x"}', env: b.env, encoding: 'utf8' });
       assert.equal(r.status, 2, args.join(' ') + ': ' + r.stderr);
       assert.equal(r.stdout, '', args.join(' '));
-      assert.match(r.stderr, /^mhw: unknown (subcommand|argument for) (scan|hook)\b/, args.join(' '));
+      assert.match(r.stderr, /^phw: unknown (subcommand|argument for) (scan|hook)\b/, args.join(' '));
       assert.doesNotMatch(r.stderr, /cpf|finding/, args.join(' '));
     }
   }
   for (const f of ['src/commands/scan.js', 'src/commands/hook-entry.js', 'src/commands/hook-prompt.js']) assert.ok(!fs.existsSync(path.join(ROOT, f)), f);
   const cli = fs.readFileSync(path.join(ROOT, 'src', 'cli.js'), 'utf8');
   assert.doesNotMatch(cli, /commands\/(scan|hook-entry|hook-prompt)\.js/);
-  assert.doesNotMatch(fs.readFileSync(path.join(ROOT, 'bin', 'mhw.js'), 'utf8'), /hook-entry/);
+  assert.doesNotMatch(fs.readFileSync(path.join(ROOT, 'bin', 'phw.js'), 'utf8'), /hook-entry/);
   // The script runs as the workflow runs it, outside the CLI, and reports the fixture's finding.
   const r = spawnSync(process.execPath, [path.join(ROOT, '.github', 'scripts', 'outbound-scan.js'), '--file=' + path.join(b.dir, 'post.txt')], { env: b.env, encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
@@ -203,7 +203,7 @@ test('mhw scan and mhw hook are unknown commands; the CLI carries neither module
   assert.ok(!r.stdout.includes(CPF));
 });
 
-test('the program names itself outbound-scan where mhw scan named itself (#600)', { skip: !GIT && 'needs git' }, () => {
+test('the program names itself outbound-scan where phw scan named itself (#600)', { skip: !GIT && 'needs git' }, () => {
   const b = box();
   const r = run(['--base=no-such-ref'], { cwd: b.repo, env: b.env });
   assert.deepEqual([r.code, r.stderr], [2, 'outbound-scan: --base=no-such-ref is not a commit\n']);
@@ -218,7 +218,7 @@ test('outbound-scan.yml runs the engine script on Node 26, not the CLI, and neve
   const yml = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'outbound-scan.yml'), 'utf8').replaceAll('\r\n', '\n');
   assert.match(yml, /uses: actions\/setup-node@[0-9a-f]{40}\n\s+with:\n\s+node-version: 26\.\d+\.\d+/);
   assert.match(yml, /run: node \.github\/scripts\/outbound-scan\.js "--base=origin\/\$BASE_REF"/);
-  assert.doesNotMatch(yml.split('\n').filter((l) => !l.trimStart().startsWith('#')).join('\n'), /python|bin\/mhw|mhw scan|continue-on-error/);
+  assert.doesNotMatch(yml.split('\n').filter((l) => !l.trimStart().startsWith('#')).join('\n'), /python|bin\/phw|phw scan|continue-on-error/);
 });
 
 test('the workflow command reports a synthetic fixture finding on a pull-request-shaped branch, calling the engine without the CLI', { skip: !GIT && 'needs git' }, () => {
@@ -268,7 +268,7 @@ test('withoutAttributionTrailer cuts only the vendor address after a name, keepi
 
 test('pyRealpath keeps a missing tail; validBase refuses an option', () => {
   const dir = fs.realpathSync.native(os.tmpdir());
-  assert.equal(pyRealpath(path.join(dir, 'no-such-mhw-dir', 'x')), path.join(dir, 'no-such-mhw-dir', 'x'));
+  assert.equal(pyRealpath(path.join(dir, 'no-such-phw-dir', 'x')), path.join(dir, 'no-such-phw-dir', 'x'));
   assert.equal(validBase(''), false);
   assert.equal(validBase('-x'), false);
   assert.equal(validBase('origin/main'), true);

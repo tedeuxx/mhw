@@ -1,11 +1,11 @@
 // The single-quote guards of the rendered prompt-hook command (#488, PR #536 QA): since the start fallback the
 // command is a /bin/sh -c '...', so a path holding a single quote would end the script early. Each of the
 // three guards is run here, out of process, in throwaway HOMEs and a throwaway --root, never the real ones:
-//   mhw install-user             the data directory, node and package paths (its paste_ok check;
+//   phw install-user             the data directory, node and package paths (its paste_ok check;
 //                                global/install.sh until #503)
-//   mhw install-admin            the admin bin directory, and the node read back from the user-layer render
+//   phw install-admin            the admin bin directory, and the node read back from the user-layer render
 //                                (global/install-managed.sh until #496; reached through a stand-in
-//                                bin/mhw.js, since the real installer refuses such a node first)
+//                                bin/phw.js, since the real installer refuses such a node first)
 // Each asserts REFUSE, exit 2 and that no prompt hook is registered.
 import '../helpers/isolate.js';
 import { test, after } from 'node:test';
@@ -24,7 +24,7 @@ const cleanups = [];
 after(() => cleanups.forEach((f) => f()));
 
 function fresh() {
-  const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-s17q-')));
+  const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'phw-s17q-')));
   cleanups.push(() => fs.rmSync(dir, { recursive: true, force: true }));
   return dir;
 }
@@ -44,33 +44,33 @@ function noHook(home) {
   for (const f of ['-pattern-check.json', '-paste-filter.json']) assert.ok(!fs.existsSync(path.join(home, '.kiro', 'hooks', NAME + f)), 'a Kiro hook file was written: ' + f);
 }
 
-test('mhw install-user refuses a data directory holding a single quote: REFUSE, exit 2, no prompt hook', { skip: !POSIX && 'POSIX' }, () => {
+test('phw install-user refuses a data directory holding a single quote: REFUSE, exit 2, no prompt hook', { skip: !POSIX && 'POSIX' }, () => {
   const d = fresh();
   const home = path.join(d, 'home');
   const xdg = path.join(d, "xdg-q'uote");
   fs.mkdirSync(home);
   fs.mkdirSync(xdg);
-  const r = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), 'install-user', '--overlay=none', '--shell-rc=none', '--managed-root=' + path.join(d, 'admin')],
-    { env: envFor(home, { XDG_DATA_HOME: xdg, MHW_NODE: process.execPath }), encoding: 'utf8', timeout: 300000 });
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'phw.js'), 'install-user', '--overlay=none', '--shell-rc=none', '--managed-root=' + path.join(d, 'admin')],
+    { env: envFor(home, { XDG_DATA_HOME: xdg, PHW_NODE: process.execPath }), encoding: 'utf8', timeout: 300000 });
   assert.equal(r.status, 2, r.stdout + r.stderr);
   assert.match(r.stderr, /^REFUSE {2}paste filter: the data directory, node or package path holds a quote \(single or double\), backslash, dollar sign or backtick$/m);
   noHook(home);
 });
 
-test('mhw install-admin refuses an admin directory holding a single quote: REFUSE, exit 2, nothing staged', { skip: SKIP }, () => {
+test('phw install-admin refuses an admin directory holding a single quote: REFUSE, exit 2, nothing staged', { skip: SKIP }, () => {
   const d = fresh();
   const root = path.join(d, "ro'ot");
   fs.mkdirSync(root);
-  const r = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), 'install-admin', '--root=' + root],
-    { env: envFor(path.join(d, 'home'), { MHW_NODE: process.execPath }), encoding: 'utf8', timeout: 300000 });
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'phw.js'), 'install-admin', '--root=' + root],
+    { env: envFor(path.join(d, 'home'), { PHW_NODE: process.execPath }), encoding: 'utf8', timeout: 300000 });
   assert.equal(r.status, 2, r.stdout + r.stderr);
   assert.match(r.stderr, /^REFUSE {2}.*ro'ot.* holds a quote, backslash, dollar sign or backtick$/m);
   assert.doesNotMatch(r.stdout, /^(STAGED|RUN) /m);
   assert.deepEqual(fs.readdirSync(root), [], 'something was written under the admin root');
 });
 
-test('mhw install-admin refuses a rendered node path holding a single quote: REFUSE, exit 2, nothing staged', { skip: SKIP }, () => {
-  // A copy of src/ beside a stand-in bin/mhw.js whose `install-user` renders what the real one would, with a
+test('phw install-admin refuses a rendered node path holding a single quote: REFUSE, exit 2, nothing staged', { skip: SKIP }, () => {
+  // A copy of src/ beside a stand-in bin/phw.js whose `install-user` renders what the real one would, with a
   // node whose path holds a single quote (the real one refuses that node before install-admin sees it). The
   // copied src/commands/install-admin.js is run as the program, so it runs the stand-in as its install-user.
   const d = fresh();
@@ -84,7 +84,7 @@ test('mhw install-admin refuses a rendered node path holding a single quote: REF
   const settings = JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [{ type: 'command', command: cmd, timeout: 30 }] }] },
     permissions: { deny: ['Bash(sudo:*)'] } });
   fs.mkdirSync(path.join(tree, 'bin'));
-  fs.writeFileSync(path.join(tree, 'bin', 'mhw.js'), [
+  fs.writeFileSync(path.join(tree, 'bin', 'phw.js'), [
     '// stand-in for the S17 quote-guard test: renders a user layer whose prompt hook names a quoted node',
     "import fs from 'node:fs';",
     "const d = process.env.HOME + '/.local/share/" + NAME + "';",
@@ -97,7 +97,7 @@ test('mhw install-admin refuses a rendered node path holding a single quote: REF
   const root = path.join(d, 'root');
   fs.mkdirSync(root);
   const r = spawnSync(process.execPath, [path.join(tree, 'src', 'commands', 'install-admin.js'), '--root=' + root],
-    { env: envFor(path.join(d, 'home'), { MHW_NODE: process.execPath }), encoding: 'utf8', timeout: 300000 });
+    { env: envFor(path.join(d, 'home'), { PHW_NODE: process.execPath }), encoding: 'utf8', timeout: 300000 });
   assert.equal(r.status, 2, r.stdout + r.stderr);
   assert.match(r.stderr, /^REFUSE {2}the node path holds a quote, backslash, dollar sign or backtick$/m);
   assert.doesNotMatch(r.stdout, /^(STAGED|RUN) /m);

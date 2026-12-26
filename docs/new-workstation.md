@@ -1,13 +1,13 @@
-# Install mhw with your own profile
+# Install phw with your own profile
 
-This guide is for a developer who installs mhw on a new machine, or who takes over a machine that carries another
+This guide is for a developer who installs phw on a new machine, or who takes over a machine that carries another
 person's profile. At the end you have the common baseline and **your** profile, and nobody else's.
 
-mhw writes in two layers. The **managed layer** holds the baseline, the same for everyone, and the rules that your profile
-adds to auto mode, if any. The **user layer** holds the rest of your profile. [How mhw is built, and why](architecture.md#two-layers-what-is-common-and-what-is-yours) shows the difference
+phw writes in two layers. The **managed layer** holds the baseline, the same for everyone, and the rules that your profile
+adds to auto mode, if any. The **user layer** holds the rest of your profile. [How phw is built, and why](architecture.md#two-layers-what-is-common-and-what-is-yours) shows the difference
 with an example.
 
-> **Read this first.** If you do not name a profile, `mhw install` applies the one in this repository's `overlay/`, which
+> **Read this first.** If you do not name a profile, `phw install` applies the one in this repository's `overlay/`, which
 > is its owner's: his language, his principles and what he owes to his clients. Step 3 avoids that.
 
 ## Before you start
@@ -17,25 +17,25 @@ with an example.
 - Your administrator password, for the managed layer.
 - The repository has no licence yet. Ask its owner before you use it.
 
-## 1. Get mhw
+## 1. Get phw
 
-Pick a [release](https://github.com/tedeuxx/mhw/releases), v12.2.0 or later: earlier ones do not separate the baseline
+Pick a [release](https://github.com/tedeuxx/phw/releases), v12.2.0 or later: earlier ones do not separate the baseline
 from the profile.
 
 ```sh
-npm install -g github:tedeuxx/mhw#vX.Y.Z
+npm install -g github:tedeuxx/phw#vX.Y.Z
 ```
 
-This puts the `mhw` command on your PATH. It changes nothing in Claude Code.
+This puts the `phw` command on your PATH. It changes nothing in Claude Code.
 
 ## 2. Write your profile
 
 Create a folder that you control. A private git repository is a good place for it.
 
 ```sh
-mkdir -p ~/my-mhw-profile && cd ~/my-mhw-profile
-MHW="$(npm root -g)/mhw"
-cp "$MHW/global/profile/profile.example.json" profile.json
+mkdir -p ~/my-phw-profile && cd ~/my-phw-profile
+PHW="$(npm root -g)/phw"
+cp "$PHW/global/profile/profile.example.json" profile.json
 ```
 
 The folder holds up to five files that you write:
@@ -60,7 +60,7 @@ The folder holds up to five files that you write:
 
 The optional fields are in the [profile reference](../global/profile/README.md).
 
-**`third-party.md`** is yours to decide. mhw does not know your contracts, so the baseline has no rule about employers
+**`third-party.md`** is yours to decide. phw does not know your contracts, so the baseline has no rule about employers
 or clients. With no such file, install says that your brief has no third-party rules. A starting point:
 
 ```markdown
@@ -93,16 +93,16 @@ to use.
 Now check the profile and compile it. The second command writes the files that install reads:
 
 ```sh
-node "$MHW/src/commands/profile.js" validate --source profile.json
-node "$MHW/src/commands/profile.js" render --source profile.json --output .
+node "$PHW/src/commands/profile.js" validate --source profile.json
+node "$PHW/src/commands/profile.js" render --source profile.json --output .
 ```
 
-## 3. Tell mhw to use it
+## 3. Tell phw to use it
 
 Name the folder in your shell's start-up file, so that every later install and update uses it too:
 
 ```sh
-echo 'export WORKSTATION_OVERLAY="$HOME/my-mhw-profile"' >> ~/.zshrc    # bash: ~/.bashrc
+echo 'export WORKSTATION_OVERLAY="$HOME/my-phw-profile"' >> ~/.zshrc    # bash: ~/.bashrc
 ```
 
 Open a new terminal and confirm it:
@@ -116,7 +116,7 @@ An empty line means that the variable is not set. Do not install until it shows 
 ## 4. Install
 
 ```sh
-mhw install
+phw install
 ```
 
 It lists what will change and names the profile. **Check that the `Profile:` line shows your folder** before you press
@@ -129,8 +129,8 @@ to keep into your profile first.
 ## 5. Check
 
 ```sh
-mhw status
-mhw check
+phw status
+phw check
 ```
 
 Then open a **new** Claude Code session, because a running one keeps its old configuration, and try three things:
@@ -139,17 +139,17 @@ Then open a **new** Claude Code session, because a running one keeps its old con
 2. Ask it to run `sudo -n true`. A permission rule refuses it.
 3. Ask which principles and third-party rules it follows. They are yours, or it says that there are none.
 
-`mhw check` proves that the files are right. Only a new session shows that Claude Code reads them.
+`phw check` proves that the files are right. Only a new session shows that Claude Code reads them.
 
 ## Change a preference later
 
-Edit your files, never the installed ones: `mhw check` reports an edit there as drift, and the next install
+Edit your files, never the installed ones: `phw check` reports an edit there as drift, and the next install
 replaces it.
 
 ```sh
-cd ~/my-mhw-profile
-node "$(npm root -g)/mhw/src/commands/profile.js" render --source profile.json --output .
-mhw install
+cd ~/my-phw-profile
+node "$(npm root -g)/phw/src/commands/profile.js" render --source profile.json --output .
+phw install
 ```
 
 Without `render`, install changes nothing, says that the compiled files of your folder are not current, and prints the
@@ -164,16 +164,16 @@ things are not part of a profile and stay until you remove them: rules that pers
 ## Cloud sessions
 
 A cloud session does not read your machine. The [setup script](runbooks/cloud-environment.md#the-setup-script) of the
-environment installs mhw there, and as written it applies this repository's own profile. To use yours, the script has to
+environment installs phw there, and as written it applies this repository's own profile. To use yours, the script has to
 put your folder in the VM and export `WORKSTATION_OVERLAY` before its last line. That variant is not written or tested yet.
 Until it is, `WORKSTATION_OVERLAY=none` in front of the last line's `npx` installs the baseline with nobody's profile.
 
 ## Update and remove
 
-- `mhw update` installs a newer release of the same major, with the same `WORKSTATION_OVERLAY`. If it says that the
+- `phw update` installs a newer release of the same major, with the same `WORKSTATION_OVERLAY`. If it says that the
   compiled files of your folder are not current, the release changed how a profile is compiled: run `render` as above,
-  then `mhw install`.
-- `mhw uninstall`, then `npm uninstall -g mhw`, in that order. It removes what mhw wrote and restores the values it
+  then `phw install`.
+- `phw uninstall`, then `npm uninstall -g phw`, in that order. It removes what phw wrote and restores the values it
   replaced. Your profile folder is not touched.
 
 ## What has been proven

@@ -106,7 +106,7 @@ export function baseTree({ root, dir, holds }) {
   if (!git) return 'needs git on PATH';
   if (!python311()) return 'needs python3 3.11+';
   const base = parityBase(git, root);
-  if (!base) return 'no base revision (MHW_PARITY_BASE unset, no merge-base with origin/rc/next)';
+  if (!base) return 'no base revision (PHW_PARITY_BASE unset, no merge-base with origin/rc/next)';
   const dest = path.join(fs.mkdtempSync(path.join(dir, 'base-')), 'tree');
   if (!extractRevision(root, base, dest)) return 'base revision ' + base + ' is not readable here';
   if (!fs.existsSync(path.join(dest, holds))) return 'the base revision no longer holds ' + path.basename(holds) + ' (this slice has merged)';

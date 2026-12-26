@@ -1,4 +1,4 @@
-// node test/helpers/prerequisites-driver.js TREE: the prerequisites section `mhw check` prints, alone, from the module
+// node test/helpers/prerequisites-driver.js TREE: the prerequisites section `phw check` prints, alone, from the module
 // of the tree given, and its exit code. For the cases recorded with `check --prerequisites` (test/helpers/removed-args.js).
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';

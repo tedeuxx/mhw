@@ -1,17 +1,17 @@
-// mhw status (#493, S22 of #470), moved from global/workstation.py: what is installed, which layers and
+// phw status (#493, S22 of #470), moved from global/workstation.py: what is installed, which layers and
 // protections, and the owner-action queue, each at the evidence level this view has.
 //
-//   mhw status [--verbose]              the status view
-//   mhw status --summary                the session-start runtime summary an agent harness relays (#80)
-//   (The MCP connection test, --mcp-connect until v11, is `mhw mcp check` since #595: status starts no process.)
+//   phw status [--verbose]              the status view
+//   phw status --summary                the session-start runtime summary an agent harness relays (#80)
+//   (The MCP connection test, --mcp-connect until v11, is `phw mcp check` since #595: status starts no process.)
 //   The project it reports on is the git root of the current directory.
 //
-// Read-only. It runs `mhw install-user --check` (global/install.sh until #503) and, when an admin layer of ours is on disk,
-// `mhw install-admin --check` on this node (global/install-managed.sh until #496), and summarises their lines; it renders nothing
+// Read-only. It runs `phw install-user --check` (global/install.sh until #503) and, when an admin layer of ours is on disk,
+// `phw install-admin --check` on this node (global/install-managed.sh until #496), and summarises their lines; it renders nothing
 // itself. A WORKSTATION_OVERLAY in the environment is validated, and the installers read it from there.
 // git, gh and the agent harness CLIs are the first on PATH, run by absolute path (src/lib/onpath.js).
 // Status never fails on what it reads: exit 0, 2 on a usage error.
-// One route on every OS since #606 (ADR-0055): Windows runs it under WSL or Git Bash (`mhw install-windows --check`
+// One route on every OS since #606 (ADR-0055): Windows runs it under WSL or Git Bash (`phw install-windows --check`
 // after the NODE line until then). node: modules only.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -54,7 +54,7 @@ export { MARKER };
  *   install_run?: ReturnType<typeof incompleteRun>, latest?: { text: string, fix: string },
  *   mcp_secrets?: { missing: number, unread: number, lines: string[] } }} Facts
  *   latest: #680, the latest published release beside the installed one, and the fix where this runs
- *   install_run: #550, the newest `mhw install` run when its write journal says it stopped part-way
+ *   install_run: #550, the newest `phw install` run when its write journal says it stopped part-way
  *   hook_node, terms: #488 (the prompt hook's node); terms since #589: what an earlier install left of the term lists
  */
 
@@ -64,13 +64,13 @@ export function npmPackage(root = ROOT) {
 }
 
 /**
- * The words that depend on how this copy was installed: the command an instruction names (mhw after an
- * npm install, ./mhw in a checkout) and what the installed targets are compared with.
+ * The words that depend on how this copy was installed: the command an instruction names (phw after an
+ * npm install, ./phw in a checkout) and what the installed targets are compared with.
  * @param {string} root
  */
 export function wordsOf(root = ROOT) {
   const npm = npmPackage(root);
-  const cmd = npm ? 'mhw' : './mhw';
+  const cmd = npm ? 'phw' : './phw';
   // #606 (lens B6 on PR #650): no admin layer to install on a Windows node, so no password to ask for.
   return { npm, cmd, fix: cmd + ' install', source: npm ? 'this package' : 'this checkout',
     adminNext: adminSupported() ? 'next: ' + cmd + ' install (it asks for your administrator password once)' : NO_ADMIN_HERE };
@@ -295,8 +295,8 @@ export function modelsText(f) {
   const differ = lines.filter((l) => !l.startsWith('OK') && !l.startsWith('SKIP'));
   if (!differ.length) return values + '; policy: ' + (overridden.length ? 'user layer matches' : 'matches') + override;
   // Issue #145: install writes the pinned value whatever the key holds, so a differing harness is a
-  // pending write for `mhw install`, never a value of the owner's held back from it.
-  return values + '; policy: ' + differ.length + ' harness(es) differ; mhw install sets them' + override;
+  // pending write for `phw install`, never a value of the owner's held back from it.
+  return values + '; policy: ' + differ.length + ' harness(es) differ; phw install sets them' + override;
 }
 
 /** The managed layer as a layer list shows it. Never 'absent' while a drop-in of ours is present. @param {Facts} f */
@@ -442,7 +442,7 @@ export function methodText(m) {
   let text = 'installed in the user layer';
   if (m.duplicate.length) {
     text += '; DUPLICATE: the ' + METHOD_PLUGIN + ' plugin is also enabled in ' + m.duplicate.join(' and ') +
-      ', so every agent and skill appears twice and its hooks refuse the bare-named agents; mhw does not turn it off: '
+      ', so every agent and skill appears twice and its hooks refuse the bare-named agents; phw does not turn it off: '
       + PLUGIN_OFF + ', and a project that enables it changes its own settings';
   }
   return text;
@@ -498,7 +498,7 @@ function renderRest(f, verbose, lines) {
   lines.push(...adminReport(adminLines, adminOther, '  admin layer      ', { source: W.source, next: W.adminNext }));
   for (const l of leftoverTexts([...f.user_lines, ...f.admin_lines])) lines.push('  leftovers        ' + l);
   if (!f.admin && (f.admin_state ?? 'absent') === 'absent' && !f.admin_lines.length) {
-    // A package npm installed and `mhw install` never ran from (Issue #68): absent is a next step, not silence.
+    // A package npm installed and `phw install` never ran from (Issue #68): absent is a next step, not silence.
     lines.push('  admin layer      not installed; ' + W.adminNext);
   }
   const harnesses = Object.entries(f.harnesses).filter(([, v]) => v !== null).map(([h]) => h);
@@ -641,8 +641,8 @@ function packageVersion(root) {
 }
 
 /**
- * Lines about the npm install itself; none for a checkout (Issue #68). A package `mhw install` has not
- * set up yet, and the v4.1.0 package, under its old name, still installed beside mhw.
+ * Lines about the npm install itself; none for a checkout (Issue #68). A package `phw install` has not
+ * set up yet, and the v4.1.0 package, under its old name, still installed beside phw.
  * @param {string} source @param {Record<string, string>} userStamps @param {string} root
  */
 export function npmNotes(source, userStamps, root = ROOT) {
@@ -652,13 +652,13 @@ export function npmNotes(source, userStamps, root = ROOT) {
   const stamps = sortedSet(Object.values(userStamps));
   if (!stamps.includes(source)) {
     out.push(NOT_RUN + ': this package is ' + shortStamp(source) + ', the user layer carries ' +
-      (stamps.length ? stamps.map(shortStamp).join(' / ') : 'nothing') + '; run mhw install');
+      (stamps.length ? stamps.map(shortStamp).join(' / ') : 'nothing') + '; run phw install');
   }
   const parent = path.dirname(root);
   const old = path.join(parent, LEGACY_PACKAGE);
   if (path.basename(parent) === 'node_modules' && path.basename(root) !== LEGACY_PACKAGE && isFile(path.join(old, 'package.json'))) {
-    out.push('the ' + packageVersion(old) + ' package (the name before mhw) is still installed beside mhw; ' + UPGRADE_FIRST +
-      ', then run mhw update (the user layer stays)');
+    out.push('the ' + packageVersion(old) + ' package (the name before phw) is still installed beside phw; ' + UPGRADE_FIRST +
+      ', then run phw update (the user layer stays)');
   }
   return out;
 }
@@ -666,7 +666,7 @@ export function npmNotes(source, userStamps, root = ROOT) {
 
 /**
  * Everything the two views print, read from the installed files and the installers' --check.
- * @param {Env} env the environment the children get (MHW_CMD and the overlay already set)
+ * @param {Env} env the environment the children get (PHW_CMD and the overlay already set)
  * @param {string} cwd
  * @returns {Facts}
  */
@@ -674,8 +674,8 @@ export function gather(env, cwd) {
   const admin = adminInstalled(env);
   const managedState = adminState(env);
   const hooksMode = admin ? 'managed' : 'user';
-  // The user layer's --check is `mhw install-user` on this node (#503; global/install.sh until then).
-  const userArgs = [path.join(ROOT, 'bin', 'mhw.js'), 'install-user', '--check', '--hooks=' + hooksMode];
+  // The user layer's --check is `phw install-user` on this node (#503; global/install.sh until then).
+  const userArgs = [path.join(ROOT, 'bin', 'phw.js'), 'install-user', '--check', '--hooks=' + hooksMode];
   if (managedRoot(env)) userArgs.push('--managed-root=' + managedRoot(env));
   const [, userLines] = runLines(process.execPath, userArgs, env);
   let source = 'none';
@@ -683,8 +683,8 @@ export function gather(env, cwd) {
   /** @type {string[]} */
   let adminLines = [];
   let adminCode = 0;
-  // The admin layer's --check is `mhw install-admin` on this node (#496; global/install-managed.sh until then).
-  const adminArgs = [path.join(ROOT, 'bin', 'mhw.js'), 'install-admin', '--check'];
+  // The admin layer's --check is `phw install-admin` on this node (#496; global/install-managed.sh until then).
+  const adminArgs = [path.join(ROOT, 'bin', 'phw.js'), 'install-admin', '--check'];
   if (managedRoot(env)) adminArgs.push('--root=' + managedRoot(env));
   if (adminPresent(env)) [adminCode, adminLines] = runLines(process.execPath, adminArgs, env);
   const stamp = admin ? adminStamp(env) : 'none';
@@ -757,7 +757,7 @@ export function overlayOf(env, cwd) {
   const value = env[OVERLAY_ENV];
   if (!value) return { env: {} };
   const valid = validOverlay(value, env, cwd);
-  return valid === null ? { err: 'mhw: ' + OVERLAY_ENV + " takes 'none' or an existing directory" } : { env: { [OVERLAY_ENV]: valid } };
+  return valid === null ? { err: 'phw: ' + OVERLAY_ENV + " takes 'none' or an existing directory" } : { env: { [OVERLAY_ENV]: valid } };
 }
 
 /**
@@ -776,13 +776,13 @@ export function main(argv, env, o = {}) {
     if (arg === '-v' || arg === '--verbose') verbose = true;
     else if (arg === '--summary') summary = true;
     else {
-      err(removedOption('status', arg) ?? 'mhw: unknown argument for status: ' + arg);
+      err(removedOption('status', arg) ?? 'phw: unknown argument for status: ' + arg);
       return 2;
     }
   }
   // The installers' messages name the same command this process was reached by (Issue #68).
   /** @type {Env} */
-  const child = { ...env, MHW_CMD: W.cmd, MHW_NODE: process.execPath };
+  const child = { ...env, PHW_CMD: W.cmd, PHW_NODE: process.execPath };
   const overlay = overlayOf(env, cwd);
   if ('err' in overlay) {
     err(overlay.err);

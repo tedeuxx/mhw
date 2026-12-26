@@ -114,7 +114,7 @@ export function hunksAsSets(runs) {
 
 /** The revision the head is compared with (test/parity.test.js's parityBase). @param {string} root */
 export function baseRevision(root) {
-  if (process.env.MHW_PARITY_BASE) return process.env.MHW_PARITY_BASE;
+  if (process.env.PHW_PARITY_BASE) return process.env.PHW_PARITY_BASE;
   const git = which('git');
   if (!git) return null;
   return parityBase(git, root) || null;

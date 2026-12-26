@@ -1,8 +1,8 @@
-// The S24 parity cases (#495, convention 3 of #470): mhw install, update, uninstall, postinstall (an unknown
+// The S24 parity cases (#495, convention 3 of #470): phw install, update, uninstall, postinstall (an unknown
 // subcommand since #584; its steps pin the refusal) and the
-// usage text, each case on a fresh throwaway HOME and admin root, every step through `node <tree>/bin/mhw.js`.
-// At the base revision those commands ran global/workstation.py (through the shell ./mhw); at the head they
-// run src/commands/lifecycle.js. Every value here is SYNTHETIC; npm is always a stand-in (MHW_NPM), never
+// usage text, each case on a fresh throwaway HOME and admin root, every step through `node <tree>/bin/phw.js`.
+// At the base revision those commands ran global/workstation.py (through the shell ./phw); at the head they
+// run src/commands/lifecycle.js. Every value here is SYNTHETIC; npm is always a stand-in (PHW_NPM), never
 // the real one, and an update runs only against the case's own git origin and clone, never this checkout.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -79,7 +79,7 @@ export const CASES = [
       S(['install', '--admin', '--no-admin']), S(['update', 'v1.0.0', 'v2.0.0']), S(['update', '--admin']), S(['uninstall', '--method']),
       S(['postinstall']), S(['postinstall', '--method']), S(['postinstall', '--yes']), S(['install', 'extra']), S(['uninstall', '-v', '-y', '--bad']),
       S(['uninstall', '--no-admin']), S(['update', '--no-admin']), S(['postinstall', '--admin']), S(['update', '--method']), S(['postinstall', '-v']),
-      S(['update', '-y', '-v', '--yes'], { env: { MHW_NPM: '/nonexistent/npm' } })],
+      S(['update', '-y', '-v', '--yes'], { env: { PHW_NPM: '/nonexistent/npm' } })],
   },
   {
     name: 'install-user-layer',
@@ -149,13 +149,13 @@ export const CASES = [
   {
     name: 'package-update',
     layout: 'package',
-    env: { MHW_NPM: '<NPM>' },
+    env: { PHW_NPM: '<NPM>' },
     steps: [S(['update', '--yes'], { post: npmArgs }), S(['update', 'v9.1.0', '--yes', '--verbose'], { post: npmArgs }), S(['update', 'main'], { post: npmArgs }),
       S(['update', 'v4.2'], { post: npmArgs }), S(['update', '--yes'], { env: { NPM_EXIT: '7' }, post: npmArgs })],
   },
   {
     // The exact argv and environment install, uninstall and --admin hand the installers (stand-ins that
-    // record them), in order: a wrong overlay, a dropped MHW_NODE or a reversed uninstall order is red here
+    // record them), in order: a wrong overlay, a dropped PHW_NODE or a reversed uninstall order is red here
     // even after the live arm has retired.
     name: 'installer-argv-checkout',
     layout: 'checkout',
@@ -166,12 +166,12 @@ export const CASES = [
   },
   {
     // npm mode: update runs npm (a stand-in), then the package's own install; the install's argv and env
-    // are recorded, so the npm-mode entry (bin/mhw.js install, where workstation.py ran /bin/sh mhw install)
+    // are recorded, so the npm-mode entry (bin/phw.js install, where workstation.py ran /bin/sh phw install)
     // is pinned by what it hands the installers.
     name: 'installer-argv-package',
     layout: 'package',
     stub: true,
-    env: { MHW_NPM: '<NPM>' },
+    env: { PHW_NPM: '<NPM>' },
     steps: [S(['update', '--yes', OVERLAY], { post: argv }), S(['update', 'v9.1.0', '--yes'], { post: argv }), S(['uninstall', '--yes'], { post: argv })],
   },
   {

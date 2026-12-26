@@ -16,26 +16,26 @@ whole session; `sudo`/`su` serves that purpose.
 
 | Path (macOS; Linux in brackets) | Carries |
 | --- | --- |
-| `/Library/Application Support/ClaudeCode/managed-settings.d/50-personal-multi-harness-workstation-configuration.json` [`/etc/claude-code/managed-settings.d/…`] | Claude Code: the paste prompt hook (`UserPromptSubmit`) and the deny floor (`permissions.deny`), and since [#755](https://github.com/tedeuxx/mhw/issues/755) the connector acts (`permissions.ask`, `autoMode`). An admin layer installed before Issue #60 also carries the removed HITL picker guard (`PreToolUse`, matcher `AskUserQuestion`); the next `--apply` deletes it |
+| `/Library/Application Support/ClaudeCode/managed-settings.d/50-personal-multi-harness-workstation-configuration.json` [`/etc/claude-code/managed-settings.d/…`] | Claude Code: the paste prompt hook (`UserPromptSubmit`) and the deny floor (`permissions.deny`), and since [#755](https://github.com/tedeuxx/phw/issues/755) the connector acts (`permissions.ask`, `autoMode`). An admin layer installed before Issue #60 also carries the removed HITL picker guard (`PreToolUse`, matcher `AskUserQuestion`); the next `--apply` deletes it |
 | `/Library/Application Support/personal-multi-harness-workstation-configuration/bin/` [`/etc/personal-multi-harness-workstation-configuration/bin/`] | the hook scripts those entries run |
 
 Windows installs no hook and no admin file.
 
 ## Turn every hook off
 
-1. In the repository checkout, as yourself: `./mhw install-admin --uninstall` (`mhw install-admin` from an
+1. In the repository checkout, as yourself: `./phw install-admin --uninstall` (`phw install-admin` from an
    npm install; it was `global/install-managed.sh` until #496). It prints one line,
-   `sudo "<node>" "<checkout>/bin/mhw.js" install-admin --remove`. Run it in your own terminal. It needs the
-   node that runs mhw. When no node runs, delete the documents listed above as root instead, each **only
+   `sudo "<node>" "<checkout>/bin/phw.js" install-admin --remove`. Run it in your own terminal. It needs the
+   node that runs phw. When no node runs, delete the documents listed above as root instead, each **only
    if it is ours** (its first lines or its `personal-multi-harness-workstation-configuration` key carry
    `managed-by: personal-multi-harness-workstation-configuration`): for example
    `sudo rm "<drop-in path>"` after checking it with `grep managed-by "<drop-in path>"`.
 2. This also removes the **deny list, the starting mode and the connector acts**, which live in the same
-   document. The user settings hold no copy, so run `./mhw install-user --hooks=managed` next: it writes
-   the deny list there and leaves the hooks off. Check with `./mhw install-user --check --hooks=managed`
+   document. The user settings hold no copy, so run `./phw install-user --hooks=managed` next: it writes
+   the deny list there and leaves the hooks off. Check with `./phw install-user --check --hooks=managed`
    (its `FLOOR` lines name the layer that carries the list).
-3. Do **not** run plain `./mhw install-user` or `./mhw install` afterwards: with no admin
-   layer, both register the hooks again at user level. Keep `./mhw install-user --hooks=managed`
+3. Do **not** run plain `./phw install-user` or `./phw install` afterwards: with no admin
+   layer, both register the hooks again at user level. Keep `./phw install-user --hooks=managed`
    for as long as every hook should stay off.
 4. Open fresh sessions (ADR-0022).
 
@@ -51,18 +51,18 @@ Then, as yourself:
 
 - Check the JSON still parses: `/usr/bin/python3 -m json.tool "<drop-in path>"`. A malformed managed
   document can stop the agent harness from loading managed settings.
-- `./mhw install-admin --check` now reports `DRIFT` for the edited document. That is the
+- `./phw install-admin --check` now reports `DRIFT` for the edited document. That is the
   visible record that a layer is off.
 - Open fresh sessions. The Claude Code drop-in is documented to reload when the file changes; that is
   not measured here, so do not rely on it.
 
 ## Turn hooks back on
 
-`./mhw install --admin` renders a fresh stage and prints one line:
-`sudo "<node>" "<checkout>/bin/mhw.js" install-admin --apply="<stage>" --sha256=<hash>`. Run it in your
-own terminal, then `./mhw install` as yourself (it detects the admin layer and keeps the hooks
+`./phw install --admin` renders a fresh stage and prints one line:
+`sudo "<node>" "<checkout>/bin/phw.js" install-admin --apply="<stage>" --sha256=<hash>`. Run it in your
+own terminal, then `./phw install` as yourself (it detects the admin layer and keeps the hooks
 there), then open fresh sessions. Use a merged, released commit: the line runs the checked-out
-installer as root. `./mhw status` then shows `managed: installed`.
+installer as root. `./phw status` then shows `managed: installed`.
 
 ## Owner install act for the release that removes the restart guard (ADR-0028)
 
@@ -70,13 +70,13 @@ In a fresh session, from the merged, released commit, running steps 1 to 3 in yo
 Until step 1 lands, the old restart guard is still loaded: any agent session open during the
 install may deny acting tools once the admin files change. That is expected; end it and use step 4.
 
-1. `./mhw install-admin`, then run the printed `sudo … --apply=… --sha256=…` line yourself.
+1. `./phw install-admin`, then run the printed `sudo … --apply=… --sha256=…` line yourself.
    It rewrites the admin documents without the restart guard and deletes `restart_guard.py`,
    `breaking_glass.py` and the `breaking-glass/` switch directory from the admin layer.
-2. `./mhw install-user --hooks=managed` as yourself. It deletes the user-level `restart_guard.py`,
+2. `./phw install-user --hooks=managed` as yourself. It deletes the user-level `restart_guard.py`,
    `breaking_glass.py`, `~/.claude/commands/breaking-glass.md` and the guard's `restart-state/`
    baselines, and drops any restart-guard hook entry left in the user settings.
-3. `./mhw install-admin --check` and `./mhw install-user --check --hooks=managed` both
+3. `./phw install-admin --check` and `./phw install-user --check --hooks=managed` both
    exit 0.
 4. Open a fresh Claude Code session.
 
@@ -100,10 +100,10 @@ The marker logic lives in the core both layers run. Until the admin copy is repl
 keeps blocking wrapped sessions too (the stricter behaviour, measured). In a fresh session, from the
 merged, released commit, in your own terminal:
 
-1. `./mhw install-admin`, then run the printed `sudo … --apply=… --sha256=…` line yourself.
-2. `./mhw install-user --hooks=managed` as yourself. Optionally add `--shell-rc="$HOME/.zshrc"` to
+1. `./phw install-admin`, then run the printed `sudo … --apply=… --sha256=…` line yourself.
+2. `./phw install-user --hooks=managed` as yourself. Optionally add `--shell-rc="$HOME/.zshrc"` to
    append the wrapper's start-up line, or add the printed line yourself.
-3. `./mhw install-admin --check` and `./mhw install-user --check --hooks=managed` both exit 0.
+3. `./phw install-admin --check` and `./phw install-user --check --hooks=managed` both exit 0.
 4. Open a fresh Claude Code session, then two canaries with a synthetic credential:
    outside the wrapper (`command claude`) the prompt is **blocked**; inside the wrapper a **pasted**
    credential arrives as `[REDACTED:credential]` and nothing blocks.

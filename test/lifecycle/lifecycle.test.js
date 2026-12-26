@@ -1,4 +1,4 @@
-// mhw install, update and uninstall in Node (#495, S24 of #470; postinstall until #584): the cases of the deleted
+// phw install, update and uninstall in Node (#495, S24 of #470; postinstall until #584): the cases of the deleted
 // global/workstation_test.py that the parity golden (lifecycle-golden.test.js) does not already hold, as
 // node:test. Throwaway HOMEs and admin roots only (WORKSTATION_MANAGED_ROOT, so no sudo ever runs); never a
 // real configuration. The pty arm runs a real terminal through test/helpers/pty-run.py (CPython's pty module),
@@ -36,7 +36,7 @@ function box(label) {
   cleanups.push(h.cleanup);
   // The installers' own rule: a start-up file is written for $SHELL; /bin/sh is one they know no file for.
   const env = { PATH: process.env.PATH || '', HOME: h.home, TMPDIR: path.join(h.dir, 'tmp'), WORKSTATION_MANAGED_ROOT: h.root, SHELL: '/bin/sh',
-    LANG: 'C.UTF-8', WORKSTATION_OVERLAY: 'none', MHW_NODE: process.execPath, MHW_CMD: './mhw' };
+    LANG: 'C.UTF-8', WORKSTATION_OVERLAY: 'none', PHW_NODE: process.execPath, PHW_CMD: './phw' };
   return { ...h, env };
 }
 
@@ -85,13 +85,13 @@ test('latest release: numeric order and strictness', () => {
 
 test('update lines: the npm line for no tag, a tag, and a refused tag', () => {
   const major = /^current_version\s*=\s*"(\d+\.\d+\.\d+)"/m.exec(fs.readFileSync(path.join(ROOT, '.bumpversion.toml'), 'utf8'));
-  assert.deepEqual(updateLines(undefined, ROOT).out, ['UPDATE  run this npm line, then mhw install:', 'RUN     npm install -g github:tedeuxx/mhw#semver:^' + major?.[1]]);
-  assert.deepEqual(updateLines('v4.2.0', ROOT).out?.[1], 'RUN     npm install -g github:tedeuxx/mhw#v4.2.0');
+  assert.deepEqual(updateLines(undefined, ROOT).out, ['UPDATE  run this npm line, then phw install:', 'RUN     npm install -g github:tedeuxx/phw#semver:^' + major?.[1]]);
+  assert.deepEqual(updateLines('v4.2.0', ROOT).out?.[1], 'RUN     npm install -g github:tedeuxx/phw#v4.2.0');
   for (const bad of ['4.2.0', 'v4.2', 'main', 'v4.2.0;x']) assert.deepEqual(updateLines(bad, ROOT), { code: 2, err: 'REFUSE  the tag must be a numeric release, vX.Y.Z' });
-  assert.deepEqual(updateLines(undefined, path.join(ROOT, 'no-such-dir')).out?.[1], 'RUN     npm install -g github:tedeuxx/mhw#semver:*');
+  assert.deepEqual(updateLines(undefined, path.join(ROOT, 'no-such-dir')).out?.[1], 'RUN     npm install -g github:tedeuxx/phw#semver:*');
 });
 
-test('npm is found beside the running node by absolute path, never on PATH', { skip: !POSIX && 'POSIX: mhw update in an npm install is macOS and Linux' }, () => {
+test('npm is found beside the running node by absolute path, never on PATH', { skip: !POSIX && 'POSIX: phw update in an npm install is macOS and Linux' }, () => {
   const b = box('npm-binary');
   const node = path.join(b.dir, 'n', 'node');
   fs.mkdirSync(path.dirname(node));
@@ -99,8 +99,8 @@ test('npm is found beside the running node by absolute path, never on PATH', { s
   assert.equal(npmBinary({}, node), null);
   fs.writeFileSync(path.join(b.dir, 'n', 'npm'), '#!/bin/sh\n', { mode: 0o755 });
   assert.equal(npmBinary({}, node), path.join(b.dir, 'n', 'npm'));
-  assert.equal(npmBinary({ MHW_NPM: '/abs/npm' }, node), '/abs/npm');
-  assert.equal(npmBinary({ MHW_NPM: 'rel/npm' }, 'node'), null);
+  assert.equal(npmBinary({ PHW_NPM: '/abs/npm' }, node), '/abs/npm');
+  assert.equal(npmBinary({ PHW_NPM: 'rel/npm' }, 'node'), null);
 });
 
 test('update without git on PATH refuses with a line, before anything runs', { skip: !POSIX && 'POSIX' }, () => {
@@ -113,15 +113,45 @@ test('update without git on PATH refuses with a line, before anything runs', { s
   assert.equal(s.text, '');
 });
 
+test('ADR-0078: an npm install is not updated to a release from before the rename; it says how to go back', { skip: !POSIX && 'POSIX' }, () => {
+  const b = box('rename');
+  const root = path.join(b.dir, 'pkg');
+  fs.mkdirSync(root);
+  fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ name: 'phw', version: '13.0.0' }));
+  const npm = path.join(b.dir, 'npm');
+  fs.writeFileSync(npm, '#!/bin/sh\necho ran >> "' + path.join(b.dir, 'ran') + '"\nexit 9\n', { mode: 0o755 });
+  const s = sink();
+  assert.equal(update('v12.1.0', {}, { PHW_NPM: npm }, s.io, { root }), 2);
+  assert.ok(s.err.includes('`npm uninstall -g phw`, `npm install -g github:tedeuxx/phw#v12.1.0`, then `mhw install`'), s.err);
+  assert.ok(!fs.existsSync(path.join(b.dir, 'ran')), 'npm ran');
+  // Control: the first release under the new name reaches npm.
+  assert.equal(update('v13.0.0', {}, { PHW_NPM: npm }, sink().io, { root }), 9);
+  assert.ok(fs.existsSync(path.join(b.dir, 'ran')));
+});
+
+test('ADR-0078: mhw is phw with one line of notice on stderr, as a package command and in a checkout', () => {
+  /** @param {string} file @param {string[]} args */
+  const run = (file, args) => {
+    const p = spawnSync(process.execPath, [path.join(ROOT, file), ...args], { encoding: 'utf8', timeout: 60000 });
+    return [p.status, p.stdout, p.stderr];
+  };
+  const notice = 'mhw is now phw: run `phw` instead; the `mhw` command goes in the next major release\n';
+  for (const args of [['--help'], ['no-such-command']]) {
+    const [code, out, err] = run('bin/phw.js', args);
+    for (const file of ['bin/mhw.js', 'mhw']) assert.deepEqual(run(file, args), [code, out, notice + err], file + ' ' + args[0]);
+  }
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).bin, { phw: 'bin/phw.js', mhw: 'bin/mhw.js' });
+});
+
 test('main refuses a bad WORKSTATION_OVERLAY before running anything, for install, update and uninstall', () => {
   for (const cmd of ['install', 'uninstall', 'update']) {
     const s = sink();
     assert.equal(main([cmd], { PATH: '', WORKSTATION_OVERLAY: '/nonexistent/overlay/dir' }, { io: s.io }), 2);
-    assert.equal(s.err, "mhw: WORKSTATION_OVERLAY takes 'none' or an existing directory\n");
+    assert.equal(s.err, "phw: WORKSTATION_OVERLAY takes 'none' or an existing directory\n");
     assert.equal(s.text, '');
   }
   assert.deepEqual(parse('update', ['v1.0.0', '--yes']), { command: 'update', verbose: false, admin: false, wanted: 'v1.0.0', yes: true, noAdmin: false, method: false });
-  assert.deepEqual(parse('install', ['--yes', 'x']), { err: 'mhw: unknown argument for install: x' });
+  assert.deepEqual(parse('install', ['--yes', 'x']), { err: 'phw: unknown argument for install: x' });
 });
 
 test('RETURN reads one key; anything else aborts (no terminal: the first character of a line)', { skip: !POSIX && 'POSIX' }, () => {
@@ -149,7 +179,7 @@ test('an admin layer that was planned and not installed is not a success (PR #11
 
 test('a failed admin-layer removal still removes the user layer, and the uninstall is incomplete (QA U2 on PR #542)', { skip: !POSIX && 'the admin layer is macOS and Linux only' }, () => {
   // workstation.py went on to install.sh --uninstall after install-managed.sh --remove failed; so does Node, with
-  // the installers that replaced them (mhw install-admin, #496, and mhw install-user, #503).
+  // the installers that replaced them (phw install-admin, #496, and phw install-user, #503).
   const b = box('remove-fails');
   const dropin = b.root + (process.platform === 'darwin' ? '/Library/Application Support/ClaudeCode' : '/etc/claude-code')
     + '/managed-settings.d/50-personal-multi-harness-workstation-configuration.json';
@@ -174,14 +204,14 @@ test('a failed admin-layer removal still removes the user layer, and the uninsta
   assert.ok(!s.text.includes('Uninstall complete.'), s.text);
 });
 
-test('a managed brief of mhw\'s left alone on disk is still an admin layer to remove; someone else\'s is not', { skip: !POSIX && 'the admin layer is macOS and Linux only' }, () => {
+test('a managed brief of phw\'s left alone on disk is still an admin layer to remove; someone else\'s is not', { skip: !POSIX && 'the admin layer is macOS and Linux only' }, () => {
   // An earlier release's uninstall does not know the file, so it stays behind after a rollback.
   const b = box('brief-left');
   const brief = b.root + (process.platform === 'darwin' ? '/Library/Application Support/ClaudeCode' : '/etc/claude-code') + '/CLAUDE.md';
   fs.mkdirSync(path.dirname(brief), { recursive: true });
   fs.writeFileSync(brief, '# A company\'s own brief\n');
   assert.equal(adminPresent(b.env), false);
-  fs.writeFileSync(brief, '<!-- managed-by: personal-multi-harness-workstation-configuration; source: global/AGENTS.md; release: v1.0.0; commit: abc; do not edit, re-run the installer -->\n\n# mhw global brief\n');
+  fs.writeFileSync(brief, '<!-- managed-by: personal-multi-harness-workstation-configuration; source: global/AGENTS.md; release: v1.0.0; commit: abc; do not edit, re-run the installer -->\n\n# phw global brief\n');
   assert.equal(adminPresent(b.env), true);
   const s = sink();
   assert.equal(uninstall({ yes: true }, b.env, s.io, { asking: false, access: () => false }), 1, s.text);
@@ -212,11 +242,11 @@ function briefSection(section) {
 
 test("the user-level brief's session-start, goal, close and hook sections (Issues #80, #11, #65; ADR-0035)", () => {
   const cases = /** @type {Array<[string, string[]]>} */ ([
-    ['Session-start runtime summary', ['mhw status --summary', 'mhw status --verbose', 'Claude Code `/status`', 'agent harness']],
+    ['Session-start runtime summary', ['phw status --summary', 'phw status --verbose', 'Claude Code `/status`', 'agent harness']],
     ['Session goal anchor', ['objective with the owner in one line', 'Claude Code `/goal`', 'first reply', 'not a hook']],
     ['Session close', ['`Objective reached: <objective>`', 'evidence', 'Never ask whether to close', 'what is left', 'not a hook']],
     ['Hooks only for existential risk', ['Use hooks on this workstation only to mitigate existential risk', 'An exception is the owner\'s, declared in the profile.',
-      'leftover to remove, not an exception; `mhw status` lists it', 'not enforcement']],
+      'leftover to remove, not an exception; `phw status` lists it', 'not enforcement']],
   ]);
   for (const [section, needles] of cases) {
     const text = briefSection(section);
@@ -236,14 +266,14 @@ const PY = which('python3');
 const ON_CI = !!process.env.CI;
 const ptySkip = (!POSIX && 'POSIX') || (!JQ && 'needs jq') || (!PY && !ON_CI && 'needs python3 for the pty driver') || false;
 
-/** `./mhw install` with no overlay on a pty, answering the prompt with key. @param {ReturnType<typeof box>} b @param {string} key */
+/** `./phw install` with no overlay on a pty, answering the prompt with key. @param {ReturnType<typeof box>} b @param {string} key */
 function inTerminal(b, key) {
   assert.ok(PY, 'CI is set and python3 is not on PATH: the pty driver (test/helpers/pty-run.py) cannot run, and on CI that is a failure, not a skip');
   /** @type {Record<string, string>} */
   const env = { ...b.env, TERM: 'dumb', NO_COLOR: '1' };
   env.WORKSTATION_OVERLAY = 'none';
   const p = spawnSync(/** @type {string} */ (PY), ['-I', '-B', path.join(ROOT, 'test', 'helpers', 'pty-run.py'), Buffer.from(key).toString('hex'), '120', '--',
-    process.execPath, path.join(ROOT, 'mhw'), 'install'], { cwd: b.dir, env, encoding: 'utf8', timeout: 150000 });
+    process.execPath, path.join(ROOT, 'phw'), 'install'], { cwd: b.dir, env, encoding: 'utf8', timeout: 150000 });
   assert.equal(p.status, 0, p.stderr);
   const r = JSON.parse(p.stdout.trim().split('\n').pop() || '{}');
   assert.notEqual(r.code, null, 'no exit within 120 s: ' + String(r.text).slice(-400));

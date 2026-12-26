@@ -26,7 +26,7 @@ const METHOD = ['method/agents', 'method/skills'].flatMap((d) => fs.readdirSync(
 test('each one states only the rule in force, under the size target, and the owner does not type it', () => {
   for (const name of NAMES) {
     const t = skill(name);
-    for (const re of [/~~/, /#\d/, /\bADR-\d/, /\b20(?!26-01-15)\d\d-\d\d-\d\d\b/, /\bdecision \d/, /\bstruck\b/i, /\bformer(ly)?\b/i, /-guard|Codex|Kiro|the plugin|mhw (?:milestone|worklog|rite-cadence)/]) assert.doesNotMatch(t, re, name);
+    for (const re of [/~~/, /#\d/, /\bADR-\d/, /\b20(?!26-01-15)\d\d-\d\d-\d\d\b/, /\bdecision \d/, /\bstruck\b/i, /\bformer(ly)?\b/i, /-guard|Codex|Kiro|the plugin|phw (?:milestone|worklog|rite-cadence)/]) assert.doesNotMatch(t, re, name);
     assert.ok(t.length / 4 < 5000, name + ' ' + t.length);
     assert.equal(field(t, 'user-invocable'), 'false', name);
     assert.match(field(t, 'description'), /Use .*Not for .*\(see [a-z-]+\)/, name);
@@ -90,7 +90,7 @@ jq -r "$2" "$GH_PAGES"
 `;
   const it = (/** @type {number|null} */ m, /** @type {string[]} */ l, /** @type {object} */ o = {}) => ({ milestone: m && { number: m, title: 'sprint ' + m }, labels: l.map((name) => ({ name })), ...o });
   const run = (/** @type {object[][]} */ pages, exit = '') => {
-    const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-757-')));
+    const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'phw-757-')));
     cleanups.push(() => fs.rmSync(dir, { recursive: true, force: true }));
     fs.writeFileSync(path.join(dir, 'pages.json'), pages.map((p) => JSON.stringify(p)).join('\n'));
     return runWithStubGh(dir, STUB, filled, { env: { GH_PAGES: path.join(dir, 'pages.json') }, exit });

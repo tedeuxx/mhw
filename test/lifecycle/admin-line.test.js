@@ -1,8 +1,8 @@
-// S24 (#495): the one root command line the owner's `mhw install` runs for the admin layer, held on a golden
+// S24 (#495): the one root command line the owner's `phw install` runs for the admin layer, held on a golden
 // recorded from the deleted global/workstation.py (the Issue's main risk: any drift in its quoting is an
 // owner act going wrong). Nothing here runs sudo, an installer or any process: adminApply() and asRoot()
 // take a recording runner, and the scenarios feed them a synthetic render of the admin-layer installer
-// (mhw install-admin since #496; global/install-managed.sh before).
+// (phw install-admin since #496; global/install-managed.sh before).
 //   golden: src/lib/lifecycle.js against test/golden/S24/admin-lines.json, on every OS.
 //   The golden is frozen: the live arm and its recorder (test/helpers/s24-admin-line.py) were deleted by
 //           #502 (S32 of #470, one Node runtime).
@@ -10,18 +10,18 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readGolden } from '../helpers/golden.js';
 import { allow } from '../helpers/mcp-golden.js';
-import { adminApply, asRoot, ADMIN, MHW_JS, NODE, SUDO } from '../../src/lib/lifecycle.js';
+import { adminApply, asRoot, ADMIN, PHW_JS, NODE, SUDO } from '../../src/lib/lifecycle.js';
 
 const SLICE = 'S24';
 const expected = readGolden(SLICE, 'expected-differences.json');
 
 const HERE = '<INSTALL_MANAGED>';
-const STAGE = '/Users/someone/Library/Caches/mhw stage/admin-stage.ABC123';
+const STAGE = '/Users/someone/Library/Caches/phw stage/admin-stage.ABC123';
 const SHA = '0123456789abcdef'.repeat(4);
 /** @type {Record<string, [number, string[]]>} */
 const RENDERS = {
   rendered: [0, ['STAGED  admin layer in ' + STAGE, 'RUN     sudo /bin/sh "' + HERE + '" --apply="' + STAGE + '" --sha256=' + SHA,
-    'THEN    mhw install   (detects the admin layer and removes the user-level duplicates), then open fresh sessions']],
+    'THEN    phw install   (detects the admin layer and removes the user-level duplicates), then open fresh sessions']],
   'rendered-with-root': [0, ['RUN     sudo /bin/sh "' + HERE + '" --apply="' + STAGE + '" --sha256=' + SHA + ' --root="/tmp/r"']],
   'verbose-lines': [0, ['OK      something', 'DRIFT   other', 'CHANGED x -> y', 'RUN     sudo /bin/sh "' + HERE + '" --apply="' + STAGE + '" --sha256=' + SHA, 'THEN    next']],
   'no-run-line': [0, ['STAGED  admin layer in ' + STAGE]],
@@ -52,7 +52,7 @@ function head() {
   result['as_root remove sudo'] = [exe, ...args];
   const [exe2, args2] = asRoot([NODE, ...ADMIN, '--remove'], { WORKSTATION_MANAGED_ROOT: '/tmp/throwaway root' });
   result['as_root remove managed-root'] = [exe2, ...args2];
-  return JSON.parse(JSON.stringify(result, null, 2).replaceAll(JSON.stringify(MHW_JS).slice(1, -1), '<MHW_JS>')
+  return JSON.parse(JSON.stringify(result, null, 2).replaceAll(JSON.stringify(PHW_JS).slice(1, -1), '<PHW_JS>')
     .replaceAll(JSON.stringify(NODE).slice(1, -1), '<NODE>'));
 }
 
@@ -73,7 +73,7 @@ test('golden: the admin-layer root command line is the one workstation.py ran, q
   // The line the owner meets, spelled out: one sudo that asks for the password itself, never -n or -v.
   const owner = /** @type {Record<string, { calls: string[][] }>} */ (golden)['rendered sudo quiet'].calls[1];
   assert.deepEqual(owner, [SUDO, '-k', '-p', 'Password for %u: ', '/bin/sh', HERE, '--apply=' + STAGE, '--sha256=' + SHA]);
-  // Since #496 (S26) the admin layer is `mhw install-admin`, on the node running mhw: the same one sudo call.
+  // Since #496 (S26) the admin layer is `phw install-admin`, on the node running phw: the same one sudo call.
   const now = /** @type {Record<string, { calls: string[][] }>} */ (head())['rendered sudo quiet'].calls[1];
-  assert.deepEqual(now, [SUDO, '-k', '-p', 'Password for %u: ', '<NODE>', '<MHW_JS>', 'install-admin', '--apply=' + STAGE, '--sha256=' + SHA]);
+  assert.deepEqual(now, [SUDO, '-k', '-p', 'Password for %u: ', '<NODE>', '<PHW_JS>', 'install-admin', '--apply=' + STAGE, '--sha256=' + SHA]);
 });

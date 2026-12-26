@@ -1,4 +1,4 @@
-// mhw check as a command (#494, S23 of #470): its arguments, where the overlay travels, the
+// phw check as a command (#494, S23 of #470): its arguments, where the overlay travels, the
 // prerequisites section it always prints, and which implementation each platform reaches. Throwaway HOMEs only; the
 // prerequisites section reads an empty declaration so nothing on this machine's PATH is probed.
 import { test, describe, beforeEach, afterEach } from 'node:test';
@@ -19,9 +19,9 @@ describe('arguments', () => {
   afterEach(() => h.cleanup());
 
   test('an unknown argument or a bad overlay is a usage error, before anything runs', () => {
-    const overlay = "mhw: WORKSTATION_OVERLAY takes 'none' or an existing directory";
+    const overlay = "phw: WORKSTATION_OVERLAY takes 'none' or an existing directory";
     /** @type {Array<[string[], string, Record<string, string>]>} */
-    const cases = [[['--bogus'], 'mhw: unknown argument for check: --bogus', {}], [['--verbose'], 'mhw: unknown argument for check: --verbose', {}],
+    const cases = [[['--bogus'], 'phw: unknown argument for check: --bogus', {}], [['--verbose'], 'phw: unknown argument for check: --verbose', {}],
       [[], overlay, { WORKSTATION_OVERLAY: '/nonexistent/s23' }], [[], overlay, { WORKSTATION_OVERLAY: '-x' }], [['--verify'], overlay, { WORKSTATION_OVERLAY: '/nonexistent/s23' }]];
     for (const [argv, msg, more] of cases) {
       /** @type {string[]} */
@@ -55,7 +55,7 @@ describe('arguments', () => {
 });
 
 describe('the prerequisites section', { skip: process.platform === 'win32' && 'POSIX paths' }, () => {
-  test('mhw check always prints it, after the installed state, and a missing required item fails the check', () => {
+  test('phw check always prints it, after the installed state, and a missing required item fails the check', () => {
     const h = throwawayHome('check-prereq');
     try {
       const decl = path.join(h.dir, 'decl.json');
@@ -63,7 +63,7 @@ describe('the prerequisites section', { skip: process.platform === 'win32' && 'P
       /** @param {string} command */
       const run = (command) => {
         fs.writeFileSync(decl, JSON.stringify({ lanes: {}, items: [{ id: 'x', name: 'x', category: 'c', required: 'required', manual: 'm', presence: { commands: [command] } }] }));
-        const p = spawnSync(process.execPath, [path.join(REPO, 'bin', 'mhw.js'), 'check'], { env, cwd: h.dir, encoding: 'utf8' });
+        const p = spawnSync(process.execPath, [path.join(REPO, 'bin', 'phw.js'), 'check'], { env, cwd: h.dir, encoding: 'utf8' });
         return p.stdout;
       };
       const missing = run('checkov');
@@ -77,11 +77,11 @@ describe('the prerequisites section', { skip: process.platform === 'win32' && 'P
   });
 });
 
-describe('where mhw check runs', () => {
-  test('./mhw is the Node command (#495), and the Python check is gone', () => {
-    const launcher = fs.readFileSync(path.join(REPO, 'mhw'), 'utf8').replaceAll('\r\n', '\n');
+describe('where phw check runs', () => {
+  test('./phw is the Node command (#495), and the Python check is gone', () => {
+    const launcher = fs.readFileSync(path.join(REPO, 'phw'), 'utf8').replaceAll('\r\n', '\n');
     assert.match(launcher, /^#!\/usr\/bin\/env node\n/);
-    assert.match(launcher, /^import '\.\/bin\/mhw\.js';$/m);
+    assert.match(launcher, /^import '\.\/bin\/phw\.js';$/m);
     for (const gone of ['workstation.py', 'prerequisites.py', 'prerequisites_test.py', 'merge_authority.py', 'merge_authority_test.py']) {
       assert.ok(!fs.existsSync(path.join(REPO, 'global', gone)), gone);
     }

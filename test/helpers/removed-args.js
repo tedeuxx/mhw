@@ -1,4 +1,4 @@
-// How a case recorded with an argument mhw no longer takes is played now (#700, #751). The transcripts keep the words
+// How a case recorded with an argument phw no longer takes is played now (#700, #751). The transcripts keep the words
 // they were recorded with; the runner turns each into what replaced it, so every other byte is still compared:
 //   --overlay=X         WORKSTATION_OVERLAY=X in the environment
 //   --method            nothing: every install renders the method
@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const PREREQUISITES = path.join(path.dirname(fileURLToPath(import.meta.url)), 'prerequisites-driver.js');
 
 /**
- * @param {string} tree the mhw under test @param {string[]} args a case's arguments, the command first
+ * @param {string} tree the phw under test @param {string[]} args a case's arguments, the command first
  * @returns {{ argv: string[], env: Record<string, string>, cwd: string | null }} what node runs, and what it adds
  */
 export function played(tree, args) {
@@ -27,5 +27,5 @@ export function played(tree, args) {
     else return !(args[0] === 'install' && a === '--method');
     return false;
   });
-  return { argv: prerequisites ? [PREREQUISITES, tree] : [path.join(tree, 'bin', 'mhw.js'), ...rest], env, cwd };
+  return { argv: prerequisites ? [PREREQUISITES, tree] : [path.join(tree, 'bin', 'phw.js'), ...rest], env, cwd };
 }

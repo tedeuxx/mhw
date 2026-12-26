@@ -106,7 +106,7 @@ block-beta
 
 An item that the repository's shape does not have (no flow to draw, for example) is absent on purpose: the README says so in one
 line. **A change updates each document it makes false, in the same pull request.** When it makes none false, the pull request
-says which ones you checked. No check in mhw proves it: the review reads the document's change against the behaviour's.
+says which ones you checked. No check in phw proves it: the review reads the document's change against the behaviour's.
 
 To see or fill the gaps of a repository, use `repository-onboarding`.
 
@@ -141,7 +141,7 @@ pull request as the change**: `tech-lead` for product and system architecture, `
 - **MADR**, copied from `docs/adr/template.md`: title, status, context and problem, decision drivers, considered options, decision
   outcome, consequences, links. The rejected options and their trade-offs are half the point.
 - **Two kinds of library.** A decision about the method (the loop, the roster, the gates) is recorded where the method is
-  maintained, in mhw's `docs/adr/`. A decision about a product is recorded in that product's own `docs/adr/`. The test: does it
+  maintained, in phw's `docs/adr/`. A decision about a product is recorded in that product's own `docs/adr/`. The test: does it
   bind this product, or every project that uses the method?
 - **Numbers** are zero-padded and sequential in each library; the file is `NNNN-kebab-title.md`.
 - **Status:** `proposed → accepted → superseded`, or `rejected`. Only the owner's ratification makes a record `accepted`.

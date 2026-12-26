@@ -2,7 +2,7 @@
 // decisions of 2026-11-23 and 2026-12-05: "Doc + canary"). Its install line is the same one install line
 // as everywhere; since #711 the lines before it put Node.js 26 first on PATH, because the VM's own Node.js
 // (v22) is older than the package's engines.node. This pins that the install line in
-// docs/runbooks/cloud-environment.md is one `mhw install` accepts, and the properties the VM needs: npx from
+// docs/runbooks/cloud-environment.md is one `phw install` accepts, and the properties the VM needs: npx from
 // this repository, a release range (never a branch, never a release before the npx route), --yes (the
 // setup script has no terminal) and no other option (install brings the method on its own since #751), and Node.js 26 checked
 // and linked onto PATH before the install runs. It reads the runbook, CRLF-normalised, and runs no network
@@ -54,7 +54,7 @@ export function installIndex(lines) {
   return at[0];
 }
 
-test('the install line is an npx line that mhw install accepts, with --yes alone', () => {
+test('the install line is an npx line that phw install accepts, with --yes alone', () => {
   const lines = setupLines(fs.readFileSync(RUNBOOK, 'utf8'));
   const [npx, yes, spec, sub, ...flags] = words(lines[installIndex(lines)]);
   assert.deepEqual([npx, yes, sub], ['npx', '-y', 'install']);
@@ -71,7 +71,7 @@ test('the install line is an npx line that mhw install accepts, with --yes alone
   assert.ok(Number(m[2]) >= FIRST_NPX_MAJOR, 'no release before the npx route: ' + spec);
 });
 
-test('Node.js 26 is downloaded, checked and first on PATH, and mhw linked onto it, before the install line (#711, #713)', () => {
+test('Node.js 26 is downloaded, checked and first on PATH, and phw linked onto it, before the install line (#711, #713)', () => {
   const lines = setupLines(fs.readFileSync(RUNBOOK, 'utf8'));
   const before = lines.slice(0, installIndex(lines));
   assert.equal(lines[0], 'set -eu', 'a failed step stops the script');
@@ -81,7 +81,7 @@ test('Node.js 26 is downloaded, checked and first on PATH, and mhw linked onto i
   has(/SHASUMS256\.txt/, 'the checksum list');
   has(/sha256sum -c/, 'the archive is checked against it');
   has(/^ln -sf "\$N\/bin\/node" .*"\$HOME\/\.local\/bin\/"$/, 'node linked into ~/.local/bin, ahead of the VM node on PATH');
-  has(/^ln -sf "\$N\/bin\/node" .*"\$N\/bin\/mhw" "\$HOME\/\.local\/bin\/"$/, 'mhw linked into ~/.local/bin: npm -g writes it to $N/bin, which is not on the session PATH (#713)');
+  has(/^ln -sf "\$N\/bin\/node" .*"\$N\/bin\/phw" "\$HOME\/\.local\/bin\/"$/, 'phw linked into ~/.local/bin: npm -g writes it to $N/bin, which is not on the session PATH (#713)');
   has(/^export PATH="\$HOME\/\.local\/bin:\$PATH"$/, 'the install itself runs on Node.js 26');
 });
 

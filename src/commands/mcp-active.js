@@ -4,7 +4,7 @@
 //
 //   node src/render/mcp.js --active --mode=install|check|dry-run|uninstall [--stamp=S] [--source=FILE]
 //
-// src/render/mcp.js checks the arguments and calls run() here; mhw install-user runs it on every mhw
+// src/render/mcp.js checks the arguments and calls run() here; phw install-user runs it on every phw
 // install, check and uninstall:
 //
 //   Claude Code  a deniedMcpServers entry in ~/.claude/settings.json: serverName for a server in
@@ -397,7 +397,7 @@ function keptServers(aset, userServers) {
 /**
  * -> [[entry, label]], the labels with no documented match, the labels that would block a kept server.
  * @param {ActiveSet} aset @param {Dict} userServers @param {Array<[string, Dict]>} plugins @param {Ctx} ctx
- * @param {Dict[]} [prior] what mhw turned off before
+ * @param {Dict[]} [prior] what phw turned off before
  */
 export function wantedDenies(aset, userServers, plugins, ctx, prior = []) {
   /** @type {Array<[Map<string, any>, string]>} */
@@ -455,7 +455,7 @@ export function planClaude(data, want, prior) {
   const keep = denied.filter((e) => pyIn(e, wanted) || !pyIn(e, ours));
   const add = want.filter(([e]) => !pyIn(e, denied));
   const gone = prior.filter((p) => !pyIn(get(p, 'entry'), wanted) && pyIn(get(p, 'entry'), denied));
-  // The key itself is mhw's when it was absent before the first entry: then it leaves with the last one.
+  // The key itself is phw's when it was absent before the first entry: then it leaves with the last one.
   const created = has(data, 'deniedMcpServers') ? prior.some((p) => truthy(get(p, 'created'))) : true;
   const record = want.filter(([e]) => pyIn(e, ours) || !pyIn(e, denied))
     .map(([e, label]) => dict([['entry', e], ['label', label], ...(created ? /** @type {Array<[string, any]>} */ ([['created', true]]) : [])]));
@@ -511,7 +511,7 @@ class Run {
       parts = [...(off.length ? ['turned off ' + names(off)] : []), ...(back.length ? ['turned back on ' + names(back)] : [])];
     } else {
       parts = [...(off.length ? [(this.aset.declared ? 'on outside the set: ' : 'on: ') + names(off) + '; install turns them off'] : []),
-        ...(back.length ? ['turned off by mhw and no longer outside the set: ' + names(back) + '; install turns them back on'] : [])];
+        ...(back.length ? ['turned off by phw and no longer outside the set: ' + names(back) + '; install turns them back on'] : [])];
     }
     const text = parts.join('; ');
     if (this.mode === 'check') {
@@ -531,7 +531,7 @@ class Run {
   absent(surface, cfg, missing, blocked = []) {
     if (this.mode === 'uninstall' || !this.aset.declared) return;
     const parts = [...(missing.length ? ['set member(s) not configured: ' + names(missing) + '; add them yourself, with claude mcp add or as connectors in your claude.ai account'] : []),
-      ...(blocked.length ? ['set member(s) blocked by a deniedMcpServers entry mhw did not write: ' + names(blocked)] : [])];
+      ...(blocked.length ? ['set member(s) blocked by a deniedMcpServers entry phw did not write: ' + names(blocked)] : [])];
     if (parts.length) this.say('ABSENT', surface, parts.join('; '), cfg);
   }
 
@@ -559,8 +559,8 @@ class Run {
 
   /** @param {string} surface @param {string} cfg @param {number} count */
   ok(surface, cfg, count) {
-    if (this.aset.declared) this.say('OK', surface, 'nothing on outside the set (' + count + ' turned off by mhw)', cfg);
-    else if (count) this.say('OK', surface, count + ' turned off by mhw', cfg);
+    if (this.aset.declared) this.say('OK', surface, 'nothing on outside the set (' + count + ' turned off by phw)', cfg);
+    else if (count) this.say('OK', surface, count + ' turned off by phw', cfg);
   }
 
   /** @param {Dict[]} prior */

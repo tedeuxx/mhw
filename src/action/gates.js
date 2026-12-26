@@ -1,10 +1,10 @@
 // The engine of the delivery gates Action (ADR-0046): actions/delivery-gates/action.yml runs this file with the
 // node it sets up, from the Action's own checkout, so a project references
-// `uses: tedeuxx/mhw/actions/delivery-gates@<ref>` and installs no mhw.
+// `uses: tedeuxx/phw/actions/delivery-gates@<ref>` and installs no phw.
 //
 //     node src/action/gates.js environment --name=ENV --protection=FILE
 //     node src/action/gates.js version check|tag <part> [--repo=DIR]   (src/commands/release-bump.js)
-//     node src/action/gates.js --action                      the Action's step: the inputs from MHW_INPUT_*
+//     node src/action/gates.js --action                      the Action's step: the inputs from PHW_INPUT_*
 //
 // Exit 0 pass, 1 block, 2 usage or cannot decide; the Action's step fails on 1 and on 2. `--action` builds the
 // argument list from the Action's inputs (plan() below), runs it in a child process of this file, forwards its
@@ -103,13 +103,13 @@ function versionMain(argv) {
 /** The gates the Action's `gate` input accepts, in the order a delivery runs them. */
 export const GATES = ['environment', 'version', 'version-tag'];
 
-const POLICY_GONE = 'it applied project-policy.json, which mhw no longer has. Remove this step: the risk rule is in the github skill, '
+const POLICY_GONE = 'it applied project-policy.json, which phw no longer has. Remove this step: the risk rule is in the github skill, '
   + "and your project's own CI carries its tests and its recovery";
 /** The gates that were removed, each with what a caller does instead. @type {Record<string, string>} */
 export const REMOVED_GATES = {
   contract: POLICY_GONE, container: POLICY_GONE, 'installed-stg': POLICY_GONE, classify: POLICY_GONE, 'recovery-plan': POLICY_GONE,
   'prod-validation': POLICY_GONE,
-  'docs-baseline': 'it read docs/documentation-baseline.json, which mhw no longer has. Remove this step: the documentation a change owes is a '
+  'docs-baseline': 'it read docs/documentation-baseline.json, which phw no longer has. Remove this step: the documentation a change owes is a '
     + 'criterion of the definition-of-done skill, which the review checks',
 };
 
@@ -129,11 +129,11 @@ export function dispatch(argv, env) {
 }
 
 /**
- * The Action's inputs, read from MHW_INPUT_<NAME> (upper case, `-` as `_`); an absent one is ''.
+ * The Action's inputs, read from PHW_INPUT_<NAME> (upper case, `-` as `_`); an absent one is ''.
  * @param {Record<string, string | undefined>} env @returns {(name: string) => string}
  */
 export function inputs(env) {
-  return (name) => env['MHW_INPUT_' + name.toUpperCase().replaceAll('-', '_')] ?? '';
+  return (name) => env['PHW_INPUT_' + name.toUpperCase().replaceAll('-', '_')] ?? '';
 }
 
 /**

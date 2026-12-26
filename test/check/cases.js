@@ -1,5 +1,5 @@
-// The S23 parity cases (#494, convention 3 of #470): `mhw check` and its prerequisites section (recorded as
-// `--prerequisites`: test/helpers/removed-args.js), each case on a fresh throwaway HOME and admin root, every step through `node <tree>/bin/mhw.js`. At the
+// The S23 parity cases (#494, convention 3 of #470): `phw check` and its prerequisites section (recorded as
+// `--prerequisites`: test/helpers/removed-args.js), each case on a fresh throwaway HOME and admin root, every step through `node <tree>/bin/phw.js`. At the
 // base revision check ran global/workstation.py (prerequisites.py, merge_authority.py); at the head it runs
 // src/commands/check.js. Steps marked setup run the same code on both sides and record only their exit code.
 // Every name, value, token and file here is SYNTHETIC; gh is always a stand-in, never the real one, and the

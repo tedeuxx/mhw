@@ -114,7 +114,7 @@ export const SCENARIOS = [
     ],
   },
   {
-    // Refusals before anything is rendered: an unknown argument, --apply without its hash, an absolute MHW_NODE
+    // Refusals before anything is rendered: an unknown argument, --apply without its hash, an absolute PHW_NODE
     // that is not an executable file, an admin root holding a quote. And the root-only modes refused to a run
     // that is neither root nor under --root: they stop before any system path is read.
     name: 'refusals',
@@ -122,7 +122,7 @@ export const SCENARIOS = [
     runs: [
       { args: ['--bogus', 'R'] },
       { args: ['--apply=STAGE', 'R'], label: 'apply without a hash' },
-      { args: ['R'], label: 'an MHW_NODE that is not executable', env: { MHW_NODE: 'T/no-such-node' } },
+      { args: ['R'], label: 'an PHW_NODE that is not executable', env: { PHW_NODE: 'T/no-such-node' } },
       { args: ['--root=T/ro\'ot'], label: 'an admin root holding a quote' },
       { args: ['--uninstall'], label: 'uninstall prints the line for the real root' },
       { args: ['--apply=T/nowhere', '--sha256=0000'], label: 'apply as a non-root user' },
@@ -131,7 +131,7 @@ export const SCENARIOS = [
   },
 ];
 
-// #600: `mhw hook prompt` left the CLI; these scenarios' output and hashed trees moved with it, and the originals are
+// #600: `phw hook prompt` left the CLI; these scenarios' output and hashed trees moved with it, and the originals are
 // deleted, so each is declared and its Node transcript, recorded at #600's head, is <scenario>.node.json
 // (expected-differences.json names why).
 const DECLARED_600 = new Set([

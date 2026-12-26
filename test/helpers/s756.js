@@ -1,21 +1,21 @@
-// #756: mhw no longer supports Codex and Kiro, so an install writes nothing for either and no view reports them. The
+// #756: phw no longer supports Codex and Kiro, so an install writes nothing for either and no view reports them. The
 // installer and status goldens were recorded while it did, from originals that are gone. This takes the material of
 // those two harnesses out of BOTH sides before they are compared, so everything a transcript says about Claude Code
-// and about mhw itself is still held to the recording. Each golden's expected-differences.json names it, and
+// and about phw itself is still held to the recording. Each golden's expected-differences.json names it, and
 // test/install/retired-harnesses.test.js holds what replaced that material: the cleanup, and its lines.
-//   - every path under .codex, .kiro or .agents, and mhw's own records about either harness;
+//   - every path under .codex, .kiro or .agents, and phw's own records about either harness;
 //   - a dry run's WOULD WRITE block for one of those files;
 //   - every output line that names either harness or one of those paths, unless the line only lists the harnesses
 //     beside Claude Code: there the list is reduced to Claude Code (JOINT).
 
-/** Kiro's admin directory on macOS and mhw's file in it, as a transcript's admin root records them: these two paths only. */
+/** Kiro's admin directory on macOS and phw's file in it, as a transcript's admin root records them: these two paths only. */
 const KIRO_ADMIN_MAC = /^admin\/Library\/Application Support\/Kiro(?:\/managed-settings\.json)?$/;
 
-/** A path of either harness, or mhw's own record of what it wrote for them. @param {string} p */
+/** A path of either harness, or phw's own record of what it wrote for them. @param {string} p */
 export const harnessPathOf = (p) => KIRO_ADMIN_MAC.test(p) || /(?:^|\/)\.(?:codex|kiro|agents)(?:\/|$)|(?:^|\/)(?:codex|kiro)(?:\/|$)|<CODEX_DIR>|<KIRO_FILE>|kiro-permissions-owned|retired-harnesses/.test(p);
 
 /**
- * A recorded file: mhw's model-defaults record loses the files of either harness, and goes when it holds no other.
+ * A recorded file: phw's model-defaults record loses the files of either harness, and goes when it holds no other.
  * @template {{ path: string, kind?: string, data?: string }} E
  * @param {E} e @returns {E[]}
  */
@@ -33,15 +33,15 @@ const JOINT = [
   [/^((?: {2}\| | {4})?ALLOW {3}Claude Code: \w+ tier) · Codex: .*$/gm, '$1'],
   [/^((?: {4})?RESTART REQUIRED: open fresh Claude Code), Codex and Kiro( sessions before further work)(?:\.|; Codex hook trust .*)$/gm, '$1$2.'],
   [/^(METHOD {2}installed: .* into Claude Code \([^)]*\)), Codex \(.*?\) and Kiro \([^)]*\)/gm, '$1'],
-  // mhw install, update, uninstall and the usage text.
+  // phw install, update, uninstall and the usage text.
   [/(Your settings in Claude Code), Codex and Kiro\b/g, '$1'],
-  [/(Your settings in Claude Code that mhw wrote), and anything it still has in Codex or Kiro(?:, or from local container sessions)?( \(your own entries stay); in Codex and Kiro where mhw can tell them from its own, and a copy of each file is kept\)/g, '$1$2)'],
+  [/(Your settings in Claude Code that phw wrote), and anything it still has in Codex or Kiro(?:, or from local container sessions)?( \(your own entries stay); in Codex and Kiro where phw can tell them from its own, and a copy of each file is kept\)/g, '$1$2)'],
   [/(Open new Claude Code), Codex and Kiro (sessions: )/g, '$1 $2'],
   [/^( +Claude Code), Codex and Kiro carriers, (before any user copy is removed;)$/gm, '$1 files, $2'],
-  // mhw check: the admin files its ADMIN lines name.
+  // phw check: the admin files its ADMIN lines name.
   [/^(ADMIN {3}(?:DRIFT|MISSING|STAMP) .*?), requirements\.toml$/gm, '$1'],
   [/^(ADMIN {3}(?:DRIFT|MISSING|STAMP) .*?), managed-settings\.json$/gm, '$1'],
-  // mhw status: one segment per harness, the harness lists, and what depends on how many there are.
+  // phw status: one segment per harness, the harness lists, and what depends on how many there are.
   [/ · (?:Codex|Kiro): (?:(?! · |; (?:policy|the session's own values|session flags|overridden by)).)*/g, ''],
   [/(; (?:the session's own values|session flags): Claude Code \/status), Codex \/status, Kiro \/context show, \/tools/g, '$1'],
   [/^( {2}agent harness {4}Claude Code .*?) · Codex .*$/gm, '$1'],
@@ -63,7 +63,7 @@ const JOINT = [
   [/^(THEN {4}.* then open fresh Claude Code), Codex and Kiro sessions$/gm, '$1 sessions'],
 ];
 
-/** mhw's data directory itself. */
+/** phw's data directory itself. */
 const DATA = '/personal-multi-harness-workstation-configuration';
 
 /** Output without either harness. @param {string} text */
@@ -80,7 +80,7 @@ export function stripHarnesses(text) {
  * @returns {any[]}
  */
 export function stripRetired(runs) {
-  let emptied = false; // mhw's model-defaults record held the two harnesses only, so its own lines go with it
+  let emptied = false; // phw's model-defaults record held the two harnesses only, so its own lines go with it
   return runs.map((r) => {
     /** @type {Array<{ path: string }>} */
     const tree = r.tree.flatMap(stripEntry);
@@ -95,7 +95,7 @@ export function stripRetired(runs) {
 
 /**
  * A recorded transcript's files without admin/etc, where the Codex admin file was the only thing under it and the
- * other side has no such directory: on macOS nothing else of mhw's goes to /etc. With any other path recorded under
+ * other side has no such directory: on macOS nothing else of phw's goes to /etc. With any other path recorded under
  * it, or with the directory on the other side too, it stays and is compared.
  * @param {Record<string, any>} was @param {Record<string, any>} now @returns {Record<string, any>}
  */

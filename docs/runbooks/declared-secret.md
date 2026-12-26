@@ -3,8 +3,8 @@
 A project declares a secret once, in the MCP server that needs it: `--secret NAME=env:VARIABLE,keychain:SERVICE`
 ([ADR-0017](../adr/0017-single-source-mcp-with-secret-indirection.md)). The launcher takes the variable where it is set and not
 empty, else the Keychain item. This page stores the value at the two ends: the Keychain on a Mac, the variable in a cloud
-environment. mhw has no command for it, by the
-[owner's choice](https://github.com/tedeuxx/mhw/issues/749#issuecomment-8073580593).
+environment. phw has no command for it, by the
+[owner's choice](https://github.com/tedeuxx/phw/issues/749#issuecomment-8073580593).
 
 **Only the owner runs these steps, in his own terminal.** An agent never does: whatever it reads goes to the model.
 
@@ -61,7 +61,7 @@ only.** The system's password prompt has a fixed limit, 128 on BSD systems, and 
 security find-generic-password -s SERVICE >/dev/null && echo stored
 ```
 
-Never add `-g` or `-w` here: they print the value. `mhw status`, run in the project, asks the same question for every declared
+Never add `-g` or `-w` here: they print the value. `phw status`, run in the project, asks the same question for every declared
 secret and names the ones that are missing. The first time the server starts, macOS may ask to allow `security` to read the item.
 
 ## In a cloud environment
@@ -76,7 +76,7 @@ secret and names the ones that are missing. The first time the server starts, ma
    `VARIABLE=` followed by the value. Quote a value that contains `#`: without quotes, the rest of the line is dropped. Base64 has none.
 3. **Save the environment, then empty the clipboard:** `pbcopy </dev/null`. A clipboard manager, or another device of the same
    Apple account, may have kept a copy.
-4. **Start a new session** in that environment and ask it to run `mhw status`: it no longer names the secret as missing.
+4. **Start a new session** in that environment and ask it to run `phw status`: it no longer names the secret as missing.
 
 **Every process of a cloud session can read this variable, the agent's commands included**, and so can anyone who uses the
 environment. Give the key the least access that works. A key that only travels in a request header belongs in the environment's
@@ -87,5 +87,5 @@ network secrets instead, which the session never sees.
 Delete the file the provider gave you, once every place has its value, and empty the Trash. If the value may have been seen,
 revoke the key at the provider and start again with a new one.
 
-Still to be measured, once each, and recorded on [#749](https://github.com/tedeuxx/mhw/issues/749): the same declaration starting
+Still to be measured, once each, and recorded on [#749](https://github.com/tedeuxx/phw/issues/749): the same declaration starting
 its server on the Mac and in a cloud session.

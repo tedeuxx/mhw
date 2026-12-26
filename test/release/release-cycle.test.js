@@ -72,7 +72,7 @@ function world() {
   const at = (/** @type {string} */ f) => fs.readFileSync(path.join(ROOT, f), 'utf8').replaceAll('\r\n', '\n');
   save('.bumpversion.toml', at('.bumpversion.toml').replace(/^current_version = ".*"$/m, 'current_version = "1.4.2"'));
   save('package.json', at('package.json').replace(/^ {2}"version": ".*"/m, '  "version": "1.4.2"'));
-  save('npm-shrinkwrap.json', at('npm-shrinkwrap.json').replace(/("name": "mhw",\n +"version": )".*"/g, '$1"1.4.2"'));
+  save('npm-shrinkwrap.json', at('npm-shrinkwrap.json').replace(/("name": "phw",\n +"version": )".*"/g, '$1"1.4.2"'));
   git('tag', '-a', 'v1.4.2', '-m', 'v1.4.2');
   git('branch', 'rc/next');
   git('push', '-q', 'origin', 'main', 'rc/next', 'v1.4.2');

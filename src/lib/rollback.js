@@ -1,4 +1,4 @@
-// The roll-back of an install run that stopped part-way (#551, slice (b) of #428). `mhw install` offers it,
+// The roll-back of an install run that stopped part-way (#551, slice (b) of #428). `phw install` offers it,
 // after one confirmation, when the newest run in the write journal (src/lib/journal.js) stopped part-way:
 // every file the run touched goes back to its digest before the run's first write to it, from the backups
 // the run recorded, and each is verified by its digest afterwards.
@@ -191,7 +191,7 @@ function planOne(p, before, seen, holders, roots) {
   }
   // The session-mode record of an earlier release: nothing reads it now, and the next install takes it away.
   if (path.basename(p) === 'session.local.json') {
-    return { path: p, before, action: 'left', why: 'no backup of the earlier session-mode record; mhw no longer uses it, and `install` removes it' };
+    return { path: p, before, action: 'left', why: 'no backup of the earlier session-mode record; phw no longer uses it, and `install` removes it' };
   }
   return { path: p, before, action: 'left', why: 'no backup of its earlier content; `install` rewrites it' };
 }

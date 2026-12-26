@@ -1,13 +1,13 @@
-// S08 parity (#479, convention 3 of #470): `mhw profile` against the deleted global/profile/profile.py.
+// S08 parity (#479, convention 3 of #470): `phw profile` against the deleted global/profile/profile.py.
 //   golden: every case of test/profile/cases.js runs the Node command in this process (and, on the cases
-//           marked cli, through bin/mhw.js and, POSIX, ./mhw); each run's stdout, stderr, exit code and
+//           marked cli, through bin/phw.js and, POSIX, ./phw); each run's stdout, stderr, exit code and
 //           working-directory tree (path, kind, mode, sha256) is compared with the transcript recorded from
 //           the Python original. The compile matrix (cases.js matrix()) compares the four generated files
 //           of 160 valid profiles, compiled against a synthetic floor and locale, with the original's
 //           sha256s. Runs on every OS; the symlink cases are POSIX only.
 //   live:   where the base revision still holds profile.py (until this slice merges) and python3 is on
 //           PATH, the original runs on the same directories beside the Node command. POSIX only.
-//           MHW_UPDATE_GOLDEN=1 rewrites the golden transcripts from the Python side, never from the Node side.
+//           PHW_UPDATE_GOLDEN=1 rewrites the golden transcripts from the Python side, never from the Node side.
 // The transcripts and the matrix were recorded again for #756 from the Node command as it was before that change,
 // with profiles naming Claude's surfaces only and the plan's one sentence on the installer already reworded: every
 // other byte of the outputs is the earlier command's.
@@ -15,7 +15,7 @@
 // side read from its own tree's global/AGENTS.md (<FLOOR>), so a later edit of the floor is not a parity
 // failure while a change to anything around it still is; in clipboard.conf, likewise, the pt-BR locale
 // text (<LOCALE>). The original runs under the program name
-// `mhw profile`; the one other intended difference is in test/golden/S08/expected-differences.json.
+// `phw profile`; the one other intended difference is in test/golden/S08/expected-differences.json.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -34,7 +34,7 @@ import { parityBase } from '../helpers/parity-base.js';
 const SLICE = 'S08';
 const PY = which('python3');
 const GIT = which('git');
-const PY_AS_MHW = "import sys; script = sys.argv[1]; sys.argv = ['mhw profile'] + sys.argv[2:]; "
+const PY_AS_PHW = "import sys; script = sys.argv[1]; sys.argv = ['phw profile'] + sys.argv[2:]; "
   + "exec(compile(open(script, 'rb').read(), script, 'exec'), {'__name__': '__main__', '__file__': script})";
 // The original's compile_profile over the matrix, with ROOT and HERE pointed at the synthetic tree.
 const PY_MATRIX = [
@@ -62,7 +62,7 @@ after(() => cleanups.forEach((c) => c()));
  */
 
 function freshBase() {
-  const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-s08-')));
+  const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'phw-s08-')));
   cleanups.push(() => fs.rmSync(dir, { recursive: true, force: true }));
   return dir;
 }
@@ -172,13 +172,13 @@ class Fixture {
 }
 
 /** The parser under the transcripts' program name. */
-const RECORDED_SPEC = specFor('mhw profile');
+const RECORDED_SPEC = specFor('phw profile');
 
 /** @type {Runner} */
 const inProcess = { name: 'node', root: ROOT, run: (args, cwd, env) => {
   let out = '';
   let err = '';
-  // The transcripts were recorded under the program name `mhw profile`; the script names itself
+  // The transcripts were recorded under the program name `phw profile`; the script names itself
   // `node src/commands/profile.js` since #596 (SCRIPT_PROG), so the parity run passes the recorded name.
   const code = run(args, { cwd, env, spec: RECORDED_SPEC, out: (x) => { out += x; }, err: (x) => { err += x; } });
   return { code, stdout: out, stderr: err };
@@ -189,7 +189,7 @@ const spawned = (name, root, exe, pre) => ({ name, root, run: (args, cwd, env) =
   const p = spawnSync(exe, [...pre, ...args], { cwd, env, encoding: 'utf8' });
   return { code: p.status ?? 1, stdout: p.stdout, stderr: p.stderr };
 } });
-// `mhw profile` left the CLI at #596 (ADR-0057, the owner's ruling «Remover agora»): the bin/mhw.js and ./mhw
+// `phw profile` left the CLI at #596 (ADR-0057, the owner's ruling «Remover agora»): the bin/phw.js and ./phw
 // runners are gone. The script names itself in its help (`node src/commands/profile.js`), which re-wraps the
 // recorded usage lines, so the cases run in process under the recorded name; test/profile/profile.test.js
 // holds the script's own help and its process boundary.
@@ -257,7 +257,7 @@ test('every case has a golden transcript, every golden a case, and every expecte
   }
 });
 
-test('golden: the Node command, in process, matches the original\'s transcripts', { skip: UPDATE && 'MHW_UPDATE_GOLDEN=1' }, (t) => {
+test('golden: the Node command, in process, matches the original\'s transcripts', { skip: UPDATE && 'PHW_UPDATE_GOLDEN=1' }, (t) => {
   /** @type {string[]} */
   const diffs = [];
   for (const c of CASES) {
@@ -293,7 +293,7 @@ function nodeMatrix() {
   });
 }
 
-test('golden: the compile matrix (160 profiles, every choice) matches the original byte for byte', { skip: UPDATE && 'MHW_UPDATE_GOLDEN=1' }, () => {
+test('golden: the compile matrix (160 profiles, every choice) matches the original byte for byte', { skip: UPDATE && 'PHW_UPDATE_GOLDEN=1' }, () => {
   assert.deepEqual(nodeMatrix(), readGolden(SLICE, 'compile-matrix.json'));
 });
 
@@ -302,7 +302,7 @@ function pythonBase() {
   if (!POSIX) return 'POSIX only, as the S04 live arm';
   if (!PY || !GIT) return 'needs python3 and git on PATH';
   const base = parityBase(GIT, ROOT);
-  if (!base) return 'no base revision (MHW_PARITY_BASE unset, no merge-base with origin/rc/next)';
+  if (!base) return 'no base revision (PHW_PARITY_BASE unset, no merge-base with origin/rc/next)';
   const dest = path.join(freshBase(), 'tree');
   if (!extractRevision(ROOT, base, dest)) return 'base revision ' + base + ' is not readable here';
   if (!fs.existsSync(path.join(dest, 'global', 'profile', 'profile.py'))) return 'the base revision no longer holds profile.py (this slice has merged)';
@@ -315,7 +315,7 @@ test('live: the Python original and the Node command side by side on the same ca
     t.skip(tree);
     return;
   }
-  const python = spawned('python', tree, /** @type {string} */ (PY), ['-B', '-c', PY_AS_MHW, path.join(tree, 'global', 'profile', 'profile.py')]);
+  const python = spawned('python', tree, /** @type {string} */ (PY), ['-B', '-c', PY_AS_PHW, path.join(tree, 'global', 'profile', 'profile.py')]);
   /** @type {string[]} */
   const diffs = [];
   for (const c of CASES) {

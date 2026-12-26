@@ -26,7 +26,7 @@ const TERM_CATEGORIES = new Set(['employer-client-term', 'health', 'colleague-na
 
 /**
  * Each normalised word as the first 16 hex digits of its sha256: equality is still exact, and a
- * normalised card or key number of the corpus never sits in the golden in plain text, where mhw scan
+ * normalised card or key number of the corpus never sits in the golden in plain text, where phw scan
  * would report it.
  * @param {Array<[number, number, string]>} tokens
  * @returns {Array<[number, number, string]>}
@@ -81,7 +81,7 @@ test('every corpus case has a unique name and a recorded answer, and every answe
   assert.deepEqual(golden.map((a) => a.name).sort(), [...names].sort());
 });
 
-test('golden: clean.js answers the corpus as the Python original did', { skip: UPDATE && 'MHW_UPDATE_GOLDEN=1' }, () => {
+test('golden: clean.js answers the corpus as the Python original did', { skip: UPDATE && 'PHW_UPDATE_GOLDEN=1' }, () => {
   const golden = readGolden(SLICE, 'corpus.json');
   assert.equal(golden.cpython, CPYTHON);
   assert.deepEqual(compare(golden.cases, nodeAnswer), []);

@@ -6,7 +6,7 @@
 //           (exit code, stdout, stderr and every entry under the case's directory after each run: path,
 //           kind, mode, content). Every OS.
 //   live:   where the base revision still holds model_defaults.py and the recorded CPython is on PATH, the
-//           Python original and the Node renderer side by side. POSIX only. MHW_UPDATE_GOLDEN=1 rewrites
+//           Python original and the Node renderer side by side. POSIX only. PHW_UPDATE_GOLDEN=1 rewrites
 //           the golden transcripts from the Python side, never from the Node side.
 //   entry:  the same cases through `node src/render/model-defaults.js`, the form install.sh and
 //           install.ps1 run.
@@ -59,7 +59,7 @@ const CASES = spec.cases;
 
 /** @param {string} label */
 function freshDir(label) {
-  const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-s10-' + label + '-')));
+  const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'phw-s10-' + label + '-')));
   cleanups.push(() => fs.rmSync(dir, { recursive: true, force: true }));
   return dir;
 }
@@ -278,7 +278,7 @@ test('every case has a golden transcript and every expected difference names a c
   for (const r of declared.residuals) assert.ok(r.what && r.why && r.why.length > 40, 'a residual states why');
 });
 
-test('golden: the Node renderer matches the Python original\'s transcripts', { skip: UPDATE && 'MHW_UPDATE_GOLDEN=1' }, (t) => {
+test('golden: the Node renderer matches the Python original\'s transcripts', { skip: UPDATE && 'PHW_UPDATE_GOLDEN=1' }, (t) => {
   const diffs = [];
   for (const c of CASES) {
     const why = skipReason(c);
@@ -291,9 +291,9 @@ test('golden: the Node renderer matches the Python original\'s transcripts', { s
   assert.deepEqual(diffs, []);
 });
 
-// CI sets MHW_S10_LIVE_REQUIRED=1 in a step that installs the recorded CPython: there, a base that still
+// CI sets PHW_S10_LIVE_REQUIRED=1 in a step that installs the recorded CPython: there, a base that still
 // holds model_defaults.py with any other python3 (or none) is a failure, not a skip.
-const LIVE_REQUIRED = process.env.MHW_S10_LIVE_REQUIRED === '1';
+const LIVE_REQUIRED = process.env.PHW_S10_LIVE_REQUIRED === '1';
 
 /** The python3 on PATH and its version, or null. */
 function python3() {
@@ -304,14 +304,14 @@ function python3() {
 
 /**
  * The base revision's model_defaults.py and the recorded CPython; or why they are not here, and whether
- * that is a failure (MHW_S10_LIVE_REQUIRED=1 and the base still holds the script).
+ * that is a failure (PHW_S10_LIVE_REQUIRED=1 and the base still holds the script).
  * @returns {{ py?: string, script?: string, why?: string, fail?: boolean }}
  */
 function pythonBase() {
   if (!POSIX) return { why: 'POSIX only' };
   if (!GIT) return { why: 'needs git on PATH', fail: LIVE_REQUIRED };
   const base = parityBase(GIT, ROOT);
-  if (!base) return { why: 'no base revision (MHW_PARITY_BASE unset, no merge-base with origin/rc/next)', fail: LIVE_REQUIRED };
+  if (!base) return { why: 'no base revision (PHW_PARITY_BASE unset, no merge-base with origin/rc/next)', fail: LIVE_REQUIRED };
   const dest = path.join(freshDir('base'), 'tree');
   if (!extractRevision(ROOT, base, dest)) return { why: 'base revision ' + base + ' is not readable here', fail: LIVE_REQUIRED };
   const script = path.join(dest, 'global', 'models', 'model_defaults.py');
@@ -327,7 +327,7 @@ function pythonBase() {
 test('live: the Python original and the Node renderer side by side', (t) => {
   const b = pythonBase();
   if (!b.script || !b.py) {
-    if (b.fail) assert.fail('MHW_S10_LIVE_REQUIRED=1: ' + b.why);
+    if (b.fail) assert.fail('PHW_S10_LIVE_REQUIRED=1: ' + b.why);
     t.skip(b.why);
     return;
   }
@@ -495,7 +495,7 @@ test('an ID an earlier release wrote moves to the alias; uninstall gives back on
     assert.equal(go('uninstall', 'opus[1m]'), 0);
     return model();
   };
-  assert.equal(move(null, null), undefined, 'no value before mhw: the key goes, and the old ID does not come back');
+  assert.equal(move(null, null), undefined, 'no value before phw: the key goes, and the old ID does not come back');
   assert.equal(move('sonnet', null), 'sonnet', 'the value the earlier release replaced');
   assert.equal(move('opus[1m]', null), 'opus[1m]', 'his own value stays his, though the policy now names the same alias');
   assert.equal(move(null, 'haiku'), 'haiku', 'the value he set after it');

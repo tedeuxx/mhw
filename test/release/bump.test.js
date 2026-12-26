@@ -5,9 +5,9 @@
 //           package.json (test/golden/S02/input), the Node bump must produce the commit message, tag
 //           name, tag type, tag message and file diff bump-my-version produced, for major, minor and
 //           patch (test/golden/S02/transcripts, recorded from bump-my-version itself).
-//   live:   with MHW_BUMP_MY_VERSION naming a bump-my-version 1.5.1 executable, the two run side by side,
+//   live:   with PHW_BUMP_MY_VERSION naming a bump-my-version 1.5.1 executable, the two run side by side,
 //           on the golden inputs and on this tree's current files. Skipped otherwise, saying why.
-//   MHW_UPDATE_GOLDEN=1 (with MHW_BUMP_MY_VERSION) rewrites the transcripts from bump-my-version, never
+//   PHW_UPDATE_GOLDEN=1 (with PHW_BUMP_MY_VERSION) rewrites the transcripts from bump-my-version, never
 //   from the Node script.
 // Plus the refusals, the current files, and a scratch clone of this checkout (the release path's dry run).
 import { test, after } from 'node:test';
@@ -23,7 +23,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const SCRIPT = path.join(ROOT, 'src', 'commands', 'release-bump.js');
 const SLICE = 'S02';
 const GIT = which('git');
-const BMV = process.env.MHW_BUMP_MY_VERSION || '';
+const BMV = process.env.PHW_BUMP_MY_VERSION || '';
 const PARTS = ['major', 'minor', 'patch'];
 const homes = /** @type {Array<() => void>} */ ([]);
 after(() => homes.forEach((c) => c()));
@@ -139,13 +139,13 @@ const VARIANTS = /** @type {Array<[string, Record<string, string>]>} */ ([['', I
 for (const [variant, files] of VARIANTS) for (const part of PARTS) {
   test('golden: the Node bump matches bump-my-version 1.5.1 for ' + variant + part, { skip: !GIT && 'git is not on PATH' }, () => {
     if (UPDATE) {
-      assert.ok(BMV, 'MHW_UPDATE_GOLDEN=1 needs MHW_BUMP_MY_VERSION: the transcripts come from bump-my-version only');
+      assert.ok(BMV, 'PHW_UPDATE_GOLDEN=1 needs PHW_BUMP_MY_VERSION: the transcripts come from bump-my-version only');
       const o = fixture(files);
       const p = original(o.repo, o.env, part);
       assert.equal(p.status, 0, p.stderr);
       writeGolden(SLICE, transcriptName(part, variant), observe(o.repo, o.env));
     }
-    const want = readGolden(SLICE, transcriptName(part, variant));
+    const want = readGolden(SLICE, transcriptName(part, variant), { raw: true });
     const f = fixture(files);
     const p = bump(f.repo, f.env, part);
     assert.equal(p.status, 0, p.stderr);
@@ -156,11 +156,11 @@ for (const [variant, files] of VARIANTS) for (const part of PARTS) {
 }
 
 test('golden: the transcripts are what a numeric cut of 10.1.0 means', () => {
-  const tag = (/** @type {string} */ part) => readGolden(SLICE, transcriptName(part)).tags[0];
+  const tag = (/** @type {string} */ part) => readGolden(SLICE, transcriptName(part), { raw: true }).tags[0];
   assert.deepEqual(PARTS.map(tag), ['v11.0.0', 'v10.2.0', 'v10.1.1']);
-  const alt = (/** @type {string} */ part) => readGolden(SLICE, transcriptName(part, 'alt-')).tags[0];
+  const alt = (/** @type {string} */ part) => readGolden(SLICE, transcriptName(part, 'alt-'), { raw: true }).tags[0];
   assert.deepEqual(PARTS.map(alt), ['v11.0.0', 'v10.4.0', 'v10.3.8']);
-  const patch = readGolden(SLICE, transcriptName('patch'));
+  const patch = readGolden(SLICE, transcriptName('patch'), { raw: true });
   assert.equal(patch.commitMessage, 'bump: 10.1.0 \u2192 10.1.1\n');
   assert.equal(patch.tagMessage, 'bump: 10.1.0 \u2192 10.1.1\n');
   assert.equal(patch.tagType, 'tag');
@@ -177,7 +177,7 @@ function currentFiles() {
   };
 }
 
-test('live: bump-my-version and the Node bump agree, side by side', { skip: (!BMV && 'MHW_BUMP_MY_VERSION is not set') || (!GIT && 'git is not on PATH') }, () => {
+test('live: bump-my-version and the Node bump agree, side by side', { skip: (!BMV && 'PHW_BUMP_MY_VERSION is not set') || (!GIT && 'git is not on PATH') }, () => {
   for (const files of [INPUTS, ALT, currentFiles()]) {
     for (const part of PARTS) {
       const a = fixture(files);

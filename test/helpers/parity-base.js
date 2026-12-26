@@ -8,19 +8,19 @@
 // head's own tree and each arm takes its "the base revision no longer holds ... (this slice has merged)"
 // skip, which is what a release candidate should do: every slice in it was compared when it merged.
 //
-// MHW_PARITY_BASE, when set, is used as given.
+// PHW_PARITY_BASE, when set, is used as given.
 import { spawnSync } from 'node:child_process';
 
 /** The integration branch every parity arm compares against, whatever the pull request's base is. */
 export const PARITY_BRANCH = 'origin/rc/next';
 
 /**
- * MHW_PARITY_BASE when set; else the merge-base of HEAD with origin/rc/next; else '' (not readable here).
+ * PHW_PARITY_BASE when set; else the merge-base of HEAD with origin/rc/next; else '' (not readable here).
  * @param {string} git absolute path of git @param {string} root the repository
  * @returns {string}
  */
 export function parityBase(git, root) {
-  if (process.env.MHW_PARITY_BASE) return process.env.MHW_PARITY_BASE;
+  if (process.env.PHW_PARITY_BASE) return process.env.PHW_PARITY_BASE;
   const p = spawnSync(git, ['-C', root, 'merge-base', 'HEAD', PARITY_BRANCH], { encoding: 'utf8' });
   return p.status === 0 ? p.stdout.trim() : '';
 }

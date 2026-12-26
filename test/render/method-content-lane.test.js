@@ -153,7 +153,7 @@ describe('a user-level copy an earlier release left (#700)', () => {
     assert.ok(!fs.existsSync(path.join(share(h), 'project-moves.json')), r.out);
   });
 
-  test('a file of the same name that mhw did not write is the owner\'s: it stays', () => {
+  test('a file of the same name that phw did not write is the owner\'s: it stays', () => {
     const h = methodHome();
     put(h.p('.claude/agents/content-writer.md'), '---\nname: content-writer\n---\nmine\n');
     const r = h.run(['--mode=install']);

@@ -19,10 +19,10 @@ replace  = "\"version\": \"{new_version}\""
 # dependency that happens to be at the same version is never touched.
 [[tool.bumpversion.files]]
 filename = "npm-shrinkwrap.json"
-search   = "  \"name\": \"mhw\",\n  \"version\": \"{current_version}\""
-replace  = "  \"name\": \"mhw\",\n  \"version\": \"{new_version}\""
+search   = "  \"name\": \"phw\",\n  \"version\": \"{current_version}\""
+replace  = "  \"name\": \"phw\",\n  \"version\": \"{new_version}\""
 
 [[tool.bumpversion.files]]
 filename = "npm-shrinkwrap.json"
-search   = "      \"name\": \"mhw\",\n      \"version\": \"{current_version}\""
-replace  = "      \"name\": \"mhw\",\n      \"version\": \"{new_version}\""
+search   = "      \"name\": \"phw\",\n      \"version\": \"{current_version}\""
+replace  = "      \"name\": \"phw\",\n      \"version\": \"{new_version}\""

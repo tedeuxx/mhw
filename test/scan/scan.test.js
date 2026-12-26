@@ -1,5 +1,5 @@
 // S15 parity (#486, convention 3 of #470): the outbound scan (.github/scripts/outbound-scan.js; it was
-// `mhw scan`, src/commands/scan.js, until #600) against the deleted global/scan.py, on the cases of its own suite (the deleted global/scan_test.py) plus the port's edges
+// `phw scan`, src/commands/scan.js, until #600) against the deleted global/scan.py, on the cases of its own suite (the deleted global/scan_test.py) plus the port's edges
 // (test/scan/cases.js).
 //   golden: each case builds a throwaway repository and runs the Node script in this process and as a
 //           process (node .github/scripts/outbound-scan.js, as the workflow runs it); every run is compared with the transcript recorded from the Python
@@ -36,7 +36,7 @@ after(() => cleanups.forEach((c) => c()));
  */
 
 function freshBase() {
-  const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-s15-')));
+  const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'phw-s15-')));
   cleanups.push(() => {
     try {
       fs.rmSync(dir, { recursive: true, force: true });
@@ -141,7 +141,7 @@ const goldenName = (name) => 'scan/' + name + '.json';
 // stay as the original wrote them; the declared replacements of test/golden/S17/expected-differences.json
 // (section "scan") are applied to them here.
 const S17_SCAN = readGolden('S17', 'expected-differences.json').differences.filter((/** @type {any} */ d) => d.section === 'scan');
-// #600: the command became a CI script, and its own name in its output changed with it (`mhw scan` ->
+// #600: the command became a CI script, and its own name in its output changed with it (`phw scan` ->
 // `outbound-scan`). The declared replacement is test/golden/S15/expected-differences.json's entry with a
 // "replace" field, applied to both streams of the original's transcripts here.
 const S15_RENAMES = readGolden(SLICE, 'expected-differences.json').differences.filter((/** @type {any} */ d) => d.replace);
@@ -174,7 +174,7 @@ test('every case has a golden transcript and every golden a case', () => {
   for (const f of fs.readdirSync(path.join(ROOT, 'test', 'golden', SLICE, 'scan'))) assert.ok(names.has(f.replace(/\.json$/, '')), 'golden without a case: ' + f);
 });
 
-test('golden: the Node script, in process and as a process, matches the original\'s transcripts', { skip: (UPDATE && 'MHW_UPDATE_GOLDEN=1') || (!GIT && 'needs git') }, (t) => {
+test('golden: the Node script, in process and as a process, matches the original\'s transcripts', { skip: (UPDATE && 'PHW_UPDATE_GOLDEN=1') || (!GIT && 'needs git') }, (t) => {
   const diffs = [];
   for (const c of CASES) {
     const why = skipped(c);

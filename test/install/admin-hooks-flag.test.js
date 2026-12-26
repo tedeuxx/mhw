@@ -1,4 +1,4 @@
-// #723: the admin installer's stage render passes --hooks=user to its child `mhw install-user` (#714, PR #722).
+// #723: the admin installer's stage render passes --hooks=user to its child `phw install-user` (#714, PR #722).
 // Without the flag the child derives its hooks mode from the admin layer, and on a host whose admin layer is
 // installed it renders no prompt hook, so `install-admin` stops with "rendered no prompt hook". The other admin
 // tests pass no WORKSTATION_MANAGED_ROOT, so on a host with no admin layer (CI) removing the flag stays green.
@@ -49,9 +49,9 @@ test('install-admin renders a stage on a host whose admin layer is installed (--
   fs.mkdirSync(path.join(base, 'home'), { recursive: true });
   const env = {
     HOME: path.join(base, 'home'), PATH: path.dirname(process.execPath) + ':/usr/bin:/bin', SHELL: '/bin/sh',
-    TMPDIR: tmp, LANG: 'C', MHW_NODE: process.execPath, WORKSTATION_MANAGED_ROOT: root,
+    TMPDIR: tmp, LANG: 'C', PHW_NODE: process.execPath, WORKSTATION_MANAGED_ROOT: root,
   };
-  const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), 'install-admin', '--root=' + path.join(base, 'target')],
+  const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'phw.js'), 'install-admin', '--root=' + path.join(base, 'target')],
     { env, encoding: 'utf8', timeout: 300000 });
   const out = (p.stdout || '') + (p.stderr || '');
   assert.doesNotMatch(out, /rendered no prompt hook/, out);

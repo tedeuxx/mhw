@@ -1,0 +1,10 @@
+#!/usr/bin/env node
+":" //; command -v node >/dev/null 2>&1 || { echo "phw: node (26 or later) is required" >&2; exit 2; }; dir=$(cd "$(dirname "$0")" && pwd); exec node "$dir/bin/phw.js" "$@"
+// phw, the one entry point (Issue #67), in a checkout:
+//   ./phw install | install --admin | status [--verbose] | check | scan | update [vX.Y.Z] | uninstall
+// A Node file since #495 (S24 of #470), the same command as the npm `phw` (Issue #68, ADR-0034): it runs
+// bin/phw.js, so both give the same output. It was a shell script that ran global/workstation.py, now gone.
+// Line 2 is for a caller that still runs this file under /bin/sh: an earlier release's `phw update` in an
+// npm install runs `/bin/sh <the new package>/phw install`. To sh it is a no-op and an exec of node on
+// bin/phw.js; to node it is a string and a comment. On Windows bin/phw.js answers every command in Node too (#497).
+import './bin/phw.js';

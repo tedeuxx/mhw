@@ -1,19 +1,19 @@
-// mhw check (#494, S23 of #470), moved from global/workstation.py: exit non-zero when an installed target
+// phw check (#494, S23 of #470), moved from global/workstation.py: exit non-zero when an installed target
 // differs from this copy (the admin layer included, stamped or from an earlier release) or a required
 // prerequisite is missing.
 //
-//   mhw check                    the installers' --check, then the prerequisites (global/prerequisites.json)
-//   mhw check --verify           after an install, measure each check that needs no person
-//                                (src/commands/verify.js, #429): only that section runs. It was `mhw verify` until #596 (ADR-0057, the owner's ruling
+//   phw check                    the installers' --check, then the prerequisites (global/prerequisites.json)
+//   phw check --verify           after an install, measure each check that needs no person
+//                                (src/commands/verify.js, #429): only that section runs. It was `phw verify` until #596 (ADR-0057, the owner's ruling
 //                                on #596: the CLI keeps six public commands).
 //
-// Read-only. It runs `mhw install-user --check` on this node (global/install.sh until #503; its lines go
+// Read-only. It runs `phw install-user --check` on this node (global/install.sh until #503; its lines go
 // straight to this process's stdout and stderr) and, when an admin layer of ours is on disk,
-// `mhw install-admin --check` on this node (global/install-managed.sh until #496), and names
+// `phw install-admin --check` on this node (global/install-managed.sh until #496), and names
 // what differs there. The CONNECTOR ACTS line then says how many of the ask and prose rules in
 // global/permissions.json the admin layer carries (ADR-0073). A WORKSTATION_OVERLAY in the environment is validated,
 // and the installers and the prerequisites read it from there. The exit code is the largest of the sections'. One route on
-// every OS since #606 (ADR-0055): Windows runs it under WSL or Git Bash (`mhw install-windows --check` until
+// every OS since #606 (ADR-0055): Windows runs it under WSL or Git Bash (`phw install-windows --check` until
 // then). node: modules only.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -35,24 +35,24 @@ import { verify, render as renderVerify, exitCode as verifyExit } from './verify
  * @param {string[]} extra @param {Env} env @returns {[string, string[]]}
  */
 export function userCheck(extra, env) {
-  const args = [path.join(ROOT, 'bin', 'mhw.js'), 'install-user', ...extra];
+  const args = [path.join(ROOT, 'bin', 'phw.js'), 'install-user', ...extra];
   if (managedRoot(env)) args.push('--managed-root=' + managedRoot(env));
   return [process.execPath, args];
 }
 
 /**
- * `mhw install-admin`'s argv on this node (#496; global/install-managed.sh until then): [node, args].
+ * `phw install-admin`'s argv on this node (#496; global/install-managed.sh until then): [node, args].
  * @param {string[]} extra @param {Env} env
  * @returns {[string, string[]]}
  */
 export function adminCheck(extra, env) {
-  const args = [path.join(ROOT, 'bin', 'mhw.js'), 'install-admin', ...extra];
+  const args = [path.join(ROOT, 'bin', 'phw.js'), 'install-admin', ...extra];
   if (managedRoot(env)) args.push('--root=' + managedRoot(env));
   return [process.execPath, args];
 }
 
 /**
- * This copy's provenance stamp, as `mhw install-user --check` computes it (its SOURCE line).
+ * This copy's provenance stamp, as `phw install-user --check` computes it (its SOURCE line).
  * @param {Env} env
  */
 function sourceStamp(env) {
@@ -63,8 +63,8 @@ function sourceStamp(env) {
 }
 
 /**
- * Every section of mhw check, in order, and the largest exit code.
- * @param {Env} env the environment the children get (MHW_CMD and the overlay already set)
+ * Every section of phw check, in order, and the largest exit code.
+ * @param {Env} env the environment the children get (PHW_CMD and the overlay already set)
  * @param {Out} out
  */
 export function check(env, out) {
@@ -107,11 +107,11 @@ export function parse(argv, env, cwd) {
   let verifyOnly = false;
   for (const arg of argv) {
     if (arg === '--verify') verifyOnly = true;
-    else return { err: removedOption('check', arg) ?? 'mhw: unknown argument for check: ' + arg };
+    else return { err: removedOption('check', arg) ?? 'phw: unknown argument for check: ' + arg };
   }
   // The installers' messages name the same command this process was reached by (Issue #68).
   /** @type {Env} */
-  const child = { ...env, MHW_CMD: words().cmd, MHW_NODE: process.execPath };
+  const child = { ...env, PHW_CMD: words().cmd, PHW_NODE: process.execPath };
   const overlay = overlayOf(env, cwd);
   if ('err' in overlay) return { err: overlay.err };
   return { verify: verifyOnly, child: { ...child, ...overlay.env } };

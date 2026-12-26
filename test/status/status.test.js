@@ -1,4 +1,4 @@
-// mhw status in Node (#493, S22 of #470): the cases global/workstation_test.py and its OwnerActions
+// phw status in Node (#493, S22 of #470): the cases global/workstation_test.py and its OwnerActions
 // class held for the status view, moved with it. Pure rendering from hand-built facts, the readers on
 // throwaway HOMEs and admin roots, and the owner-action count against a stand-in gh only (never the real
 // one, never the network). The end-to-end parity is test/status/status-golden.test.js.
@@ -26,13 +26,13 @@ const MARKER = 'managed-by: ' + NAME;
 st.useWordsOf(ROOT);
 const W = st.words();
 const STAMP = 'release: v3.1.0; commit: ' + 'a'.repeat(40);
-const USER_FLOOR = 'the user layer only; a session flag can drop it (--setting-sources project, measured); install the admin copy with ./mhw install --admin';
+const USER_FLOOR = 'the user layer only; a session flag can drop it (--setting-sources project, measured); install the admin copy with ./phw install --admin';
 const ENV = { HOME: '/h' };
 
 /** A throwaway directory, removed after the test. */
 function tmp(label = 's22') {
   // .native: on Windows it expands an 8.3 short name (RUNNER~1), as the paths git prints are expanded.
-  return fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-' + label + '-')));
+  return fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'phw-' + label + '-')));
 }
 /** @param {string} file @param {string | Buffer} text */
 function write(file, text) {
@@ -75,7 +75,7 @@ describe('the status view', () => {
   });
   test('differences, and the admin layer', () => {
     const out = st.renderStatus(facts({ admin: true, admin_stamp: STAMP, user_issues: 1, admin_issues: 2 }));
-    assert.ok(out.includes('  check            3 target(s) differ (admin layer: 2); run ./mhw install'));
+    assert.ok(out.includes('  check            3 target(s) differ (admin layer: 2); run ./phw install'));
     assert.ok(out.includes('  installed        user: v3.1.0 @ aaaaaaa · admin: v3.1.0 @ aaaaaaa'));
     assert.ok(out.some((l) => l.includes('managed: installed')));
   });
@@ -216,7 +216,7 @@ describe('the runtime summary', () => {
   test('the floor is locked only in the admin layer', () => {
     const adminFloor = 'the admin layer; the user copy stays as a fallback until it is retired (ADR-0016)';
     assert.equal(row(st.renderSummary(facts({ admin: true, admin_state: 'installed', floor: adminFloor }), ENV), 'cannot override'), 'managed layer (admin-owned) · deny floor: ' + adminFloor);
-    const none = 'NO complete layer; run ./mhw install, then ./mhw install --admin';
+    const none = 'NO complete layer; run ./phw install, then ./phw install --admin';
     assert.equal(row(st.renderSummary(facts({ floor: none }), ENV), 'cannot override'), 'nothing (no admin layer) · deny floor NOT locked: ' + none);
   });
   test('a legacy drop-in is never absent', () => {
@@ -253,7 +253,7 @@ describe('the models and MCP lines', () => {
     assert.equal(mcp([])[0], 'not read (the check printed no MCP active-set line)');
     const skip = 'SKIP    MCP active set: not declared in /d/mcp-servers.json (no "active_set"), so nothing is turned off';
     assert.equal(mcp([skip + tag])[0], 'not declared in /d/mcp-servers.json (no "active_set"), so nothing is turned off');
-    const ok = ['OK      claude-code: nothing on outside the set (2 turned off by mhw) (/h/.claude/settings.json)' + tag];
+    const ok = ['OK      claude-code: nothing on outside the set (2 turned off by phw) (/h/.claude/settings.json)' + tag];
     assert.deepEqual(mcp(ok), ['declared; nothing on outside the set and no set member missing', []]);
     const lines = [...ok,
       'DRIFT   claude-code: on outside the set: synth-b (1); install turns them off (/h/.claude/settings.json)' + tag,
@@ -289,20 +289,20 @@ describe('the models and MCP lines', () => {
   test('the active set never reads clean when an agent harness was not read', () => {
     const skip = 'SKIP    claude-desktop: not readable JSON (/h/claude_desktop_config.json)' + tag;
     const absent = 'SKIP    claude-desktop: not installed (/h/Claude absent)' + tag;
-    const ok = 'OK      claude-code: nothing on outside the set (0 turned off by mhw) (/h/.claude/settings.json)' + tag;
+    const ok = 'OK      claude-code: nothing on outside the set (0 turned off by phw) (/h/.claude/settings.json)' + tag;
     assert.deepEqual(mcp([skip, ok]), ['declared; not read for claude-desktop', ['claude-desktop: not read: not readable JSON']]);
     assert.equal(mcp([absent, ok])[0], 'declared; nothing on outside the set and no set member missing');
     assert.ok(mcp([skip, 'DRIFT   claude-code: on outside the set: synth-b (1); install turns them off (/h/k.json)' + tag])[0].startsWith('not read for claude-desktop; 1 finding(s); '));
   });
-  test('--mcp-connect is refused by status, in every form, and names mhw mcp check (#595)', () => {
-    // The connection test moved to mhw mcp check (test/mcp/check.test.js): status starts no process.
+  test('--mcp-connect is refused by status, in every form, and names phw mcp check (#595)', () => {
+    // The connection test moved to phw mcp check (test/mcp/check.test.js): status starts no process.
     for (const bad of ['--mcp-connect', '--mcp-connect=2', '--mcp-connect=30', '--mcp-connect=0', '--mcp-connect=x', '--mcp-connect=99999']) {
       /** @type {string[]} */
       const err = [];
       /** @type {string[]} */
       const out = [];
       assert.equal(st.main([bad], { WORKSTATION_OVERLAY: 'none' }, { err: (l) => err.push(l), out: (l) => out.push(l) }), 2, bad);
-      assert.deepEqual(err, ['mhw: status --mcp-connect was removed: the MCP connection test is now `mhw mcp check [--timeout=SECONDS]`']);
+      assert.deepEqual(err, ['phw: status --mcp-connect was removed: the MCP connection test is now `phw mcp check [--timeout=SECONDS]`']);
       assert.deepEqual(out, [], bad + ': nothing is printed or run');
     }
     assert.equal(typeof (/** @type {Record<string, unknown>} */ (st)).mcpConnectStatus, 'undefined', 'status no longer carries the connection test');
@@ -317,7 +317,7 @@ describe('the models and MCP lines', () => {
     assert.equal(models([]), values + '; policy: none (no model-defaults.json in the overlay)');
     assert.equal(models(ok), values + '; policy: matches');
     const differ = ['DRIFT   /h/.claude/settings.json: install would change effortLevel "high" -> "medium" (model defaults claude-code)'];
-    assert.equal(models(differ), values + '; policy: 1 harness(es) differ; mhw install sets them');
+    assert.equal(models(differ), values + '; policy: 1 harness(es) differ; phw install sets them');
   });
   test('a workspace override is never reported as matching', () => {
     const line = models(ok, [...SETTINGS, ['Claude Code', 'workspace', 'model', 'claude-haiku-x']]);
@@ -497,26 +497,26 @@ describe('the hooks reader', () => {
     assert.equal(hooksText(readHooks(env)), 'admin: none · user: none');
   });
   /**
-   * The prompt hook command as mhw install-user renders it since #600: the fixed-pattern check's prompt half.
+   * The prompt hook command as phw install-user renders it since #600: the fixed-pattern check's prompt half.
    * @param {string} node @param {string} script @param {string} harness
    */
   const nodeCmd = (node, script, harness) => '/usr/bin/env -u NODE_OPTIONS -u NODE_ICU_DATA -u NODE_PATH -u NODE_COMPILE_CACHE "' + node + '" "'
     + script + '" prompt --harness ' + harness + ' --config "' + path.join(data, 'clipboard.conf') + '"';
-  /** `mhw hook prompt`'s command, as installers rendered it from #488 until #600. @param {string} node @param {string} mhwJs @param {string} harness */
-  const oldCmd = (node, mhwJs, harness) => '/usr/bin/env -u NODE_OPTIONS -u NODE_ICU_DATA -u NODE_PATH -u NODE_COMPILE_CACHE "' + node + '" "'
-    + mhwJs + '" hook prompt --harness ' + harness + ' --config "' + path.join(data, 'clipboard.conf') + '"';
+  /** `phw hook prompt`'s command, as installers rendered it from #488 until #600. @param {string} node @param {string} phwJs @param {string} harness */
+  const oldCmd = (node, phwJs, harness) => '/usr/bin/env -u NODE_OPTIONS -u NODE_ICU_DATA -u NODE_PATH -u NODE_COMPILE_CACHE "' + node + '" "'
+    + phwJs + '" hook prompt --harness ' + harness + ' --config "' + path.join(data, 'clipboard.conf') + '"';
   const script = () => path.join(data, 'pattern-check', 'src', 'hooks', 'pattern-check.js');
   test('user entries count only with their node and entry (#488)', () => {
     const node = path.join(data, 'node');
-    const mhw = script();
-    write(path.join(env.HOME, '.claude', 'settings.json'), JSON.stringify(entry('UserPromptSubmit', nodeCmd(node, mhw, 'claude'))));
+    const phw = script();
+    write(path.join(env.HOME, '.claude', 'settings.json'), JSON.stringify(entry('UserPromptSubmit', nodeCmd(node, phw, 'claude'))));
     // PR #536 lens B3: a registered hook that cannot start is a FAIL item, never just absent.
-    assert.deepEqual(readHooks(env).user, ['fixed-pattern check (Claude Code) FAIL: ' + node + ' and ' + mhw + ' not found, the prompt hook cannot start']);
+    assert.deepEqual(readHooks(env).user, ['fixed-pattern check (Claude Code) FAIL: ' + node + ' and ' + phw + ' not found, the prompt hook cannot start']);
     write(node, '#\n');
-    assert.deepEqual(readHooks(env).user, ['fixed-pattern check (Claude Code) FAIL: ' + mhw + ' not found, the prompt hook cannot start'], 'the entry it runs is missing');
+    assert.deepEqual(readHooks(env).user, ['fixed-pattern check (Claude Code) FAIL: ' + phw + ' not found, the prompt hook cannot start'], 'the entry it runs is missing');
     assert.match(hooksText(readHooks(env)), /user: fixed-pattern check \(Claude Code\) FAIL: .*pattern-check\.js not found/);
-    write(mhw, '#\n');
-    write(path.join(env.HOME, '.codex', 'hooks.json'), JSON.stringify(entry('UserPromptSubmit', nodeCmd(node, mhw, 'codex'))));
+    write(phw, '#\n');
+    write(path.join(env.HOME, '.codex', 'hooks.json'), JSON.stringify(entry('UserPromptSubmit', nodeCmd(node, phw, 'codex'))));
     assert.deepEqual(readHooks(env).user, ['fixed-pattern check (Claude Code)'], 'a Codex entry is a leftover, never a hook in force');
     assert.ok(hookNodeText(env).startsWith(node + ' ('), hookNodeText(env));
     if (process.getuid && process.getuid() !== 0) assert.match(hookNodeText(env), /owner-writable: a process running as you can replace it, or the libraries it loads/);
@@ -525,21 +525,21 @@ describe('the hooks reader', () => {
   });
   test('the command wrapped in the start fallback is read as the prompt hook (#488)', () => {
     const node = path.join(data, 'node');
-    const mhw = script();
-    const wrapped = "/bin/sh -c '" + nodeCmd(node, mhw, 'claude') + ' || { printf "%s\\n" "{}"; exit 0; }\'';
+    const phw = script();
+    const wrapped = "/bin/sh -c '" + nodeCmd(node, phw, 'claude') + ' || { printf "%s\\n" "{}"; exit 0; }\'';
     write(path.join(env.HOME, '.claude', 'settings.json'), JSON.stringify(entry('UserPromptSubmit', wrapped)));
     write(node, '#\n');
-    write(mhw, '#\n');
+    write(phw, '#\n');
     assert.deepEqual(readHooks(env).user, ['fixed-pattern check (Claude Code)']);
-    fs.unlinkSync(mhw);
+    fs.unlinkSync(phw);
     assert.match(String(readHooks(env).user), /FAIL: .*pattern-check\.js not found/);
   });
-  test('a `mhw hook prompt` entry an earlier install left is named as a leftover, never as the prompt hook (#600)', () => {
+  test('a `phw hook prompt` entry an earlier install left is named as a leftover, never as the prompt hook (#600)', () => {
     const node = path.join(data, 'node');
-    const mhw = path.join(data, 'pkg', 'bin', 'mhw.js');
+    const phw = path.join(data, 'pkg', 'bin', 'phw.js');
     write(node, '#\n');
-    write(mhw, '#\n');
-    write(path.join(env.HOME, '.claude', 'settings.json'), JSON.stringify(entry('UserPromptSubmit', oldCmd(node, mhw, 'claude'))));
+    write(phw, '#\n');
+    write(path.join(env.HOME, '.claude', 'settings.json'), JSON.stringify(entry('UserPromptSubmit', oldCmd(node, phw, 'claude'))));
     assert.deepEqual(readHooks(env).user, [hookPromptLeftover('Claude Code')]);
     assert.equal(hookNodeText(env), 'no prompt hook registered');
   });
@@ -563,7 +563,7 @@ describe('the hooks reader', () => {
     write(path.join(lists(), 'clipboard-terms.old-salt'), '');
     const [ok, text] = termListsState(env);
     assert.equal(ok, false);
-    assert.match(text, /clipboard-salt, .*clipboard-terms-health, .*clipboard-terms\.old-salt: left by an earlier install, no longer read \(#589\); mhw install moves them aside$/);
+    assert.match(text, /clipboard-salt, .*clipboard-terms-health, .*clipboard-terms\.old-salt: left by an earlier install, no longer read \(#589\); phw install moves them aside$/);
     assert.doesNotMatch(text, /hash|re-add|add-term/);
     const fx = facts({ terms: termListsState(env) });
     assert.ok(st.renderStatus(fx).some((l) => l.startsWith('  term lists       ') && l.includes('left by an earlier install')));
@@ -680,7 +680,7 @@ describe('inputs on which workstation.py stopped with a traceback read as unread
   });
   test('QA ST2: an admin --check that fails with no counted line is still a difference, never `matches`', () => {
     const out = st.renderStatus(facts({ admin_code: 3, admin_issues: 0, admin_lines: ['NOTE    could not read'] }));
-    assert.ok(out.includes('  check            1 target(s) differ (admin layer: 1); run ./mhw install'), out.join('\n'));
+    assert.ok(out.includes('  check            1 target(s) differ (admin layer: 1); run ./phw install'), out.join('\n'));
     assert.ok(!out.some((l) => l.includes('matches this checkout')));
     assert.ok(st.renderStatus(facts({ admin_code: 0, admin_issues: 0 })).includes('  check            matches this checkout'));
   });
@@ -696,7 +696,7 @@ describe('inputs on which workstation.py stopped with a traceback read as unread
     write(env.WORKSTATION_MANAGED_ROOT + '/etc/codex/requirements.toml', '# ' + MARKER + '\n');
     assert.equal(adminPresent(env), true);
   });
-  test('the workspace is the git root of the current directory', { skip: (!POSIX && 'POSIX only: the readers name paths as pathlib does on POSIX, and on Windows mhw status is install.ps1 -Check') || (!which('git') && 'needs git') }, () => {
+  test('the workspace is the git root of the current directory', { skip: (!POSIX && 'POSIX only: the readers name paths as pathlib does on POSIX, and on Windows phw status is install.ps1 -Check') || (!which('git') && 'needs git') }, () => {
     const repo = path.join(dir, 'repo');
     const sub = path.join(repo, 'src', 'lib');
     fs.mkdirSync(sub, { recursive: true });
@@ -723,20 +723,20 @@ describe('the command', () => {
       /** @type {string[]} */
       const out = [];
       assert.equal(st.main([], { WORKSTATION_OVERLAY: '/nonexistent/overlay/dir' }, { err: (l) => err.push(l), out: (l) => out.push(l) }), 2);
-      assert.deepEqual([err, out], [["mhw: WORKSTATION_OVERLAY takes 'none' or an existing directory"], []]);
+      assert.deepEqual([err, out], [["phw: WORKSTATION_OVERLAY takes 'none' or an existing directory"], []]);
       assert.equal(st.main(['--yes'], {}, { err: (l) => err.push(l), out: (l) => out.push(l) }), 2);
-      assert.equal(err[1], 'mhw: unknown argument for status: --yes');
+      assert.equal(err[1], 'phw: unknown argument for status: --yes');
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });
-  test('the words follow the copy: a checkout says ./mhw, a package mhw', () => {
+  test('the words follow the copy: a checkout says ./phw, a package phw', () => {
     const dir = tmp('words');
     try {
       fs.writeFileSync(path.join(dir, 'package.json'), '{}');
-      assert.deepEqual([st.wordsOf(dir).cmd, st.wordsOf(dir).source], ['mhw', 'this package']);
+      assert.deepEqual([st.wordsOf(dir).cmd, st.wordsOf(dir).source], ['phw', 'this package']);
       fs.mkdirSync(path.join(dir, '.git'));
-      assert.deepEqual([st.wordsOf(dir).cmd, st.wordsOf(dir).source], ['./mhw', 'this checkout']);
+      assert.deepEqual([st.wordsOf(dir).cmd, st.wordsOf(dir).source], ['./phw', 'this checkout']);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
@@ -744,12 +744,12 @@ describe('the command', () => {
   test('npm notes: a package not set up yet, and the package before the rename beside it', () => {
     const dir = tmp('npm');
     try {
-      const pkg = path.join(dir, 'node_modules', 'mhw');
+      const pkg = path.join(dir, 'node_modules', 'phw');
       write(path.join(pkg, 'package.json'), '{}');
-      assert.deepEqual(st.npmNotes(STAMP, {}, pkg), [st.NOT_RUN + ': this package is v3.1.0 @ aaaaaaa, the user layer carries nothing; run mhw install']);
+      assert.deepEqual(st.npmNotes(STAMP, {}, pkg), [st.NOT_RUN + ': this package is v3.1.0 @ aaaaaaa, the user layer carries nothing; run phw install']);
       assert.deepEqual(st.npmNotes(STAMP, { 'Claude Code': STAMP }, pkg), []);
       write(path.join(dir, 'node_modules', NAME, 'package.json'), '{"version": "4.1.0"}');
-      assert.deepEqual(st.npmNotes(STAMP, { 'Claude Code': STAMP }, pkg), ['the v4.1.0 package (the name before mhw) is still installed beside mhw; ' + st.UPGRADE_FIRST + ', then run mhw update (the user layer stays)']);
+      assert.deepEqual(st.npmNotes(STAMP, { 'Claude Code': STAMP }, pkg), ['the v4.1.0 package (the name before phw) is still installed beside phw; ' + st.UPGRADE_FIRST + ', then run phw update (the user layer stays)']);
       fs.mkdirSync(path.join(pkg, '.git'));
       assert.deepEqual(st.npmNotes(STAMP, {}, pkg), []);
     } finally {
@@ -802,7 +802,7 @@ describe('the owner-action count: read with gh, read-only; not read (<reason>) a
   const g = stubGh('owner');
   /** @param {Record<string, string>} stub @param {number} [timeout] */
   const read = (stub, timeout) => oa.read({ gh: g.gh, timeout, env: { PATH: '/usr/bin:/bin', STUB_LOG: g.log, STUB_ISSUES: '0', ...stub } });
-  const LIST = 'api repos/tedeuxx/mhw/issues?labels=owner-action&state=open&per_page=100&page=1 --jq if type=="array" then length,(.[]|select(.pull_request|not)|.number) else error("not a list") end';
+  const LIST = 'api repos/tedeuxx/phw/issues?labels=owner-action&state=open&per_page=100&page=1 --jq if type=="array" then length,(.[]|select(.pull_request|not)|.number) else error("not a list") end';
   const ABSENT = { STUB_LABEL: '{"message":"Not Found","status":"404"}', STUB_LABEL_CODE: '1', STUB_LABEL_ERR: 'gh: Not Found (HTTP 404)' };
   const calls = () => (fs.existsSync(g.log) ? fs.readFileSync(g.log, 'utf8').split('\n').filter(Boolean) : []);
   test('a count above zero reads open issues with the label only', () => {
@@ -815,8 +815,8 @@ describe('the owner-action count: read with gh, read-only; not read (<reason>) a
     const r = read({ STUB_LABEL: 'owner-action\n' });
     assert.deepEqual(r, [0, '']);
     assert.equal(oa.text(r), '0 open');
-    assert.deepEqual(calls(), [LIST, 'api repos/tedeuxx/mhw/labels/owner-action --jq .name']);
-    assert.equal(oa.text(read(ABSENT)), 'not read (label owner-action absent in tedeuxx/mhw)');
+    assert.deepEqual(calls(), [LIST, 'api repos/tedeuxx/phw/labels/owner-action --jq .name']);
+    assert.equal(oa.text(read(ABSENT)), 'not read (label owner-action absent in tedeuxx/phw)');
   });
   test('gh missing from PATH', () => {
     assert.equal(oa.text(oa.read({ env: { PATH: path.join(g.dir, 'nothing') } })), 'not read (gh not found)');
@@ -876,7 +876,7 @@ describe('the owner-action count: read with gh, read-only; not read (<reason>) a
     assert.equal(oa.text(read({ STUB_PAGES: many })), 'not read (more than 20 pages of issues)');
     assert.equal(calls().length, oa.MAX_PAGES);
   });
-  test('no program of mhw lets gh page by itself', () => {
+  test('no program of phw lets gh page by itself', () => {
     const at = path.join(import.meta.dirname, '..', '..');
     const files = ['src', 'actions', '.github', 'method', 'global', 'bin'].filter((d) => fs.existsSync(path.join(at, d)))
       .flatMap((d) => fs.readdirSync(path.join(at, d), { withFileTypes: true, recursive: true }))
@@ -892,7 +892,7 @@ describe('the owner-action count: read with gh, read-only; not read (<reason>) a
   });
   test('both views show it, and a not read never shows a zero', () => {
     for (const value of ['3 open', 'not read (gh not found)']) {
-      assert.ok(st.renderStatus(facts({ owner_actions: value })).includes('  owner actions    ' + value + ' · label owner-action in tedeuxx/mhw'));
+      assert.ok(st.renderStatus(facts({ owner_actions: value })).includes('  owner actions    ' + value + ' · label owner-action in tedeuxx/phw'));
       const summary = st.renderSummary(facts({ owner_actions: value }), ENV);
       assert.ok(summary.length <= 10);
       assert.ok(summary.some((l) => l.startsWith('  workstation      ') && l.endsWith(' · owner actions: ' + value)));
@@ -968,7 +968,7 @@ describe('the drift category is what the line says it is, not the file several c
     [MERGE, ': not readable by the settings merge (jq reads it, strict JSON does not: ', 'REFUSE  ' + S + ': not readable by the settings merge (jq reads it, strict JSON does not: NaN, a byte-order mark, several documents, nesting past 256 levels or the like); left untouched', 'deny floor'],
     [MERGE, ': its hooks or permissions section has an unexpected shape; left untouched', 'REFUSE  ' + S + ': its hooks or permissions section has an unexpected shape; left untouched', 'deny floor'],
     [MERGE, 'REFUSE  the deny floor ', 'REFUSE  the deny floor /tmp/paste/floor cannot be read; ' + S + ' left untouched', 'deny floor'],
-    ['src/commands/install-user.js', ' to merge the hook entry and the deny floor; left untouched', 'REFUSE  ' + S + ': MHW_NODE (/opt/paste/model) is not an executable file to merge the hook entry and the deny floor; left untouched', 'deny floor'],
+    ['src/commands/install-user.js', ' to merge the hook entry and the deny floor; left untouched', 'REFUSE  ' + S + ': PHW_NODE (/opt/paste/model) is not an executable file to merge the hook entry and the deny floor; left untouched', 'deny floor'],
     // The same writer with every floor rule present, and its removed guard.
     [MERGE, ' deny-floor rule(s) missing; or a hook entry is missing or stale; ', 'DRIFT   ' + S + ' (0 deny-floor rule(s) missing; or a hook entry is missing or stale; none)', 'hooks or a retired deny rule'],
     [MERGE, ": the removed HITL picker guard's PreToolUse(AskUserQuestion) entry; install removes it", 'STALE   ' + S + ": the removed HITL picker guard's PreToolUse(AskUserQuestion) entry; install removes it", 'removed controls'],
@@ -982,9 +982,9 @@ describe('the drift category is what the line says it is, not the file several c
     [MODELS, ': install would change ', 'DRIFT   ' + S + ': install would change model "a" -> "b" (model defaults claude-code)', 'models'],
     [MODELS, ': install would change ', 'STALE   ' + S + ': install would change effortLevel "a" -> (absent) (model defaults claude-code)', 'models'],
     [MODELS, ': not readable as its format; model defaults left untouched', 'REFUSE  ' + S + ': not readable as its format; model defaults left untouched', 'models'],
-    [MODELS, ' holds a value mhw cannot read, the policy says ', 'REFUSE  ' + S + ': model holds a value mhw cannot read, the policy says "b" (model defaults claude-code); not readable, so not overwritten', 'models'],
+    [MODELS, ' holds a value phw cannot read, the policy says ', 'REFUSE  ' + S + ': model holds a value phw cannot read, the policy says "b" (model defaults claude-code); not readable, so not overwritten', 'models'],
     // The MCP active set, with server names that look like another control.
-    [ACTIVE, 'turned off by mhw and no longer outside the set: ', 'DRIFT   claude-code: turned off by mhw and no longer outside the set: plugin:data:definite (1); install turns them back on (' + S + ') (MCP active set)', 'MCP servers'],
+    [ACTIVE, 'turned off by phw and no longer outside the set: ', 'DRIFT   claude-code: turned off by phw and no longer outside the set: plugin:data:definite (1); install turns them back on (' + S + ') (MCP active set)', 'MCP servers'],
     [ACTIVE, 'on outside the set: ', 'DRIFT   claude-code: on outside the set: paste-model, 3 deny-floor rule(s) missing, hook (3); install turns them off (' + S + ') (MCP active set)', 'MCP servers'],
     [ACTIVE, "'REFUSE  ' + surface + ': ' + msg", 'REFUSE  claude-code: not readable JSON (JSONDecodeError); left untouched (' + S + ') (MCP active set)', 'MCP servers'],
   ]);
@@ -996,10 +996,10 @@ describe('the drift category is what the line says it is, not the file several c
   }
   test('other files with the same confusion', () => {
     for (const [line, category] of [
-      ['REFUSE  /h/.claude.json: server(s) paste-x, model-hook already exist and were not written by mhw (by hand, or by `claude mcp add`). Remove them, then re-run; nothing was written', 'MCP servers'],
+      ['REFUSE  /h/.claude.json: server(s) paste-x, model-hook already exist and were not written by phw (by hand, or by `claude mcp add`). Remove them, then re-run; nothing was written', 'MCP servers'],
       ['DRIFT   /h/.claude.json: install would change paste absent -> /bin/hook (policy MCP servers, ADR-0038)', 'MCP servers'],
       ['DRIFT   /h/.codex/config.toml: install would change paste absent -> /bin/hook (policy MCP servers, ADR-0038)', 'MCP servers'],
-      ['REFUSE  the Kiro deny floor: MHW_NODE (/opt/paste/node) is not an executable file; nothing written', 'deny floor'],
+      ['REFUSE  the Kiro deny floor: PHW_NODE (/opt/paste/node) is not an executable file; nothing written', 'deny floor'],
       ['MISSING /h/.claude/skills/model-hook/SKILL.md', 'method'],
       ['STALE   /h/.claude/skills/old-one/SKILL.md: rendered by an earlier method; install removes it', 'method'],
       ['REFUSE  the working method: method/agents/hooks.md: skills must be a list; nothing of it was written', 'method'],
@@ -1037,12 +1037,12 @@ describe('the drift category is what the line says it is, not the file several c
 });
 
 describe('what an earlier release left for Codex and Kiro (#756)', () => {
-  const user = 'STALE   ' + USER_LEFT + '3 file(s) an earlier release wrote are still there; ./mhw install removes them';
+  const user = 'STALE   ' + USER_LEFT + '3 file(s) an earlier release wrote are still there; ./phw install removes them';
   test('one line of its own, no drift count twice, and none when nothing is left', () => {
     const f = facts({ user_lines: [user], user_issues: 1 });
     const out = st.renderStatus(f).filter((l) => /Codex|Kiro/.test(l));
     assert.equal(out.length, 1, out.join('\n'));
-    assert.match(out[0], /^ {2}leftovers {8}.*mhw install/);
+    assert.match(out[0], /^ {2}leftovers {8}.*phw install/);
     // One line for each layer, and a file left for the owner (a NOTE) is shown too.
     const both = st.renderStatus(facts({ user_lines: [user], user_issues: 1, admin_lines: ['NOTE    ' + ADMIN_LEFT + '1 file(s) left for you: /a'] })).filter((l) => /Codex|Kiro/.test(l));
     assert.deepEqual(both.map((l) => l.slice(0, 19)), ['  leftovers        ', '  leftovers        ']);
@@ -1060,7 +1060,7 @@ describe('the latest release: read with gh api, compared with the installed one,
   const read = (stub, timeout) => lr.read({ gh: g.gh, timeout, env: { PATH: '/usr/bin:/bin', STUB_LOG: g.log, STUB_LATEST: '', ...stub } });
   test('one REST call, the tag name only', () => {
     assert.deepEqual(read({ STUB_LATEST: 'v12.3.4' }), ['v12.3.4', '']);
-    assert.deepEqual(fs.readFileSync(g.log, 'utf8').split('\n').filter(Boolean), ['api repos/tedeuxx/mhw/releases/latest --jq .tag_name']);
+    assert.deepEqual(fs.readFileSync(g.log, 'utf8').split('\n').filter(Boolean), ['api repos/tedeuxx/phw/releases/latest --jq .tag_name']);
   });
   test('anything but a plain vX.Y.Z, or any gh failure, is not read, with the reason and never the error text', () => {
     for (const [stub, reason] of /** @type {Array<[Record<string, string>, string]>} */ ([
@@ -1087,18 +1087,18 @@ describe('the latest release: read with gh api, compared with the installed one,
     assert.deepEqual(lr.verdict('v11.0.0', [null, 'gh exited 1']), { state: 'not read', text: 'not read (gh exited 1)' });
   });
   test('the fix: the setup script in the cloud, the update command or the install line locally, nothing when current', () => {
-    const script = "npx -y 'github:tedeuxx/mhw#semver:>=11.1.0' install --yes";
-    const runbook = 'https://github.com/tedeuxx/mhw/blob/main/docs/runbooks/cloud-environment.md';
-    const behind = lr.fixText('behind', 'v11.1.0', { remote: true, cmd: 'mhw' });
+    const script = "npx -y 'github:tedeuxx/phw#semver:>=11.1.0' install --yes";
+    const runbook = 'https://github.com/tedeuxx/phw/blob/main/docs/runbooks/cloud-environment.md';
+    const behind = lr.fixText('behind', 'v11.1.0', { remote: true, cmd: 'phw' });
     assert.ok(behind.startsWith('cloud: in the environment setup script, set the install line to `' + script + '`'), behind);
-    assert.ok(behind.includes('keep the lines before it that put Node.js 26 and mhw on PATH (' + runbook + ')'), behind);
-    // With no mhw there may be no script at all (#711): the whole runbook block, not the install line alone.
-    const absent = lr.fixText('absent', 'v11.1.0', { remote: true, cmd: 'mhw' });
+    assert.ok(behind.includes('keep the lines before it that put Node.js 26 and phw on PATH (' + runbook + ')'), behind);
+    // With no phw there may be no script at all (#711): the whole runbook block, not the install line alone.
+    const absent = lr.fixText('absent', 'v11.1.0', { remote: true, cmd: 'phw' });
     assert.ok(absent.startsWith('cloud: set the environment setup script to the block in ' + runbook + ', with its install line `' + script + '`'), absent);
     for (const cloud of [behind, absent]) assert.ok(cloud.includes('clears the cached setup'), cloud);
-    assert.equal(lr.fixText('behind', 'v11.1.0', { remote: false, cmd: './mhw' }), 'run `./mhw update`');
-    assert.equal(lr.fixText('absent', 'v11.1.0', { remote: false, cmd: 'mhw' }), 'run `' + script + '`');
-    for (const state of ['current', 'not a release', 'not read']) assert.equal(lr.fixText(state, 'v11.1.0', { remote: true, cmd: 'mhw' }), '');
+    assert.equal(lr.fixText('behind', 'v11.1.0', { remote: false, cmd: './phw' }), 'run `./phw update`');
+    assert.equal(lr.fixText('absent', 'v11.1.0', { remote: false, cmd: 'phw' }), 'run `' + script + '`');
+    for (const state of ['current', 'not a release', 'not read']) assert.equal(lr.fixText(state, 'v11.1.0', { remote: true, cmd: 'phw' }), '');
   });
   test('both views show it; the summary keeps its ten lines', () => {
     const latest = { text: 'v11.1.0, BEHIND (installed v11.0.0)', fix: 'cloud: set the environment setup script to `x`' };

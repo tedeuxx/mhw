@@ -1,15 +1,15 @@
-// The MCP servers mhw renders into Claude Code: one, chrome-devtools (ADR-0017, amendment of 2026-12-24, #759). Every
+// The MCP servers phw renders into Claude Code: one, chrome-devtools (ADR-0017, amendment of 2026-12-24, #759). Every
 // other server is a connector in the owner's claude.ai account, or one he adds himself. This file is no public
-// command: `mhw mcp render` left the CLI. `mhw install`, `check` and `uninstall` run it (src/commands/install-user.js):
+// command: `phw mcp render` left the CLI. `phw install`, `check` and `uninstall` run it (src/commands/install-user.js):
 //
 //   node src/render/mcp.js --policy --mode=install|check|dry-run|uninstall [--stamp=S]
 //       the policy servers (ADR-0038), global/mcp/policy-servers.json; then the servers an earlier release rendered
 //       from the local definition, which leave with a copy of the file; then the credential launcher, always
-//       installed (`mhw mcp launch`, src/commands/mcp-launch.js), which a declaration outside mhw starts
+//       installed (`phw mcp launch`, src/commands/mcp-launch.js), which a declaration outside phw starts
 //   node src/render/mcp.js --active --mode=install|check|dry-run|uninstall|connect [--stamp=S] [--source=FILE]
 //                          [--timeout=SECONDS, connect only]
 //       the MCP active set (Issue #219, ADR-0041), src/commands/mcp-active.js, and its connection check,
-//       src/commands/mcp-connect.js, which `mhw mcp check` runs (#595)
+//       src/commands/mcp-connect.js, which `phw mcp check` runs (#595)
 //   node src/render/mcp.js --scan [--surfaces=a,b]
 //       read-only, owner-run: list the MCP config KEYS that look like credentials, in every surface and backup
 //       file. Never prints a value
@@ -763,7 +763,7 @@ export function policySurfaces(policyDoc) {
 }
 
 /**
- * The document with want in its mcpServers and what mhw wrote before and wants no more taken out.
+ * The document with want in its mcpServers and what phw wrote before and wants no more taken out.
  * @param {Map<string, any>} data @param {Map<string, any>} want @param {string[]} managedBefore
  */
 export function jsonPlan(data, want, managedBefore) {
@@ -873,7 +873,7 @@ function launcherUsers(ctx) {
 }
 
 /**
- * The credential launcher's installed copy (#749: always installed, so a declaration outside mhw, a project's
+ * The credential launcher's installed copy (#749: always installed, so a declaration outside phw, a project's
  * .mcp.json, can name one path on every target), and the retired shell launcher (#483) once no config names it.
  * @param {string} mode @param {string} stamp @param {Ctx} ctx @returns {number}
  */
@@ -960,7 +960,7 @@ export function asRendered(surface, server, current, ctx) {
 
 /**
  * The servers of the local definition, for the comparison above, or an empty dict when it cannot be read: then
- * nothing says what mhw wrote, and what is configured stays. @param {Ctx} ctx @returns {Dict}
+ * nothing says what phw wrote, and what is configured stays. @param {Ctx} ctx @returns {Dict}
  */
 function definedServers(ctx) {
   try {
@@ -972,7 +972,7 @@ function definedServers(ctx) {
 }
 
 /**
- * #759: chrome-devtools is the one server mhw renders. The servers an earlier release rendered from the local
+ * #759: chrome-devtools is the one server phw renders. The servers an earlier release rendered from the local
  * definition, by the manifest's record, leave each config, with a copy of the file. A server the manifest does not
  * record is the user's and is not touched; nor is a recorded one that is not what the definition renders, or one no
  * definition is left to compare with: it stays, is named, and is the user's from then on.
@@ -1011,10 +1011,10 @@ export function retireLocal(mode, ctx) {
     if (changed.length) ctx.out('KEPT    ' + cfg + ': ' + changed.join(', ') + ' changed since an earlier release rendered it, so it is yours\n');
     if (unknown.length) {
       ctx.out('KEPT    ' + cfg + ': ' + unknown.join(', ') + ' rendered by an earlier release, but the local definition does not say what it was, '
-        + 'so mhw cannot tell whether you changed it and it is yours; to remove it: claude mcp remove <name> (Claude Code)\n');
+        + 'so phw cannot tell whether you changed it and it is yours; to remove it: claude mcp remove <name> (Claude Code)\n');
     }
     if (gone.length) {
-      const what = gone.join(', ') + ', rendered by an earlier release (mhw renders ' + BROWSER_TOOL + ' only)';
+      const what = gone.join(', ') + ', rendered by an earlier release (phw renders ' + BROWSER_TOOL + ' only)';
       if (mode === 'check') {
         ctx.out('DRIFT   ' + cfg + ': install would remove ' + what + '\n');
         status = Math.max(status, 1);
@@ -1199,12 +1199,12 @@ export function renderPolicy(mode, stamp, ctx, file = POLICY_SRC) {
       status = Math.max(status, 3);
       continue;
     }
-    // A copy the local definition's render wrote here earlier is mhw's own, and the policy's now: it is replaced,
+    // A copy the local definition's render wrote here earlier is phw's own, and the policy's now: it is replaced,
     // never refused as a hand entry.
     const localBefore = lists(get(mdoc, 'surfaces', dict()))[surface] || [];
     const hand = [...want.keys()].filter((n) => has(current, n) && !before.includes(n) && !localBefore.includes(n) && !pyEq(get(current, n), want.get(n)));
     if (hand.length) {
-      ctx.err('REFUSE  ' + cfg + ': server(s) ' + hand.join(', ') + ' already exist and were not written by mhw (by hand, or by '
+      ctx.err('REFUSE  ' + cfg + ': server(s) ' + hand.join(', ') + ' already exist and were not written by phw (by hand, or by '
         + '`claude mcp add`). Remove them, then re-run; nothing was written\n');
       status = Math.max(status, 3);
       continue;
@@ -1465,7 +1465,7 @@ export const USAGE = [
   '       node src/render/mcp.js --active --mode=install|check|dry-run|uninstall|connect [--stamp=S] [--source=FILE]',
   '                              [--timeout=SECONDS, connect only]',
   '       node src/render/mcp.js --scan [--surfaces=a,b]',
-  'The steps mhw install, check and uninstall run (ADR-0017); mhw renders chrome-devtools only.',
+  'The steps phw install, check and uninstall run (ADR-0017); phw renders chrome-devtools only.',
   'Exit codes: 0 ok, 1 drift or missing, 2 usage or invalid definition, 3 something in the way.',
 ].join('\n');
 

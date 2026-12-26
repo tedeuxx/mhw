@@ -1,9 +1,9 @@
-// runtime-guard (#502, S32 of #470, ADR-0050): mhw runs one runtime, Node. This check fails while the
+// runtime-guard (#502, S32 of #470, ADR-0050): phw runs one runtime, Node. This check fails while the
 // tracked tree holds a program for another one, or a workflow runs one:
 //   1. any tracked file named *.py, *.sh, *.bash, *.zsh, *.ps1, *.psm1 or *.psd1 (case-insensitive);
 //   2. any tracked regular file whose first line is a #! naming sh, bash, dash, zsh, ksh, python (any
 //      version), pwsh or powershell, directly or through env (the extension glob alone fails open on an
-//      extensionless script, such as ./mhw and global/security.test.stub once were);
+//      extensionless script, such as ./phw and global/security.test.stub once were);
 //   3. any line of .github/workflows/*.yml or *.yaml, or of a tracked action.yml or action.yaml anywhere (a
 //      composite action's steps run on the caller's runner, #592), that uses actions/setup-python, or names
 //      python, pip, pwsh, powershell or bump-my-version as a word (comment lines are skipped).

@@ -70,7 +70,7 @@ cat "$STUB_DIR/$k"
  * @param {World} world
  */
 function run(world) {
-  const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-440-')));
+  const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'phw-440-')));
   cleanups.push(() => fs.rmSync(dir, { recursive: true, force: true }));
   const bin = path.join(dir, 'bin');
   const stub = path.join(dir, 'stub');

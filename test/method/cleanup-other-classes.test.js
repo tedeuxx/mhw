@@ -130,7 +130,7 @@ test('/cleanup pins the other classes (#436)', () => {
     'ENGINE version', 'ENGINE image ls --filter dangling=true --no-trunc --quiet', 'ENGINE ps --all --no-trunc --quiet',
     "ENGINE container inspect --format '{{.Image}}' CONTAINER", "ENGINE image inspect --format '{{.Size}}' IMAGE", 'ENGINE image rm IMAGE',
     spanStarting(OTHER, 'find -H ROOT'), 'df -P BACKUP STATE', 'df -P BACKUP HOME', 'df -P', 'find',
-    'mkdir -p HELD_DIR', 'chmod 700 HOLD', 'mv -n BACKUP HELD', 'mv -n HELD BACKUP', 'mhw install', 'node src/render/mcp.js --scan',
+    'mkdir -p HELD_DIR', 'chmod 700 HOLD', 'mv -n BACKUP HELD', 'mv -n HELD BACKUP', 'phw install', 'node src/render/mcp.js --scan',
   ]);
   const token = /^(?:[-.~$!/{_]|sha256:$|STATE\/|podman$|docker$|prune$|config\.toml$|settings\/mcp\.json$)/;
   const scope = [OTHER, SCAN, REMOVE_NEW, sectionOf('Report')].join(' ');
@@ -229,7 +229,7 @@ test('/cleanup removes regenerable caches and unused images, holds old backups, 
   fs.renameSync(path.join(home, '.kiro'), path.join(dir, 'kiro-real'));
   fs.symlinkSync(path.join(dir, 'kiro-real'), path.join(home, '.kiro'));
   const mcpScan = () => spawnSync(process.execPath, [path.join(ROOT, 'src/render/mcp.js'), '--scan'],
-    { cwd: home, env: { PATH: env.PATH, HOME: home, MHW_NODE: process.execPath }, encoding: 'utf8' });
+    { cwd: home, env: { PATH: env.PATH, HOME: home, PHW_NODE: process.execPath }, encoding: 'utf8' });
   const before = mcpScan();
   assert.equal(before.status, 0, before.stderr);
   assert.match(before.stdout, /svc\tenv\.SVC_TOKEN/, 'calibration: the scan sees the credential in the Claude Code backup');

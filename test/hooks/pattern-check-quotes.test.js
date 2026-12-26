@@ -15,7 +15,7 @@ import { preToolCheck, loadConfig, quotesOnly } from '../../src/hooks/pattern-ch
 
 const GIT = which('git');
 const EMAIL = J('synthetic.person', '@', 'fixture-mail.dev');
-const BASE = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-759-')));
+const BASE = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'phw-759-')));
 after(() => fs.rmSync(BASE, { recursive: true, force: true }));
 const CONF = loadConfig(null, {});
 const ENV = { PATH: process.env.PATH || '', HOME: path.join(BASE, 'nohome') };

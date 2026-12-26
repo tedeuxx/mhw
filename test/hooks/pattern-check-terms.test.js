@@ -1,4 +1,4 @@
-// The owner's listed terms (#733, ADR-0072): src/hooks/pattern-check.js's prompt mode reads MHW_BLOCK_TERMS
+// The owner's listed terms (#733, ADR-0072): src/hooks/pattern-check.js's prompt mode reads PHW_BLOCK_TERMS
 // (`category=term;category=term`) and blocks a prompt that carries a listed term, case- and accent-insensitive,
 // on whole words, and never prints the term. The pre-tool mode reads no term. Every term here is an invented
 // placeholder; none names a real employer, client or person. The mutation checks for each assertion are
@@ -17,18 +17,18 @@ import { termsOf, termSpans, promptCheck, loadConfig, TERM_CATEGORIES } from '..
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SCRIPT = path.join(ROOT, 'src', 'hooks', 'pattern-check.js');
 const GIT = which('git');
-const BASE = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-733-')));
+const BASE = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'phw-733-')));
 after(() => fs.rmSync(BASE, { recursive: true, force: true }));
 
 const LIST = 'employer-client=Examplecorp Holdings;colleague=Zélia Placeholder;colleague-name=Ana';
 const PASS = { code: 0, stdout: '', stderr: '' };
 
-/** Run the script with one payload and MHW_BLOCK_TERMS. @param {string[]} args @param {unknown} payload @param {string | undefined} terms */
+/** Run the script with one payload and PHW_BLOCK_TERMS. @param {string[]} args @param {unknown} payload @param {string | undefined} terms */
 function hook(args, payload, terms) {
   /** @type {Record<string, string>} */
   const env = { PATH: process.env.PATH || '', HOME: path.join(BASE, 'nohome') };
   if (process.env.SystemRoot) env.SystemRoot = process.env.SystemRoot;
-  if (terms !== undefined) env.MHW_BLOCK_TERMS = terms;
+  if (terms !== undefined) env.PHW_BLOCK_TERMS = terms;
   const p = spawnSync(process.execPath, [SCRIPT, ...args], { input: JSON.stringify(payload), encoding: 'utf8', env, timeout: 30000 });
   return { code: p.status, stdout: p.stdout, stderr: p.stderr };
 }
@@ -53,6 +53,20 @@ test('#733: a listed term blocks, case- and accent-insensitive, on whole words',
   assert.match(JSON.parse(accented.stdout).reason, /\[REDACTED:colleague-name\]/);
   const plain = hook(['prompt', '--harness', 'claude'], { prompt: 'a note for jose' }, 'colleague=José');
   assert.match(JSON.parse(plain.stdout).reason, /\[REDACTED:colleague-name\]/);
+});
+
+test('ADR-0078: a list left under the former name of the variable still blocks, with the new one or without it', () => {
+  /** @param {Record<string, string>} vars @param {string} prompt */
+  const ask = (vars, prompt) => {
+    const p = spawnSync(process.execPath, [SCRIPT, 'prompt', '--harness', 'claude'], { input: JSON.stringify({ prompt }), encoding: 'utf8',
+      env: { PATH: process.env.PATH || '', HOME: path.join(BASE, 'nohome'), ...vars }, timeout: 30000 });
+    assert.equal(p.status, 0, p.stderr);
+    return p.stdout;
+  };
+  const former = { MHW_BLOCK_TERMS: 'colleague=Zelia' };
+  assert.equal(JSON.parse(ask(former, 'a note for zelia')).decision, 'block');
+  for (const word of ['zelia', 'jose']) assert.equal(JSON.parse(ask({ ...former, PHW_BLOCK_TERMS: 'colleague=Jose' }, 'a note for ' + word)).decision, 'block', word);
+  assert.equal(ask(former, 'a note for nobody'), '');
 });
 
 test('#733: a multi-word term matches only as consecutive words; one of its words alone passes', () => {

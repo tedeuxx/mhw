@@ -293,7 +293,7 @@ test('the report: per-PR figures, provenance named, reverts from git, reopens un
   /** @type {Array<string[]>} */
   const calls = [];
   const r = /** @type {any} */ (report({ repo: REPO, since: '2026-11-01', until: '2026-11-30', git: dir, ref: 'HEAD' }, tracker(merges, calls)));
-  assert.equal(r.schema, 'mhw-effectiveness-report:v1');
+  assert.equal(r.schema, 'phw-effectiveness-report:v1');
   assert.deepEqual(r.pull_requests.map((/** @type {any} */ p) => p.number), [10, 11]);
   const [p10, p11] = r.pull_requests;
   assert.deepEqual(p10.issues, [11, 20, 22, 99]);

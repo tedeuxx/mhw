@@ -1,5 +1,5 @@
-// The S22 parity cases (#493, convention 3 of #470): `mhw status`, `--summary` and `--verbose`, each case
-// on a fresh throwaway HOME and admin root, every step through `node <tree>/bin/mhw.js`. At the base
+// The S22 parity cases (#493, convention 3 of #470): `phw status`, `--summary` and `--verbose`, each case
+// on a fresh throwaway HOME and admin root, every step through `node <tree>/bin/phw.js`. At the base
 // revision status ran global/workstation.py; at the head it runs src/commands/status.js. Steps marked
 // setup (an install, a hand edit) run the same code on both sides and record only their exit code.
 // Every name, value and file here is SYNTHETIC; gh is always a stand-in, never the real one.
@@ -249,7 +249,7 @@ export const CASES = [
       putJson(path.join(data, 'local-overlay', 'mcp-servers.json'), { version: 1, active_set: { 'claude-code': ['set-a'] }, servers: { 'set-a': { command: '/bin/echo' } } });
       putJson(path.join(w.home, '.claude.json'), { mcpServers: { 'synth-outside': { command: '/bin/echo' } } });
     }),
-    steps: [S([NONE])], // the two --mcp-connect steps moved to mhw mcp check (#595, test/mcp/check.test.js)
+    steps: [S([NONE])], // the two --mcp-connect steps moved to phw mcp check (#595, test/mcp/check.test.js)
   },
   {
     // Recorded with an empty --project=: from a subdirectory of a repository the workspace is its git root.

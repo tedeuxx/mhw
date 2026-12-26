@@ -268,7 +268,7 @@ describe('the outside calls', () => {
     assert.throws(() => githubApi('', () => ''), /OWNER\/REPO/);
   });
   test('gh: its answer on success, an error on any other exit or when it is absent', { skip: process.platform === 'win32' && 'the stand-in is a POSIX executable' }, () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-758-gh-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'phw-758-gh-'));
     const before = process.env.PATH;
     try {
       process.env.PATH = dir;
@@ -306,7 +306,7 @@ describe('the workflow', () => {
     assert.match(code, /^ {2}workflow_dispatch:$/m);
   });
   test('runs in this repository only, not in a fork', () => {
-    assert.match(code, /^ {4}if: github\.repository == 'tedeuxx\/mhw'$/m);
+    assert.match(code, /^ {4}if: github\.repository == 'tedeuxx\/phw' \|\| github\.repository == 'tedeuxx\/mhw' # the name before the rename$/m);
   });
   test('has no permission at the top and two on its one job, one run at a time', () => {
     assert.match(code, /^permissions: \{\}$/m);

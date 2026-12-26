@@ -1,6 +1,6 @@
 // The worklog continuity contract's strict filter (#514): the reference the worklog skill's check block and
 // the schema's next_act pattern are held to (test/method/worklog-skill.test.js). It moved from
-// src/commands/worklog.js to src/commands/launch-line.js at #594, and here at #599, when `mhw launch-line`
+// src/commands/worklog.js to src/commands/launch-line.js at #594, and here at #599, when `phw launch-line`
 // left the CLI: that test is its only remaining user. node: modules only.
 //
 // Any of these anywhere, case-insensitively as CPython's re.IGNORECASE matches an ASCII letter: also

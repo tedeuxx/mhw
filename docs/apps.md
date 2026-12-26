@@ -1,10 +1,10 @@
 # What works in each app
 
-Claude comes in several apps, and each reads a different part of what mhw installs. This page says what reaches each
+Claude comes in several apps, and each reads a different part of what phw installs. This page says what reaches each
 one, how to make the cloud your default, and what sets the model and the effort. Vendor facts were read on 2026-12-26.
 
 **How to read a cell.** *Proven*: seen refusing or loading in a real session. *Written*: built and tested in throwaway
-folders, not seen in a real session of that app. *Documented*: the vendor says so, and mhw has not tested it.
+folders, not seen in a real session of that app. *Documented*: the vendor says so, and phw has not tested it.
 
 ## The view per app
 
@@ -12,15 +12,15 @@ folders, not seen in a real session of that app. *Documented*: the vendor says s
 | --- | --- | --- | --- | --- | --- |
 | **Claude Code on your machine**: terminal, IDE extensions, the desktop app's Code tab | written | written; the earlier single brief was *proven* | *proven* in v12.1.0 | *proven* in v12.1.0 | *proven* in v12.1.0 |
 | **Claude Code in the cloud**: desktop app, web, phone, tablet, `claude --cloud` | written | written; the earlier single brief was *proven* | *proven* (`sudo` refused) | written | installed; loading not measured |
-| **A claude.ai project thread** | does not load | does not load | do not apply ([#798](https://github.com/tedeuxx/mhw/issues/798)) | does not apply | installed; not measured further |
+| **A claude.ai project thread** | does not load | does not load | do not apply ([#798](https://github.com/tedeuxx/phw/issues/798)) | does not apply | installed; not measured further |
 | **Cowork on your machine** | not known | no: Cowork does not read `~/.claude` | documented, through the managed settings | documented, through the managed settings | no: needs a plugin on the account |
 | **Cowork, remote** | no | no | no | no: needs a plugin on the account | no: needs a plugin on the account |
 | **Chat**: claude.ai, desktop, mobile | no | by hand, in the account preferences | no | no | no |
 
-- **A cloud session gets mhw from its environment**, not from your machine. The environment's
+- **A cloud session gets phw from its environment**, not from your machine. The environment's
   [setup script](runbooks/cloud-environment.md) installs it, and a session with another environment has none of it.
 - **In a cloud session the agent runs as root**, so file ownership does not protect the managed layer there.
-- **Cowork is a requirement and is not built.** Until it is, count on nothing from mhw in it. On your machine it reads
+- **Cowork is a requirement and is not built.** Until it is, count on nothing from phw in it. On your machine it reads
   the managed settings by default, except in its full VM sandbox
   ([vendor](https://code.claude.com/docs/en/managed-settings)). Its remote form runs on Anthropic's machines and reads
   nothing from yours. A plugin installed on the account can bring skills, agents and hooks to Cowork, and has no place for
@@ -34,7 +34,7 @@ There is no single switch. Each app has its own:
 
 | Where you start | What to do | What to know |
 | --- | --- | --- |
-| **Desktop app, Code tab** | Choose *Cloud* and the environment when you start the session | The vendor documents no default. To leave only cloud and SSH, an administrator sets `disableDesktopLocalSessions: true` in the managed settings (Desktop v1.37937.0 or later). mhw does not set it: it would also close local sessions, which some work needs |
+| **Desktop app, Code tab** | Choose *Cloud* and the environment when you start the session | The vendor documents no default. To leave only cloud and SSH, an administrator sets `disableDesktopLocalSessions: true` in the managed settings (Desktop v1.37937.0 or later). phw does not set it: it would also close local sessions, which some work needs |
 | **Terminal** | `claude --cloud "the task"`, inside the repository's folder | Plain `claude` is always local, and no setting changes that. One repository per session |
 | **Terminal, which environment** | `/remote-env`, once, inside Claude Code | It saves `remote.defaultEnvironmentId` in your user settings, and `--cloud` uses it |
 | **Phone, tablet, web** | Nothing: these sessions are always in the cloud | Choose the environment when you start |
@@ -59,7 +59,7 @@ Source: [cloud environments](https://code.claude.com/docs/en/cloud-environments)
 
 ## Model and effort
 
-mhw's profile can set both, in [`model-defaults.json`](new-workstation.md#2-write-your-profile). The reference profile
+phw's profile can set both, in [`model-defaults.json`](new-workstation.md#2-write-your-profile). The reference profile
 asks for the alias `opus[1m]`, which follows the newest Opus, at medium effort.
 
 | App | Model at the start | Effort at the start |
@@ -69,7 +69,7 @@ asks for the alias `opus[1m]`, which follows the newest Opus, at medium effort.
 | Method agents, in both | the alias in each agent's file | the effort in each agent's file |
 | Cowork and Chat | the app's own picker | the app's own picker |
 
-**The effort in the profile has no effect on recent models.** mhw writes `effortLevel` at the top of your user settings.
+**The effort in the profile has no effect on recent models.** phw writes `effortLevel` at the top of your user settings.
 Claude Code ignores that key there for Opus 5.5, Sonnet 5.5, Haiku 5.5, Fable 5.2 and newer. The default of Opus 5.5 and
 later is `medium`, so the reference profile gets what it asks for by coincidence. If you want another effort, these are read:
 
@@ -84,14 +84,14 @@ what is in use. Source: [model configuration](https://code.claude.com/docs/en/mo
 
 ## MCP servers, connectors and plugins
 
-| Kind | Where it lives | Which apps read it | What mhw does |
+| Kind | Where it lives | Which apps read it | What phw does |
 | --- | --- | --- | --- |
 | MCP server on the machine | Claude Code's configuration, or the desktop app's own | the app that it was set up in | installs one, `chrome-devtools`, in Claude Code |
 | Connector | your claude.ai account | Claude Code, Cowork and Chat | installs none. In Claude Code, asks before the listed tools send, publish or delete |
 | Plugin on the account | your claude.ai account | Cowork and Chat, and Claude Code as a synced plugin | installs none |
 
 - Connect and disconnect connectors and account plugins on claude.ai, under *Customize*. No file on your machine does it.
-- **The list of what a developer wants connected belongs in their profile**, with the reason for each. mhw does not connect
+- **The list of what a developer wants connected belongs in their profile**, with the reason for each. phw does not connect
   anything and does not refuse what is not on the list. The place for that list in the profile is not built yet.
 - **A plugin does not load the same parts everywhere.** Cowork loads its skills, commands, agents and hooks. Chat loads only
   the skills and commands ([vendor's table](https://claude.com/docs/plugins/platform-support)).

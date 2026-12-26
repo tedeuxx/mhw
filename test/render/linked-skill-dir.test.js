@@ -44,7 +44,7 @@ describe('linked skill directories', { skip: process.platform === 'win32' && 'PO
     assert.ok(has('github') && !has(OLD));
   });
 
-  test('a skill linked to another skill mhw ships is refused, and the other one is still updated', () => {
+  test('a skill linked to another skill phw ships is refused, and the other one is still updated', () => {
     const { home, install, link } = installed('alias-current');
     fs.rmSync(home.p(DIR + 'shell'), { recursive: true });
     link(DIR + 'shell', 'github');
@@ -56,7 +56,7 @@ describe('linked skill directories', { skip: process.platform === 'win32' && 'PO
     assert.equal(read(home.p(at('github'))), text);
   });
 
-  test('a skill linked to a directory beside it that mhw no longer renders is refused, and that directory stays', () => {
+  test('a skill linked to a directory beside it that phw no longer renders is refused, and that directory stays', () => {
     const { home, install, link, move, has } = installed('alias-stale-dir');
     move(DIR + 'shell', DIR + 'old-one');
     link(DIR + 'shell', 'old-one');
@@ -113,7 +113,7 @@ describe('linked skill directories', { skip: process.platform === 'win32' && 'PO
     link(DIR + 'shell', '.store/shell');
     const r = install();
     assert.equal(r.code, 3, r.out);
-    assert.match(r.out, /which is inside the skills directory, so mhw does not write there; until that is fixed an agent that loads \S+ gets what the link leads to; remove the link only \(what it leads to stays\); to keep a store of your own, move it outside the skills directory and link there, then run install again/);
+    assert.match(r.out, /which is inside the skills directory, so phw does not write there; until that is fixed an agent that loads \S+ gets what the link leads to; remove the link only \(what it leads to stays\); to keep a store of your own, move it outside the skills directory and link there, then run install again/);
     assert.ok(!r.out.includes('another skill'), r.out);
     move(DIR + '.store', 'store');
     fs.unlinkSync(home.p(DIR + 'shell'));

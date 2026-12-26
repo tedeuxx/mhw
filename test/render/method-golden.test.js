@@ -5,8 +5,8 @@
 //           entry under the case's directory after each run: path, kind, mode, content). Every OS; the cases
 //           marked posix (symbolic links) on POSIX only. They were first recorded from the deleted Python
 //           original; since #756 they are recorded from the Node renderer, and test/golden/S18/recorded-from.json
-//           says what was compared then. MHW_UPDATE_GOLDEN=1 rewrites them.
-//   entry:  cases through `node src/render/method.js`, the form mhw install-user runs.
+//           says what was compared then. PHW_UPDATE_GOLDEN=1 rewrites them.
+//   entry:  cases through `node src/render/method.js`, the form phw install-user runs.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -39,7 +39,7 @@ after(() => cleanups.forEach((c) => c()));
 
 /** @param {string} label */
 function freshDir(label) {
-  const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-s18-' + label + '-')));
+  const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'phw-s18-' + label + '-')));
   cleanups.push(() => fs.rmSync(dir, { recursive: true, force: true }));
   return dir;
 }

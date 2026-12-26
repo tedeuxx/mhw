@@ -34,7 +34,7 @@ export function readStrict(file) {
 
 /**
  * Whether the file, or a directory between it and the harness's own, is a symbolic link. The harness's own
- * directory may be one: mhw wrote through it.
+ * directory may be one: phw wrote through it.
  * @param {string} file @param {string[]} stops
  */
 export function linked(file, stops) {
@@ -76,7 +76,7 @@ export function prune(file, stops) {
  * @param {{ file: string, text: string | null, base: string | null }} c @param {string} bak @param {Env} env @param {string[]} stops
  */
 export function applyChange(c, bak, env, stops) {
-  if (lstat(c.file)?.isFile() !== true || digest(c.file) !== c.base) throw new Changed('changed while mhw was running; run install again');
+  if (lstat(c.file)?.isFile() !== true || digest(c.file) !== c.base) throw new Changed('changed while phw was running; run install again');
   fs.mkdirSync(path.dirname(bak), { recursive: true, mode: 0o700 });
   journaled('backup', bak, () => privateCopy(c.file, bak), { env });
   if (c.text === null) {

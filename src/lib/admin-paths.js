@@ -1,4 +1,4 @@
-// The admin layer's paths and file lists, moved out of src/commands/install-admin.js (#550) so `mhw install`
+// The admin layer's paths and file lists, moved out of src/commands/install-admin.js (#550) so `phw install`
 // can name them in its write journal without importing the admin installer (which reaches a vendored
 // package, off the hook path: test/deps-graph.test.js). install-admin.js re-exports every name here.
 // node: modules only.
@@ -10,13 +10,13 @@ import { NAME } from './marker.js';
 export const DROPIN = '50-' + NAME + '.json';
 // The fixed-pattern check (#588) in Node: a root-owned copy of the hook's own JavaScript, so no process
 // running as the owner can change THOSE files. It does NOT make the admin layer's hook root-owned end to end:
-// it runs the node `mhw install-user` found (see install-admin.js's header). The script imports the core copy
-// (hook/src/lib). Until #600 the copy also held `mhw hook prompt`'s entry and module (hook/src/commands/);
+// it runs the node `phw install-user` found (see install-admin.js's header). The script imports the core copy
+// (hook/src/lib). Until #600 the copy also held `phw hook prompt`'s entry and module (hook/src/commands/);
 // both are LEGACY now.
 export const HOOK_FILES = ['hook/package.json', 'hook/src/lib/clean.js', 'hook/src/lib/clean-unicode.js', 'hook/src/hooks/pattern-check.js'];
 export const FILES = ['clipboard.conf', ...HOOK_FILES];
 // Removed by ADR-0028 (restart guard, switches) and by ADR-0013's 2026-10-05 amendment (HITL picker guard),
-// the Python hook core (#488), and `mhw hook prompt`'s entry and module (#600); an earlier --apply installed
+// the Python hook core (#488), and `phw hook prompt`'s entry and module (#600); an earlier --apply installed
 // them. Deleted by --apply and --remove, reported by --check.
 export const LEGACY = ['restart_guard.py', 'breaking_glass.py', 'hitl-escalation-guard.sh', 'hitl.conf', 'clipboard_guard.py',
   'hook/src/commands/hook-entry.js', 'hook/src/commands/hook-prompt.js'];

@@ -1,4 +1,4 @@
-// The worklog skill (#594, CLI native baseline PRD section 5): `mhw worklog` left the CLI and the method
+// The worklog skill (#594, CLI native baseline PRD section 5): `phw worklog` left the CLI and the method
 // skill method/skills/worklog/SKILL.md records the event from Claude Code's own session log. This
 // suite runs the skill's own blocks, read out of SKILL.md, on synthetic logs in a throwaway HOME, and
 // validates what they produce against method/scripts/worklog-contract/event.schema.json (the contract,
@@ -58,7 +58,7 @@ function template() {
 }
 
 function fresh() {
-  const d = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-594-')));
+  const d = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'phw-594-')));
   cleanups.push(() => fs.rmSync(d, { recursive: true, force: true }));
   return d;
 }
@@ -284,13 +284,13 @@ test('the check block refuses private spellings in every posted field and passes
   }
 });
 
-test('mhw worklog is an unknown command', () => {
-  const mhw = (/** @type {string[]} */ args) => spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), ...args], { encoding: 'utf8' });
+test('phw worklog is an unknown command', () => {
+  const phw = (/** @type {string[]} */ args) => spawnSync(process.execPath, [path.join(ROOT, 'bin', 'phw.js'), ...args], { encoding: 'utf8' });
   // `worklog` is answered exactly as an unknown word, bare and with arguments, on each platform's own
   // routing: macOS and Linux name the unknown subcommand, Windows says it is not available there.
   for (const rest of [[], ['prepare-event', 'e.json']]) {
-    const got = mhw(['worklog', ...rest]);
-    const unknown = mhw(['nope', ...rest]);
+    const got = phw(['worklog', ...rest]);
+    const unknown = phw(['nope', ...rest]);
     assert.equal(got.status, 2, rest.join(' '));
     assert.equal(unknown.status, 2);
     assert.equal(got.stdout, '');

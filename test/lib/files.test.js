@@ -13,7 +13,7 @@ const POSIX = process.platform !== 'win32';
 
 /** @param {(dir: string) => void} fn */
 function inTemp(fn) {
-  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-files-')));
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'phw-files-')));
   try {
     fn(dir);
   } finally {

@@ -43,10 +43,10 @@ function installer(dir, args, extra = {}) {
   fs.mkdirSync(path.join(dir, 'home'), { recursive: true });
   fs.mkdirSync(path.join(dir, 'admin'), { recursive: true });
   fs.mkdirSync(path.join(dir, 'tmp'), { recursive: true });
-  const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), 'install-user', '--overlay=none', '--shell-rc=none',
+  const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'phw.js'), 'install-user', '--overlay=none', '--shell-rc=none',
     '--managed-root=' + path.join(dir, 'admin'), ...args], {
     encoding: 'utf8',
-    env: { PATH: process.env.PATH || '', HOME: path.join(dir, 'home'), TMPDIR: path.join(dir, 'tmp'), LANG: 'C', MHW_NODE: process.execPath, ...extra },
+    env: { PATH: process.env.PATH || '', HOME: path.join(dir, 'home'), TMPDIR: path.join(dir, 'tmp'), LANG: 'C', PHW_NODE: process.execPath, ...extra },
   });
   return { code: p.status, out: p.stdout, err: p.stderr };
 }
@@ -156,11 +156,11 @@ test('the floor report: user-only, admin complete, admin incomplete and none', (
   fs.mkdirSync(path.dirname(adminClaude), { recursive: true });
   const run = () => {
     const out = /** @type {string[]} */ ([]);
-    report({ '--settings': settings, '--floor-claude': floorClaude, '--managed-root': root, '--cmd': 'mhw' },
+    report({ '--settings': settings, '--floor-claude': floorClaude, '--managed-root': root, '--cmd': 'phw' },
       { out: (s) => out.push(s), platform: 'linux' });
     return out.filter((l) => l.startsWith('FLOOR   carried by')).join('');
   };
-  assert.match(run(), /NO complete layer; run mhw install/);
+  assert.match(run(), /NO complete layer; run phw install/);
   fs.writeFileSync(settings, '{"permissions": {"deny": ["Bash(a:*)", "Bash(b:*)"]}}');
   assert.match(run(), /the user layer only/);
   fs.writeFileSync(adminClaude, '{"permissions": {"deny": ["Bash(a:*)"]}}');
@@ -257,10 +257,10 @@ test('an allow list never lands without the deny floor: a refused merge writes n
   }
   // Without a node neither runs: the floor is not merged and no allow rule is written.
   const dir = freshDir('no-node');
-  const r = installer(dir, [], { MHW_NODE: path.join(dir, 'not-node') });
-  assert.match(r.err, /^REFUSE  .*settings\.json: MHW_NODE \(.*not-node\) is not an executable file to merge the hook entry and the deny floor; left untouched$/m);
+  const r = installer(dir, [], { PHW_NODE: path.join(dir, 'not-node') });
+  assert.match(r.err, /^REFUSE  .*settings\.json: PHW_NODE \(.*not-node\) is not an executable file to merge the hook entry and the deny floor; left untouched$/m);
   assert.ok(!fs.existsSync(settingsOf(dir)));
-  assert.match(r.out, /^FLOOR   not reported: MHW_NODE/m);
+  assert.match(r.out, /^FLOOR   not reported: PHW_NODE/m);
 });
 
 test('the deny floor never leaves while an allow list of ours remains', { skip: !POSIX && 'POSIX only' }, () => {
@@ -279,7 +279,7 @@ test('the deny floor never leaves while an allow list of ours remains', { skip: 
   assert.equal(obj(fs.readFileSync(s, 'utf8')).get('permissions').get('deny').length, floorCount);
   assert.doesNotMatch(u.out, /UNMERGED .*settings\.json \(our hook entries/);
   // Without a node the uninstall stops too, before anything is removed.
-  const n = installer(dir, ['--uninstall'], { MHW_NODE: path.join(dir, 'not-node') });
+  const n = installer(dir, ['--uninstall'], { PHW_NODE: path.join(dir, 'not-node') });
   assert.equal(n.code, 2);
   assert.equal(obj(fs.readFileSync(s, 'utf8')).get('permissions').get('deny').length, floorCount);
 });
@@ -333,11 +333,11 @@ test('a settings step that exits 1 outside --check (node\'s exit for an uncaught
   fs.writeFileSync(stub, '#!/bin/sh\ncase "$1" in */settings-merge.js) echo "TypeError: probe" >&2; exit 1 ;; esac\nexec "'
     + process.execPath + '" "$@"\n');
   fs.chmodSync(stub, 0o755);
-  const r = installer(dir, [], { MHW_NODE: stub });
+  const r = installer(dir, [], { PHW_NODE: stub });
   assert.match(r.err, /^REFUSE  the allow list: the deny floor was not merged into /m, r.err);
   assert.ok(!fs.existsSync(settingsOf(dir)) || !fs.readFileSync(settingsOf(dir), 'utf8').includes('"' + ALLOW_KEY + '"'));
   // --check still reads a 1 as drift there.
-  const c = installer(dir, ['--check'], { MHW_NODE: stub });
+  const c = installer(dir, ['--check'], { PHW_NODE: stub });
   assert.doesNotMatch(c.err, /^REFUSE  the allow list/m);
 });
 
@@ -372,7 +372,7 @@ test('the FLOOR report, every carried-by branch and every count, on a partial or
       fs.writeFileSync(f, c.adminClaude);
     }
     const out = /** @type {string[]} */ ([]);
-    report({ '--settings': settings, '--floor-claude': floorClaude, '--managed-root': root, '--cmd': 'mhw' }, { out: (s) => out.push(s), platform: 'linux' });
+    report({ '--settings': settings, '--floor-claude': floorClaude, '--managed-root': root, '--cmd': 'phw' }, { out: (s) => out.push(s), platform: 'linux' });
     const text = out.join('');
     assert.ok(text.includes('FLOOR   Claude Code: ' + c.claude + '\n'), c.name + ':\n' + text);
     assert.match(text.split('\n').filter((l) => l.startsWith('FLOOR   carried by:')).join('\n'), c.carried, c.name + ':\n' + text);
@@ -447,19 +447,19 @@ test('#733: the command line: --term-judge is gone, and check sees a leftover ju
   assert.equal(main([...base, '--mode=check'], io), 1, 'check sees the leftover entry as drift');
 });
 
-test('#733: a dry run never prints a settings env value (the owner\'s MHW_BLOCK_TERMS), raw or lower-cased', { skip: !POSIX && 'POSIX only' }, () => {
+test('#733: a dry run never prints a settings env value (the owner\'s PHW_BLOCK_TERMS), raw or lower-cased', { skip: !POSIX && 'POSIX only' }, () => {
   const d = freshDir('envmask');
   const floor = path.join(d, 'floor');
   fs.writeFileSync(floor, 'Bash(a:*)\n');
   const settings = path.join(d, 'settings.json');
   const value = 'employer-client=Examplecorp Holdings;colleague=Zelia Placeholder';
-  fs.writeFileSync(settings, JSON.stringify({ env: { MHW_BLOCK_TERMS: value }, model: 'm' }, null, 2));
+  fs.writeFileSync(settings, JSON.stringify({ env: { PHW_BLOCK_TERMS: value }, model: 'm' }, null, 2));
   /** @type {string[]} */
   const out = [];
   const io = { out: (/** @type {string} */ x) => out.push(x), err: (/** @type {string} */ x) => out.push(x) };
   assert.equal(main(['--phase=merge', '--mode=dry-run', '--settings=' + settings, '--floor-claude=' + floor, '--stamp=' + STAMP], io), 0, out.join(''));
   const text = out.join('');
   assert.match(text, /----- semantic diff of /);
-  assert.match(text, /"MHW_BLOCK_TERMS": "<value hidden>"/, 'the key stays visible');
+  assert.match(text, /"PHW_BLOCK_TERMS": "<value hidden>"/, 'the key stays visible');
   for (const v of [value, 'Examplecorp', 'examplecorp', 'Zelia', 'zelia', 'placeholder']) assert.ok(!text.includes(v), v);
 });

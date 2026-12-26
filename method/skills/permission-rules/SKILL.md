@@ -40,7 +40,7 @@ denied act. Weaken the local checks, and you must either loosen the boundary or 
 
 ## What the workstation's floor does and does not refuse
 
-The floor is the deny list in `global/permissions.json`, in mhw's own repository, installed as native deny rules in Claude
+The floor is the deny list in `global/permissions.json`, in phw's own repository, installed as native deny rules in Claude
 Code's administrator layer. A machine without that layer gets a copy in the user settings. A pattern may hold `*` anywhere,
 and no hook backs it. The user's personal rules go in `permissions.deny` of the user's own settings.
 

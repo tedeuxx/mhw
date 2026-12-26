@@ -1,7 +1,7 @@
 // The effectiveness aggregate (#555, slice (d) of #531): the report of effectiveness-report.js, reduced to
 // one versioned file under docs/effectiveness/. The owner's ruling D2 on #531: raw signals stay on the
 // tracker as the source; the aggregate is generated on demand into a repository file; no tracker comment is
-// written. It is a method script, not an mhw subcommand: the CLI only distributes.
+// written. It is a method script, not a phw subcommand: the CLI only distributes.
 //
 //   node method/scripts/effectiveness-aggregate.js --input=REPORT.json --repo=OWNER/REPO [--out=DIR]
 //   node method/scripts/effectiveness-aggregate.js --repo=OWNER/REPO --since=YYYY-MM-DD --until=YYYY-MM-DD
@@ -35,7 +35,7 @@ import {
   SCHEMA as REPORT_SCHEMA, GATE_LITERALS, NOT_COUNTED, report, parseArgs as parseReportArgs, cli, UsageError,
 } from './effectiveness-report.js';
 
-export const SCHEMA = 'mhw-effectiveness-aggregate:v1';
+export const SCHEMA = 'phw-effectiveness-aggregate:v1';
 export const LITERALS = Object.freeze([...GATE_LITERALS, 'OTHER', 'MALFORMED']);
 export const LENS_STATES = Object.freeze(['CLOSED', 'OPEN', 'MALFORMED']);
 export const STATE_REASONS = Object.freeze(['COMPLETED', 'NOT_PLANNED', 'REOPENED', 'DUPLICATE', 'OTHER', 'NONE']);

@@ -1,9 +1,9 @@
-// mhw update [vX.Y.Z] [--yes] [--verbose], moved from global/workstation.py by #495 (S24 of #470).
+// phw update [vX.Y.Z] [--yes] [--verbose], moved from global/workstation.py by #495 (S24 of #470).
 //   In a checkout: fetch tags, check out the newest numeric release (or the one given), detached, then
 //   install with the code of the release just checked out. Refuses on a working tree with a tracked
 //   change, so nothing uncommitted is carried into or lost by the checkout.
 //   In an npm install (package.json, no .git; Issue #68): run the npm update itself, by absolute path
-//   (npm beside the node running mhw), then the new package's own `mhw install` (Issue #113). Without npm
+//   (npm beside the node running phw), then the new package's own `phw install` (Issue #113). Without npm
 //   beside node it prints the one npm line to run instead.
 // The tag passed to git is always the repository's own tag name, never the CLI string. git and python3
 // are looked up on PATH through src/lib/onpath.js (absolute entries only) and run by that absolute path.
@@ -15,14 +15,16 @@ import { onPath } from '../lib/onpath.js';
 import { releaseOf } from '../lib/version.js';
 import { SH, capture, installArgs, passThrough, show, heading, nextSteps, styled, uxFlags } from '../lib/lifecycle.js';
 import { wordsOf, OVERLAY_ENV } from './status.js';
-import { ROOT } from '../lib/package.js';
+import { ROOT, packageName } from '../lib/package.js';
 
 /** @typedef {import('../lib/readers/common.js').Env} Env */
 /** @typedef {import('../lib/lifecycle.js').Io} Io */
 /** @typedef {import('../lib/lifecycle.js').Runner} Runner */
 /** @typedef {{ code: number, out?: string[], err?: string }} Lines */
 
-export const REPO = 'tedeuxx/mhw';
+export const REPO = 'tedeuxx/phw';
+/** The major whose npm package is named phw; an earlier one is mhw. */
+const RENAMED_IN = 13;
 const RELEASE = /^v(\d+)\.(\d+)\.(\d+)$/;
 
 /**
@@ -47,7 +49,7 @@ export function updateLines(wanted, root) {
     if (!m) return { code: 2, err: 'REFUSE  the tag must be a numeric release, vX.Y.Z' };
     ref = 'v' + m[1] + '.' + m[2] + '.' + m[3];
   }
-  return { code: 0, out: ['UPDATE  run this npm line, then mhw install:', 'RUN     npm install -g github:' + REPO + '#' + ref] };
+  return { code: 0, out: ['UPDATE  run this npm line, then phw install:', 'RUN     npm install -g github:' + REPO + '#' + ref] };
 }
 
 /**
@@ -74,12 +76,12 @@ function compareVersions(a, b) {
 }
 
 /**
- * npm beside the node that runs mhw, by absolute path, never looked up on PATH; null when there is none.
- * MHW_NPM (tests only) is an absolute path to a stand-in npm.
+ * npm beside the node that runs phw, by absolute path, never looked up on PATH; null when there is none.
+ * PHW_NPM (tests only) is an absolute path to a stand-in npm.
  * @param {Env} env @param {string} [node]
  */
 export function npmBinary(env, node = process.execPath) {
-  if (env.MHW_NPM && path.isAbsolute(env.MHW_NPM)) return env.MHW_NPM;
+  if (env.PHW_NPM && path.isAbsolute(env.PHW_NPM)) return env.PHW_NPM;
   if (!path.isAbsolute(node)) return null;
   const npm = path.join(path.dirname(node), 'npm');
   try {
@@ -91,7 +93,7 @@ export function npmBinary(env, node = process.execPath) {
 }
 
 /**
- * Issue #113: mhw runs the npm update itself, then `mhw install` from the new package, so the owner meets
+ * Issue #113: phw runs the npm update itself, then `phw install` from the new package, so the owner meets
  * one conversation. Without npm beside node, it says the one npm line to run instead.
  * @param {string | undefined} wanted @param {boolean} verbose @param {boolean} yes @param {Env} env @param {Io} io
  * @param {string} root
@@ -103,25 +105,31 @@ function updateNpm(wanted, verbose, yes, env, io, root) {
     return r.code;
   }
   const lines = /** @type {string[]} */ (r.out);
+  if (wanted !== undefined && Number(RELEASE.exec(wanted)?.[1]) < RENAMED_IN) {
+    // That release is another npm package, and npm refuses it while this one owns the `mhw` command.
+    io.err('REFUSE  ' + wanted + ' is from before the rename, when the npm package was mhw; nothing changed. To go back to it: '
+      + '`npm uninstall -g ' + packageName(root) + '`, `npm install -g github:' + REPO + '#' + wanted + '`, then `mhw install`\n');
+    return 2;
+  }
   const npm = npmBinary(env);
   if (npm === null) {
     io.out(lines.join('\n') + '\n');
     return 0;
   }
   const spec = /** @type {string} */ (lines.at(-1)?.split(/\s+/).pop());
-  heading('Updating mhw (' + (wanted ? 'to ' + wanted : 'to the newest release of this major version') + ')', env, io);
+  heading('Updating phw (' + (wanted ? 'to ' + wanted : 'to the newest release of this major version') + ')', env, io);
   const args = ['install', '-g', '--no-fund', '--no-audit', '--loglevel=error', spec];
   if (verbose) io.out('    ' + args.join(' ') + '\n');
   const [ncode, nlines] = capture(npm, args, env);
   show(nlines, true, io);
   if (ncode !== 0) {
     io.out('\n' + styled('31;1', 'Update failed:', env, io) + ' npm exited ' + ncode + '.\n');
-    nextSteps(['Check your network and run `mhw update` again.'], env, io);
+    nextSteps(['Check your network and run `phw update` again.'], env, io);
     return ncode;
   }
-  // The package on disk is the new one now: its own mhw runs the install conversation. bin/mhw.js is the
-  // npm entry of every release since #68, whatever it runs behind it.
-  return passThrough(process.execPath, [path.join(root, 'bin', 'mhw.js'), 'install', ...uxFlags(verbose, yes)], env, io);
+  // The package on disk is the new one now: its own phw runs the install conversation. bin/phw.js is the
+  // npm entry of every release since the rename; an earlier one is refused above.
+  return passThrough(process.execPath, [path.join(root, 'bin', 'phw.js'), 'install', ...uxFlags(verbose, yes)], env, io);
 }
 
 /**
@@ -170,12 +178,12 @@ export function update(wanted, o, env, io, t = {}) {
       return 2;
     }
   }
-  // A release that reads WORKSTATION_OVERLAY has an mhw entry that passes it on: workstation.py until #495, the
+  // A release that reads WORKSTATION_OVERLAY has a phw entry that passes it on: workstation.py until #495, the
   // Node install command since.
   const newEntry = git('cat-file', '-e', target + ':global/workstation.py')[0] === 0
     || git('cat-file', '-e', target + ':src/commands/install.js')[0] === 0;
   if (!newEntry && env[OVERLAY_ENV]) {
-    io.err('REFUSE  ' + target + ' predates ./mhw (then ./workstation) and does not read WORKSTATION_OVERLAY; nothing checked out\n');
+    io.err('REFUSE  ' + target + ' predates ./phw (then ./workstation) and does not read WORKSTATION_OVERLAY; nothing checked out\n');
     return 2;
   }
   let [, before] = git('rev-parse', '--abbrev-ref', 'HEAD');
@@ -192,7 +200,7 @@ export function update(wanted, o, env, io, t = {}) {
 /**
  * Install with the code of the release just checked out, not with this process's copy: a release whose
  * entry is global/workstation.py (before #495) runs it with python3; one whose entry is Node runs its
- * bin/mhw.js; an older one runs install.sh directly.
+ * bin/phw.js; an older one runs install.sh directly.
  * @param {string} root @param {boolean} verbose @param {boolean} yes @param {Env} env @param {Io} io
  */
 function installCheckedOut(root, verbose, yes, env, io) {
@@ -200,7 +208,7 @@ function installCheckedOut(root, verbose, yes, env, io) {
   if (isFile(py)) {
     const python = onPath('python3', env);
     if (!python) {
-      io.err('REFUSE  the release checked out runs on python3, which was not found on PATH; run its ./mhw install yourself\n');
+      io.err('REFUSE  the release checked out runs on python3, which was not found on PATH; run its ./phw install yourself\n');
       return 2;
     }
     // A release from before Issue #113 knows neither --yes nor --verbose for install.
@@ -208,7 +216,9 @@ function installCheckedOut(root, verbose, yes, env, io) {
     return passThrough(python, ['-B', py, 'install', ...flags], env, io);
   }
   if (isFile(path.join(root, 'src', 'commands', 'install.js'))) {
-    return passThrough(process.execPath, [path.join(root, 'bin', 'mhw.js'), 'install', ...uxFlags(verbose, yes)], env, io);
+    // A release from before the rename to phw has its entry at bin/mhw.js only.
+    const entry = [path.join(root, 'bin', 'phw.js'), path.join(root, 'bin', 'mhw.js')].find(isFile);
+    return passThrough(process.execPath, [entry ?? path.join(root, 'bin', 'phw.js'), 'install', ...uxFlags(verbose, yes)], env, io);
   }
   // A release this old has neither entry: its global/install.sh is its installer (the flags of installArgs).
   const args = installArgs(['--hooks=' + (adminInstalled(env) ? 'managed' : 'user')], env).slice(2);

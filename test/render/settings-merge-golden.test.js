@@ -4,7 +4,7 @@
 //           code, stdout, stderr and the throwaway HOME's tree (path, kind, mode, and each file's text),
 //           recorded from the base revision's install.sh: its functions cut out of it and run the way
 //           install.sh ran them (set -eu), on frozen floor inputs (test/golden/S20/inputs).
-//   head:   since #503 (S25) deleted install.sh, the same steps of `mhw install-user` (mergeSettings,
+//   head:   since #503 (S25) deleted install.sh, the same steps of `phw install-user` (mergeSettings,
 //           uninstallUser, reportFloor), each run alone by test/helpers/install-step-driver.js, so the wiring is
 //           held to the golden too. Since #756 the transcripts are recorded from that side: the Codex and Kiro
 //           lines and files are gone, and every other line of a kept scenario was compared with the recording
@@ -45,7 +45,7 @@ const writeAdmin = (root, kind) => adminFixture(root, kind, { inputs: INPUTS });
 const apply = (d, c) => applyChange(d, c, (kind) => writeAdmin(d.A, kind));
 
 /**
- * Run one scenario through the steps of `mhw install-user`.
+ * Run one scenario through the steps of `phw install-user`.
  * @param {import('./settings-merge-cases.js').Scenario} sc
  */
 function runScenario(sc) {
@@ -61,8 +61,8 @@ function runScenario(sc) {
     for (const c of r.before || []) apply(d, c);
     const p = spawnSync(process.execPath, [path.join(ROOT, 'test', 'helpers', 'install-step-driver.js')], {
       encoding: 'utf8',
-      env: { PATH: process.env.PATH || '', HOME: d.H, TMPDIR: path.join(T, 'tmp'), LANG: 'C', MHW_NODE: process.execPath,
-        A_WRAP_NODE: '/opt/s20/bin/node', A_WRAP_MHW: '/opt/s20/mhw/bin/mhw.js',
+      env: { PATH: process.env.PATH || '', HOME: d.H, TMPDIR: path.join(T, 'tmp'), LANG: 'C', PHW_NODE: process.execPath,
+        A_WRAP_NODE: '/opt/s20/bin/node', A_WRAP_PHW: '/opt/s20/phw/bin/phw.js',
         A_SCRIPT_DIR: path.join(ROOT, 'global'),
         A_MODE: r.mode || 'install', A_HOOKS: r.hooks || 'user', A_PASTE_OK: r.paste === false ? '0' : '1', A_PATTERN_OFF: '1', A_PASTE_LEGACY: '1', A_STAMP: r.stamp || STAMP,
         A_MANAGED_ROOT: d.A, A_FLOOR_CLAUDE: path.join(INPUTS, sc.floor === 'dup' ? 'floor-dup.claude' : 'floor.claude'),
