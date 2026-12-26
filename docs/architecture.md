@@ -131,7 +131,7 @@ third step and not the first: it carries less than an install does.
 | Prompt check | credentials, personal data in a fixed format, your listed terms | credentials only |
 | Push check | the commits that a push sends | the commits, or the command's text alone where the hook cannot read the checkout |
 | Working rules | in the managed layer, read before the first message | sent at session start; they can arrive after the first action |
-| Your profile | the user layer | in the copy you build for yourself, from a checkout: `node src/plugin/build.js --mine`. Set `WORKSTATION_OVERLAY` to your profile's folder first: without it, the copy takes this repository's `overlay/`, which is its owner's |
+| Your profile | the user layer | not in the published plugin: it goes in your account's preferences or the project's instructions. Or in a copy you build for yourself, from a checkout: `node src/plugin/build.js --mine`. Set `WORKSTATION_OVERLAY` to your profile's folder first: without it, the copy takes this repository's `overlay/`, which is its owner's |
 | Agents and skills | installed | all but `/cleanup`, which clears an installed machine; an agent answers to `phw:<name>` |
 | Files that a skill runs | on the machine | in the plugin; whether a thread's shell can reach them is not measured |
 | Model and effort defaults | the user's settings | not in the plugin: each project has its own setting |
@@ -149,8 +149,22 @@ owner is protected by it. It was measured once in a project thread, on 2026-12-2
 arrived, and `.env`, `rm -rf` and a forced push were refused. The question before a connector act, a regular cloud session without
 the install, and Cowork are not measured.
 
-**To put it in your account:** build your copy with `--mine`, zip the `phw` folder that it names, and upload the zip in claude.ai
-under Customize > Plugins > Add > Upload plugin. New threads load it.
+**To put it in your account**, from v13.0.0:
+
+1. If you uploaded a copy of phw before, remove it: claude.ai > Customize > Plugins > phw > Remove.
+2. Put your profile where a thread reads it, because the published plugin holds nobody's: in your account's preferences, or
+   in the project's instructions.
+3. In Customize > Plugins, choose Add > Add marketplace and type `tedeuxx/phw`. Install phw and turn on *Sync automatically*.
+4. Open a new thread. The plugin belongs to the account, so it loads in the threads of every project, not in one alone.
+
+The marketplace is this repository: `.claude-plugin/marketplace.json` at its root names `plugins/phw/`. The plugin has no version
+number, so each new commit is a new version
+([vendor](https://code.claude.com/docs/en/plugins/loading)). The vendor's page does not say which branch a personal account
+reads; the default branch, `main`, is assumed. Installing from GitHub was tested with Claude Code's command line on 2026-12-26, from
+`rc/next`. Installing through an account, and a new version reaching it, are not tested.
+
+**To try a change, or to carry your profile inside the plugin,** build a copy with `--mine`, zip the `phw` folder that it names,
+and upload the zip under Customize > Plugins > Add > Upload plugin. Use it in place of the marketplace's copy, not beside it.
 
 Both come from the same files. `node src/plugin/build.js` writes `plugins/phw/`, and a test fails when the two differ.
 
