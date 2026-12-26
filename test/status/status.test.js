@@ -919,6 +919,36 @@ describe('the brief across path separators (#606)', () => {
   });
 });
 
+test('the protections line says when the installed brief has no third-party rules, and only then', () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'no-third-party-'));
+  try {
+    const brief = home + '/.claude/CLAUDE.md';
+    fs.mkdirSync(path.dirname(brief), { recursive: true });
+    const said = () => st.summariseProtections(['OK      ' + brief + ' (release: v1.0.0; commit: abc)'], { HOME: home, WORKSTATION_MANAGED_ROOT: home }).brief;
+    fs.writeFileSync(brief, '# Mine\n');
+    assert.equal(said(), 'installed (an instruction), with NO third-party rules');
+    fs.writeFileSync(brief, '# Mine\n\n## Third-party rules\n\n- Mine.\n');
+    assert.equal(said(), 'installed (an instruction)');
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('the protections line says that no profile is chosen, never "your profile", when there is none', { skip: process.platform === 'win32' && 'no admin layer on Windows' }, () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'no-profile-'));
+  try {
+    const brief = root + (process.platform === 'darwin' ? '/Library/Application Support/ClaudeCode' : '/etc/claude-code') + '/CLAUDE.md';
+    fs.mkdirSync(path.dirname(brief), { recursive: true });
+    fs.writeFileSync(brief, '<!-- managed-by: personal-multi-harness-workstation-configuration; x -->\n\n' + fs.readFileSync(path.join(ROOT, 'global', 'AGENTS.md'), 'utf8'));
+    const env = { HOME: root, WORKSTATION_MANAGED_ROOT: root };
+    const ok = 'OK      ' + root + '/.claude/CLAUDE.md (release: v1.0.0; commit: abc)';
+    assert.equal(st.summariseProtections([ok], { ...env, WORKSTATION_OVERLAY: 'none' }).brief, 'installed (an instruction); the baseline is in the admin layer, and no profile is chosen');
+    assert.equal(st.summariseProtections([ok], env).brief, 'installed (an instruction); the baseline is in the admin layer, your profile in the user layer');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 // Several controls write ~/.claude/settings.json. Each row: the writer, words its source still prints (so a row whose
 // line is no longer real goes red), a whole line of it, and the category.
 describe('the drift category is what the line says it is, not the file several controls share', () => {

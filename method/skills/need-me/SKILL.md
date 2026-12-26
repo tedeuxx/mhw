@@ -14,12 +14,12 @@ item at a time.
 This command adds no escalation rule of its own. It runs the rules already in force, in this order of
 precedence, and where two differ it follows the stricter:
 
-- the user brief's section **Escalating to the owner**, which every agent harness on this workstation
-  loads;
+- the common brief's section **Escalating to the owner**, which every session on this workstation loads
+  (from the managed layer, or from the user brief where there is none);
 - the **owner overlay** below it: language, escalation limits and path decisions;
 - the `escalation` skill's **How to ask the owner**, where it is installed. Load it.
 
-Read those sections now, and the user brief's **Talking with the owner**; do not work from this
+Read those sections now, and the common brief's **Talking with the owner**; do not work from this
 summary of them. In short, and only as a pointer: one ask per message; one or two scenario lines in
 the chat, then the ask, labelled; every Issue or pull request reference carries a short label; the
 question stem is at most 280 characters, or the limit the overlay sets, and the scenario lines are

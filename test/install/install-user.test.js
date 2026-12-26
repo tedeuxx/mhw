@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { which } from '../helpers/home.js';
 import { patternCmd } from '../../src/commands/install-user.js';
 import { adminDropin } from '../../src/lib/readers/admin.js';
+import { NO_THIRD_PARTY, THIRD_PARTY_HEADING } from '../../src/lib/third-party.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const MHW = path.join(ROOT, 'bin', 'mhw.js');
@@ -186,7 +187,7 @@ test('2. fresh install', { skip }, () => {
     assert.equal(titles.filter((x) => t.split('\n').some((l) => l.startsWith(x))).length, 10, b);
     assert.ok(!t.includes('Talk like executives'), b);
     // ADR-0015's first lock, quoted word for word.
-    const lockBrief = section(t, /^## Ethical lock on the owner/).filter((l) => l.startsWith('> ')).map((l) => l.slice(2)).join(' ').replace(/ +/g, ' ').trim();
+    const lockBrief = section(t, /^### Ethical lock on the owner/).filter((l) => l.startsWith('> ')).map((l) => l.slice(2)).join(' ').replace(/ +/g, ' ').trim();
     assert.equal(lockBrief, LOCK_ADR, b);
     assert.ok(/none does yet, and until a project.s does, this half is written/.test(t), b);
     assert.ok(/^policy only and does not change that project.s merge route/m.test(t), b);
@@ -201,12 +202,12 @@ test('2. fresh install', { skip }, () => {
   assert.deepEqual(Object.keys(json(s).hooks).sort(), ['PreToolUse', 'UserPromptSubmit']);
 });
 
-/** The lines of a markdown section, from the heading matching re to the next ## heading. @param {string} t @param {RegExp} re */
+/** The lines of a markdown section, from the heading matching re to the next ## or ### heading. @param {string} t @param {RegExp} re */
 function section(t, re) {
   const lines = t.split('\n');
   const i = lines.findIndex((l) => re.test(l));
   if (i < 0) return [];
-  const j = lines.findIndex((l, k) => k > i && l.startsWith('## '));
+  const j = lines.findIndex((l, k) => k > i && /^###? /.test(l));
   return lines.slice(i + 1, j < 0 ? undefined : j);
 }
 const LOCK_ADR = (() => {
@@ -623,6 +624,7 @@ test('9b. a structured profile changed without regeneration is refused before wr
   const r = inst(h, ['--overlay=' + pd]);
   assert.equal(r.code, 1, r.out);
   assert.ok(r.out.startsWith('DRIFT: '), r.out);
+  assert.match(r.out, /^REFUSE  the compiled files of .* are not current; in that folder, run `node ".*profile\.js" render --source profile\.json --output \.`, then install again$/m);
   assert.deepEqual(files(h), []);
   assert.equal(read(pd + '/AGENTS.md'), before, 'install never writes the overlay (ADR-0018)');
   // The owner regenerates with the compiler's script (`mhw profile render` until #596).
@@ -634,6 +636,38 @@ test('9b. a structured profile changed without regeneration is refused before wr
   const hn = dir('home-profile-no-node');
   const n = inst(hn, ['--dry-run', '--overlay=' + pd], { PATH: '/usr/bin:/bin', MHW_NODE: undefined });
   assert.ok(n.out.startsWith('OK: generated overlay is current\n'), n.out.slice(0, 200));
+});
+
+test('9b2. a release that changes the baseline still installs on a profile compiled before it, and says what to render', { skip }, () => {
+  // The baseline is embedded in desktop-instructions.md alone, a file that install does not read.
+  const pd = dir('profile-older-baseline');
+  for (const f of ['profile.json', 'AGENTS.md', 'clipboard.conf', 'desktop-instructions.md', 'profile-plan.json']) fs.copyFileSync(path.join(REPO_OVERLAY, f), pd + '/' + f);
+  for (const f of ['principles.md', 'third-party.md']) fs.copyFileSync(path.join(REPO_OVERLAY, f), pd + '/' + f);
+  fs.appendFileSync(pd + '/desktop-instructions.md', 'a line of an older baseline\n');
+  const h = dir('home-older-baseline');
+  const r = inst(h, ['--overlay=' + pd]);
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /^NOTE    your profile: .*desktop-instructions\.md is older than this release; in that folder, run /m);
+  assert.ok(read(h + '/.claude/CLAUDE.md'));
+  // Control: a file that install does read still refuses.
+  fs.appendFileSync(pd + '/AGENTS.md', 'an edit by hand\n');
+  assert.equal(inst(dir('home-older-baseline-2'), ['--overlay=' + pd]).code, 1);
+});
+
+test('9b4. install names a brief with no third-party rules, and only that one', { skip }, () => {
+  const pd = dir('profile-third-party');
+  const note = (/** @type {string} */ home) => inst(dir(home), ['--overlay=' + pd]).out.split('\n').filter((l) => l === NO_THIRD_PARTY).length;
+  fs.writeFileSync(pd + '/AGENTS.md', '# Mine\n');
+  assert.equal(note('home-third-party-none'), 1);
+  fs.writeFileSync(pd + '/AGENTS.md', '# Mine\n\n' + THIRD_PARTY_HEADING + '\n\n- Mine.\n');
+  assert.equal(note('home-third-party'), 0);
+});
+
+test('9b3. without the admin layer, install says that auto-mode.json is not installed; with no such file it says nothing', { skip }, () => {
+  const pd = dir('profile-auto-mode');
+  assert.doesNotMatch(inst(dir('home-auto-mode-none'), ['--overlay=' + pd]).out, /auto-mode\.json/);
+  fs.writeFileSync(pd + '/auto-mode.json', '{"hard_deny": ["Mine: never."]}');
+  assert.match(inst(dir('home-auto-mode'), ['--overlay=' + pd]).out, /^NOTE {4}your profile: auto-mode\.json is not installed here: only the system-wide protections carry it$/m);
 });
 
 test('9c. no route writes the overlay: install, check, dry run, mhw check and the admin stage (#596, ADR-0018)', { skip }, () => {
@@ -657,7 +691,7 @@ test('9c. no route writes the overlay: install, check, dry run, mhw check and th
   // The admin layer's stage runs install-user in install mode on a throwaway HOME: it refuses too.
   const a = spawnSync(process.execPath, [MHW, 'install-admin', '--check', '--root=' + root], { env: { ...env, WORKSTATION_OVERLAY: pd }, encoding: 'utf8', timeout: 120000 });
   assert.equal(a.status, 2, a.stdout + a.stderr);
-  assert.match(a.stdout + a.stderr, /REFUSE  mhw install-user could not render the hook files/, 'the stage was reached');
+  assert.match(a.stdout + a.stderr, /REFUSE  mhw install-user could not render the hook files .*: the compiled files of .* are not current/, 'the stage was reached, and the cause is named');
   assert.deepEqual(only(), ['profile.json'], 'install-admin --check: ' + a.stdout + a.stderr);
 });
 

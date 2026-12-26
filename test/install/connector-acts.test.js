@@ -12,6 +12,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { validate } from '../../src/commands/install-admin.js';
 import { connectorActsLine } from '../../src/lib/readers/admin.js';
+import { autoModeWith } from '../../src/lib/admin-paths.js';
 import { targetsOf } from './admin-cases.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -111,6 +112,9 @@ const ACTS = /** @type {Record<string, string[]>} */ ({
   Gmail: ['send_message', 'reply', 'forward', 'trash_message', 'trash_thread', 'delete_draft', 'delete_label'],
   Google_Calendar: ['create_event', 'update_event', 'respond_to_event', 'delete_event'],
   Google_Drive: ['share_file', 'trash_file', 'request_access'],
+  Microsoft_365: ['outlook_send_mail', 'outlook_send_draft', 'outlook_forward_mail', 'outlook_create_event', 'outlook_update_event',
+    'outlook_respond_to_event', 'outlook_delete_event', 'outlook_trash_thread', 'outlook_batch_delete_messages', 'outlook_delete_draft',
+    'outlook_delete_label', 'sharepoint_delete_item'],
   Notion: ['notion-delete-pages', 'notion-delete-databases', 'notion-delete-comment', 'notion-create-comment', 'notion-update-comment',
     'notion-create-suggested-edit', 'notion-calendar-create-events',
     'notion-calendar-update-events', 'notion-calendar-cancel-events'],
@@ -130,6 +134,9 @@ const FREE = /** @type {Record<string, string[]>} */ ({
   Gmail: ['search_threads', 'get_thread', 'get_message', 'list_labels', 'list_drafts', 'create_draft', 'update_draft', 'create_label', 'untrash_message', 'untrash_thread'],
   Google_Calendar: ['list_events', 'get_event', 'list_calendars', 'suggest_time'],
   Google_Drive: ['search_files', 'read_file_content', 'get_file_metadata', 'get_file_permissions', 'untrash_file', 'update_file', 'create_file'],
+  Microsoft_365: ['outlook_email_search', 'outlook_calendar_search', 'read_resource', 'outlook_create_draft', 'outlook_update_draft',
+    'outlook_create_reply_draft', 'outlook_untrash_thread', 'sharepoint_search', 'sharepoint_create_folder'],
+  Google_Sheets: ['get_values', 'get_spreadsheet', 'update_values', 'append_values'],
   Notion: ['notion-search', 'notion-fetch', 'notion-get-comments', 'notion-create-pages', 'notion-update-page'],
   Canva: ['search-designs', 'list-comments', 'list-replies'],
   Miro: ['board_list', 'comment_list', 'section_create'],
@@ -157,6 +164,70 @@ test('no read, draft, private write, untrash, claude-code-remote or memory tool 
   assert.deepEqual(names(FREE).filter(asked), []);
 });
 
+const OWNER_RULES = path.join(ROOT, 'overlay', 'auto-mode.json');
+
+test('the baseline states nothing about an employer, a client or its owner\'s repositories: his profile does', () => {
+  const text = JSON.stringify(source().autoMode);
+  assert.doesNotMatch(text, /employer|client|user's own repositories/i);
+  const own = JSON.parse(fs.readFileSync(OWNER_RULES, 'utf8'));
+  assert.equal(own.hard_deny.filter((/** @type {string} */ x) => x.startsWith('Client or employer data') && x.includes('This holds when the user asks')).length, 2);
+  assert.match(own.environment[0], /repositories are public/);
+});
+
+test('a profile adds its own prose after the baseline\'s, and takes nothing out', () => {
+  const base2 = { environment: ['$defaults', 'e'], soft_deny: ['$defaults', 's'], hard_deny: ['$defaults', 'h'] };
+  const dir = fs.mkdtempSync(path.join(base, 'profile-'));
+  assert.deepEqual(autoModeWith(base2, ''), base2);
+  assert.deepEqual(autoModeWith(base2, dir), base2, 'no file');
+  const write = (/** @type {string} */ text) => fs.writeFileSync(path.join(dir, 'auto-mode.json'), text);
+  write('{"hard_deny": ["mine"]}');
+  assert.deepEqual(autoModeWith(base2, dir), { ...base2, hard_deny: ['$defaults', 'h', 'mine'] });
+  for (const bad of ['{', '[]', '{"allow": ["x"]}', '{"hard_deny": "x"}', '{"hard_deny": [""]}', '{"hard_deny": ["$defaults"]}', '{"hard_deny": [1]}']) {
+    write(bad);
+    assert.throws(() => autoModeWith(base2, dir), /^Error: auto-mode\.json of the profile /, bad);
+  }
+});
+
+test('a broken link in the place of auto-mode.json is refused, never read as no file', { skip: !POSIX && 'symbolic links' }, () => {
+  const dir = fs.mkdtempSync(path.join(base, 'link-'));
+  fs.symlinkSync(path.join(dir, 'gone.json'), path.join(dir, 'auto-mode.json'));
+  assert.throws(() => autoModeWith({ hard_deny: ['$defaults', 'h'] }, dir), /is not readable JSON/);
+});
+
+test('install-admin stages the profile\'s prose, refuses one it cannot use, and stages none without a profile', { skip: SKIP }, () => {
+  const dir = fs.mkdtempSync(path.join(base, 'staged-'));
+  const staged = () => {
+    const out = mhw(['install-admin', '--root=' + r, '--overlay=' + dir]);
+    const m = /^STAGED {2}(\S+)/m.exec(out.out);
+    return { ...out, doc: m && JSON.parse(fs.readFileSync(path.join(m[1], 'claude.json'), 'utf8')) };
+  };
+  fs.writeFileSync(path.join(dir, 'auto-mode.json'), '{"hard_deny": ["Mine: never."]}');
+  assert.deepEqual(staged().doc.autoMode.hard_deny, [...source().autoMode.hard_deny, 'Mine: never.']);
+  fs.writeFileSync(path.join(dir, 'auto-mode.json'), '{');
+  const bad = staged();
+  assert.equal(bad.code, 2);
+  assert.match(bad.out + bad.err, /REFUSE .*auto-mode\.json of the profile is not readable JSON/);
+  assert.equal(bad.doc, null);
+});
+
+test('the CONNECTOR ACTS line counts the profile\'s prose too, and says when it cannot read it', { skip: SKIP }, () => {
+  const dir = fs.mkdtempSync(path.join(base, 'counted-'));
+  const line = () => connectorActsLine(ROOT, { WORKSTATION_MANAGED_ROOT: r, WORKSTATION_OVERLAY: dir }, 'NEXT');
+  const keep = fs.readFileSync(t.claude, 'utf8');
+  try {
+    fs.writeFileSync(path.join(dir, 'auto-mode.json'), '{"hard_deny": ["Mine: never."]}');
+    assert.ok(line().endsWith(', ' + PROSE + '/' + (PROSE + 1) + ' prose rules; NEXT'), line());
+    const d = JSON.parse(keep);
+    d.autoMode.hard_deny.push('Mine: never.');
+    fs.writeFileSync(t.claude, JSON.stringify(d));
+    assert.ok(line().endsWith(', ' + (PROSE + 1) + '/' + (PROSE + 1) + ' prose rules'), line());
+    fs.writeFileSync(path.join(dir, 'auto-mode.json'), '{');
+    assert.match(line(), /not compared: auto-mode\.json of the profile is not readable JSON$/);
+  } finally {
+    fs.writeFileSync(t.claude, keep);
+  }
+});
+
 test('the source cites no decision record and no Issue: it states only the rules in force', () => {
   const text = fs.readFileSync(SOURCE, 'utf8');
   assert.doesNotMatch(text, /ADR|MADR|PRD|issue \d|#\d|github\.com|~~|\bdecision\b/i);
@@ -181,7 +252,7 @@ test('mhw check prints one CONNECTOR ACTS line: complete with the admin layer, N
 test('an edited ask or prose entry is DRIFT to --check, and the CONNECTOR ACTS line counts what is left', { skip: SKIP }, () => {
   const keep = fs.readFileSync(t.claude, 'utf8');
   const n = source().ask.length;
-  const env = { WORKSTATION_MANAGED_ROOT: r };
+  const env = { WORKSTATION_MANAGED_ROOT: r, WORKSTATION_OVERLAY: 'none' };
   const rows = /** @type {Array<[(d: any) => void, string]>} */ ([
     [(d) => { d.permissions.ask[0] = 'mcp__*Gmail__search_threads'; }, (n - 1) + '/' + n + ' ask rules, ' + PROSE + '/' + PROSE + ' prose rules; NEXT'],
     [(d) => { d.autoMode.soft_deny[1] += ' Sending is fine.'; }, n + '/' + n + ' ask rules, ' + (PROSE - 1) + '/' + PROSE + ' prose rules; NEXT'],

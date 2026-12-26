@@ -1,6 +1,7 @@
 # 0010 — One global brief, rendered from a single source to each harness's user-level location
 
 - **Status:** accepted
+- **Amended by:** [ADR-0077](0077-the-baseline-brief-in-the-managed-layer-personal-rules-in-the-profile.md) (proposed), on where the brief is installed: the common part is now the managed `CLAUDE.md`
 - **Date:** 2026-10-01
 - **Deciders:** the owner
 

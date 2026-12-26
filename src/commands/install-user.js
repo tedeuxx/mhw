@@ -24,12 +24,14 @@ import { deriveStamp } from '../lib/user-layer.js';
 import { termLeftovers } from '../lib/term-leftovers.js';
 import { remote, WINDOWS_HOOKS_NOTE } from '../lib/environment.js';
 import { journaled } from '../lib/journal.js';
-import { adminInstalled, adminDropin, denyRules, permissionsSource } from '../lib/readers/admin.js';
+import { adminInstalled, adminDropin, carriesBaseline, denyRules, permissionsSource } from '../lib/readers/admin.js';
 import { adminFile, bypassOff, claudeComplete } from '../render/allow-list.js';
 // In process since #596 (ADR-0057): `mhw profile` and `mhw chrome-debugging` left the CLI.
 import { run as profileRun } from './profile.js';
+import { NO_THIRD_PARTY, PROFILE_NOTE, hasThirdPartyRules } from '../lib/third-party.js';
 import { main as chromeMain } from '../render/chrome-debugging.js';
 import { homes } from '../render/method.js';
+import { PROFILE_AUTO_MODE, targets as adminTargets } from '../lib/admin-paths.js';
 
 /** @typedef {Record<string, string | undefined>} Env */
 /** @typedef {{ out: (text: string | Buffer) => void, err: (text: string | Buffer) => void }} Io */
@@ -421,8 +423,17 @@ export function prepare(argv, env, io, repoRoot = ROOT) {
   // #596 (ADR-0057; a child `mhw profile check` until then); the owner regenerates with
   // `node src/commands/profile.js render`.
   if (a.mode !== 'uninstall' && overlay && isFile(overlay + '/profile.json')) {
-    const code = profileRun(['check', '--source', 'profile.json', '--output', '.'], { cwd: overlay, env, out: (s) => io.out(s), err: (s) => io.err(s) });
-    if (code !== 0) return code;
+    let said = '';
+    const code = profileRun(['check', '--source', 'profile.json', '--output', '.'], { cwd: overlay, env, out: (s) => { said += s; }, err: (s) => io.err(s) });
+    // desktop-instructions.md also embeds the baseline, so a release that changes the baseline makes it stale in every
+    // profile. Install does not read that file: it must not keep a new release's protections out.
+    const pasteOnly = code === 1 && said === 'DRIFT: desktop-instructions.md\n';
+    if (pasteOnly) io.out(PROFILE_NOTE + overlay + '/desktop-instructions.md is older than this release; ' + RENDER_PROFILE + ', then paste it again where you use it\n');
+    else {
+      io.out(said);
+      if (code === 1) io.out('REFUSE  the compiled files of ' + overlay + ' are not current; ' + RENDER_PROFILE + ', then install again\n');
+      if (code !== 0) return code;
+    }
   }
   const paths = pathsOf(home, env);
   const version = readVersion(repoRoot);
@@ -469,6 +480,13 @@ export function floorWords(floor) {
   return [...new Set(floor.filter((r) => r.startsWith('Bash(')).map((r) => r.slice(5, -1).split('*')[0].trim()))].filter(Boolean);
 }
 
+/** How a developer compiles their profile. */
+const RENDER_PROFILE = 'in that folder, run `node "' + path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'profile.js') + '" render --source profile.json --output .`';
+
+/** What the user brief says in place of the baseline. @param {string} managed */
+const profileOnly = (managed) => '# mhw profile brief\n\nThe baseline is in the managed layer, `' + managed
+  + '`.\nEvery session loads it first. This file carries only what is the owner\'s own.\n\n';
+
 /**
  * The brief, the floor, the allow-list parse, the clipboard settings and the paste filter's command.
  * @param {Ctx} ctx @param {string} src @param {string} floorSrc @param {string} clipConfSrc
@@ -477,10 +495,20 @@ export function floorWords(floor) {
 function prepareTargets(ctx, src, floorSrc, clipConfSrc) {
   const { env, overlay } = ctx;
   const hasOverlayFile = (/** @type {string} */ f) => Boolean(overlay) && isFile(overlay + '/' + f);
-  // The brief: the generic source, then the overlay's fragment when there is one.
-  ctx.brief = Buffer.concat([fs.readFileSync(src), ...(hasOverlayFile('AGENTS.md') ? [fs.readFileSync(overlay + '/AGENTS.md')] : [])]);
+  // The brief: the baseline, then the overlay's fragment when there is one. The baseline stays out while the admin
+  // layer carries this same text, where no process running as the owner can change it and every session loads it.
+  const baseline = fs.readFileSync(src);
+  const managed = adminTargets(ctx.managedRoot).brief;
+  const inAdmin = process.platform !== 'win32' && carriesBaseline(managed, baseline.toString('utf8'));
+  ctx.brief = Buffer.concat([inAdmin ? Buffer.from(profileOnly(managed)) : baseline,
+    ...(hasOverlayFile('AGENTS.md') ? [fs.readFileSync(overlay + '/AGENTS.md')] : [])]);
   ctx.briefSha = sha256(ctx.brief);
-  ctx.briefFrom = hasOverlayFile('AGENTS.md') ? 'global/AGENTS.md + overlay' : 'global/AGENTS.md';
+  if (ctx.mode !== 'uninstall' && !hasThirdPartyRules(ctx.brief.toString('utf8'))) say(ctx, NO_THIRD_PARTY);
+  // Those rules have no user-layer copy: a machine without the admin layer does not get them.
+  if (ctx.mode !== 'uninstall' && ctx.hooksMode !== 'managed' && hasOverlayFile(PROFILE_AUTO_MODE)) {
+    say(ctx, PROFILE_NOTE + PROFILE_AUTO_MODE + ' is not installed here: only the system-wide protections carry it');
+  }
+  ctx.briefFrom = [inAdmin ? 'the baseline in the admin layer' : 'global/AGENTS.md', ...(hasOverlayFile('AGENTS.md') ? ['overlay'] : [])].join(' + ');
   // The deny list: the whole of it for whoever compares or validates against it, and what this layer carries.
   let source;
   let floor;

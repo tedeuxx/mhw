@@ -21,7 +21,9 @@ import { adminSupported } from '../../src/lib/environment.js';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const skip = process.platform === 'win32' && 'a simulation of the platform word on a POSIX runner; CI does not run on Windows';
 const base = fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-win-git-bash-'));
-after(() => fs.rmSync(base, { recursive: true, force: true }));
+// A program that mhw started may still be writing here (seen in CI, ENOTEMPTY; the writer was not identified). The
+// retry is bounded; what outlasts it still fails the suite. The same as in retired-harnesses.test.js.
+after(() => fs.rmSync(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
 const FAKE = path.join(base, 'fake-win32.mjs');
 // Not in the method's renderer: it joins and compares Windows paths under that word, which this file system does not have.
 fs.writeFileSync(FAKE, "if (!process.argv[1]?.endsWith('/src/render/method.js')) Object.defineProperty(process, 'platform', { value: 'win32' });\n");

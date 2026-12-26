@@ -5,8 +5,8 @@
 // and the ADR-0024 breaking-glass switches; --apply and --remove delete what they left behind). The HITL
 // picker guard is removed too (ADR-0013, 2026-10-05 amendment, Issue #60): --apply and --remove delete its
 // script and limits, and --check reports them as STALE. The Claude Code drop-in carries global/permissions.json:
-// the deny list, the connector acts that ask, auto mode as the starting mode with the owner's prose beside the
-// built-in rules, and the switch that turns the bypass mode off.
+// the deny list, the connector acts that ask, auto mode as the starting mode with prose beside the
+// built-in rules (the baseline's, then those of the profile's auto-mode.json), and the switch that turns the bypass mode off.
 //
 // Codex and Kiro are no longer supported: nothing is staged for either, and --apply and --remove delete the two
 // admin files an earlier release installed for them (retiredAdmin below), so one confirmation and one sudo step
@@ -34,7 +34,7 @@ import { nodeOwnership } from '../lib/readers/hooks.js';
 import { denyRules, permissionsSource } from '../lib/readers/admin.js';
 import { nodeLookup, pasteWrap, toolWrap } from './install-user.js';
 import { ADMIN_LEFT } from '../lib/retired.js';
-import { DROPIN, HOOK_FILES, FILES, LEGACY, targets } from '../lib/admin-paths.js';
+import { DROPIN, HOOK_FILES, FILES, LEGACY, autoModeWith, overlayDir, targets } from '../lib/admin-paths.js';
 
 export { HOOK_FILES, FILES, LEGACY, targets };
 
@@ -43,7 +43,7 @@ const MHW_JS = path.join(ROOT, 'bin', 'mhw.js');
 /** What the admin documents name as their source: kept as install-managed.sh wrote it, so an installed layer reads OK, not DRIFT. */
 const SOURCE = 'global/install-managed.sh';
 // HOOK_FILES, FILES, LEGACY, DROPIN and targets() live in src/lib/admin-paths.js since #550; re-exported here.
-const STAGE_EXTRA = ['../claude.json'];
+const STAGE_EXTRA = ['../claude.json', '../CLAUDE.md'];
 const PASTE_ENV = '/usr/bin/env -u NODE_OPTIONS -u NODE_ICU_DATA -u NODE_PATH -u NODE_COMPILE_CACHE';
 const QUOTED = /["\\$`']/;
 // A word of the owner's sudo line, which he pastes into an interactive shell inside double quotes: there a
@@ -52,8 +52,8 @@ const QUOTED = /["\\$`']/;
 const SUDO_UNSAFE = /["\\$`'!]/;
 const SUDO_REFUSAL = 'holds a quote, backslash, dollar sign, backtick or exclamation mark, which the sudo line cannot carry';
 
-export const USAGE = `Install the hook layers, the deny list, the rules for connector acts and auto mode as the starting mode in
-Claude Code's native admin layer (ADR-0025, ADR-0016, ADR-0073).
+export const USAGE = `Install the hook layers, the deny list, the rules for connector acts, auto mode as the starting mode and the
+baseline brief in Claude Code's native admin layer (ADR-0025, ADR-0016, ADR-0073, ADR-0077).
 
   mhw install-admin                       render and validate into a fresh stage, print the ONE sudo line for
                                           the owner; writes nothing outside the stage
@@ -67,6 +67,8 @@ Claude Code's native admin layer (ADR-0025, ADR-0016, ADR-0073).
 Targets (macOS; Linux uses /etc/${NAME} and /etc/claude-code):
   /Library/Application Support/${NAME}/bin/   the hook's files
   /Library/Application Support/ClaudeCode/managed-settings.d/${DROPIN}
+  /Library/Application Support/ClaudeCode/CLAUDE.md   the baseline brief (global/AGENTS.md); one that mhw did not
+                                          write is never replaced, and the baseline then stays in the user brief
 Codex and Kiro are no longer supported: --apply removes the two files an earlier release installed for them,
 /etc/codex/requirements.toml and /Library/Application Support/Kiro/managed-settings.json (Linux
 /etc/kiro/managed-settings.json), and keeps a 0600 copy of each under the admin directory's
@@ -365,7 +367,9 @@ export function render(ctx, st) {
   const r = runAbsolute(ctx.node, [MHW_JS, 'install-user', '--hooks=user', ...(ctx.overlay ? [ctx.overlay] : [])], { env: childEnv });
   fs.writeFileSync(path.join(st, 'install.log'), r.stdout + r.stderr);
   if (r.code !== 0 || r.error) {
-    warn(ctx, 'REFUSE  mhw install-user could not render the hook files (see ' + st + '/install.log)');
+    // A profile that install-user refuses says why on a line of its own: the cause goes here, not only in the log.
+    const why = (r.stdout + r.stderr).split('\n').find((l) => /^REFUSE[: ]/.test(l));
+    warn(ctx, 'REFUSE  mhw install-user could not render the hook files (see ' + st + '/install.log)' + (why ? ': ' + why.replace(/^REFUSE:? +/, '') : ''));
     throw new Exit(2);
   }
   const conf = path.join(st, 'home', '.local', 'share', NAME, 'clipboard.conf');
@@ -415,9 +419,13 @@ export function render(ctx, st) {
   // The permission rules, copied as the source holds them; validate() below refuses a source that is not ours.
   let source;
   let deny;
+  let autoMode;
   try {
     source = permissionsSource(ROOT);
     deny = denyRules(source);
+    // --overlay wins over the environment, as it does in install-user.
+    const named = ctx.overlay ? { WORKSTATION_OVERLAY: ctx.overlay.slice('--overlay='.length) } : ctx.env;
+    autoMode = autoModeWith(source.autoMode, overlayDir(named, ROOT) ?? '');
   } catch (e) {
     warn(ctx, 'REFUSE  the permission rules could not be read: ' + (e instanceof Error ? e.message : String(e)));
     throw new Exit(2);
@@ -433,9 +441,12 @@ export function render(ctx, st) {
     ]))],
     ['permissions', new Map(/** @type {Array<[string, any]>} */ ([['defaultMode', source.defaultMode],
       ['disableBypassPermissionsMode', source.disableBypassPermissionsMode], ['deny', deny], ['ask', source.ask]]))],
-    ['autoMode', new Map(Object.entries(source.autoMode))],
+    ['autoMode', new Map(Object.entries(autoMode))],
   ]));
   fs.writeFileSync(path.join(st, 'claude.json'), jqStringify(/** @type {any} */ (doc)) + '\n');
+  fs.writeFileSync(path.join(st, 'CLAUDE.md'), Buffer.concat([
+    Buffer.from('<!-- ' + MARKER_ID + '; source: global/AGENTS.md; ' + stamp + '; do not edit, re-run the installer -->\n\n'),
+    fs.readFileSync(path.join(ROOT, 'global', 'AGENTS.md'))]));
   if (!validate(st)) {
     warn(ctx, 'REFUSE  the rendered admin document does not validate');
     throw new Exit(3);
@@ -528,6 +539,8 @@ function checkMode(ctx) {
       status = 1;
     }
     compare(path.join(st, 'claude.json'), t.claude);
+    if (foreignBrief(t.brief)) say(ctx, foreignLine(t.brief));
+    else compare(path.join(st, 'CLAUDE.md'), t.brief);
     const retired = retiredAdmin(ctx);
     // One line for this layer, which mhw status prints too: STALE while install would remove something, else NOTE.
     const cmd = (ctx.env.MHW_CMD || './mhw') + ' install';
@@ -542,6 +555,20 @@ function checkMode(ctx) {
     fs.rmSync(st, { recursive: true, force: true });
   }
 }
+
+/**
+ * Whether something at the managed brief's path is not mhw's: a company's own CLAUDE.md, a link or a directory. It is
+ * never replaced or removed.
+ * @param {string} file
+ */
+function foreignBrief(file) {
+  if (!lexists(file)) return false;
+  if (!fs.lstatSync(file).isFile()) return true;
+  const text = readBin(file);
+  return text === null || !isManaged(text);
+}
+/** @param {string} file */
+const foreignLine = (file) => 'NOTE    ' + file + ' exists and mhw did not write it, so it is left alone; the baseline stays in the user brief';
 
 /** Running as root, or under the tests' --root. @param {Ctx} ctx */
 const isRootRun = (ctx) => (typeof process.getuid === 'function' && process.getuid() === 0) || ctx.root !== '';
@@ -607,7 +634,7 @@ function applyMode(ctx, stage, sha) {
       fs.mkdirSync(path.dirname(path.join(work, 'bin', f)), { recursive: true });
       cp(ctx, path.join(stage, 'bin', f), path.join(work, 'bin', f));
     }
-    cp(ctx, path.join(stage, 'claude.json'), path.join(work, 'claude.json'));
+    for (const f of ['claude.json', 'CLAUDE.md']) cp(ctx, path.join(stage, f), path.join(work, f));
     if (stageHash(work) !== sha) {
       warn(ctx, 'REFUSE  the stage does not match its hash; nothing installed');
       return 3;
@@ -622,7 +649,7 @@ function applyMode(ctx, stage, sha) {
     } finally {
       process.umask(old);
     }
-    say(ctx, 'INSTALLED ' + t.bin + ', ' + t.claude);
+    say(ctx, 'INSTALLED ' + t.bin + ', ' + t.claude + (foreignBrief(t.brief) ? '' : ', ' + t.brief));
     say(ctx, 'THEN    as yourself: mhw install (./mhw install in a checkout); then open fresh Claude Code sessions');
     return 0;
   } finally {
@@ -657,6 +684,8 @@ function install(ctx, work) {
     put(path.join(work, 'bin', f), t.bin + '/' + f, 0o644);
   }
   put(path.join(work, 'claude.json'), t.claude, 0o644);
+  if (foreignBrief(t.brief)) say(ctx, foreignLine(t.brief));
+  else put(path.join(work, 'CLAUDE.md'), t.brief, 0o644);
   retireAdmin(ctx);
   // What an earlier release installed for the restart guard, the breaking-glass switches (ADR-0028) and the
   // HITL picker guard (ADR-0013, 2026-10-05 amendment).
@@ -709,6 +738,8 @@ function removeMode(ctx) {
   for (const d of ['hook/src/commands', 'hook/src/lib', 'hook/src/hooks', 'hook/src', 'hook']) rmdirQuiet(t.bin + '/' + d);
   rmJson(ctx, t.switches);
   rmF(ctx, t.claude);
+  if (foreignBrief(t.brief)) say(ctx, 'NOTE    ' + t.brief + ' exists and mhw did not write it; left alone');
+  else rmF(ctx, t.brief);
   retireAdmin(ctx);
   for (const d of [t.switches, t.bin, t.base]) rmdirQuiet(d);
   if (lexists(t.base + '/retired-harnesses')) say(ctx, 'NOTE    ' + t.base + '/retired-harnesses kept: copies of the Codex and Kiro files mhw removed');

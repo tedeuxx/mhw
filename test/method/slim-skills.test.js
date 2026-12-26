@@ -98,7 +98,7 @@ test('memory is an inbox: saved at once, promoted by pull request, removed only 
   const brief = text('global/AGENTS.md').split("\n## Claude's memory is an inbox\n");
   assert.equal(brief.length, 2, 'one section');
   const s = flat(brief[1].split('\n## ')[0]);
-  for (const clause of ['is saved in memory at once', '**Promote it by pull request**', 'remove it only with his yes.**',
+  for (const clause of ['is saved in memory at once', '**Promote it by pull request**', 'remove it only with the owner\'s yes.**',
     'never anything that *What you must do* keeps off this machine']) assert.ok(s.includes(clause), clause);
   assert.match(flat(skill('sprint-retrospective')), /memory/);
 });
@@ -154,8 +154,8 @@ test('the gate compares its list of files with the pull request before it review
   assert.ok(flat(read).includes("**Read page 1, 2 and so on until a page says fewer than 100, then compare the number of files listed with the second command's.** If they differ, stop the review and say so: part of the change was not listed."));
 });
 
-test('the user brief carries every condition of the deployment lock', () => {
-  const lock = flat(text('global/AGENTS.md').split('\n## Ethical lock on the owner')[1].split('\n## ')[0]);
+test('the owner\'s principles carry every condition of the deployment lock', () => {
+  const lock = flat(text('overlay/principles.md').split('\n### Ethical lock on the owner')[1].split('\n### ')[0]);
   for (const s of ['STG is recoverable, and still a mandatory checkpoint.', 'for the exact revision:', 'every layer of the test pyramid that applies and can run locally or in containers, complete and green in the containerised pipeline',
     'A local run never authorises a deployment.', 'every required test that applies to an installed environment passes there on that revision', 'functional, API, end-to-end and security validation',
     'critical user journeys, security controls and existential or reputational risk scenarios. Neither replaces the other.', 'encryption in transit and at rest, at least',

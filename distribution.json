@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "repository": "tedeuxx/mhw",
-  "role": "firewall",
+  "role": "governance-reference",
   "peer": "tedeuxx/tadeumendonca-skills",
   "path_rules": "An entry ending in '/' is a directory prefix; an entry containing '*' is matched against the file's basename; any other entry is an exact repository-relative path. Precedence: a not_distributed entry wins over an artifact's directory entry, so a test file inside an artifact's directory is not distributed. With that rule every tracked file matches exactly one artifact or not_distributed.",
   "not_distributed": [
@@ -21,7 +21,7 @@
       "id": "global-brief",
       "layer": "managed",
       "paths": ["global/AGENTS.md"],
-      "gap": "Installed as a user-level instruction (ADR-0010); no managed instruction carrier is used yet."
+      "gap": "Claude Code's managed CLAUDE.md, written by mhw install-admin (ADR-0077). Without the admin layer it goes into the user brief. An instruction in both places."
     },
     {
       "id": "permissions",

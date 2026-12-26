@@ -1,4 +1,4 @@
-# personal-multi-harness-workstation-configuration — the harness-neutral brief
+# mhw — the brief for agents that work in this repository
 
 sphere: personal
 
@@ -8,64 +8,49 @@ not treated as client work on that ground.
 **This file is the brief for any agent harness that reads `AGENTS.md`** (Claude Code and whatever comes next). It is
 authored, not generated.
 
-## Fundamental purpose
+## Mission
 
-This repository is the **master of first principles** for the owner as an individual interacting with his AI
-workstation. It protects him from third-party risk, and it also places **ethical locks on what he himself seeks to
-achieve**. The first concrete lock is ratified: autonomy inside recoverable work, blocking evidence at the STG/PROD
-delivery boundary, and owner approval for a high-risk PROD change. Its words are in [`global/AGENTS.md`](global/AGENTS.md).
+**mhw is a governance reference for working with AI agents.** It proves, on one developer's daily work, a model
+that a company could adopt: one versioned baseline that sets how agents work, what they may do alone and what
+stops them.
 
-### Mission
+**The baseline carries the mechanisms; each developer's profile carries the rules that are theirs**, including
+what they owe to employers, clients and other third parties.
 
-In the owner's words:
+**Another developer can install it without inheriting anyone's personal rules.** Every claim is stated at its
+evidence level, and so is what does not work.
 
-> *"a sua missao como projeto de manutencao de configuracao de harness em workstation pessoal é me
-> resguardar de violacoes de direitos comercials e propriedade intelectual de terceiros ao longo das
-> minhas atividades profissionais pessoais. somente meu conheicmento individual e aprendizado ao longo
-> da minha atividade profissional e qualquer ambiente é de minha propriedade individual e isso que me
-> ajude a respeitar."*
+Today it covers Claude Code, for one developer at a time. Company-wide rollout is not covered.
 
-In English: protect him from **violating third parties' commercial rights and intellectual property** in his personal
-professional activity. **Only his individual knowledge and learning**, gained in any environment, is his own property,
-and this project exists to help him respect that line. The working test for where the line falls, and the mission itself,
-reach every session through one source, [`global/AGENTS.md`](global/AGENTS.md).
+### The two layers
 
-### How: the LLM firewall
+Before you add or change a rule, ask: **should another developer follow it too?**
 
-This repository is the owner's **LLM firewall**: a protection layer for his individual liability, enforcing ethical
-principles that he defines and regulates. It sits between him and every AI agent harness on his personal workstation (a
-Mac mini), as that workstation's governed configuration. It exists to protect him, as a private individual, from
-**individual, civil and intellectual-property risk** arising from his personal activity tied to his public professional
-persona.
+- **Yes: it is baseline.** The common brief is [`global/AGENTS.md`](global/AGENTS.md), and the permission rules are
+  `global/permissions.json`. They go to the managed layer.
+- **No: it is profile.** It goes in [`overlay/`](overlay/), which is the profile of this repository's owner and an example
+  for others, and to the user layer: `profile.json` for preferences, `principles.md` for his principles, `third-party.md`
+  for what he owes to others.
 
-It covers Claude Code, the Claude desktop app, including Cowork and its local MCP/extension config, and the ChatGPT desktop
-app's agentic "work" surfaces. The session-start default model and effort is standardised at user level.
+Never write a personal rule, a name or a gender into the baseline. [How mhw is built, and why](docs/architecture.md)
+explains the design.
 
-Its job is to **sanitise prompts** in both directions it can reach:
+### What the protections cover
 
-- **external**: prompts that leave the machine for an LLM provider or any other service;
-- **internal**: prompts passed between agents (agent ↔ subagent).
+- **Security of the machine:** secrets and credentials in what you send, and commands that cannot be undone.
+- **Personal data**, sensitive data such as health data included.
+- **Acts that reach other people** through a connector: they ask first.
+- **Third parties' property**, by the rules of each developer's profile.
 
-What it removes from them:
-
-- workstation security risks (secrets, credentials);
-- personal data and PII;
-- client and employer confidential data;
-- sensitive personal data, such as health data and the other categories LGPD treats as *dados pessoais sensíveis*.
-
-Its ethical foundation is **Stoic ethics, the good life**. On detection the response is **human-in-the-loop only, with no
-auditable record kept on the workstation**. The reference workstation is personal by policy and never persists employer or
-client confidential data.
-
-**Nothing cleans a paste when it is pasted.** A credential or another fixed-format finding, and a term listed in
-`MHW_BLOCK_TERMS`, is caught only when the prompt is **submitted**: a prompt hook on Claude Code blocks it and shows a
-redacted copy, which the owner resends.
+On detection the response is **human-in-the-loop only, with no auditable record kept on the workstation**. **Nothing cleans a
+paste when it is pasted:** a credential or another fixed-format finding, and a term listed in `MHW_BLOCK_TERMS`, is caught
+only when the prompt is **submitted**. A prompt hook on Claude Code blocks it and shows a redacted copy to send again.
 
 Operational judgement is delegated to the agent harness to minimise human error; legal responsibility stays with the owner.
-How agents escalate to him is calibrated here: generic rules in the global brief, his language and limits in
-[`overlay/`](overlay/). All of them are instructions.
 
-Concretely, it must keep three things true on this machine:
+### What this repository protects for its owner
+
+For the owner of this repository, it must keep three things true on his machine:
 
 1. **Client and employer confidentiality is never breached.** Material belonging to a current or past client or employer —
    code, documents, data, credentials, names, internal context — does not reach a personal repository, a public surface, a
@@ -73,8 +58,8 @@ Concretely, it must keep three things true on this machine:
 2. **His civil identity carries no avoidable liability.** What agents publish, send or commit under his name is something he
    would sign: no leaked personal data, no unattributed third-party IP, no action on an external service he did not
    authorise.
-3. **The controls are uniform across harnesses.** One policy, expressed in each harness's own mechanism, so that switching
-   tools never silently drops a protection.
+3. **The controls are the same on every machine and environment.** One policy, expressed in Claude Code's own mechanisms, and
+   where an app does not carry one, the gap is stated.
 
 ## Principles
 
@@ -120,16 +105,16 @@ Concretely, it must keep three things true on this machine:
 
 ## This repository and the method
 
-**This repository is the firewall**: the personal protection floor every session passes through. It also holds the source of
+**This repository holds the protections** that every session passes through, and the source of
 the **way of working**, in `method/`: agents, the delivery loop and skills. The method may add controls and must never weaken
 the floor. `mhw install` carries it to the workstation. The `tadeumendonca-skills` plugin is a mirror generated from
 `method/` that nobody installs.
 
-"Last barrier" is the firewall's purpose. The global brief is a user-level instruction, and user level is low precedence in
-Claude Code. The first mechanical control is the deny list in Claude Code's admin layer (`global/permissions.json`). It matches command
+The common brief is in the managed layer, which a project cannot exclude (the vendor's documentation, not measured), and it is still an instruction. The first
+mechanical control is the deny list in Claude Code's admin layer (`global/permissions.json`). It matches command
 text, so it is not a wall.
 
-## The model: corporate workstation governance, applied to one person
+## The model: corporate governance, proven on one person
 
 Corporate organisations govern workstations in **layers with precedence**. This repository reproduces them **for one person's
 development and public-professional scope**:

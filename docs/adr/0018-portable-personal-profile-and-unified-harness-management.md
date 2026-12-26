@@ -3,6 +3,7 @@
 - **Status:** ~~proposed implementation design~~ accepted (2026-11-17, the owner's ratification recorded on [Issue #24](https://github.com/tedeuxx/mhw/issues/24#issuecomment-6962031588); see the amendment "2026-11-17: accepted" below). The requirements below were explicitly requested by
   the owner on 2026-10-02; ~~the technical design has not been ratified or installed~~ the technical design was ratified on
   2026-11-17 as it stood at `rc/next`.
+- **Amended by:** [ADR-0077](0077-the-baseline-brief-in-the-managed-layer-personal-rules-in-the-profile.md) (proposed), on what a profile holds: also the developer's own principles and third-party rules
 - **Date:** 2026-10-02
 - **Deciders:** the owner
 

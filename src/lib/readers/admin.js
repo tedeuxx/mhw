@@ -5,6 +5,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { NAME, MARKER, darwin, managedRoot, pathOf, exists, readJson, readText, baseName, isDict, unreadable } from './common.js';
+import { isManaged } from '../marker.js';
+import { autoModeWith, overlayDir, targets } from '../admin-paths.js';
 import { isPyWs, loads } from '../py.js';
 import { readTextPy } from '../clean.js';
 
@@ -85,7 +87,13 @@ export function adminPresent(env) {
 }
 
 /** Whether mhw's own admin layer is there, a Codex or Kiro file left for the owner aside. @param {Env} env */
-export const protectionsPresent = (env) => exists(adminDropin(env)) || adminBaseUsed(env);
+export const protectionsPresent = (env) => exists(adminDropin(env)) || adminBaseUsed(env) || managedBriefOurs(env);
+
+/** Whether the managed brief is one mhw wrote: an earlier release's uninstall leaves it behind. @param {Env} env */
+function managedBriefOurs(env) {
+  const text = readText(targets(managedRoot(env)).brief);
+  return text !== null && isManaged(text);
+}
 
 /** Kiro's administration file. @param {Env} env */
 export function kiroManaged(env) {
@@ -125,6 +133,19 @@ export function permissionsSource(root) {
   return JSON.parse(fs.readFileSync(path.join(root, 'global', 'permissions.json'), 'utf8'));
 }
 
+/** A brief mhw wrote, without its marker line and the blank line after it. @param {string} text */
+const briefBody = (text) => text.split('\n').slice(2).join('\n');
+
+/**
+ * Whether the admin layer already carries exactly this baseline: mhw's file, whatever its stamp. Only then may the
+ * user brief leave the baseline out; a file of someone else, or another release's text, keeps it in both.
+ * @param {string} file the managed CLAUDE.md (targets(root).brief) @param {string} baseline global/AGENTS.md
+ */
+export function carriesBaseline(file, baseline) {
+  const text = readText(file);
+  return text !== null && isManaged(text) && briefBody(text) === baseline;
+}
+
 // "Read(path)" or "Bash(command)": the two tools the list names. A rule of another shape is one Claude Code
 // would skip with a warning, so it stops the run instead.
 const DENY_RULE = /^(?:Read|Bash)\([^()\s](?:[^()\n]*[^()\s])?\)$/;
@@ -159,7 +180,13 @@ export function connectorActsLine(root, env, next) {
   const carried = (have, want) => want.filter((r) => Array.isArray(have) && have.includes(r)).length;
   const n = [carried(doc.permissions?.ask, src.ask), 0];
   const want = [src.ask.length, 0];
-  for (const [list, rules] of Object.entries(src.autoMode)) {
+  let autoMode;
+  try {
+    autoMode = autoModeWith(src.autoMode, overlayDir(env, root) ?? '');
+  } catch (e) {
+    return head + 'not compared: ' + (e instanceof Error ? e.message : String(e));
+  }
+  for (const [list, rules] of Object.entries(autoMode)) {
     const prose = rules.filter((r) => r !== '$defaults');
     n[1] += carried(doc.autoMode?.[list], prose);
     want[1] += prose.length;
