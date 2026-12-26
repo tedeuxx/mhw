@@ -400,6 +400,7 @@ His words are translated from Portuguese. Where the words are the option he pick
 | 76 | **Cowork is fully supported, on the Mac and remote.** This replaces decision 37. It is a requirement of this version and is not built | option "full support" |
 | 77 | **The profile holds the list of connectors and plugins a developer wants, with the reason.** Each developer has their own and connects them on the account by hand; mhw refuses nothing that is off the list | option "keep the list in your profile" |
 | 78 | **Whoever installs mhw chooses which apps to support.** The choice is kept in the profile, and `mhw status` checks only what was chosen. With Claude Code on the machine, the protections are not part of the choice. Someone who does not program can take Cowork alone. The terminal, the IDE extensions and the desktop app's Code tab read the same files, so they are one option | "the person, when installing mhw, chooses which apps they want supported" |
+| 79 | **mhw splits into a base package and a developer package.** Integrations (connectors, plugins, MCP servers) are in both, because Cowork benefits too. Today's skills and agents are in the developer package only. Not built | "I see value in the integrations in the basic package too"; "today's skills and agents only make sense in the dev package" |
 
 ### What each layer holds
 
@@ -431,10 +432,9 @@ His words are translated from Portuguese. Where the words are the option he pick
 7. **The choice of apps in decision 78 is not built.** The profile has a `surfaces` list with two values, and install does
    not read it. The options are Claude Code on the machine, cloud sessions (a setup script to paste), Cowork (a plugin)
    and Chat (a text to paste). It is built with Cowork.
-   Cowork alone must need no terminal, repository or administrator password. So its plugin is a base package (the common
-   rules, the hooks that Cowork accepts, the preferences and the person's list of integrations from decision 77), with
-   the developer skills kept apart. Proposed, not
-   settled by the owner: this version proves adoption by another developer, and adoption by someone who does not
+   Cowork alone must need no terminal, repository or administrator password. So its plugin is the base package of
+   decision 79: the common rules, the hooks that Cowork accepts, the preferences and the person's list of integrations
+   from decision 77. Proposed, not settled by the owner: this version proves adoption by another developer, and adoption by someone who does not
    program comes in the next one.
 8. **A claude.ai project thread gets none of the protections** when measured
    ([#798](https://github.com/tedeuxx/mhw/issues/798)).
