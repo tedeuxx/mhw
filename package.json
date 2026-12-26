@@ -24,6 +24,7 @@
     "bin/phw.js",
     "bin/mhw.js",
     "src/",
+    "!src/plugin/",
     "npm-shrinkwrap.json",
     "global/",
     "!global/**/*.test.sh",

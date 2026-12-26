@@ -113,6 +113,47 @@ ownership does not hold it back.
 `~/.claude/CLAUDE.md`, read at the start of every session. To change a preference, change the profile and install
 again: an edit to that file is reported as drift.
 
+## Where phw cannot be installed: the plugin
+
+phw was designed for sessions that read the machine's files: first the workstation, then the cloud environments, where a setup
+script installs it before each session. claude.ai projects then brought threads, which improve the cloud experience that phw was
+looking for: one project keeps its instructions, its memory and its files, and each piece of work gets its own thread. They also
+brought a new requirement. **Of what phw installs, a thread reads only the skills**: the brief, the deny list, the hooks and the
+agents do not reach it, so phw can be installed there and still protect nothing.
+
+What a thread does read is the owner's account, and the account can carry a plugin. That is why the plugin exists, and why it is the
+third step and not the first: it carries less than an install does.
+
+| | `phw install` (workstation, regular cloud session) | The plugin (project thread) |
+| --- | --- | --- |
+| Deny list | Claude Code's own permission rules | a hook that reads the same list ([ADR-0079](adr/0079-a-generated-plugin-carries-phw-into-project-threads.md)) |
+| Connector acts | Claude Code asks | a hook asks; not measured in a thread |
+| Prompt check | credentials, personal data in a fixed format, your listed terms | credentials only |
+| Push check | the commits that a push sends | the commits, or the command's text alone where the hook cannot read the checkout |
+| Working rules | in the managed layer, read before the first message | sent at session start; they can arrive after the first action |
+| Your profile | the user layer | in the copy you build for yourself, from a checkout: `node src/plugin/build.js --mine`. Set `WORKSTATION_OVERLAY` to your profile's folder first: without it, the copy takes this repository's `overlay/`, which is its owner's |
+| Agents and skills | installed | all but `/cleanup`, which clears an installed machine; an agent answers to `phw:<name>` |
+| Files that a skill runs | on the machine | in the plugin; whether a thread's shell can reach them is not measured |
+| Model and effort defaults | the user's settings | not in the plugin: each project has its own setting |
+
+**Use one of the two in each place**, or every skill is listed twice, and the older text may answer:
+
+- **On a workstation, the install.** Its rules are native. If the account's plugin also loads there, turn it off on that machine:
+  `claude plugin disable phw@synced`.
+- **In the cloud, the plugin.** The environment's setup script then does not install phw. A regular cloud session loses the native
+  permission rules, and the plugin's hooks refuse in their place; that setup is not measured there yet.
+
+**What the plugin does not cover:** the starting permission mode and the block on the bypass mode, a program whose name is built at run
+time, a script file, a path with a wildcard, and a credential file that a recursive search meets. Nobody but the account's
+owner is protected by it. It was measured once in a project thread, on 2026-12-26: the rules
+arrived, and `.env`, `rm -rf` and a forced push were refused. The question before a connector act, a regular cloud session without
+the install, and Cowork are not measured.
+
+**To put it in your account:** build your copy with `--mine`, zip the `phw` folder that it names, and upload the zip in claude.ai
+under Customize > Plugins > Add > Upload plugin. New threads load it.
+
+Both come from the same files. `node src/plugin/build.js` writes `plugins/phw/`, and a test fails when the two differ.
+
 ## The same design in a company
 
 The managed layer uses Claude Code's managed files, the mechanism that an organization uses for its own policy.
