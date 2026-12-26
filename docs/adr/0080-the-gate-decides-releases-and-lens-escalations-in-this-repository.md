@@ -59,8 +59,9 @@ Option 1, as version 6 of the contract.
 
 **How ADR-0015 reads for phw from now on.** This repository is not a production environment, and a release on `main` is not a
 PROD deployment. That replaces the status line of ADR-0015's 2026-11-08 amendment. Its bullet that calls the owner's install phw's
-PROD stays true for his workstation, where the install is his own act. **It does not cover the cloud:** the setup script takes the
-newest release each time it runs (`docs/runbooks/cloud-environment.md`), so a release reaches his cloud sessions with no act of his. The
+PROD stays true for his workstation, where the install is his own act. **It does not cover every
+cloud session.** Where an environment's setup script installs phw with an open version range, the newest release arrives with no act of
+his. Where the account's plugin carries phw, a release arrives when he uploads a new copy (`docs/runbooks/cloud-environment.md`). The
 lock is unchanged for every project, and so is the evidence required here before a merge: the regression stack has no bypass.
 
 ## Consequences
@@ -68,9 +69,9 @@ lock is unchanged for every project, and so is the evidence required here before
 - Good: his approvals here are the ones that he asked to keep.
 - Good: elsewhere nothing changes, and a fork is safe with no step to take.
 - Bad: a release that changes the deny list, the hooks or the common brief reaches `main` with no human reading it first.
-- Bad: **in the cloud, nothing of his stands between that merge and his sessions.** An environment whose script has an open version
-  range takes the release at its next rebuild, about every seven days. On the workstation his install is still a stop.
-  Pinning the script to a version would give him that stop in the cloud too; he has not been asked, and this record does not decide it.
+- Bad: **an update that runs by itself leaves nothing of his between that merge and his sessions.** A cloud setup script with an open
+  version range is one, and a plugin marketplace that syncs from this repository would be another. His install on the workstation, and a
+  plugin copy that he uploads, are still stops. Whoever proposes such an update puts this to him; this record does not decide it.
 - Bad: the high-risk candidate no longer catches a slice whose hold was judged wrong. Whether loosening a deny rule that also binds the
   gate expands its authority is not written; until it is, the contract's rule for doubt applies, and it holds.
 - Bad: another person who adopts phw and wants the same in a fork changes the contract there, which their own gate holds.

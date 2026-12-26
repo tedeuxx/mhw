@@ -79,7 +79,7 @@ flowchart LR
 2. **The script installs the latest published mhw release** each time it runs (the environment caches it
    for about seven days and reruns it when the script changes). Owner: *"Always the latest"* (this replaces the tag-pinned script first proposed in #561). ~~A release
    exists only after the owner's go on the release candidate, so "latest" is never unreviewed work.~~ *(2026-12-26, [ADR-0080](adr/0080-the-gate-decides-releases-and-lens-escalations-in-this-repository.md):
-   `quality-assurance` clears a release, a high-risk one included, so "latest" is reviewed work that the owner may not have seen.)*
+   once a release carries it to `main`, `quality-assurance` clears each release, a high-risk one included, so "latest" is reviewed work that the owner may not have seen.)*
 3. ~~**`mhw install --cloud`** detects the VM (`CLAUDE_CODE_REMOTE=true`), installs the Claude Code
    parts (global brief, managed layer, user layer with deny floor, allow list and model defaults, the
    method, the prompt hook) and skips what does not exist there: the paste wrapper, Codex, Kiro,
