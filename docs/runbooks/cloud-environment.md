@@ -62,7 +62,35 @@ export PATH="$HOME/.local/bin:$PATH"
 npx -y 'github:tedeuxx/phw#semver:>=13.0.0' install --yes
 ```
 
-What each part does:
+### With the account's plugin, the script installs only Node.js
+
+When your claude.ai account has the phw plugin, use this shorter block in place of the one above. A project thread lists the
+skills that `phw install` puts on the machine beside the plugin's, sometimes from another release, and the rest of the install does not reach
+a thread ([ADR-0079](../adr/0079-a-generated-plugin-carries-phw-into-project-threads.md)). It is the block above without its last two lines
+and without the `phw` and `mhw` links. Node.js 26 stays because this repository's own tests need it.
+
+*Run once in a throwaway container (Ubuntu 24.04, as root, 2026-12-26), then a second time in the same one; not run in a cloud VM.*
+
+```sh
+set -eu
+N=/opt/node26
+if ! "$N/bin/node" --version 2>/dev/null | grep -q '^v26\.'; then
+  A=$(uname -m | sed 's/^x86_64$/x64/; s/^aarch64$/arm64/')
+  U=https://nodejs.org/dist/latest-v26.x
+  T=$(mktemp -d)
+  curl -fsSL -o "$T/SHASUMS256.txt" "$U/SHASUMS256.txt"
+  F=$(grep -o "node-v26\.[0-9.]*-linux-$A\.tar\.gz" "$T/SHASUMS256.txt" | head -n 1)
+  curl -fsSL -o "$T/$F" "$U/$F"
+  (cd "$T" && grep "  $F\$" SHASUMS256.txt | sha256sum -c -)
+  mkdir -p "$N"
+  tar -xzf "$T/$F" -C "$N" --strip-components=1
+  rm -rf "$T"
+fi
+mkdir -p "$HOME/.local/bin"
+ln -sf "$N/bin/node" "$N/bin/npm" "$N/bin/npx" "$HOME/.local/bin/"
+```
+
+What each part of the full block does:
 
 | Part | Why |
 | --- | --- |
