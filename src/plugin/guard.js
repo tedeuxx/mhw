@@ -90,7 +90,7 @@ class Reader {
     this.endWord();
     const { words, reads } = this.cmd;
     if ((words.length || reads.length) && !this.values) this.out.push(this.cmd);
-    const first = words.find((w) => !KEYWORDS.has(w));
+    const first = words.find((w) => !KEYWORDS.has(w) && w !== 'time' && w !== '-p');
     if (first === 'case') this.cases++;
     else if (first === 'esac' && this.cases) this.cases--;
     this.cmd = { words: [], reads: [] };

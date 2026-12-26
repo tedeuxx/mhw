@@ -67,7 +67,9 @@ npx -y 'github:tedeuxx/phw#semver:>=13.0.0' install --yes
 When your claude.ai account has the phw plugin, use this shorter block in place of the one above. A project thread lists the
 skills that `phw install` puts on the machine beside the plugin's, sometimes from another release, and the rest of the install does not reach
 a thread ([ADR-0079](../adr/0079-a-generated-plugin-carries-phw-into-project-threads.md)). It is the block above without its last two lines
-and without the `phw` and `mhw` links. Node.js 26 stays because this repository's own tests need it.
+and without the `phw` and `mhw` links. Node.js 26 stays because this repository's own tests need it: if you
+do not work on phw itself, leave the setup script empty. In a regular cloud session the plugin's hooks then stand in for the native
+permission rules, which is not measured there yet.
 
 *Run once in a throwaway container (Ubuntu 24.04, as root, 2026-12-26), then a second time in the same one; not run in a cloud VM.*
 

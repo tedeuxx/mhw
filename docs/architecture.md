@@ -131,9 +131,9 @@ third step and not the first: it carries less than an install does.
 | Prompt check | credentials, personal data in a fixed format, your listed terms | credentials only |
 | Push check | the commits that a push sends | the commits, or the command's text alone where the hook cannot read the checkout |
 | Working rules | in the managed layer, read before the first message | sent at session start; they can arrive after the first action |
-| Your profile | the user layer | in the copy you build for yourself: `node src/plugin/build.js --mine`, with `WORKSTATION_OVERLAY` as `phw install` takes it |
+| Your profile | the user layer | in the copy you build for yourself, from a checkout: `node src/plugin/build.js --mine`. Set `WORKSTATION_OVERLAY` to your profile's folder first: without it, the copy takes this repository's `overlay/`, which is its owner's |
 | Agents and skills | installed | all but `/cleanup`, which clears an installed machine; an agent answers to `phw:<name>` |
-| Files that a skill runs | in the checkout's machine | in the plugin; whether a thread's shell can reach them is not measured |
+| Files that a skill runs | on the machine | in the plugin; whether a thread's shell can reach them is not measured |
 | Model and effort defaults | the user's settings | not in the plugin: each project has its own setting |
 
 **Use one of the two in each place**, or every skill is listed twice, and the older text may answer:
@@ -141,11 +141,16 @@ third step and not the first: it carries less than an install does.
 - **On a workstation, the install.** Its rules are native. If the account's plugin also loads there, turn it off on that machine:
   `claude plugin disable phw@synced`.
 - **In the cloud, the plugin.** The environment's setup script then does not install phw. A regular cloud session loses the native
-  permission rules, and the plugin's hooks refuse in their place.
+  permission rules, and the plugin's hooks refuse in their place; that setup is not measured there yet.
 
 **What the plugin does not cover:** the starting permission mode and the block on the bypass mode, a program whose name is built at run
 time, a script file, a path with a wildcard, and a credential file that a recursive search meets. Nobody but the account's
-owner is protected by it. It has not run in a real thread yet; only a smaller test plugin has.
+owner is protected by it. It was measured once in a project thread, on 2026-12-26: the rules
+arrived, and `.env`, `rm -rf` and a forced push were refused. The question before a connector act, a regular cloud session without
+the install, and Cowork are not measured.
+
+**To put it in your account:** build your copy with `--mine`, zip the `phw` folder that it names, and upload the zip in claude.ai
+under Customize > Plugins > Add > Upload plugin. New threads load it.
 
 Both come from the same files. `node src/plugin/build.js` writes `plugins/phw/`, and a test fails when the two differ.
 

@@ -38,7 +38,7 @@ Option 1.
 - **`src/plugin/build.js` writes `plugins/phw/`** from `global/AGENTS.md`, `global/permissions.json`, `method/` and the
   fixed-pattern check. The folder is committed, and a test fails when it differs from its sources.
 - **`guard.js` applies the deny list and asks before connector acts.** Its reference is Claude Code: `test/plugin/guard-corpus.json`
-  records what 2.1.358 did with 288 calls under the same rules. The guard refuses every call that Claude Code refused, and 20
+  records what 2.1.358 did with 289 calls under the same rules. The guard refuses every call that Claude Code refused, and 21
   that it did not, such as `bash -c 'sudo true'`. An error in it stops the call.
 - **The prompt check stops a credential only.** In a thread a prompt can be a relayed message, and nobody sees the notice there.
   The push check keeps every category.
@@ -54,14 +54,14 @@ Option 1.
   releases. A workstation keeps the install, whose rules are native, and turns the plugin off (`claude plugin disable phw@synced`). A
   cloud environment keeps the plugin, and its setup script stops installing phw.
 - **The owner's profile stays out of the committed plugin**, which anyone can install. Each person builds a copy with their own
-  (`--mine`) and uploads it to their account.
+  (`--mine`, with `WORKSTATION_OVERLAY` naming their folder; without it the copy takes `overlay/`) and uploads it to their account.
 
 ## Consequences
 
 - Good: a thread refuses every recorded call that the workstation refuses. The record is a sample, not a proof for every spelling.
 - Good: a change to the deny list or the brief reaches the plugin by one command, and a test holds it.
 - Bad: every tool call starts a Node.js process (about 80 ms for a shell command, measured in a container). Where the hooks
-  find no Node.js, a rough reading refuses the usual forms of `sudo`, `rm -r`, a forced push and `.env` files; other forms can
+  find no Node.js that can run them, a rough reading refuses the usual forms of `sudo`, `rm -r`, a forced push and `.env` files; other forms can
   pass, and a line at session start says so.
 - Bad: the guard reads command text. A command built at run time, a script file or a path with a wildcard passes, as it does
   with the native rules.

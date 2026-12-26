@@ -6,7 +6,7 @@ with this plugin, in the account's preferences or in the project's instructions.
 
 **What the plugin enforces:** a hook refuses the commands and files of phw's deny list, and asks before a connector act that
 reaches another person, publishes or deletes. A second hook stops a `git push` or a pull request that would send a credential or
-personal data in a fixed format, and a third stops a prompt that holds a credential. Everything else here is an instruction. A line at
+personal data in a fixed format (from the command's text alone when it cannot see the checkout), and a third stops a prompt that holds a credential. Everything else here is an instruction. A line at
 session start says whether these checks run in full; when it says `reduced`, tell the owner once. When a
 hook refuses something, do not look for another way to do the same: tell the owner what you needed.
 

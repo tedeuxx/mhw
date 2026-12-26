@@ -29,6 +29,7 @@ const STRICTER = [
   'tar cf - .env', 'tee .env', 'vim .env', 'echo "$(cat .env)"', 'less +F .env',
   // Read here as sh reads them; Claude Code asks, because it is not sure of its own reading.
   "echo \"${x:-it's}\" ; sudo true ; echo 'a'", 'curl file:///w/.env', "find . -name x -exec sh -c 'sudo true' ;", 'cat ${HOME}/.netrc',
+  'x="$(time -p case a in a) sudo id;; esac)"',
 ];
 
 test('every call that Claude Code denies, the guard denies', () => {

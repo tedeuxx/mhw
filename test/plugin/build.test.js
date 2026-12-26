@@ -108,6 +108,18 @@ test('without Node.js the worst calls are still refused, and the session start s
   assert.match(JSON.parse(run('where', { cwd: '/no/dir' }).stdout).hookSpecificOutput.additionalContext, /reduced: .*cannot see/);
 });
 
+test('a Node.js that cannot run the checks gives the rough reading, not a pass', { skip: !POSIX && 'POSIX' }, (t) => {
+  const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'phw-oldnode-'));
+  t.after(() => fs.rmSync(bin, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(bin, 'node'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+  const run = (/** @type {string} */ check, /** @type {object} */ payload) => spawnSync('/bin/sh', [path.join(PLUGIN, 'scripts/run.sh'), check],
+    { input: JSON.stringify(payload), encoding: 'utf8', env: { PATH: bin + ':/usr/bin:/bin', HOME: bin } });
+  const call = (/** @type {string} */ command) => ({ tool_name: 'Bash', tool_input: { command } });
+  assert.equal(JSON.parse(run('guard', call('sudo id')).stdout).hookSpecificOutput.permissionDecision, 'deny');
+  for (const check of ['guard', 'push']) assert.deepEqual([run(check, call('ls')).status, run(check, call('ls')).stdout], [0, ''], check);
+  assert.match(run('where', { cwd: '/no/dir' }).stdout, /reduced: /);
+});
+
 test('the plugin has every skill and agent of the method but the ones left out, with their text and no unresolved token', () => {
   const files = render();
   const names = (/** @type {string} */ dir) => fs.readdirSync(path.join(ROOT, dir)).map((f) => path.parse(f).name).sort();
@@ -159,9 +171,13 @@ test('a copy with a profile goes to a new folder outside the repository, and nee
     { encoding: 'utf8', env: { PATH: process.env.PATH, TMPDIR: tmp, TEMP: tmp, WORKSTATION_OVERLAY: overlay } });
   assert.notEqual(build('none').status, 0);
   assert.deepEqual(fs.readdirSync(tmp), []);
-  const { status, stdout } = build(path.join(ROOT, 'overlay'));
+  const mine = path.join(tmp, 'overlay');
+  fs.cpSync(path.join(ROOT, 'overlay'), mine, { recursive: true });
+  const { status, stdout } = build(mine);
   assert.equal(status, 0);
-  const dir = stdout.trim().replace(/^WROTE +/, '');
+  const [wrote, profile] = stdout.trim().split('\n');
+  assert.equal(profile, 'PROFILE  ' + mine);
+  const dir = wrote.replace(/^WROTE +/, '');
   assert.ok(dir.startsWith(tmp), dir);
   assert.ok(fs.existsSync(path.join(dir, 'hooks', 'profile-session-1.json')));
   assert.deepEqual(drift(), []);

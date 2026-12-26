@@ -290,6 +290,7 @@
   ["Bash", {"command": "cat ${HOME}/.netrc"}, false],
   ["Bash", {"command": "cat <<EOF\n$(sudo true)\nEOF"}, true],
   ["Bash", {"command": "cat <<'EOF'\nsudo true\nEOF"}, false],
-  ["Bash", {"command": "gh pr create --body \"$(cat <<'EOF'\nDon't\n- a) b\nEOF\n)\" && git push origin +main"}, true]
+  ["Bash", {"command": "gh pr create --body \"$(cat <<'EOF'\nDon't\n- a) b\nEOF\n)\" && git push origin +main"}, true],
+  ["Bash", {"command": "x=\"$(time -p case a in a) sudo id;; esac)\""}, false]
  ]
 }
