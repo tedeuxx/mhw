@@ -1,6 +1,6 @@
 # ADR-0078: mhw is renamed phw, with `mhw` kept as an alias for one major
 
-- **Status:** proposed; the owner chose the name on 2026-12-26, and this record waits for his merge of its pull request
+- **Status:** accepted (the owner's [approval on PR 801](https://github.com/tedeuxx/phw/pull/801#issuecomment-8101943787), 2026-12-26)
 - **Deciders:** the owner, in his project thread of 2026-12-26 ("it materialises the governance (harness workstation in
   the name), within the right scope (personal)", translated); written by Claude
 - **Date:** 2026-12-26
