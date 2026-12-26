@@ -190,6 +190,9 @@ The per-control record, per agent harness, operating system and evidence level, 
 
 ## How it is layered
 
+[How mhw is built, and why](docs/architecture.md) explains what each piece is for, why it stands in its layer, and how
+the same design maps to a company.
+
 ```mermaid
 block-beta
   columns 1
