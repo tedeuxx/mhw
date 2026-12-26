@@ -616,8 +616,8 @@ export function summariseProtections(lines, env) {
   // The baseline carries no rule on employers and clients: a brief with none is said, never left to be assumed.
   const inAdmin = carriesBaseline(adminTargets(managedRoot(env)).brief, fs.readFileSync(path.join(ROOT, 'global', 'AGENTS.md'), 'utf8'));
   const where = inAdmin ? '; the baseline is in the admin layer, your profile in the user layer' : '';
-  const text = brief ? 'installed (an instruction)' + where + (Object.values(briefPaths(env)).some(noThirdParty) ? ', with NO third-party rules' : '')
-    : 'NOT installed as this copy renders it';
+  const noRules = Object.values(briefPaths(env)).some(noThirdParty) ? ', with NO third-party rules' : '';
+  const text = brief ? 'installed (an instruction)' + where + noRules : 'NOT installed as this copy renders it';
   return { brief: text, floor, hooks: hooksText(readHooks(env)) };
 }
 
