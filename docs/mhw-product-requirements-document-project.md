@@ -28,8 +28,8 @@ A governance reference for working with AI agents. The mission in force is in [s
 
 This repository is the single, versioned source of agent harness configuration for the owner's devices.
 A thin protection core is enforced in the ~~admin~~ managed layer, which also carries the common brief (revision 7).
-Interaction standards and the working method are distributed at user level to Claude Code~~, Codex and Kiro~~. The `tadeumendonca-skills` plugin is not a
-source: it is a CI-generated artifact of this repository.
+Interaction standards and the working method are distributed at user level to Claude Code~~, Codex and Kiro~~. ~~The `tadeumendonca-skills` plugin is not a
+source: it is a CI-generated artifact of this repository.~~ This is the only harness repository (decision 83, 2026-12-26).
 
 ## 0. Introduction
 
@@ -220,7 +220,7 @@ His words are translated from Portuguese.
 | 40 | **Work that needs his authenticated accounts runs on the Mac mini.** No cookie, password or session is carried to the cloud | "what needs configuration with authentication is reasonable to run in a local session on the Mac mini" |
 | 41 | **The pre-authorisation list is no longer a requirement in the cloud**, where the harness's Auto mode covers most calls. The existing list stays as it is and is not extended | "working in the cloud environment, I understood that pre-authorising permissions and tools is no longer vital" |
 | 42 | **Everything is a skill, and each one declares who invokes it.** The slash commands that stay (decision 47) move from `.claude/commands/`, the older format, to skills with the same short names, and declare `user-invocable: true`. Every other skill, the sprint rites and `onboard` included, declares `user-invocable: false` and leaves the slash menu; the model still loads it when the subject calls for it. A new skill declares `false` unless it is one of the owner's typed commands. **The declaration is always explicit:** the field defaults to true, so the render and CI refuse a skill that omits it | "I want to convert everything to the current syntax"; "this whole list, to me, is not manual-invocation commands, according to the harness UX we follow"; "you must explicitly declare every new skill as false from now on, so this problem does not happen again" |
-| 43 | **Three repositories.** `mhw`: protections, brief, method and `chrome-devtools`. `skills`: `tadeumendonca-skills`, renamed and reduced to the reusable `backend`, `frontend` and `cloud-infrastructure` skills. `tadeumendonca-io`: only what belongs to the site, written directly in `.claude/`, with no generated copies. Each item lives in one repository, so nothing is synchronised between them | "I would have a repository called skills as my plugin" |
+| 43 | ~~**Three repositories.** `mhw`: protections, brief, method and `chrome-devtools`. `skills`: `tadeumendonca-skills`, renamed and reduced to the reusable `backend`, `frontend` and `cloud-infrastructure` skills. `tadeumendonca-io`: only what belongs to the site, written directly in `.claude/`, with no generated copies. Each item lives in one repository, so nothing is synchronised between them~~ *Replaced by decision 83 (2026-12-26)* | "I would have a repository called skills as my plugin" |
 | 44 | **The plugin published from `skills` is named `tedeuxx-skills`** | "I would like my plugin to be called tedeuxx-skills" |
 | 45 | **CI on mhw:** Linux on every pull request, macOS on the release candidate only, no Windows. The method Issue sync, the container image and the three delivery-gates workflows are removed | "yes", to the proposal |
 | 46 | **mhw follows Claude's changelog.** Every change there to a customised configuration element (skills, agents, hooks, settings, plugins, MCP) is evaluated for adoption or migration as soon as possible, and the result is recorded even when it is "nothing to do" | "every changelog change in Claude concerning customised harness configuration elements, we must always evaluate for adoption and migration as soon as possible. Do not forget that" |
@@ -406,6 +406,7 @@ His words are translated from Portuguese. Where the words are the option he pick
 | 80 | **Office support is on by default in the base package**: the Word, Excel, PowerPoint and PDF skills that come with Claude, the Microsoft 365 connector, and Claude's add-ins for the Office apps. "By default" means listed and proposed at setup: a plugin [does not connect or sign in](https://claude.com/docs/cowork/guide/plugins) a connector, and the person installs the add-ins from Microsoft's store. The Adobe connector, with its PDF tools, is proposed too; Claude's own PDF skill comes first, because it sends no file to Adobe. Not built | "in Claude Cowork / the basic package, all Office support through integrations/MCPs is desirable, on by default"; "Adobe PDF support can be an advantage too" |
 | 81 | **`welcome` finishes the setup.** It first explains what mhw is and what will happen, and the person can stop there. Then it asks who the person is and which apps and services they use, writes the profile, proposes the integrations, points to each one that needs a sign-in, and can run again to show what is missing. The developer package adds today's tour of the commands at the end. The skill covers both packages now; it shows the text of the preferences and writes no file. Whether it can read what is connected in each app is to measure | "maybe /welcome can help to finish the configuration of plugins/connectors/MCPs?"; "a slash command to explain the onboarding would be valid" |
 | 82 | **mhw becomes phw, personal harness workstation.** "Harness workstation" names the governance and "personal" names its scope. The rename has its own pull request after this one: the command, the package, the installed folders and the texts in force, with `mhw` kept as an alias for one version. The owner renames the repository, and that is part of this work. Records keep the old name. ~~Not done~~ Built in [ADR-0078](adr/0078-mhw-is-renamed-phw-with-one-major-of-alias.md), but the installed folders: they never carried the name mhw, and keep theirs | "it materialises the governance (harness workstation in the name), within the right scope (personal)"; "updating the repository's name on GitHub has to be part of it" |
+| 83 | **phw is the only harness repository.** `tadeumendonca-skills` is abandoned: it is not a source, a mirror or a distribution of anything here, and nothing is carried to it. Its README will point here, and the owner archives it. The reusable `backend`, `frontend` and `cloud-infrastructure` skills that decision 43 kept there are already in the site's own `.claude/skills/`. Two of the site's workflows still read the old repository; that ends the next time the site is changed. This replaces decision 43 | "I want to abandon the old repository"; "I only want to keep phw" |
 
 ### What each layer holds
 
@@ -651,7 +652,7 @@ controls, so it receives the user and workspace layers only (stated in the
 | **Managed** (admin) | this repository | the admin-layer install, one `sudo` line | The thin protection core only ([4](#4-protection-core-managed-layer)) | root; never the agent (`sudo` is in the deny floor) |
 | **User** | this repository | the installer, rendered per agent harness | Global brief, owner overlay, interaction standards ([5](#5-interaction-standards-user-layer)), working method ([6](#6-working-method-user-layer)) | the owner, through a release of this repository |
 | **Workspace** | each project | the project itself | What only that project needs ~~, plus the version key ([7](#7-version-key-per-project))~~ *(struck 2026-12-24, [#700](https://github.com/tedeuxx/mhw/issues/700))* | that project's own flow |
-| **Plugin** | `tadeumendonca-skills` | generated by CI from this repository | A packaged copy of the method for plugin users; never protections | nobody by hand (read-only mirror) |
+| **Plugin** | ~~`tadeumendonca-skills`~~ `plugins/phw/`, in this repository | ~~generated by CI from this repository~~ the claude.ai account, from this repository's sources | ~~A packaged copy of the method for plugin users; never protections~~ The brief, the method and the checks a hook can carry, for sessions the installer does not reach ([ADR-0079](adr/0079-a-generated-plugin-carries-phw-into-project-threads.md)) | nobody by hand ~~(read-only mirror)~~: it is generated |
 
 **Placement rule** (ADR-0026, ~~proposed, to be ratified~~ accepted 2026-10-11): an artifact lives in exactly one layer; a copy in
 a lower layer is a defect; where two layers disagree, the stricter applies; new protection is installed
@@ -1102,6 +1103,10 @@ Slice: [#57](https://github.com/tedeuxx/mhw/issues/57).
 
 ## 8. Plugin as a generated artifact
 
+> **Replaced 2026-12-26 by decision 83 and [ADR-0079](adr/0079-a-generated-plugin-carries-phw-into-project-threads.md).** The
+> plugin is generated into `plugins/phw/` in this repository. Nothing is pushed to `tadeumendonca-skills`, and no
+> credential for it is needed. The text below is the earlier plan, kept as a record.
+
 - **Source:** the method is edited only in this repository.
 - **Pipeline:** after each release, `version-main` runs a packager that builds the plugin layout
   (manifest, agents, skills, commands; never protections, and no hooks beyond the
@@ -1161,7 +1166,7 @@ agent harnesses, carries the commit SHA and the SemVer tag it came from, written
   release.
 - **Drift check:** `status` compares each file's stamp and content hash with the manifest and names any
   file that was edited by hand or left behind by an older version.
-- **Generated plugin:** every file in the `tadeumendonca-skills` mirror carries the same stamp.
+- ~~**Generated plugin:** every file in the `tadeumendonca-skills` mirror carries the same stamp.~~ *(struck 2026-12-26, decision 83)*
 - **As built for the installers (2026-10-05, [ADR-0029](adr/0029-provenance-stamp-in-every-installed-file.md)):**
   the JSON files carry the stamp in a field the agent harness ignores (Codex `hooks.json`
   `description`; one top-level key in the Claude Code settings and admin drop-in), measured to load,

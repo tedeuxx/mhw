@@ -69,7 +69,7 @@ Option 1. The classification, part by part (section names as they stood at `orig
 | --- | --- | --- |
 | front matter: name, tools, browser exclusions, skills | core | the sweep and the copy lens use them; render tests pin the exclusions |
 | description and purpose | split | the product-side clauses stay; *"the product IS the owner's presence: positioning, voice, cross-surface coherence, and the owner's career"* is market |
-| mirror notice | core | ADR-0061 wording, guarded by `test/render/mirror-notice.test.js` |
+| mirror notice | core | ~~ADR-0061 wording, guarded by `test/render/mirror-notice.test.js`~~ *ended 2026-12-26: no mirror (ADR-0061, last amendment)* |
 | tool-floor comments | core, generalised | the no-posting instruction and the #197 pre-gate relay serve the copy lens everywhere; the private directory is now "the one the project's root brief names" |
 | what's preloaded; working files | core, generalised | the private-directory rule is generic; its struck history named the consumer and its ignore file |
 | the one thing you can block; report format | core | the truth veto is hold 4's source and criterion 10's input |

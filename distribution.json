@@ -2,7 +2,6 @@
   "schema_version": 1,
   "repository": "tedeuxx/phw",
   "role": "governance-reference",
-  "peer": "tedeuxx/tadeumendonca-skills",
   "path_rules": "An entry ending in '/' is a directory prefix; an entry containing '*' is matched against the file's basename; any other entry is an exact repository-relative path. Precedence: a not_distributed entry wins over an artifact's directory entry, so a test file inside an artifact's directory is not distributed. With that rule every tracked file matches exactly one artifact or not_distributed.",
   "not_distributed": [
     "docs/",
@@ -118,7 +117,7 @@
       "id": "working-method",
       "layer": "user",
       "paths": ["method/", "global/method/"],
-      "gap": "Every install renders it. While the tadeumendonca-skills plugin is also enabled the method sits in two layers: phw does not turn the plugin off, and phw status reports DUPLICATE."
+      "gap": "Every install renders it. While the abandoned tadeumendonca-skills plugin is still enabled the method sits in two layers: phw does not turn the plugin off, and phw status reports DUPLICATE."
     },
     {
       "id": "account-plugin",

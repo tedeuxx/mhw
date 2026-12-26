@@ -1041,11 +1041,11 @@ describe('through the installer', { skip: !POSIX && 'POSIX only: the throwaway t
 // Issue #578: product-lead keeps its method-wide core in the method, and a consuming project's market
 // side (positioning, career, cross-surface sync, the route generator the sweep runs) is a rule in that
 // project's own root brief. The brief names no consumer path, name or private directory. The method's
-// own repository and its plugin mirror are not consumers (ADR-0061), so they are masked before the scan.
+// own repository is not a consumer, so it is masked before the scan.
 // Drift checks over STRINGS, at the *written* level: they cannot tell whether a project's rule exists.
 const PRODUCT_LEAD = 'agents/product-lead.md';
 const MARKET_CONSUMER = new RegExp(CONSUMER_WORDS.source + String.raw`|routes\.mjs|positioning\.md|surfaces\.md|cloudfront|linkedin`, 'i');
-const METHOD_REPOS = /\btedeuxx\/phw\b|(?:\btedeuxx\/)?\btadeumendonca-skills\b/gi;
+const METHOD_REPOS = /\btedeuxx\/phw\b/gi;
 /** Lines that name a consumer, after the method's own repositories are masked. CRLF-safe. @param {string} text */
 const consumerLines = (text) => text.split(/\r?\n/).map((l) => l.replace(METHOD_REPOS, '')).filter((l) => MARKET_CONSUMER.test(l));
 
@@ -1053,15 +1053,14 @@ describe('product-lead: the core stays, the market side is the project\'s (#578)
   test('the brief names no consumer path, name or private directory', () => {
     for (const rel of [PRODUCT_LEAD, 'skills/work-selection/SKILL.md', 'skills/copy-review/SKILL.md']) assert.deepEqual(consumerLines(read(src(rel))), [], rel);
   });
-  test('the scan is calibrated: each consumer form is caught, the method repositories are not', () => {
+  test('the scan is calibrated: each consumer form is caught, the method repository is not', () => {
     for (const hit of ['The boundary is `tadeumendonca-io`.', 'in `-io` as well', 'read `.brand/` first',
       '`apps/fed/scripts/routes.mjs`', 'Read `positioning.md` and `surfaces.md`', 'his CloudFront logs',
       'posting to LinkedIn']) {
       assert.equal(consumerLines(hit).length, 1, hit);
     }
     assert.equal(consumerLines('the boundary is `tadeumendonca-io`\r\nnext line').length, 1, 'CRLF');
-    for (const clean of ['`tedeuxx/phw` is the source; `tedeuxx/tadeumendonca-skills` is its mirror',
-      'https://github.com/tedeuxx/phw/issues/437', 'the plugin mirror `-skills`']) {
+    for (const clean of ['`tedeuxx/phw` is the source', 'https://github.com/tedeuxx/phw/issues/437']) {
       assert.deepEqual(consumerLines(clean), [], clean);
     }
   });
