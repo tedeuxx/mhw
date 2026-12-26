@@ -1,4 +1,4 @@
-// mhw check --verify (#429; `mhw verify` until #596): in a throwaway HOME with the user layer installed, it
+// phw check --verify (#429; `phw verify` until #596): in a throwaway HOME with the user layer installed, it
 // prints one line per check of
 // its fixed list, a MANUAL line for each item it cannot measure, and writes nothing in HOME.
 // POSIX only: the user layer is macOS and Linux (#497).
@@ -40,9 +40,9 @@ function snapshot(dir) {
 }
 
 /** @param {string[]} args @param {Record<string, string>} [extra] */
-function mhw(args, extra = {}) {
-  const env = { ...h.env, PATH: BASE_PATH, SHELL: '/bin/zsh', LANG: 'C', MHW_NODE: process.execPath, WORKSTATION_OVERLAY: 'none', ...extra };
-  const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), ...args], { env, encoding: 'utf8', timeout: 180000 });
+function phw(args, extra = {}) {
+  const env = { ...h.env, PATH: BASE_PATH, SHELL: '/bin/zsh', LANG: 'C', PHW_NODE: process.execPath, WORKSTATION_OVERLAY: 'none', ...extra };
+  const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'phw.js'), ...args], { env, encoding: 'utf8', timeout: 180000 });
   return { code: p.status, out: p.stdout, err: p.stderr };
 }
 
@@ -54,7 +54,7 @@ const manualLine = (out, item) => out.split('\n').find((l) => l.startsWith('MANU
 let installed = false;
 function installOnce() {
   if (installed) return;
-  const r = mhw(['install-user', '--managed-root=' + h.root]);
+  const r = phw(['install-user', '--managed-root=' + h.root]);
   assert.equal(r.code, 0, r.out + r.err);
   installed = true;
 }
@@ -62,7 +62,7 @@ function installOnce() {
 test('after an install: one line per check, Claude Code alone, nothing above installed, and HOME unchanged', { skip }, () => {
   installOnce();
   const before = snapshot(h.home);
-  const r = mhw(['check', '--verify']);
+  const r = phw(['check', '--verify']);
   assert.deepEqual(snapshot(h.home), before, 'verify changed HOME');
   assert.equal(r.code, 0, r.out + r.err);
   const checks = r.out.split('\n').filter((l) => l.startsWith('CHECK   '));
@@ -90,7 +90,7 @@ test('a prompt hook that blocks nothing fails the run', { skip }, () => {
     fs.writeFileSync(fake, 'process.stdin.resume();\n');
     const real = path.join(h.home, '.local', 'share', NAME, 'pattern-check', 'src', 'hooks', 'pattern-check.js');
     fs.writeFileSync(settingsPath, keepSettings.toString('utf8').split(real).join(fake));
-    const r = mhw(['check', '--verify']);
+    const r = phw(['check', '--verify']);
     assert.equal(r.code, 1, r.out);
     assert.match(checkLine(r.out, 'prompt hook claude'), /FAIL: the installed command did not block a test credential \(evidence: none\)$/);
   } finally {
@@ -99,23 +99,23 @@ test('a prompt hook that blocks nothing fails the run', { skip }, () => {
 });
 
 test('check --verify takes no other option; the word verify is refused with the route (#596)', { skip }, () => {
-  const r = mhw(['check', '--verify', '--now']);
+  const r = phw(['check', '--verify', '--now']);
   assert.equal(r.code, 2);
-  assert.equal(r.err, 'mhw: unknown argument for check: --now\n');
+  assert.equal(r.err, 'phw: unknown argument for check: --now\n');
   for (const extra of ['--prerequisites', '--project=.']) {
-    const c = mhw(['check', '--verify', extra]);
+    const c = phw(['check', '--verify', extra]);
     assert.equal(c.code, 2, extra);
-    assert.equal(c.err, 'mhw: check ' + extra.split('=')[0] + ' was removed: ' + (extra === '--project=.' ? 'mhw no longer checks a project\'s own brief, and a project declares nothing to it; run `mhw check` for this workstation' : '`mhw check` always checks them, so run `mhw check`') + '\n', extra);
+    assert.equal(c.err, 'phw: check ' + extra.split('=')[0] + ' was removed: ' + (extra === '--project=.' ? 'phw no longer checks a project\'s own brief, and a project declares nothing to it; run `phw check` for this workstation' : '`phw check` always checks them, so run `phw check`') + '\n', extra);
     assert.equal(c.out, '', extra + ': nothing ran');
   }
-  const o = mhw(['check', '--verify'], { WORKSTATION_OVERLAY: path.join(h.dir, 'no-such-dir') });
+  const o = phw(['check', '--verify'], { WORKSTATION_OVERLAY: path.join(h.dir, 'no-such-dir') });
   assert.equal(o.code, 2);
   assert.match(o.err, /WORKSTATION_OVERLAY takes/);
-  // `mhw verify` (#429) left the CLI at #596: refused by name, nothing measured.
+  // `phw verify` (#429) left the CLI at #596: refused by name, nothing measured.
   for (const args of [['verify'], ['verify', '--overlay=none']]) {
-    const v = mhw(args);
+    const v = phw(args);
     assert.equal(v.code, 2, args.join(' '));
-    assert.equal(v.err, 'mhw: verify is now an option of check (#596): run `mhw check --verify`\n');
+    assert.equal(v.err, 'phw: verify is now an option of check (#596): run `phw check --verify`\n');
     assert.equal(v.out, '');
   }
 });
@@ -143,7 +143,7 @@ test('the hook protocol: Claude Code is blocked by decision block at exit 0', ()
 // #606, lens on PR #650: on a Windows node (Git Bash) install registers no fixed-pattern hook, so verify says
 // so in one line and sends nobody to a session canary for a hook that is not there.
 test('on a Windows node the prompt-hook items are one line, with no MANUAL step', () => {
-  const env = { HOME: '/nonexistent-mhw-verify-home', PATH: '/usr/bin:/bin' };
+  const env = { HOME: '/nonexistent-phw-verify-home', PATH: '/usr/bin:/bin' };
   const lines = render(promptHooks(env, 'win32'));
   assert.equal(lines.length, 1, lines.join('\n'));
   assert.match(lines[0], /^CHECK {3}prompt hooks {2}do not apply: .*Windows outside WSL \(#606, ADR-0055\).*\(evidence: none\)$/);

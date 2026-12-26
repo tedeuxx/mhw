@@ -1,12 +1,12 @@
-// Takes out what an earlier release installed for local container sessions, which mhw no longer has: the session
+// Takes out what an earlier release installed for local container sessions, which phw no longer has: the session
 // launcher's six files in <data dir>/session and the session-mode record, <data dir>/local-overlay/session.local.json.
 // retired-harnesses.js runs it after its own cleanup, in the same modes and into the same directory of copies.
 //
-// - A launcher file goes when it carries mhw's marker and, where the write journal says what mhw wrote there, holds
+// - A launcher file goes when it carries phw's marker and, where the write journal says what phw wrote there, holds
 //   exactly that. One the owner edited and one without the marker are left and named.
-// - The record has no marker. It goes when it holds the two keys mhw writes and nothing else; any other content stays.
+// - The record has no marker. It goes when it holds the two keys phw writes and nothing else; any other content stays.
 // - A stage under <data dir>/session/firewall is a killed container session's copy of the system-wide protections, or
-//   that of a session still running, which mhw cannot tell apart. Install leaves it, and pre-push.js, which such a
+//   that of a session still running, which phw cannot tell apart. Install leaves it, and pre-push.js, which such a
 //   session has mounted, and names both; uninstall removes them.
 //
 // Every file is copied first, 0600 (src/lib/retire-files.js). A symbolic link is never followed. The image and the login
@@ -24,12 +24,12 @@ import { SESSION_LEFT } from '../lib/retired.js';
 
 /** The files earlier releases put in <data dir>/session. */
 export const SESSION_FILES = Object.freeze(['package.json', 'launcher.js', 'record.js', 'runtime.js', 'pre-push.js', 'Containerfile']);
-/** The whole record, as mhw wrote it. */
+/** The whole record, as phw wrote it. */
 const RECORD = /^\{"session_mode":"(host|container)","container_runtime":"[a-z][a-z0-9-]{0,31}"\}\n$/;
-const CLOSED = 'cannot be read, so mhw does not know what it holds; it may be a container session\'s copy of the protections';
+const CLOSED = 'cannot be read, so phw does not know what it holds; it may be a container session\'s copy of the protections';
 const LINK = 'reached through a symbolic link, so it is not touched';
 const IN_RUNTIME = 'If you ever started a container session, the container runtime still holds its image and its login volumes, '
-  + 'and those keep a signed-in session. mhw does not remove them. With podman (or docker): podman image rm localhost/mhw-session, '
+  + 'and those keep a signed-in session. phw does not remove them. With podman (or docker): podman image rm localhost/mhw-session, '
   + 'podman volume rm mhw-login-claude mhw-login-gh mhw-login-codex mhw-login-kiro';
 
 /** @param {string} d */
@@ -61,8 +61,8 @@ const stagesIn = (dataDir) => names(dataDir + '/session/firewall').filter((n) =>
 /** @typedef {{ d: string, link: boolean, files: string[], closed: boolean }} Stage one session's copy of the protections */
 
 /**
- * One file mhw may have written in the session directory.
- * @param {string} file @param {Map<string, Set<string>>} written what the journal says mhw wrote @param {boolean} inUse
+ * One file phw may have written in the session directory.
+ * @param {string} file @param {Map<string, Set<string>>} written what the journal says phw wrote @param {boolean} inUse
  * @param {Judged} out
  */
 function judgeFile(file, written, inUse, { own, left }) {
@@ -73,11 +73,11 @@ function judgeFile(file, written, inUse, { own, left }) {
     return;
   }
   const read = st.isFile() ? readStrict(file) : null;
-  if (!read || !isManaged(read.text)) left.push({ file, why: 'without mhw\'s mark, or not readable' });
+  if (!read || !isManaged(read.text)) left.push({ file, why: 'without phw\'s mark, or not readable' });
   else if (inUse && file.endsWith('/pre-push.js')) left.push({ file, why: 'a container session that is still running may use it; install removes it once the copy under session/firewall is gone' });
   else {
     const known = written.get(path.resolve(file));
-    if (known && !known.has(read.sha)) left.push({ file, why: 'changed since mhw wrote it; delete it when you no longer need it' });
+    if (known && !known.has(read.sha)) left.push({ file, why: 'changed since phw wrote it; delete it when you no longer need it' });
     else own.push({ file, text: null, base: read.sha, unsure: !known });
   }
 }
@@ -90,7 +90,7 @@ function judgeStage(mode, { d: file, link, files, closed }, { own, left }) {
   }
   if (closed) left.push({ file, why: CLOSED });
   if (mode !== 'uninstall') {
-    if (files.length && !closed) left.push({ file, why: 'mhw\'s copy of its protections for a container session; delete it once no container session is running' });
+    if (files.length && !closed) left.push({ file, why: 'phw\'s copy of its protections for a container session; delete it once no container session is running' });
   } else {
     for (const f of files) {
       if (lstat(f)?.isFile()) own.push({ file: f, text: null, base: digest(f) });
@@ -128,7 +128,7 @@ function judgeRecord(dataDir, { own, left }) {
   }
   const read = readStrict(file);
   if (read && RECORD.test(read.text)) own.push({ file, text: null, base: read.sha });
-  else left.push({ file, why: 'not the content mhw writes there; nothing reads it now, delete it when you no longer need it' });
+  else left.push({ file, why: 'not the content phw writes there; nothing reads it now, delete it when you no longer need it' });
 }
 
 /**
@@ -161,7 +161,7 @@ function sweep(dataDir) {
 
 /** The check line; 1 when install would remove something. @param {Judged} plan @param {Env} env @param {(line: string) => void} say */
 function sayCheck({ own, left }, env, say) {
-  const cmd = (env.MHW_CMD || './mhw') + ' install';
+  const cmd = (env.PHW_CMD || './phw') + ' install';
   const kept = left.length ? left.length + ' item(s) left for you: ' + left.map((l) => l.file + ' (' + l.why + ')').join(', ') : '';
   if (own.length) say('STALE   ' + SESSION_LEFT + own.length + ' file(s) an earlier release installed; ' + cmd + ' clears them' + (kept ? '; ' + kept : ''));
   else if (kept) say('NOTE    ' + SESSION_LEFT + kept);
@@ -170,11 +170,11 @@ function sayCheck({ own, left }, env, say) {
 
 /** Say what was removed and where its copy is. @param {Gone[]} done @param {string} dir @param {(line: string) => void} say */
 function sayDone(done, dir, say) {
-  say('RETIRED ' + done.length + ' file(s) mhw had installed for local container sessions removed (the session launcher, the session-mode record); '
+  say('RETIRED ' + done.length + ' file(s) phw had installed for local container sessions removed (the session launcher, the session-mode record); '
     + 'sessions run on this machine directly, without a container around them');
   const unsure = done.filter((c) => c.unsure);
   if (unsure.length) {
-    say('RETIRED no record says what mhw wrote in ' + unsure.length + ' of them, so an edit of yours there cannot be told; look in the copy: '
+    say('RETIRED no record says what phw wrote in ' + unsure.length + ' of them, so an edit of yours there cannot be told; look in the copy: '
       + unsure.map((c) => c.file).join(', '));
   }
   say('RETIRED a copy of each, as it was, is kept in ' + dir + ' (0600; delete it when you no longer need it)');

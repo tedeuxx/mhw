@@ -1,13 +1,13 @@
 // The fixed-pattern check (#588, slice 2a of the CLI native baseline PRD, sections 5 and 6; ADR-0033 and
-// ADR-0035 decision 7, 2026-11-23 amendments). A script `mhw install` installs as a file, beside a copy of
+// ADR-0035 decision 7, 2026-11-23 amendments). A script `phw install` installs as a file, beside a copy of
 // the cleaning core it imports (../lib/clean.js, ../lib/clean-unicode.js), and that Claude Code runs
-// from a NATIVE command hook. No hook command names `mhw`. ~~It checks the fixed-format categories only
+// from a NATIVE command hook. No hook command names `phw`. ~~It checks the fixed-format categories only
 // (FIXED_CATEGORIES: credentials, e-mail addresses, card and identity numbers, phone numbers); the term
-// categories are the model's since `mhw hook prompt` left the CLI (#600; PRD section 6).~~ It checks the
+// categories are the model's since `phw hook prompt` left the CLI (#600; PRD section 6).~~ It checks the
 // fixed-format categories (FIXED_CATEGORIES: credentials, e-mail addresses, card and identity numbers,
 // phone numbers) and, in its prompt mode only, the owner's listed terms below; any other term is left to
 // the agent's judgement through the global brief.
-// Since #733 (ADR-0072) the prompt mode also blocks the owner's own listed terms, read from MHW_BLOCK_TERMS
+// Since #733 (ADR-0072) the prompt mode also blocks the owner's own listed terms, read from PHW_BLOCK_TERMS
 // (`category=term;category=term`, see termsOf): case- and accent-insensitive, whole words, never printed.
 // The pre-tool mode reads no term. The heuristic colleague and health patterns stay off.
 //
@@ -17,7 +17,7 @@
 //       nothing. A check that could not run says so ({"systemMessage": ...}) and the prompt passes.
 //       Since #600 it is the only prompt hook, in every session: in one the paste wrapper started (until
 //       #590) the wrapper has already cleaned a pasted finding, so this hook reads the cleaned text, and it
-//       blocks what is typed. (--defer-to-paste-filter, which kept it silent while `mhw hook prompt` ran
+//       blocks what is typed. (--defer-to-paste-filter, which kept it silent while `phw hook prompt` ran
 //       beside it, went with that hook.)
 //   node pattern-check.js pre-tool --harness claude [--config FILE]
 //       Before a tool call (PreToolUse). Only a shell command that runs `git push` (`git -C DIR push`
@@ -55,18 +55,18 @@ export const MODES = Object.freeze(['prompt', 'pre-tool']);
 export const DEADLINE_MS = 20000;
 
 /**
- * The deadline: DEADLINE_MS, or a shorter one from MHW_HOOK_DEADLINE_MS (a whole number of milliseconds),
- * read only when MHW_HOOK_TEST=1 is set too, as `mhw hook prompt` read it: tests only, and it can only
+ * The deadline: DEADLINE_MS, or a shorter one from PHW_HOOK_DEADLINE_MS (a whole number of milliseconds),
+ * read only when PHW_HOOK_TEST=1 is set too, as `phw hook prompt` read it: tests only, and it can only
  * shorten the wait.
  * @param {Record<string, string | undefined>} env
  */
 export function deadlineOf(env) {
-  const v = env.MHW_HOOK_TEST === '1' ? env.MHW_HOOK_DEADLINE_MS || '' : '';
+  const v = env.PHW_HOOK_TEST === '1' ? env.PHW_HOOK_DEADLINE_MS || '' : '';
   return /^\d{1,6}$/.test(v) && Number(v) > 0 && Number(v) < DEADLINE_MS ? Number(v) : DEADLINE_MS;
 }
 const FIXED = new Set(core.FIXED_CATEGORIES);
 
-/** The notices. The first four keep the keys `mhw hook prompt` used (until #600), so an overlay localising them still applies. */
+/** The notices. The first four keep the keys `phw hook prompt` used (until #600), so an overlay localising them still applies. */
 export const NOTICES = Object.freeze({
   notice_blocked: 'Paste filter (ADR-0033): {categories} in this prompt. It was NOT sent, and nothing '
     + 'was changed. A redacted copy is below: submit that instead, or edit your prompt.',
@@ -123,7 +123,7 @@ export function fixedSpans(text, cats) {
   return core.findSpans(text).filter((s) => cats.has(s[2]));
 }
 
-/** JSON as `mhw hook prompt` wrote it: ASCII only, ", " and ": " separators. @param {unknown} v @returns {string} */
+/** JSON as `phw hook prompt` wrote it: ASCII only, ", " and ": " separators. @param {unknown} v @returns {string} */
 export function asciiJson(v) {
   if (typeof v === 'string') return JSON.stringify(v).replace(/[\u007f-\uffff]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
   if (v === null || typeof v === 'boolean' || typeof v === 'number') return String(v);
@@ -161,7 +161,7 @@ export const TERM_CATEGORIES = Object.freeze({
 });
 
 /**
- * The owner's listed terms (#733, ADR-0072), from MHW_BLOCK_TERMS: `category=term;category=term`. Each entry
+ * The owner's listed terms (#733, ADR-0072), from PHW_BLOCK_TERMS: `category=term;category=term`. Each entry
  * splits on its first `=`; the category is trimmed and lower-cased, and the term becomes its normalised word
  * sequence (the core's tokens: NFKD, case folded, letters and digits). An entry with no `=`, an unknown
  * category or a term with no word is skipped. Unset or empty lists nothing: no default ships, and install
@@ -183,6 +183,13 @@ export function termsOf(value) {
   }
   return out;
 }
+
+/**
+ * The terms of PHW_BLOCK_TERMS and of MHW_BLOCK_TERMS, its name until the rename to phw. Both count: a list left
+ * under the old name must never stop blocking without a word.
+ * @param {Record<string, string | undefined>} env
+ */
+export const listedTerms = (env) => [...termsOf(env.PHW_BLOCK_TERMS), ...termsOf(env.MHW_BLOCK_TERMS)];
 
 /**
  * The listed terms in text, as spans: each term's word sequence against consecutive words of the text, so
@@ -1110,7 +1117,7 @@ export async function run(argv, env, io = {}) {
     } catch (e) {
       return failed(errorClass(e));
     }
-    if (mode === 'prompt') return promptCheck(c, raw, termsOf(env.MHW_BLOCK_TERMS));
+    if (mode === 'prompt') return promptCheck(c, raw, listedTerms(env));
     const r = preToolCheck(c, raw, env, deadlineAt);
     // Synchronous work past the deadline (the core's patterns on a long text) cannot be interrupted; an
     // answer that comes in late is not trusted as a pass.

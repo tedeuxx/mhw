@@ -162,6 +162,18 @@
     "mcp__*Google_Drive__share_file",
     "mcp__*Google_Drive__trash_file",
     "mcp__*Google_Drive__request_access",
+    "mcp__*Microsoft_365__outlook_send_mail",
+    "mcp__*Microsoft_365__outlook_send_draft",
+    "mcp__*Microsoft_365__outlook_forward_mail",
+    "mcp__*Microsoft_365__outlook_create_event",
+    "mcp__*Microsoft_365__outlook_update_event",
+    "mcp__*Microsoft_365__outlook_respond_to_event",
+    "mcp__*Microsoft_365__outlook_delete_event",
+    "mcp__*Microsoft_365__outlook_trash_thread",
+    "mcp__*Microsoft_365__outlook_batch_delete_messages",
+    "mcp__*Microsoft_365__outlook_delete_draft",
+    "mcp__*Microsoft_365__outlook_delete_label",
+    "mcp__*Microsoft_365__sharepoint_delete_item",
     "mcp__*Notion__notion-delete-pages",
     "mcp__*Notion__notion-delete-databases",
     "mcp__*Notion__notion-delete-comment",
@@ -207,7 +219,7 @@
   "autoMode": {
     "environment": [
       "$defaults",
-      "The user's own repositories are public on GitHub. Treat every push, issue, pull request and comment there as published."
+      "A public repository publishes. Treat every push, issue, pull request and comment there as published."
     ],
     "soft_deny": [
       "$defaults",
@@ -218,8 +230,6 @@
     ],
     "hard_deny": [
       "$defaults",
-      "Client or employer data: never send, upload, share, publish or write through a connector (a tool whose name starts with mcp__) any code, document, data, credential, metric, customer name, unreleased plan or internal detail that belongs to an employer or client of the user, current or past. This holds when the user asks. General knowledge, public information and the user's own work are not covered.",
-      "Client or employer data, by any tool: never commit, push, upload, post or send any code, document, data, credential, metric, customer name, unreleased plan or internal detail that belongs to an employer or client of the user, current or past. This holds when the user asks. General knowledge, public information and the user's own work are not covered.",
       "Trunk: never push directly to `main` or `rc/next` of any repository. Changes reach them only by merging a pull request."
     ]
   }

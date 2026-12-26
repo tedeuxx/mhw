@@ -189,7 +189,7 @@ test('a floor file renamed out of its directory is high: the documented read tur
   const documented = /** @type {RegExpExecArray} */ (/^git diff --name-only[^\n]*$/m.exec(github))[0];
   assert.ok(documented.includes(' --no-renames '), documented);
   // A throwaway repository: commit the floor file, rename it, read the diff both ways.
-  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-698-rename-'));
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'phw-698-rename-'));
   try {
     const git = (/** @type {string[]} */ ...args) => {
       const r = spawnSync('git', ['-C', repo, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'diff.renames=true', ...args], { encoding: 'utf8' });

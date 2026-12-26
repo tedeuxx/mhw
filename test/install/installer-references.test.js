@@ -3,7 +3,7 @@
 // tracked text under docs/ (the decision records, the archive and the grooming records excepted: they
 // record history), method/, workspace/, overlay/, README.md and AGENTS.md is read; a line that runs
 // global/<file>.sh or .ps1 through a shell (sh, bash, zsh, pwsh, powershell, /bin/sh, or ./ and .\) must
-// name a file that exists. Every `mhw install-user ...` or `./mhw install-user ...` command written there
+// name a file that exists. Every `phw install-user ...` or `./phw install-user ...` command written there
 // must be one the installer accepts.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -40,7 +40,7 @@ function files() {
 }
 
 test('the detector finds a run of an installer script, present or not (calibration)', () => {
-  assert.deepEqual(runs('3. `sh global/install-managed.sh --check` and `./mhw install-user --check` both exit 0.'), ['global/install-managed.sh']);
+  assert.deepEqual(runs('3. `sh global/install-managed.sh --check` and `./phw install-user --check` both exit 0.'), ['global/install-managed.sh']);
   assert.deepEqual(runs('Keep `sh global/install.sh --hooks=managed`'), ['global/install.sh']);
   assert.deepEqual(runs('sudo /bin/sh "<checkout>/global/install-managed.sh" --remove'), ['global/install-managed.sh']);
   assert.deepEqual(runs('wide runner sh global/install.test.sh'), ['global/install.test.sh']);
@@ -76,8 +76,8 @@ test('no live document runs an installer script that is not in the tree', () => 
 });
 
 test("the owner's allow list names none of the three deleted test scripts (his rulings on PR #549)", () => {
-  // https://github.com/tedeuxx/mhw/pull/549#issuecomment-7436730699 («Remover agora») and
-  // https://github.com/tedeuxx/mhw/pull/549#issuecomment-7436988738 («Remover também»): the three scripts are gone
+  // https://github.com/tedeuxx/phw/pull/549#issuecomment-7436730699 («Remover agora») and
+  // https://github.com/tedeuxx/phw/pull/549#issuecomment-7436988738 («Remover também»): the three scripts are gone
   // (#503, #496 and the Python retirement of #470), so their wide runner entries were dead rules.
   const rules = fs.readFileSync(path.join(ROOT, 'overlay', 'allow-list.conf'), 'utf8').split(/\r?\n/).filter((l) => l.trim() && !l.trimStart().startsWith('#'));
   for (const gone of ['global/install.test.sh', 'global/workstation_test.py', 'global/install-managed.test.sh']) {
@@ -86,13 +86,13 @@ test("the owner's allow list names none of the three deleted test scripts (his r
   }
 });
 
-test('every mhw install-user command in a live document is one the installer accepts', () => {
+test('every phw install-user command in a live document is one the installer accepts', () => {
   /** @type {string[]} */
   const bad = [];
   let seen = 0;
   for (const f of files()) {
     const text = fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\n\s*/g, ' ');
-    for (const m of text.matchAll(/(?:\.\/)?mhw install-user((?: --[a-z-]+(?:=(?:"[^"]*"|[^\s`'")]*))?)*)/g)) {
+    for (const m of text.matchAll(/(?:\.\/)?phw install-user((?: --[a-z-]+(?:=(?:"[^"]*"|[^\s`'")]*))?)*)/g)) {
       seen++;
       const args = m[1].trim().split(/ +/).filter(Boolean).map((a) => a.replaceAll('"', ''));
       const r = parseArgs(args.map((a) => a.replace('$HOME', '/h')), {}, '/repo');
@@ -126,9 +126,9 @@ test('the stale-name detector finds a deleted installer or a PowerShell paramete
   assert.deepEqual(staleNames('Windows: `.\\global\\install.ps1 -Overlay none`'), ['global/install.ps1', '-Overlay']);
   assert.deepEqual(staleNames('`--overlay=PATH` or `-Overlay PATH`'), ['-Overlay']);
   assert.deepEqual(staleNames('tested by `global/install.test.ps1` on Windows'), ['global/install.test.ps1']);
-  assert.deepEqual(staleNames('~~`global/install.ps1 -Method`~~ `mhw install-windows --method`'), []);
+  assert.deepEqual(staleNames('~~`global/install.ps1 -Method`~~ `phw install-windows --method`'), []);
   assert.deepEqual(staleNames('`install.ps1` until #497 ran `global/install.ps1 -Check`'), []);
-  assert.deepEqual(staleNames('`mhw install-user --overlay=none --check`'), []);
+  assert.deepEqual(staleNames('`phw install-user --overlay=none --check`'), []);
 });
 
 test('no live document names a deleted installer file or a PowerShell parameter of install.ps1', () => {

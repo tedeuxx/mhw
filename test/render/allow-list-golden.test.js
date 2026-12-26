@@ -16,7 +16,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { readGolden, goldenPath } from '../helpers/golden.js';
+import { readGolden, goldenPath, copyRenamed } from '../helpers/golden.js';
 import { writeAdmin as adminFixture, apply as applyChange, tree, assertTranscriptInventory }
   from '../helpers/install-golden.js';
 import { SCENARIOS, STAMP } from './allow-list-cases.js';
@@ -31,7 +31,7 @@ after(() => cleanups.forEach((c) => c()));
 
 /** @param {string} label */
 function freshDir(label) {
-  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-s19-' + label + '-')));
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'phw-s19-' + label + '-')));
   cleanups.push(() => fs.rmSync(dir, { recursive: true, force: true }));
   return dir;
 }
@@ -48,13 +48,13 @@ const apply = (d, c) => applyChange(d, c, (kind) => writeAdmin(d.A, kind));
  */
 function runScenario(sc) {
   const T = freshDir(sc.name);
-  const P = sc.layout === 'npm' ? path.join(T, 'lib', 'node_modules', 'mhw') : path.join(T, 'pkg');
+  const P = sc.layout === 'npm' ? path.join(T, 'lib', 'node_modules', 'phw') : path.join(T, 'pkg');
   const d = { T, H: path.join(T, 'home'), P, A: path.join(T, 'admin') };
   fs.mkdirSync(d.H);
   fs.mkdirSync(path.join(T, 'tmp'));
-  fs.cpSync(INPUTS + '/global', path.join(P, 'global'), { recursive: true });
-  fs.cpSync(INPUTS + '/overlay', path.join(P, 'overlay'), { recursive: true });
-  fs.writeFileSync(path.join(P, 'package.json'), '{"name": "mhw"}\n');
+  copyRenamed(INPUTS + '/global', path.join(P, 'global'));
+  copyRenamed(INPUTS + '/overlay', path.join(P, 'overlay'));
+  fs.writeFileSync(path.join(P, 'package.json'), '{"name": "phw"}\n');
   writeAdmin(d.A, sc.admin || 'none');
   for (const c of sc.setup || []) apply(d, c);
   const norm = (/** @type {string} */ s) => s.replaceAll('\r\n', '\n').split(T).join('<T>');
@@ -65,13 +65,13 @@ function runScenario(sc) {
     const overlay = r.overlay === false ? '' : path.join(P, 'overlay');
     /** @type {Record<string, string>} */
     const env = { PATH: process.env.PATH || '', HOME: d.H, TMPDIR: path.join(T, 'tmp'), LANG: 'C' };
-    if (sc.cmd) env.MHW_CMD = sc.cmd;
+    if (sc.cmd) env.PHW_CMD = sc.cmd;
     const args = r.phase === 'uninstall'
       ? ['--phase=uninstall', '--settings=' + d.H + '/.claude/settings.json', '--home=' + d.H]
       : ['--phase=' + r.phase, '--mode=' + (r.mode || 'install'), '--stamp=' + stamp, '--source=' + P + '/global/allow-list.conf',
         '--overlay=' + overlay, '--retired=' + P + '/global/allow-retired.conf', '--floor-words=' + path.join(INPUTS, 'floor.words'),
         '--floor-claude=' + path.join(INPUTS, 'floor.claude'), '--managed-root=' + d.A, '--settings=' + d.H + '/.claude/settings.json',
-        '--home=' + d.H, '--repo-root=' + P, '--cmd=' + (sc.cmd || './mhw')];
+        '--home=' + d.H, '--repo-root=' + P, '--cmd=' + (sc.cmd || './phw')];
     if (r.phase === 'uninstall') {
       // install.sh parses the list in every mode before anything else.
       const parse = spawnSync(process.execPath, [NODE_SCRIPT, '--phase=parse', '--source=' + P + '/global/allow-list.conf',

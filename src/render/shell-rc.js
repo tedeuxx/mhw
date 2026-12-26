@@ -1,6 +1,6 @@
 // The retired paste wrapper's managed block in the shell start-up files (#590). Until #590 this step wrote
 // the block (#492, S21 of #470; the Node form of install.sh's rc_* and shell_rc_* functions, Issue #145),
-// which sourced the snippet that ran `mhw paste-wrapper`. The wrapper is removed: a pasted credential is
+// which sourced the snippet that ran `phw paste-wrapper`. The wrapper is removed: a pasted credential is
 // caught by the fixed-pattern check on submit (#588), which blocks and shows a redacted copy. So every mode
 // now only finds and removes the block an earlier install wrote; nothing is ever added.
 //
@@ -36,7 +36,7 @@ import { journaled } from '../lib/journal.js';
 
 const PROG = 'shell-rc.js';
 export const BEGIN_PREFIX = '# >>> ' + NAME + ': paste wrapper';
-export const BEGIN = BEGIN_PREFIX + ' (ADR-0011); managed block, mhw uninstall removes it';
+export const BEGIN = BEGIN_PREFIX + ' (ADR-0011); managed block, phw uninstall removes it';
 export const END = '# <<< ' + NAME + ': paste wrapper';
 /** The earlier one-line form carries this. */
 export const TAG = '# ' + NAME + ': paste wrapper (ADR-0011)';

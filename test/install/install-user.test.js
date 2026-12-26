@@ -1,4 +1,4 @@
-// mhw install-user (#503, S25 of #470) against throwaway HOMEs, never the real one: the cases of the deleted
+// phw install-user (#503, S25 of #470) against throwaway HOMEs, never the real one: the cases of the deleted
 // global/install.test.sh, one test per section, in its order and with its section numbers. Every run passes a
 // throwaway --managed-root (carried from #502, 3a), so no case reads the admin layer under /Library or /etc.
 // POSIX only: the throwaway trees are POSIX. Since #606 (ADR-0055) Windows runs this installer under WSL or
@@ -13,9 +13,10 @@ import { fileURLToPath } from 'node:url';
 import { which } from '../helpers/home.js';
 import { patternCmd } from '../../src/commands/install-user.js';
 import { adminDropin } from '../../src/lib/readers/admin.js';
+import { NO_THIRD_PARTY, THIRD_PARTY_HEADING } from '../../src/lib/third-party.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const MHW = path.join(ROOT, 'bin', 'mhw.js');
+const PHW = path.join(ROOT, 'bin', 'phw.js');
 const NAME = 'personal-multi-harness-workstation-configuration';
 const MARKER = 'managed-by: ' + NAME;
 const POSIX = process.platform !== 'win32';
@@ -60,7 +61,7 @@ function inst(home, args = [], extra = {}) {
     else env[k] = v;
   }
   const all = args.some((a) => a.startsWith('--managed-root=')) ? args : [...args, '--managed-root=' + path.join(BASE, 'no-admin')];
-  const p = spawnSync(process.execPath, [MHW, 'install-user', ...all], { env, encoding: 'utf8', timeout: 120000 });
+  const p = spawnSync(process.execPath, [PHW, 'install-user', ...all], { env, encoding: 'utf8', timeout: 120000 });
   return { code: p.status, out: p.stdout + p.stderr, stdout: p.stdout, stderr: p.stderr };
 }
 
@@ -104,7 +105,7 @@ const ours = (f) => (json(f).hooks?.PreToolUse ?? []).flatMap((/** @type {any} *
   .filter((/** @type {any} */ x) => String(x.command).includes(NAME + '/hitl-escalation-guard.sh')).length;
 /**
  * Prompt-hook entries of ours (UserPromptSubmit) in a settings file: the fixed-pattern check's (the prompt hook
- * since #600), `mhw hook prompt`'s (removed by #600) and the Python core's (removed by #488).
+ * since #600), `phw hook prompt`'s (removed by #600) and the Python core's (removed by #488).
  * @param {string} f
  */
 const pours = (f) => (json(f).hooks?.UserPromptSubmit ?? []).flatMap((/** @type {any} */ g) => g.hooks ?? [])
@@ -186,7 +187,7 @@ test('2. fresh install', { skip }, () => {
     assert.equal(titles.filter((x) => t.split('\n').some((l) => l.startsWith(x))).length, 10, b);
     assert.ok(!t.includes('Talk like executives'), b);
     // ADR-0015's first lock, quoted word for word.
-    const lockBrief = section(t, /^## Ethical lock on the owner/).filter((l) => l.startsWith('> ')).map((l) => l.slice(2)).join(' ').replace(/ +/g, ' ').trim();
+    const lockBrief = section(t, /^### Ethical lock on the owner/).filter((l) => l.startsWith('> ')).map((l) => l.slice(2)).join(' ').replace(/ +/g, ' ').trim();
     assert.equal(lockBrief, LOCK_ADR, b);
     assert.ok(/none does yet, and until a project.s does, this half is written/.test(t), b);
     assert.ok(/^policy only and does not change that project.s merge route/m.test(t), b);
@@ -201,12 +202,12 @@ test('2. fresh install', { skip }, () => {
   assert.deepEqual(Object.keys(json(s).hooks).sort(), ['PreToolUse', 'UserPromptSubmit']);
 });
 
-/** The lines of a markdown section, from the heading matching re to the next ## heading. @param {string} t @param {RegExp} re */
+/** The lines of a markdown section, from the heading matching re to the next ## or ### heading. @param {string} t @param {RegExp} re */
 function section(t, re) {
   const lines = t.split('\n');
   const i = lines.findIndex((l) => re.test(l));
   if (i < 0) return [];
-  const j = lines.findIndex((l, k) => k > i && l.startsWith('## '));
+  const j = lines.findIndex((l, k) => k > i && /^###? /.test(l));
   return lines.slice(i + 1, j < 0 ? undefined : j);
 }
 const LOCK_ADR = (() => {
@@ -355,26 +356,26 @@ test('2c\'. #590: the paste wrapper is removed; a fresh install writes no snippe
   assert.ok(!exists(data(H) + '/shell-rc-created.list'));
   for (const rc of ['.zshrc', '.bashrc', '.bash_profile', '.bash_login', '.profile', '.zprofile', '.zshenv']) assert.ok(!exists(H + '/' + rc), rc);
   assert.ok(!freshOut.includes('paste-wrapper') && !freshOut.includes('automatic paste cleaning'), freshOut);
-  // `mhw paste-wrapper` is an unknown subcommand: exit 2, nothing run.
-  const p = spawnSync(process.execPath, [MHW, 'paste-wrapper', 'check'], { encoding: 'utf8', env: { ...process.env, MHW_NODE: process.execPath } });
+  // `phw paste-wrapper` is an unknown subcommand: exit 2, nothing run.
+  const p = spawnSync(process.execPath, [PHW, 'paste-wrapper', 'check'], { encoding: 'utf8', env: { ...process.env, PHW_NODE: process.execPath } });
   assert.equal(p.status, 2, p.stdout + p.stderr);
   assert.equal(p.stdout, '');
-  assert.match(p.stderr, /^mhw: unknown argument for paste-wrapper: check\n$/);
-  const bare = spawnSync(process.execPath, [MHW, 'paste-wrapper'], { encoding: 'utf8', env: { ...process.env, MHW_NODE: process.execPath } });
+  assert.match(p.stderr, /^phw: unknown argument for paste-wrapper: check\n$/);
+  const bare = spawnSync(process.execPath, [PHW, 'paste-wrapper'], { encoding: 'utf8', env: { ...process.env, PHW_NODE: process.execPath } });
   assert.equal(bare.status, 2);
-  assert.match(bare.stderr, /^mhw: unknown subcommand paste-wrapper /);
-  // An MHW_NODE that is not an executable file is refused, exit 2: no prompt hook written.
+  assert.match(bare.stderr, /^phw: unknown subcommand paste-wrapper /);
+  // A PHW_NODE that is not an executable file is refused, exit 2: no prompt hook written.
   const nb = dir('node-pin');
   fs.writeFileSync(nb + '/not-node', 'not a program\n');
   const hx = dir('home-node-refused');
-  const r = inst(hx, ['--overlay=none'], { MHW_NODE: nb + '/not-node' });
+  const r = inst(hx, ['--overlay=none'], { PHW_NODE: nb + '/not-node' });
   assert.equal(r.code, 2, r.out);
-  assert.ok(r.out.includes('REFUSE  paste filter: MHW_NODE (' + nb + '/not-node) is not an executable file; the hook is not registered'));
+  assert.ok(r.out.includes('REFUSE  paste filter: PHW_NODE (' + nb + '/not-node) is not an executable file; the hook is not registered'));
   assert.ok(!r.out.includes('paste wrapper cannot run'), r.out);
   assert.ok(!exists(hx + '/.claude/settings.json') || pours(hx + '/.claude/settings.json') === 0);
 });
 
-const RC_BEGIN = '# >>> ' + NAME + ': paste wrapper (ADR-0011); managed block, mhw uninstall removes it';
+const RC_BEGIN = '# >>> ' + NAME + ': paste wrapper (ADR-0011); managed block, phw uninstall removes it';
 const RC_END = '# <<< ' + NAME + ': paste wrapper';
 /** The block an earlier install wrote for a HOME, with its final newline. @param {string} home */
 const blockOf = (home) => RC_BEGIN + '\n[ -r "' + data(home) + '/paste-filter.sh" ] && . "' + data(home) + '/paste-filter.sh"\n' + RC_END + '\n';
@@ -382,7 +383,7 @@ const blockOf = (home) => RC_BEGIN + '\n[ -r "' + data(home) + '/paste-filter.sh
 function oldSnippet(home) {
   fs.mkdirSync(data(home), { recursive: true });
   fs.writeFileSync(data(home) + '/paste-filter.sh', '# ' + MARKER + '; source: global/install.sh (paste wrapper, ADR-0011); release: v10.1.0; commit: x; do not edit\n'
-    + 'claude() { "/n" "/m/bin/mhw.js" paste-wrapper run --config "/c" -- claude "$@"; }\n');
+    + 'claude() { "/n" "/m/bin/phw.js" paste-wrapper run --config "/c" -- claude "$@"; }\n');
 }
 
 test('2c\'\'. #590: an install over an earlier one removes the old block with a backup, and the snippet; check and dry-run name them', { skip }, () => {
@@ -623,20 +624,54 @@ test('9b. a structured profile changed without regeneration is refused before wr
   const r = inst(h, ['--overlay=' + pd]);
   assert.equal(r.code, 1, r.out);
   assert.ok(r.out.startsWith('DRIFT: '), r.out);
+  assert.match(r.out, /^REFUSE  the compiled files of .* are not current; in that folder, run `node ".*profile\.js" render --source profile\.json --output \.`, then install again$/m);
   assert.deepEqual(files(h), []);
   assert.equal(read(pd + '/AGENTS.md'), before, 'install never writes the overlay (ADR-0018)');
-  // The owner regenerates with the compiler's script (`mhw profile render` until #596).
+  // The owner regenerates with the compiler's script (`phw profile render` until #596).
   const g = spawnSync(process.execPath, [path.join(ROOT, 'src', 'commands', 'profile.js'), 'render', '--source', 'profile.json', '--output', '.'], { cwd: pd, encoding: 'utf8' });
   assert.equal(g.status, 0, g.stderr);
   assert.equal(inst(h, ['--overlay=' + pd]).code, 0);
   assert.ok(/** @type {string} */ (read(h + '/.claude/CLAUDE.md')).includes('Prioritize lower latency'));
-  // The check runs in process since #596: with no node on PATH and no MHW_NODE it still runs.
+  // The check runs in process since #596: with no node on PATH and no PHW_NODE it still runs.
   const hn = dir('home-profile-no-node');
-  const n = inst(hn, ['--dry-run', '--overlay=' + pd], { PATH: '/usr/bin:/bin', MHW_NODE: undefined });
+  const n = inst(hn, ['--dry-run', '--overlay=' + pd], { PATH: '/usr/bin:/bin', PHW_NODE: undefined });
   assert.ok(n.out.startsWith('OK: generated overlay is current\n'), n.out.slice(0, 200));
 });
 
-test('9c. no route writes the overlay: install, check, dry run, mhw check and the admin stage (#596, ADR-0018)', { skip }, () => {
+test('9b2. a release that changes the baseline still installs on a profile compiled before it, and says what to render', { skip }, () => {
+  // The baseline is embedded in desktop-instructions.md alone, a file that install does not read.
+  const pd = dir('profile-older-baseline');
+  for (const f of ['profile.json', 'AGENTS.md', 'clipboard.conf', 'desktop-instructions.md', 'profile-plan.json']) fs.copyFileSync(path.join(REPO_OVERLAY, f), pd + '/' + f);
+  for (const f of ['principles.md', 'third-party.md']) fs.copyFileSync(path.join(REPO_OVERLAY, f), pd + '/' + f);
+  fs.appendFileSync(pd + '/desktop-instructions.md', 'a line of an older baseline\n');
+  const h = dir('home-older-baseline');
+  const r = inst(h, ['--overlay=' + pd]);
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /^NOTE    your profile: .*desktop-instructions\.md is older than this release; in that folder, run /m);
+  assert.ok(read(h + '/.claude/CLAUDE.md'));
+  // Control: a file that install does read still refuses.
+  fs.appendFileSync(pd + '/AGENTS.md', 'an edit by hand\n');
+  assert.equal(inst(dir('home-older-baseline-2'), ['--overlay=' + pd]).code, 1);
+});
+
+test('9b4. install names a brief with no third-party rules, and only that one', { skip }, () => {
+  const pd = dir('profile-third-party');
+  const note = (/** @type {string} */ home, /** @type {string[]} */ ...more) => inst(dir(home), ['--overlay=' + pd, ...more]).out.split('\n').filter((l) => l === NO_THIRD_PARTY).length;
+  fs.writeFileSync(pd + '/AGENTS.md', '# Mine\n');
+  assert.equal(note('home-third-party-none'), 1);
+  assert.equal(note('home-third-party-check', '--check'), 1, 'check says it too');
+  fs.writeFileSync(pd + '/AGENTS.md', '# Mine\n\n' + THIRD_PARTY_HEADING + '\n\n- Mine.\n');
+  assert.equal(note('home-third-party'), 0);
+});
+
+test('9b3. without the admin layer, install says that auto-mode.json is not installed; with no such file it says nothing', { skip }, () => {
+  const pd = dir('profile-auto-mode');
+  assert.doesNotMatch(inst(dir('home-auto-mode-none'), ['--overlay=' + pd]).out, /auto-mode\.json/);
+  fs.writeFileSync(pd + '/auto-mode.json', '{"hard_deny": ["Mine: never."]}');
+  assert.match(inst(dir('home-auto-mode'), ['--overlay=' + pd]).out, /^NOTE {4}your profile: auto-mode\.json is not installed here: only the system-wide protections carry it$/m);
+});
+
+test('9c. no route writes the overlay: install, check, dry run, phw check and the admin stage (#596, ADR-0018)', { skip }, () => {
   // A fresh overlay holding only profile.json: every route reports the missing generated files and writes none.
   const pd = dir('profile-only');
   fs.copyFileSync(path.join(REPO_OVERLAY, 'profile.json'), pd + '/profile.json');
@@ -651,13 +686,13 @@ test('9c. no route writes the overlay: install, check, dry run, mhw check and th
   /** @type {Record<string, string>} */
   const env = { PATH: process.env.PATH || '', HOME: dir('home-profile-only-check'), SHELL: '/bin/zsh', LANG: 'C', TMPDIR: dir('tmp'),
     WORKSTATION_MANAGED_ROOT: root };
-  const c = spawnSync(process.execPath, [MHW, 'check', '--overlay=' + pd], { env, encoding: 'utf8', timeout: 120000 });
+  const c = spawnSync(process.execPath, [PHW, 'check', '--overlay=' + pd], { env, encoding: 'utf8', timeout: 120000 });
   assert.notEqual(c.status, 0, c.stdout + c.stderr);
-  assert.deepEqual(only(), ['profile.json'], 'mhw check');
+  assert.deepEqual(only(), ['profile.json'], 'phw check');
   // The admin layer's stage runs install-user in install mode on a throwaway HOME: it refuses too.
-  const a = spawnSync(process.execPath, [MHW, 'install-admin', '--check', '--root=' + root], { env: { ...env, WORKSTATION_OVERLAY: pd }, encoding: 'utf8', timeout: 120000 });
+  const a = spawnSync(process.execPath, [PHW, 'install-admin', '--check', '--root=' + root], { env: { ...env, WORKSTATION_OVERLAY: pd }, encoding: 'utf8', timeout: 120000 });
   assert.equal(a.status, 2, a.stdout + a.stderr);
-  assert.match(a.stdout + a.stderr, /REFUSE  mhw install-user could not render the hook files/, 'the stage was reached');
+  assert.match(a.stdout + a.stderr, /REFUSE  phw install-user could not render the hook files .*: the compiled files of .* are not current/, 'the stage was reached, and the cause is named');
   assert.deepEqual(only(), ['profile.json'], 'install-admin --check: ' + a.stdout + a.stderr);
 });
 
@@ -680,7 +715,7 @@ test('11. an overlay deny-floor.conf is no longer read: install says so, and it 
   assert.doesNotMatch(inst(h, ['--uninstall', '--overlay=' + ov]).stdout, /no longer read/);
 });
 
-test('11b. #759: an upgrade takes out the rules mhw recorded as its own, and keeps the owner\'s and any it never recorded', { skip }, () => {
+test('11b. #759: an upgrade takes out the rules phw recorded as its own, and keeps the owner\'s and any it never recorded', { skip }, () => {
   // Settings as an earlier release left them: its rules beside his, and the record naming only its own.
   const was = ['Bash(sudo:*)', 'Edit(~/.aws/credentials)', 'Bash(git push origin main:*)', 'Read(~/.netrc)'];
   const his = ['Bash(my-own-rule:*)', 'Bash(terraform plan:*)'];
@@ -699,7 +734,7 @@ test('11b. #759: an upgrade takes out the rules mhw recorded as its own, and kee
   assert.equal(inst(h).code, 0);
   let perms = json(s).permissions;
   assert.deepEqual([...perms.deny].sort(), [...his, ...USER_RULES].sort());
-  assert.ok(!perms.allow.includes('Bash(git diff:*)') && !('defaultMode' in perms), 'the allow and the mode mhw recorded leave too');
+  assert.ok(!perms.allow.includes('Bash(git diff:*)') && !('defaultMode' in perms), 'the allow and the mode phw recorded leave too');
   assert.equal(inst(h, ['--check']).code, 0);
   assert.equal(inst(h, ['--uninstall']).code, 0);
   assert.deepEqual(json(s).permissions.deny, his, 'uninstall leaves only his');
@@ -725,7 +760,7 @@ test('11b. #759: an upgrade takes out the rules mhw recorded as its own, and kee
     assert.equal(inst(hm, ['--managed-root=' + root]).code, 0);
     assert.deepEqual(json(s).permissions.deny.filter((/** @type {string} */ x) => !x.startsWith('Edit(//')), his);
   }
-  // A layer with no record of its rules (before v4.0.0): nothing says they are mhw's, so they stay.
+  // A layer with no record of its rules (before v4.0.0): nothing says they are phw's, so they stay.
   const ho = dir('home-unrecorded');
   s = before(ho);
   const d = json(s);
@@ -742,7 +777,7 @@ test('12. XDG_DATA_HOME is honoured: the paste filter and its data go there, and
   const xd = x + '/' + NAME;
   assert.ok(exists(xd + '/clipboard.conf') && !exists(data(h)));
   // One prompt entry reads it: the fixed-pattern check's (#588), whose script is there too. The paste filter's
-  // `mhw hook prompt` entry read it as well until #600 removed that command.
+  // `phw hook prompt` entry read it as well until #600 removed that command.
   assert.equal(json(h + '/.claude/settings.json').hooks.UserPromptSubmit.flatMap((/** @type {any} */ g) => g.hooks)
     .filter((/** @type {any} */ y) => String(y.command).includes(xd + '/clipboard.conf')).length, 1);
   assert.ok(exists(xd + '/pattern-check/src/hooks/pattern-check.js'));
@@ -792,7 +827,7 @@ test('12c. #589: a term list and salt an earlier install left: check names them,
   assert.equal(r.code, 0, r.out);
   for (const f of left) {
     const bak = lo + '/' + f + '.pmhwc-backup';
-    assert.ok(r.out.includes('REMOVED ' + lo + '/' + f + ' (a hashed term list or its salt from an earlier install, no longer read (#589; since #733 a listed term lives in MHW_BLOCK_TERMS); backup kept as '
+    assert.ok(r.out.includes('REMOVED ' + lo + '/' + f + ' (a hashed term list or its salt from an earlier install, no longer read (#589; since #733 a listed term lives in PHW_BLOCK_TERMS); backup kept as '
       + bak + ', 0600: delete it when you no longer need it)'), f);
     assert.ok(!exists(lo + '/' + f), f + ' is still there');
     assert.equal(fs.statSync(bak).mode & 0o777, 0o600, f + ': the backup is 0600');
@@ -951,7 +986,7 @@ test('15b. which release a stamp names: the tag rule, in a throwaway git reposit
   const g = (...a) => spawnSync(git, ['-C', tr, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', '-c', 'tag.gpgSign=false', ...a], { encoding: 'utf8' });
   const home = dir('tag-home');
   const stamp = () => {
-    const p = spawnSync(process.execPath, [path.join(tr, 'bin', 'mhw.js'), 'install-user', '--dry-run', '--overlay=none', '--managed-root=' + path.join(BASE, 'no-admin')],
+    const p = spawnSync(process.execPath, [path.join(tr, 'bin', 'phw.js'), 'install-user', '--dry-run', '--overlay=none', '--managed-root=' + path.join(BASE, 'no-admin')],
       { encoding: 'utf8', env: { PATH: process.env.PATH || '', HOME: home, LANG: 'C', TMPDIR: dir('tmp') } });
     return (p.stdout.split('\n').find((l) => l.startsWith('SOURCE  ')) ?? '').slice('SOURCE  '.length);
   };
@@ -975,7 +1010,7 @@ test('15b. which release a stamp names: the tag rule, in a throwaway git reposit
   const ar = dir('archive-tree');
   for (const d of ['global', 'bin', 'src', '.bumpversion.toml', 'package.json', 'method']) fs.cpSync(path.join(tr, d), path.join(ar, d), { recursive: true });
   const archStamp = () => {
-    const p = spawnSync(process.execPath, [path.join(ar, 'bin', 'mhw.js'), 'install-user', '--dry-run', '--overlay=none', '--managed-root=' + path.join(BASE, 'no-admin')],
+    const p = spawnSync(process.execPath, [path.join(ar, 'bin', 'phw.js'), 'install-user', '--dry-run', '--overlay=none', '--managed-root=' + path.join(BASE, 'no-admin')],
       { encoding: 'utf8', env: { PATH: process.env.PATH || '', HOME: home, LANG: 'C', TMPDIR: dir('tmp') } });
     return (p.stdout.split('\n').find((l) => l.startsWith('SOURCE  ')) ?? '').slice('SOURCE  '.length);
   };
@@ -998,8 +1033,8 @@ test('16. --check reports which layer carries the deny floor; the report never c
   assert.equal(r.code, 0);
   assert.match(r.out, new RegExp('^FLOOR {3}Claude Code: user layer ' + FLOOR_RULES + '/' + FLOOR_RULES + ' rules; admin layer 0/' + FLOOR_RULES + ' rules', 'm'));
   assert.match(r.out, /^FLOOR {3}carried by: the user layer only/m);
-  // The admin layer by its installer, `mhw install-admin` (global/install-managed.sh until #496), under the throwaway root.
-  const mgr = [path.join(ROOT, 'bin', 'mhw.js'), 'install-admin'];
+  // The admin layer by its installer, `phw install-admin` (global/install-managed.sh until #496), under the throwaway root.
+  const mgr = [path.join(ROOT, 'bin', 'phw.js'), 'install-admin'];
   const tmp = dir('tmp-mgr');
   const render = spawnSync(process.execPath, [...mgr, '--root=' + mr], { encoding: 'utf8', env: { PATH: process.env.PATH || '', HOME: hf, TMPDIR: tmp, LANG: 'C' } });
   const line = (render.stdout + render.stderr).split('\n').find((l) => l.startsWith('RUN     ')) ?? '';
@@ -1102,7 +1137,7 @@ test('18. the user-level allow entries the policy retired are removed with a bac
   assert.ok(r.out.includes('NOTE    ' + s + ': the allow entries the policy retired are in ' + s + '.pmhwc-allow-backup'));
 });
 
-test('19. a Codex config.toml mhw never wrote is not touched, named or backed up, and no value of it is printed', { skip }, () => {
+test('19. a Codex config.toml phw never wrote is not touched, named or backed up, and no value of it is printed', { skip }, () => {
   const hc = dir('home-mcp-retired');
   fs.mkdirSync(hc + '/.codex');
   const canary = 'canary-' + 'value-' + '7311';
@@ -1228,15 +1263,15 @@ test('23. the README states each #145 behaviour still carried', () => {
     'so an existing backup is never overwritten']) {
     assert.ok(readme.includes(needle), needle);
   }
-  assert.ok(!readme.includes('`mhw uninstall` removes exactly'), 'the #145 block is no longer described as installed');
+  assert.ok(!readme.includes('`phw uninstall` removes exactly'), 'the #145 block is no longer described as installed');
 });
 
-test('mcp_step\'s two refusals: no node is a SKIP, an MHW_NODE that is not executable is refused, never another node', { skip }, async () => {
+test('mcp_step\'s two refusals: no node is a SKIP, a PHW_NODE that is not executable is refused, never another node', { skip }, async () => {
   const { mcpStep } = await import('../../src/commands/install-user.js');
   const notExec = path.join(dir('mcp-step'), 'not-executable');
   fs.writeFileSync(notExec, '#!/bin/sh\nexit 0\n', { mode: 0o644 });
   for (const [env, want] of [[{ PATH: dir('mcp-step-empty-path') }, 'SKIP    the policy MCP servers and the MCP active set: node (26 or later) is required\n'],
-    [{ PATH: dir('mcp-step-empty-path'), MHW_NODE: notExec }, 'REFUSE  the MCP servers: MHW_NODE (' + notExec + ') is not an executable file; nothing written\n']]) {
+    [{ PATH: dir('mcp-step-empty-path'), PHW_NODE: notExec }, 'REFUSE  the MCP servers: PHW_NODE (' + notExec + ') is not an executable file; nothing written\n']]) {
     let out = '';
     const ctx = /** @type {any} */ ({ env, status: 0, mode: 'check', stamp: 'x', scriptDir: '/nonexistent', io: { out: (/** @type {string} */ s) => { out += s; }, err: () => {} } });
     mcpStep(ctx);

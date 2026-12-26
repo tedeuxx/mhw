@@ -348,5 +348,12 @@
     "stream": "tree",
     "pattern": null,
     "why": "#759 (decision 62): global/permissions.json replaced global/deny-floor.conf and the overlay's own floor file, which is no longer read. The frozen input now holds the same recorded rules in the new form, but the 11 Edit denies of credential files, which the source no longer admits (a Read deny also refuses Edit and Write), plus one synthetic rule for denyWithoutAdminLayer. The transcripts of the declared scenarios that render the settings were recorded again from the Node command. Checked before recording, with the parent revision and this one run side by side and no file hashed: every differing line is one of those rules, a count of them, a hunk header, or an Edit fence S19 names. The scenario invalid-floor-entry is gone with the file it wrote; test/install/install-user.test.js (11) and install-user-golden-declared.test.js hold what replaced it."
+  },
+  {
+    "name": "install says when the brief carries no third-party rules",
+    "stream": "stdout",
+    "pattern": "^NOTE    no third-party rules in the brief: [^\\n]*\\n",
+    "replace": "",
+    "why": "ADR-0077: the rules on what a developer owes to employers and clients left the baseline for the profile, and install names a brief that has none. The scenarios install fixture profiles that have none, recorded before the line existed. test/install/install-user.test.js (9b4) holds the line and when it is printed, and test/lifecycle/lifecycle.test.js that install shows it."
   }
 ]

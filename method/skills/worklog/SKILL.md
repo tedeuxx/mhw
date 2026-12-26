@@ -10,8 +10,8 @@ purpose: "track agent harness consumption per Issue (commandment 8) from the har
 **What this records.** One event, as a comment on the Issue the work was for: who did what, the evidence, where the item is and, on one
 event of each run, a `usage` object. `usage` holds numbers and fixed identifiers only, copied from the agent harness's own session log. Never
 a prompt, an output, a summary or a note. The contract is the JSON Schema
-[`event.schema.json`](https://github.com/tedeuxx/mhw/blob/main/method/scripts/worklog-contract/event.schema.json)
-and its [README](https://github.com/tedeuxx/mhw/blob/main/method/scripts/worklog-contract/README.md).
+[`event.schema.json`](https://github.com/tedeuxx/phw/blob/main/method/scripts/worklog-contract/event.schema.json)
+and its [README](https://github.com/tedeuxx/phw/blob/main/method/scripts/worklog-contract/README.md).
 
 **Who records it: whoever did the work, at that moment, and never another on their behalf.** A dispatched agent that built, reviewed or closed
 the description of an Issue writes its own event before it returns, with its own name as the persona. It leaves `usage` out: its

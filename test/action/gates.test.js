@@ -15,20 +15,20 @@ import { plan, inputs, outputLines, writeOutputs, dispatch, GATES, OUTPUT_GATES,
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ENGINE = path.join(ROOT, 'src', 'action', 'gates.js');
 const ACTION = path.join(ROOT, 'actions', 'delivery-gates', 'action.yml');
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-action-'));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'phw-action-'));
 /** A minimal environment; Windows needs SystemRoot for a child node. @type {Record<string, string>} */
 const ENV = { PATH: process.env.PATH || '', HOME: tmp, USERPROFILE: tmp };
 if (process.env.SystemRoot) ENV.SystemRoot = process.env.SystemRoot;
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 /** @param {Record<string, string>} values */
-const from = (values) => inputs(Object.fromEntries(Object.entries(values).map(([k, v]) => ['MHW_INPUT_' + k.toUpperCase().replaceAll('-', '_'), v])));
+const from = (values) => inputs(Object.fromEntries(Object.entries(values).map(([k, v]) => ['PHW_INPUT_' + k.toUpperCase().replaceAll('-', '_'), v])));
 
 /** The Action's step, as action.yml runs it. @param {Record<string, string>} values @param {Record<string, string>} [extra] */
 function step(values, extra = {}) {
   /** @type {Record<string, string>} */
   const env = { ...ENV, ...extra };
-  for (const [k, v] of Object.entries(values)) env['MHW_INPUT_' + k.toUpperCase().replaceAll('-', '_')] = v;
+  for (const [k, v] of Object.entries(values)) env['PHW_INPUT_' + k.toUpperCase().replaceAll('-', '_')] = v;
   const p = spawnSync(process.execPath, [ENGINE, '--action'], { cwd: ROOT, env, encoding: 'utf8', timeout: 60000 });
   return { code: p.status, out: p.stdout, err: p.stderr };
 }
@@ -126,13 +126,13 @@ test('environment: passes only when that environment requires a reviewer', () =>
 test('the three commands are unknown to the CLI, and so are onboard, launch-line and funnel-review', () => {
   for (const argv of [['policy', 'check'], ['delivery-gate', 'contract'], ['docs-baseline', 'check'], ['policy'],
     ['onboard'], ['onboard', '--project=' + path.join(tmp, 'absent')], ['launch-line', '--resolve', 'codex'], ['funnel-review', 'sprint-01']]) {
-    const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), ...argv], { cwd: tmp, env: ENV, encoding: 'utf8' });
+    const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'phw.js'), ...argv], { cwd: tmp, env: ENV, encoding: 'utf8' });
     assert.equal(p.status, 2, argv.join(' '));
     assert.equal(p.stdout, '', argv.join(' '));
     // The lifecycle parser's refusal, on every OS since #606 (the Windows plan left src/cli.js).
-    assert.match(p.stderr, new RegExp('^mhw: unknown (?:subcommand|argument for) ' + argv[0] + '\\b'), argv.join(' '));
+    assert.match(p.stderr, new RegExp('^phw: unknown (?:subcommand|argument for) ' + argv[0] + '\\b'), argv.join(' '));
   }
-  const usage = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), '--help'], { cwd: tmp, env: ENV, encoding: 'utf8' });
+  const usage = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'phw.js'), '--help'], { cwd: tmp, env: ENV, encoding: 'utf8' });
   assert.doesNotMatch(usage.stdout, /policy check|delivery-gate|docs-baseline|onboard|launch-line|funnel-review/);
 });
 
@@ -149,9 +149,9 @@ test('the Action: pinned, no secret, no token, inputs only through env', () => {
   // There is exactly one run block (QA A5 on #611: every one is read, not only the first).
   const runs = [...yaml.matchAll(/^\s*(?:- )?run:(.*)$/gm)].map((m) => m[1].trim());
   assert.deepEqual(runs, ['node "$GITHUB_ACTION_PATH/../../src/action/gates.js" --action']);
-  // Every declared input but node-version reaches the engine as MHW_INPUT_<NAME>, and nothing else does.
+  // Every declared input but node-version reaches the engine as PHW_INPUT_<NAME>, and nothing else does.
   const declared = [...yaml.split('\noutputs:\n')[0].matchAll(/^ {2}([a-z-]+):$/gm)].map((m) => m[1]).filter((n) => n !== 'node-version');
-  const env = [...yaml.matchAll(/^ {8}MHW_INPUT_([A-Z_]+): \$\{\{ inputs\.([a-z-]+) \}\}$/gm)];
+  const env = [...yaml.matchAll(/^ {8}PHW_INPUT_([A-Z_]+): \$\{\{ inputs\.([a-z-]+) \}\}$/gm)];
   assert.deepEqual(env.map((m) => m[2]), declared);
   for (const m of env) assert.equal(m[1], m[2].toUpperCase().replaceAll('-', '_'));
   // Every output the gates print is declared.
@@ -159,7 +159,7 @@ test('the Action: pinned, no secret, no token, inputs only through env', () => {
   assert.match(yaml, /^outputs:\n {2}tag:$/m);
 });
 
-// ---- the release version, in a project that is not mhw (#757) ----------------------------------------
+// ---- the release version, in a project that is not phw (#757) ----------------------------------------
 test('version and version-tag: the rule, the tag, and what each refusal says', { skip: process.platform === 'win32' && 'POSIX paths' }, () => {
   const dir = path.join(tmp, 'project');
   const out = path.join(tmp, 'version-output');
@@ -183,7 +183,7 @@ test('version and version-tag: the rule, the tag, and what each refusal says', {
   const gate = (gate, part, where = dir) => {
     fs.writeFileSync(out, '');
     const r = step({ gate, part, 'project-dir': where }, { ...who, GITHUB_OUTPUT: out });
-    // Nothing of mhw's own in a message another project reads.
+    // Nothing of phw's own in a message another project reads.
     assert.doesNotMatch(r.out + r.err, /workspace\/|version-main|\bmain\b|release candidate|rc\/next|ADR-/, r.err);
     // Nothing the configuration says starts a line of its own, or holds the runner's other command marker.
     assert.equal(r.err.split('\n').length, r.code === 0 ? 1 : 2, JSON.stringify(r.err));

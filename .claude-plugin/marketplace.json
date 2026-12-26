@@ -1,0 +1,8 @@
+{
+  "name": "phw",
+  "owner": { "name": "tedeuxx" },
+  "description": "The phw plugin: its rules and protections where phw is not installed",
+  "plugins": [
+    { "name": "phw", "source": "./plugins/phw", "description": "phw working rules and protections for claude.ai project threads" }
+  ]
+}

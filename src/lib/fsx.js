@@ -19,7 +19,7 @@ export const BACKUP_SUFFIX = '.pmhwc-backup';
 export function writeFileAtomic(file, data, opts = {}) {
   const dir = path.dirname(file);
   fs.mkdirSync(dir, { recursive: true });
-  const tmp = path.join(dir, '.' + path.basename(file) + '.mhw-' + crypto.randomBytes(6).toString('hex'));
+  const tmp = path.join(dir, '.' + path.basename(file) + '.phw-' + crypto.randomBytes(6).toString('hex'));
   const C = fs.constants;
   const fd = fs.openSync(tmp, C.O_WRONLY | C.O_CREAT | C.O_EXCL | (C.O_NOFOLLOW || 0), opts.mode ?? 0o644);
   try {

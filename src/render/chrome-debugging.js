@@ -1,5 +1,5 @@
 // Chrome's remote-debugging toggle, main(['--mode=install|check|dry-run|uninstall|status']) (#480, S09 of #470;
-// `mhw chrome-debugging` until #596, when it left the CLI: mhw install-user runs it in process, and mhw status
+// `phw chrome-debugging` until #596, when it left the CLI: phw install-user runs it in process, and phw status
 // reads statusText, ADR-0057): the Node form of global/chrome_debugging.py, which #480 deleted. Issue #224; ADR-0038, amendment 2026-10-24.
 //
 // The chrome-devtools MCP server attaches to the owner's running Chrome (--autoConnect), which needs the
@@ -36,7 +36,7 @@
 // 2 usage; 3 the file
 // cannot be read as JSON or cannot be written. The home is $HOME; no path comes from the command line.
 //
-// --mode=status prints the `mhw status` line (the key's value, never the file's contents); mhw status
+// --mode=status prints the `phw status` line (the key's value, never the file's contents); phw status
 // (src/commands/status.js) reads it. node: modules only.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -257,7 +257,7 @@ function withKeyOn(p, io) {
  */
 function replaceBeside(p, text, io) {
   const mode = io.statSync(p).mode & 0o777;
-  const tmp = path.join(path.dirname(p), '.Local State.mhw-' + crypto.randomBytes(6).toString('base64url'));
+  const tmp = path.join(path.dirname(p), '.Local State.phw-' + crypto.randomBytes(6).toString('base64url'));
   let fd = io.openSync(tmp, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_EXCL, 0o600);
   try {
     // CPython's UTF-8 encoder refuses a lone surrogate, after the temporary file exists.
@@ -310,7 +310,7 @@ export function setOn(p, io = IO) {
 }
 
 /**
- * The mhw status line: the key's value, never the file's contents.
+ * The phw status line: the key's value, never the file's contents.
  * @param {string} system
  * @param {string} home
  */
@@ -322,7 +322,7 @@ export function statusText(system, home) {
   const port = isFile(path.join(path.dirname(p), 'DevToolsActivePort')) ? 'DevToolsActivePort present' : 'no DevToolsActivePort';
   if (value === true) return 'on (' + KEY_NAME + ' = true; ' + port + '; Chrome asks to allow a connection)';
   if (value === false || value === null) {
-    return 'off (' + KEY_NAME + ' ' + (value === false ? '= false' : 'absent') + '; ' + port + '); mhw install turns it on while Chrome is closed';
+    return 'off (' + KEY_NAME + ' ' + (value === false ? '= false' : 'absent') + '; ' + port + '); phw install turns it on while Chrome is closed';
   }
   return 'not read (' + KEY_NAME + ': Local State is not readable JSON, or the key is not a boolean)';
 }
@@ -380,7 +380,7 @@ export function run(mode, o = {}) {
     return 0;
   }
   if ((o.running || ((/** @type {string} */ s) => chromeRunning(s, env)))(system)) {
-    out('SKIP    ' + p + ': Chrome is running, so ' + KEY_NAME + ' was not set; quit Chrome and run mhw install again ' + LABEL);
+    out('SKIP    ' + p + ': Chrome is running, so ' + KEY_NAME + ' was not set; quit Chrome and run phw install again ' + LABEL);
     return 0;
   }
   try {

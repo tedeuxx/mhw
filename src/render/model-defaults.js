@@ -8,12 +8,12 @@
 // family arrives on its own; a full model ID is accepted too. Each value is written into Claude Code's own user-level keys,
 // model and effortLevel in ~/.claude/settings.json, and nothing else in that file is touched.
 //
-// Ownership. The keys mhw set are recorded, with the provenance stamp, in
+// Ownership. The keys phw set are recorded, with the provenance stamp, in
 // ${XDG_DATA_HOME:-~/.local/share}/personal-multi-harness-workstation-configuration/model-defaults.json.
 // The policy's value is written whatever the key holds (Issue #145; ADR-0035, amendment of 2026-10-11).
 // Every write is reported as old -> new on a CHANGED line. A value of the owner's that it replaces is
 // recorded beside the key, so uninstall puts it back. Uninstall touches a key only while it still holds
-// the value mhw recorded: it restores the replaced value, or removes the key when there was none. Every
+// the value phw recorded: it restores the replaced value, or removes the key when there was none. Every
 // write leaves the previous file, owner-only (0600), beside it as <file>.pmhwc-models-backup.
 //
 // The file is re-serialised whole, exactly as Python's json.dumps(indent=4, ensure_ascii=False) wrote it
@@ -22,7 +22,7 @@
 // src/render/retired-harnesses.js clears those.
 //
 // Output lines use install.sh's words: OK, CHANGED, STAMP, DRIFT, MISSING, STALE, REFUSE, REMOVED, WOULD.
-// Exit codes: 0 ok; 1 a target differs (--check); 2 usage or invalid policy; 3 a file or value mhw cannot
+// Exit codes: 0 ok; 1 a target differs (--check); 2 usage or invalid policy; 3 a file or value phw cannot
 // read, or a foreign record.
 //
 // Python text-mode semantics are reproduced where they change bytes: a file is decoded as strict UTF-8
@@ -55,7 +55,7 @@ export const HARNESSES = /** @type {Record<string, { keys: Record<string, string
 });
 const HARNESS_NAMES = Object.keys(HARNESSES);
 
-/** A value mhw cannot read: not a string where one was expected. */
+/** A value phw cannot read: not a string where one was expected. */
 export const UNREADABLE = Symbol('unreadable');
 
 export class PolicyError extends Error {}
@@ -572,7 +572,7 @@ export function run(argv, opts = {}) {
   const newRecord = {};
   /** @param {string} k @param {unknown} v */
   const setRecord = (k, v) => Object.defineProperty(newRecord, k, { value: v, writable: true, enumerable: true, configurable: true });
-  // What an earlier release recorded for a harness mhw no longer supports.
+  // What an earlier release recorded for a harness phw no longer supports.
   for (const [k, v] of Object.entries(record)) {
     if (isDict(v) && RETIRED_NAMES.includes(String(/** @type {Record<string, unknown>} */ (v).harness))) setRecord(k, v);
   }
@@ -612,7 +612,7 @@ export function run(argv, opts = {}) {
       const r = Object.hasOwn(rec, key) ? rec[key] : null;
       if (w !== null) {
         if (cur === UNREADABLE) {
-          unreadable.push(key + ' holds a value mhw cannot read, the policy says ' + dumpStr(w));
+          unreadable.push(key + ' holds a value phw cannot read, the policy says ' + dumpStr(w));
           if (r !== null) {
             keep[key] = r;
             if (Object.hasOwn(replaced, key)) keptReplaced[key] = replaced[key];
@@ -625,7 +625,7 @@ export function run(argv, opts = {}) {
           olds.set(key, cur);
         }
         if (cur === w || (r !== null && cur === r)) {
-          // Still mhw's value (or the pin): the replaced value recorded earlier stands.
+          // Still phw's value (or the pin): the replaced value recorded earlier stands.
           if (r !== null || cur !== w) {
             keep[key] = w;
             if (Object.hasOwn(replaced, key)) keptReplaced[key] = replaced[key];
@@ -708,7 +708,7 @@ export function run(argv, opts = {}) {
       }
       status = Math.max(status, 1);
     } else if (mode === 'dry-run') {
-      say('WOULD WRITE ' + rpath + ' (the record of the model-default keys mhw set)');
+      say('WOULD WRITE ' + rpath + ' (the record of the model-default keys phw set)');
     } else {
       fs.mkdirSync(path.dirname(rpath), { recursive: true });
       const tmp = path.join(path.dirname(rpath), path.basename(rpath) + '.new.' + process.pid);

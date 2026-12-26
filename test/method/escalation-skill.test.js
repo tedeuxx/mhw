@@ -36,7 +36,7 @@ test('what makes a decision his: an agent decides what can be undone with eviden
     '**Carrying out a decision already made is not a new decision.**', '**There is no escalation without work on a filed Issue**, whether or not a sprint is open.',
     '**No number says how far time or cost may run before you raise it.** Do not invent one.']) assert.ok(p.includes(words), words);
   // The user brief says the same, and the test it replaces is in no method file.
-  assert.ok(flatten(text('global/AGENTS.md')).includes('4. **Decide what is yours.** If it is reversible and you have the evidence, decide and report. Ask only what is his.'));
+  assert.ok(flatten(text('global/AGENTS.md')).includes('4. **Decide what is yours.** If it is reversible and you have the evidence, decide and report. Ask only what is the owner\'s.'));
   assert.ok(flatten(SKILL).includes('it is the floor: where it and this skill differ, follow the stricter.**'));
   const former = /trade test|act with a trade|trades? (?:nothing|scope for|time, cost)|trigger is a (?:\*\*)?trade/i;
   assert.match('**The trigger is a trade** of time', former);

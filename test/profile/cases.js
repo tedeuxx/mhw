@@ -1,6 +1,6 @@
 // The S08 cases (#479, convention 3 of #470): every case of the deleted global/profile/profile_test.py,
 // plus argument forms, JSON acceptance edges, path confinement and the preflight's refusals. Each case
-// builds a throwaway working directory and runs `mhw profile` there one or more times; a run records
+// builds a throwaway working directory and runs `phw profile` there one or more times; a run records
 // stdout, stderr, the exit code and the directory's tree after it. Synthetic profiles only: the owner's
 // overlay is read by the reference-profile case and nothing of it reaches a transcript.
 import fs from 'node:fs';

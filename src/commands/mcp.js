@@ -1,9 +1,9 @@
-// mhw mcp, with no argument (#750): the MCP step of `mhw install` on its own. The same two runs of
+// phw mcp, with no argument (#750): the MCP step of `phw install` on its own. The same two runs of
 // src/render/mcp.js, with the same stamp: --policy (chrome-devtools, what earlier releases rendered, the
 // credential launcher), then --active (the MCP active set).
 //
 // It says what will change and waits for RETURN, as install does. It takes no flag: without a terminal it
-// changes nothing and names `mhw install --yes`, which runs this step too. What an agent session may not
+// changes nothing and names `phw install --yes`, which runs this step too. What an agent session may not
 // write, the renderer refuses or skips here as it does under install; nothing here loosens that.
 //
 // Exit 0 done, nothing to change, or no terminal · 1 aborted · 2 or 3 something the renderer refused.
@@ -33,7 +33,7 @@ export function mcpInstall(env, io = STDIO, t = {}) {
   const stamp = deriveStamp(ROOT, version, env);
   /** @type {Env} */
   const child = { ...env };
-  delete child.MHW_JOURNAL; // an inherited journal belongs to another run
+  delete child.PHW_JOURNAL; // an inherited journal belongs to another run
   /** Both runs in one mode: the worst code, and every line. @param {string} mode @returns {[number, string[]]} */
   const both = (mode) => {
     const runs = ['--policy', '--active'].map((which) => capture(process.execPath, [RENDER, which, '--mode=' + mode, '--stamp=' + stamp], child));
@@ -52,10 +52,10 @@ export function mcpInstall(env, io = STDIO, t = {}) {
     print(checked);
     return drift;
   }
-  heading('mhw will change the MCP servers:', env, io);
+  heading('phw will change the MCP servers:', env, io);
   print(both('dry-run')[1]);
   if (!(t.asking ?? interactive())) {
-    io.out('\nNothing was changed: no terminal to confirm in. Run `mhw mcp` in a terminal; `mhw install --yes` runs this step too.\n');
+    io.out('\nNothing was changed: no terminal to confirm in. Run `phw mcp` in a terminal; `phw install --yes` runs this step too.\n');
     return 0;
   }
   io.out('\n');

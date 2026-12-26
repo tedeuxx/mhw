@@ -1,4 +1,4 @@
-// #700 and #751: what left mhw between the recordings and now, taken out of BOTH sides before they are compared, so
+// #700 and #751: what left phw between the recordings and now, taken out of BOTH sides before they are compared, so
 // everything else a transcript says is still held to it (the pattern of s756.js, which this runs first).
 //   - the workstation version key: its status lines, and the file that carried it in the list of carriers;
 //   - the working method, which every install brings now and only `--method` did then: its lines and its files.

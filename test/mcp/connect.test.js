@@ -176,7 +176,7 @@ group('the behaviour table', { skip: POSIX_ONLY }, () => {
     const sent = seen.slice(before);
     assert.equal(sent.length, 1);
     assert.ok(!JSON.stringify(sent).includes(canary), 'a configured header was sent');
-    assert.ok(String(sent[0]['user-agent']).startsWith('mhw-mcp-connect/1 '));
+    assert.ok(String(sent[0]['user-agent']).startsWith('phw-mcp-connect/1 '));
     assert.equal(sent[0]['accept-encoding'], 'identity');
     assert.equal(sent[0].connection, 'close');
   });

@@ -36,7 +36,7 @@ const gh = ghApi.rules({ ...ghApi.parseSpec(fs.readFileSync(SOURCE, 'utf8')).spe
 
 /** @param {string} label */
 function fresh(label) {
-  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-ghapi-' + label + '-')));
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'phw-ghapi-' + label + '-')));
   cleanups.push(() => fs.rmSync(dir, { recursive: true, force: true }));
   return dir;
 }
@@ -250,11 +250,11 @@ test('with no repository in the overlay no gh api allow is rendered, and no rule
 test('the repository overlay names the owner\'s two rite repositories, and the rules pin to exactly them', () => {
   const { spec, errors } = ghApi.parseSpec(fs.readFileSync(path.join(ROOT, 'overlay', 'gh-api.conf'), 'utf8'), 'overlay');
   assert.deepEqual(errors, []);
-  assert.deepEqual(spec.repos, ['tedeuxx/mhw', 'tedeuxx/tadeumendonca-io']);
+  assert.deepEqual(spec.repos, ['tedeuxx/phw', 'tedeuxx/tadeumendonca-io']);
   const r = ghApi.rules({ ...ghApi.parseSpec(fs.readFileSync(SOURCE, 'utf8')).spec, repos: spec.repos });
-  assert.deepEqual(r.claudeAllow, ['Bash(gh api repos/tedeuxx/mhw/milestones*)', 'Bash(gh api repos/tedeuxx/tadeumendonca-io/milestones*)',
-    'Bash(gh api repos/tedeuxx/mhw/issues*)', 'Bash(gh api repos/tedeuxx/tadeumendonca-io/issues*)',
-    'Bash(gh api repos/tedeuxx/mhw/pulls*)', 'Bash(gh api repos/tedeuxx/tadeumendonca-io/pulls*)']);
+  assert.deepEqual(r.claudeAllow, ['Bash(gh api repos/tedeuxx/phw/milestones*)', 'Bash(gh api repos/tedeuxx/tadeumendonca-io/milestones*)',
+    'Bash(gh api repos/tedeuxx/phw/issues*)', 'Bash(gh api repos/tedeuxx/tadeumendonca-io/issues*)',
+    'Bash(gh api repos/tedeuxx/phw/pulls*)', 'Bash(gh api repos/tedeuxx/tadeumendonca-io/pulls*)']);
 });
 
 test('the baseline source holds exactly the reviewed endpoints, and the deny list what bounds them', () => {
@@ -398,12 +398,12 @@ test('the source is a closed set: an unknown kind, a value outside it, a repeat 
   assert.match(r.err, /^gh-api source not found: /m);
 });
 
-test('mhw milestone is an unknown command', () => {
-  const mhw = (/** @type {string[]} */ args) => spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), ...args], { encoding: 'utf8' });
+test('phw milestone is an unknown command', () => {
+  const phw = (/** @type {string[]} */ args) => spawnSync(process.execPath, [path.join(ROOT, 'bin', 'phw.js'), ...args], { encoding: 'utf8' });
   // Answered exactly as an unknown word, bare and with arguments, on each platform's own routing.
   for (const rest of [[], ['read', '3', '--repo', 'o/r'], ['create', 'sprint-07']]) {
-    const got = mhw(['milestone', ...rest]);
-    const unknown = mhw(['nope', ...rest]);
+    const got = phw(['milestone', ...rest]);
+    const unknown = phw(['nope', ...rest]);
     assert.equal(got.status, 2, rest.join(' '));
     assert.equal(unknown.status, 2);
     assert.equal(got.stdout, '');

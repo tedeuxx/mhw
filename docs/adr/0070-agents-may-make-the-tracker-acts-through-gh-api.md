@@ -221,7 +221,9 @@ decision 11 takes him out of, and the loop stops at each merge until he is prese
   one bypass actor (the repository admin role) covers, so a release-candidate merge by an agent is held
   by the `quality-assurance` verdict and the high-risk rule, which are instructions, not by a mechanical
   refusal. The bypass is now `pull_request` (`global/github-repo-settings.json`), which closes only a
-  direct push to `main`; a merge through a pull request, `--admin` included, still passes it.
+  direct push to `main`; ~~a merge through a pull request, `--admin` included, still passes it.~~ *(Amended
+  2026-12-26: the bypass is removed, [ADR-0045](0045-delivery-route-on-github-rulesets-and-a-skill.md), amendment of
+  that date. The required checks then hold such a merge; the high-risk rule stays an instruction.)*
 - Bad: a squash or rebase through `merge_method` is refused only by the repository setting
   (`allow_squash_merge: false` in `global/github-repo-settings.json`, applied by the owner and read by
   `mhw check`), not by any rule here; where the setting is not applied, nothing refuses it.

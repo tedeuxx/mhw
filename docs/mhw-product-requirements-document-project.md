@@ -1,6 +1,8 @@
-# Managed workstation: Product Requirements Document (project)
+# ~~mhw~~ phw: Product Requirements Document (project)
 
-One versioned source for how every agent harness behaves on the owner's devices.
+*Renamed on 2026-12-26 (decision 82, [ADR-0078](adr/0078-mhw-is-renamed-phw-with-one-major-of-alias.md)). In this document mhw is phw, and this file keeps its name.*
+
+A governance reference for working with AI agents. The mission in force is in [section 0c](#0c-revision-7-a-governance-reference-another-developer-can-adopt-2026-12-26).
 
 - **Status:** approved by the owner, revision 3, 2026-10-05. Revision 4 (2026-10-05, Issue #65) mirrors
   the decisions taken since on the Issues, without new ones: the `rc/next` route, the interaction
@@ -14,6 +16,8 @@ One versioned source for how every agent harness behaves on the owner's devices.
   **Revision 6 (2026-12-22)** narrows the product to Claude, cloud first (section 0b). **Approved by the
   owner on 2026-12-22** ("I approve revision 6, open the PR and cut the Issues"), in the session that
   held the interview; the decision records it names are ratified separately.
+  **Revision 7 (2026-12-26)** replaces the mission, makes adoption by another developer a requirement and splits the
+  baseline from the profile (section 0c). Its mission text is approved; the revision is approved with its merge.
 - **Source:** the setup review on [#52](https://github.com/tedeuxx/mhw/issues/52),
   the owner interview on [#54](https://github.com/tedeuxx/mhw/issues/54),
   and the slices [#55](https://github.com/tedeuxx/mhw/issues/55)
@@ -23,11 +27,14 @@ One versioned source for how every agent harness behaves on the owner's devices.
   ([`docs/adr/`](adr/)).
 
 This repository is the single, versioned source of agent harness configuration for the owner's devices.
-A thin protection core is enforced in the admin layer. Interaction standards and the working method are
-distributed at user level to Claude Code, Codex and Kiro. The `tadeumendonca-skills` plugin is not a
-source: it is a CI-generated artifact of this repository.
+A thin protection core is enforced in the ~~admin~~ managed layer, which also carries the common brief (revision 7).
+Interaction standards and the working method are distributed at user level to Claude Code~~, Codex and Kiro~~. ~~The `tadeumendonca-skills` plugin is not a
+source: it is a CI-generated artifact of this repository.~~ This is the only harness repository (decision 83, 2026-12-26).
 
 ## 0. Introduction
+
+*Superseded by [section 0c](#0c-revision-7-a-governance-reference-another-developer-can-adopt-2026-12-26) where it states the mission,
+and by section 0b where it names Codex or Kiro.*
 
 - **What this is:** the managed workstation, a single versioned source for how agent harnesses (Claude
   Code, Codex and Kiro) behave on the owner's devices. One release installs the same protection,
@@ -49,6 +56,9 @@ source: it is a CI-generated artifact of this repository.
 
 ## 0a. Product vision (revision 5, 2026-12-19)
 
+*Where this section says "firewall", read the protections of the managed layer: revision 7 replaced the name and the
+mission ([decision 66](#0c-revision-7-a-governance-reference-another-developer-can-adopt-2026-12-26)). No repository loosens them; that has not changed.*
+
 **mhw is the environment layer that enables the owner's harness-session workflow on any workstation,
 harness and supported environment; it programs the autonomy rules of the agentic loops, and carries the
 firewall as the core no repository loosens.** It is the default loop environment of his projects: every
@@ -60,7 +70,7 @@ loosens. The owner's words (translated) and where each was decided:
 | # | Decision | Owner's words | Record |
 |---|---|---|---|
 | 0 | mhw is the default loop environment of his projects | "it is the default loop environment setup we use in our projects" | [#682](https://github.com/tedeuxx/mhw/issues/682) |
-| 0′ | The mission stays on top; the loop is the product, the firewall its non-loosenable core | «Missão no topo» | this interview |
+| 0′ | ~~The mission stays on top; the loop is the product, the firewall its non-loosenable core~~ Replaced by decision 66 (2026-12-26) | «Missão no topo» | this interview |
 | 1 | Claude Code cloud is the main runtime; a session knows when it is behind the latest release and proposes the environment's setup script | «Cloud principal» | [ADR-0071](adr/0071-a-cloud-session-proposes-its-own-setup-script-at-the-latest-release.md), [grooming record](backlog-grooming/2026-12-19.md) |
 | 2 | Merge readiness is judged objectively and `quality-assurance` executes the merge | "merge readiness must be objective, executed by QA" | [#682](https://github.com/tedeuxx/mhw/issues/682#issuecomment-7869154185) |
 | 3 | That covers slices into `rc/next` and the release candidate into `main` | «QA mergeia tudo» | same |
@@ -145,7 +155,7 @@ flowchart LR
 - **How (amended 2026-12-23, [#757](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8007210240)).** An agent of
   the same name in the project's `.claude/agents/` replaces mhw's whole agent. A skill of the same name is ignored,
   so a project writes its own skill under another name and says in its `AGENTS.md` that it replaces mhw's. For a small
-  difference it needs no skill: it writes the difference in the section `## Adjustments to mhw skills` of its `AGENTS.md`
+  difference it needs no skill: it writes the difference in the section `## Adjustments to phw skills` (~~mhw~~, still read; decision 82) of its `AGENTS.md`
   ([owner, 2026-12-23](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8013279545)). The
   explanation for a project is in the `repository-onboarding` skill.
 - **Uniformity is the default.** An override needs a real case, and there is none today: "today we want uniformity
@@ -191,7 +201,8 @@ those sections, listed at the end, are corrected by the slices.
 
 **Why.** Claude is the only subscription he intends to keep paying for, and he works mostly from the
 desktop app, a tablet and a phone, in cloud sessions rather than local ones. The mission does not
-change: the firewall stays the core that no repository loosens. What changes is where it has to reach.
+change: the firewall stays the core that no repository loosens. What changes is where it has to reach. *(The mission
+changed in revision 7, section 0c.)*
 
 ### Decisions
 
@@ -201,16 +212,16 @@ His words are translated from Portuguese.
 |---|---|---|
 | 33 | **Claude is the one supported harness.** Codex and Kiro leave the code, the tests and the documents; git history keeps them. Install first removes what earlier releases wrote for them | "the only subscription I intend to keep paying for is Claude's"; "not having Kiro supported today is not a problem"; on Codex, "I have no plans to use it again" |
 | 34 | **Claude Code in the cloud is the first target**, and the Mac mini, through the same `mhw install`, is the second | "I also intend to use cloud sessions more than local ones" |
-| 35 | **mhw stays a user-level install.** The method is not distributed as a plugin, so its commands keep their short names (`/handoff`, not `/plugin:handoff`) | "that is why I still prefer distribution at user, global, workstation level over a plugin" |
-| 36 | **One cloud environment, `Default`, carries mhw.** The `Code` environment is retired once `Default` is proven and carries the analytics credential (decision 64) | "a different environment from the default that already carries mhw makes no sense" |
-| 37 | **Cowork is for local tasks on the Mac and receives nothing from mhw.** He may paste the confidentiality rules into its account instructions by hand | "Cowork would stay mainly for local use within our strategy" |
+| 35 | **mhw stays a user-level install.** The method is not distributed as a plugin, so its commands keep their short names (`/handoff`, not `/plugin:handoff`). *(Since 2026-12-26 this holds for the install only: where phw cannot be installed, the account's plugin carries the method, and its agents answer to `phw:<name>`: [ADR-0079](adr/0079-a-generated-plugin-carries-phw-into-project-threads.md))* | "that is why I still prefer distribution at user, global, workstation level over a plugin" |
+| 36 | **One cloud environment, `Default`, carries mhw.** The `Code` environment is retired once `Default` is proven and carries the analytics credential (decision 64). *(Since 2026-12-26 `Default` installs only Node.js, and phw comes from the account's plugin: [ADR-0079](adr/0079-a-generated-plugin-carries-phw-into-project-threads.md))* | "a different environment from the default that already carries mhw makes no sense" |
+| 37 | ~~**Cowork is for local tasks on the Mac and receives nothing from mhw.** He may paste the confidentiality rules into its account instructions by hand~~ Replaced by decision 76 (2026-12-26): Cowork is fully supported, on the Mac and remote | "Cowork would stay mainly for local use within our strategy" |
 | 38 | **MCP servers live in the claude.ai account as connectors**, which Claude Code and Cowork both read. mhw stops rendering MCP servers, with one exception, decision 39 | "the MCP configuration must serve both Claude Code and Cowork" |
 | 39 | **`chrome-devtools` stays the default browser tool**, as a local server with two forms: attached to his running Chrome on the Mac, and driving the VM's own Chromium without a screen in the cloud | "I understood default browser access is better with chrome-devtools than with Claude in Chrome" |
 | 40 | **Work that needs his authenticated accounts runs on the Mac mini.** No cookie, password or session is carried to the cloud | "what needs configuration with authentication is reasonable to run in a local session on the Mac mini" |
 | 41 | **The pre-authorisation list is no longer a requirement in the cloud**, where the harness's Auto mode covers most calls. The existing list stays as it is and is not extended | "working in the cloud environment, I understood that pre-authorising permissions and tools is no longer vital" |
 | 42 | **Everything is a skill, and each one declares who invokes it.** The slash commands that stay (decision 47) move from `.claude/commands/`, the older format, to skills with the same short names, and declare `user-invocable: true`. Every other skill, the sprint rites and `onboard` included, declares `user-invocable: false` and leaves the slash menu; the model still loads it when the subject calls for it. A new skill declares `false` unless it is one of the owner's typed commands. **The declaration is always explicit:** the field defaults to true, so the render and CI refuse a skill that omits it | "I want to convert everything to the current syntax"; "this whole list, to me, is not manual-invocation commands, according to the harness UX we follow"; "you must explicitly declare every new skill as false from now on, so this problem does not happen again" |
-| 43 | **Three repositories.** `mhw`: protections, brief, method and `chrome-devtools`. `skills`: `tadeumendonca-skills`, renamed and reduced to the reusable `backend`, `frontend` and `cloud-infrastructure` skills. `tadeumendonca-io`: only what belongs to the site, written directly in `.claude/`, with no generated copies. Each item lives in one repository, so nothing is synchronised between them | "I would have a repository called skills as my plugin" |
-| 44 | **The plugin published from `skills` is named `tedeuxx-skills`** | "I would like my plugin to be called tedeuxx-skills" |
+| 43 | ~~**Three repositories.** `mhw`: protections, brief, method and `chrome-devtools`. `skills`: `tadeumendonca-skills`, renamed and reduced to the reusable `backend`, `frontend` and `cloud-infrastructure` skills. `tadeumendonca-io`: only what belongs to the site, written directly in `.claude/`, with no generated copies. Each item lives in one repository, so nothing is synchronised between them~~ *Replaced by decision 83 (2026-12-26)* | "I would have a repository called skills as my plugin" |
+| 44 | ~~**The plugin published from `skills` is named `tedeuxx-skills`**~~ *Replaced by decision 83 (2026-12-26)* | "I would like my plugin to be called tedeuxx-skills" |
 | 45 | **CI on mhw:** Linux on every pull request, macOS on the release candidate only, no Windows. The method Issue sync, the container image and the three delivery-gates workflows are removed | "yes", to the proposal |
 | 46 | **mhw follows Claude's changelog.** Every change there to a customised configuration element (skills, agents, hooks, settings, plugins, MCP) is evaluated for adoption or migration as soon as possible, and the result is recorded even when it is "nothing to do" | "every changelog change in Claude concerning customised harness configuration elements, we must always evaluate for adoption and migration as soon as possible. Do not forget that" |
 | 47 | **`/session-lessons` is removed; the other 11 commands stay:** `autonomy`, `backlog-grooming`, `blueprint`, `cleanup`, `handoff`, `need-me`, `new-issue`, `new-prd`, `prd-to-issues`, `welcome` and `what-else`. It is removed before the conversion, and install clears the copy an earlier release wrote | "I would remove only session lessons" |
@@ -239,7 +250,7 @@ His words are translated from Portuguese.
 |---|---|---|---|
 | Claude Code in the cloud (desktop app, tablet, phone) | `mhw install`, run by the `Default` environment's setup script | plugin on the account | account connectors, and `chrome-devtools` on the VM's Chromium |
 | Claude Code on the Mac mini | `mhw install` | plugin on the account | account connectors, and `chrome-devtools` on his Chrome |
-| Cowork | none | plugin on the account | account connectors |
+| Cowork | ~~none~~ required since decision 76, not built. On the Mac it reads the managed settings, not measured | plugin on the account | account connectors |
 | Plain chat | none | not a target | account connectors |
 
 A new release reaches the cloud on its own: the setup script resolves the newest release from its floor
@@ -285,7 +296,8 @@ This absorbs the vendor-facing half of [#734](https://github.com/tedeuxx/mhw/iss
 - **Returning to another vendor gets expensive.** The method stays Markdown, but the renderers for Codex
   and Kiro would have to be written again.
 - **A macOS-only defect is found at the release candidate**, not on the slice that caused it.
-- **Cowork has no mechanical protection from mhw.** Whatever it does there rests on instructions.
+- **Cowork has no ~~mechanical~~ proven protection from mhw.** ~~Whatever it does there rests on instructions.~~ Decision 76
+  requires it.
 - **Connectors are outside the deny floor.** Its rules cover shell commands and files, not a connector
   that sends an e-mail or shares a file. Decision 60 covers the connectors with its own rules; whether they hold in his
   signed-in session waits for the canary.
@@ -312,8 +324,9 @@ version inside the release pull request, and the removal of local container sess
    analytics credential (64), proven in a fresh session.
 5. **Cut the permission lists and make auto mode the default** (62), only after step 3 is proven.
 6. **Last release and its canary.** It also carries what v12 leaves open: the cloud form of `chrome-devtools` (39).
-7. **The other two repositories** (43, 44): rename and reduce `skills`, publish `tedeuxx-skills`, then remove the generated
-   copies from the site.
+7. ~~**The other two repositories** (43, 44): rename and reduce `skills`, publish `tedeuxx-skills`, then remove the generated
+   copies from the site.~~ *Replaced by decision 83 (2026-12-26).* **The site:** remove the generated
+   copies, and end its two workflows' use of the old repository.
 
 What is not done at the end is cancelled, not kept as backlog. Until the cutover, the agents merge every pull request of
 this list, high-risk release candidates included, once CI is green and the reviews and the verdict hold at its head, and
@@ -349,6 +362,99 @@ Cancelled by the owner ([record](https://github.com/tedeuxx/mhw/issues/757#issue
   ADR-0016, ADR-0017, ADR-0030, ADR-0031, ADR-0032, ADR-0035 (decision 8), ADR-0036, ADR-0038, ADR-0041, ADR-0044, ADR-0046, ADR-0057, ADR-0058, ADR-0061, ADR-0062, ADR-0064 and
   ADR-0066, and
   ADR-0067 and ADR-0069, superseded by ADR-0076.
+
+## 0c. Revision 7: a governance reference another developer can adopt (2026-12-26)
+
+**Status: written from the owner's decisions of 2026-12-26; approved with the merge of its pull request, which is his.**
+This section wins over any other section of this document that contradicts it.
+
+### Mission
+
+The owner approved this text word for word. It replaces the "LLM firewall" as the identity of the project.
+
+> **mhw is a governance reference for working with AI agents.** It proves, on one developer's daily work, a model
+> that a company could adopt: one versioned baseline that sets how agents work, what they may do alone and what
+> stops them.
+>
+> **The baseline carries the mechanisms; each developer's profile carries the rules that are theirs**, including
+> what they owe to employers, clients and other third parties.
+>
+> **Another developer can install it without inheriting anyone's personal rules.** Every claim is stated at its
+> evidence level, and so is what does not work.
+>
+> Today it covers Claude Code, for one developer at a time. Company-wide rollout is not covered.
+
+### Decisions
+
+His words are translated from Portuguese. Where the words are the option he picked, the last column says so.
+
+| # | Decision | Owner's words |
+|---|---|---|
+| 66 | **The mission is rewritten whole**, and no text in force calls mhw an LLM firewall. This replaces decision 0′ | "all the documentation and messages are still not updated to the project's current goal"; option "rewrite the whole mission" |
+| 67 | **mhw is first of all a governance reference.** His daily use is the pilot | option "governance reference" |
+| 68 | **This version closes when another developer can adopt it.** An install that carries none of his personal rules is a requirement to prove, with a test by another person | option "another dev can adopt it" |
+| 69 | **What a developer owes to third parties is that developer's to state.** The baseline carries the mechanisms and no such rule, in the brief or in auto mode's prose; install says so when a profile's brief has none | option "each dev defines their own" |
+| 70 | **The baseline goes to the managed layer and the profile to the user layer.** The test for a rule: should another developer follow it too? If so, it is baseline. His principles, his third-party rules and his preferences are profile ([ADR-0077](adr/0077-the-baseline-brief-in-the-managed-layer-personal-rules-in-the-profile.md)) | "you can split it"; "I understood that it uses the managed layer and the user layer" |
+| 71 | **The documentation explains the two layers, and why each piece stands where it does** | "I think it is important to explain all this intent in the project's documentation"; "just make this clear in the documentation" |
+| 72 | **A new user has instructions to replace the profile with their own** ([new-workstation](new-workstation.md)) | "as well as instructions for new users to reconfigure" |
+| 73 | **The cloud environment is his default in the desktop app and in the command line** | "another important point for me is being able to use both the desktop app and the code CLI with the cloud environment by default" |
+| 74 | **The default model and effort are stated for each app**, with what sets them | "another point is the default model and effort in sessions across the different apps" |
+| 75 | **One page says what works in each supported app** ([apps](apps.md)), for his own choices now and for future users | "we need to have the view of how what works in each supported app"; "all of this needs to be documented" |
+| 76 | **Cowork is fully supported, on the Mac and remote.** This replaces decision 37. It is a requirement of this version and is not built | option "full support" |
+| 77 | **The profile holds the list of connectors and plugins a developer wants, with the reason.** Each developer has their own and connects them on the account by hand; mhw refuses nothing that is off the list | option "keep the list in your profile" |
+| 78 | **Whoever installs mhw chooses which apps to support.** The choice is kept in the profile, and `mhw status` checks only what was chosen. With Claude Code on the machine, the protections are not part of the choice. Someone who does not program can take Cowork alone. The terminal, the IDE extensions and the desktop app's Code tab read the same files, so they are one option | "the person, when installing mhw, chooses which apps they want supported" |
+| 79 | **mhw splits into a base package and a developer package.** Integrations (connectors, plugins, MCP servers) are in both, because Cowork benefits too. For the browser, the base package uses Claude in Chrome. The developer package uses `chrome-devtools`, and Claude in Chrome stays blocked there ([ADR-0058](adr/0058-chrome-devtools-is-the-one-browser-tool.md)). Today's skills and agents are in the developer package only. Not built | "I see value in the integrations in the basic package too"; "today's skills and agents only make sense in the dev package"; "in the basic one it should also use Claude in Chrome instead of chrome-devtools"; "Claude in Chrome cannot be used in dev mode" |
+| 80 | **Office support is on by default in the base package**: the Word, Excel, PowerPoint and PDF skills that come with Claude, the Microsoft 365 connector, and Claude's add-ins for the Office apps. "By default" means listed and proposed at setup: a plugin [does not connect or sign in](https://claude.com/docs/cowork/guide/plugins) a connector, and the person installs the add-ins from Microsoft's store. The Adobe connector, with its PDF tools, is proposed too; Claude's own PDF skill comes first, because it sends no file to Adobe. Not built | "in Claude Cowork / the basic package, all Office support through integrations/MCPs is desirable, on by default"; "Adobe PDF support can be an advantage too" |
+| 81 | **`welcome` finishes the setup.** It first explains what mhw is and what will happen, and the person can stop there. Then it asks who the person is and which apps and services they use, writes the profile, proposes the integrations, points to each one that needs a sign-in, and can run again to show what is missing. The developer package adds today's tour of the commands at the end. The skill covers both packages now; it shows the text of the preferences and writes no file. Whether it can read what is connected in each app is to measure | "maybe /welcome can help to finish the configuration of plugins/connectors/MCPs?"; "a slash command to explain the onboarding would be valid" |
+| 82 | **mhw becomes phw, personal harness workstation.** "Harness workstation" names the governance and "personal" names its scope. The rename has its own pull request after this one: the command, the package, the installed folders and the texts in force, with `mhw` kept as an alias for one version. The owner renames the repository, and that is part of this work. Records keep the old name. ~~Not done~~ Built in [ADR-0078](adr/0078-mhw-is-renamed-phw-with-one-major-of-alias.md), but the installed folders: they never carried the name mhw, and keep theirs | "it materialises the governance (harness workstation in the name), within the right scope (personal)"; "updating the repository's name on GitHub has to be part of it" |
+| 83 | **phw is the only harness repository.** `tadeumendonca-skills` is abandoned: it is not a source, a mirror or a distribution of anything here, and nothing is carried to it. Its README will point here, and the owner archives it. The reusable `backend`, `frontend` and `cloud-infrastructure` skills that decision 43 kept there are already in the site's own `.claude/skills/`. Two of the site's workflows still read the old repository; that ends the next time the site is changed. This replaces decisions 43 and 44 | "I want to abandon the old repository"; "I only want to keep phw" |
+| 84 | **phw is ready when it is distributed from GitHub and works in another project.** Two things have to be seen: the account installs the plugin from the marketplace in this repository, with no uploaded file, and the plugin works in a Claude project other than the one where phw is developed. The first client project is tadeumendonca.io, in a cloud environment. It adds to the criterion of 2026-12-24 and comes before the adaptation of the skills to threads. The account reads the marketplace from the repository, so it needs the release that puts `.claude-plugin/marketplace.json` on `main`. Not done | "we will only be ready when we finish the marketplace distribution straight from GitHub and activate the plugin in another project"; "phw's first client project will be tadeumendonca.io"; "the tadeumendonca.io project with the plugin must run in a cloud environment" |
+
+### What each layer holds
+
+| | Managed layer | User layer |
+|---|---|---|
+| Holds | The baseline: the common brief, the permission rules, the data filter. Also the rules that a profile adds to auto mode | The profile: language, tone, principles, third-party rules. Also the method and the session defaults |
+| File Claude Code reads as the brief | `CLAUDE.md` in the managed folder | `~/.claude/CLAUDE.md` |
+| Same for every developer | yes, apart from those added rules | no |
+| Changed by | an administrator password, with a release of mhw | the developer, by editing the profile and installing again |
+
+### What is required and not done
+
+1. **Adoption is not proven.** No other person has installed mhw. An install with `WORKSTATION_OVERLAY` unset still
+   applies the owner's profile, which is a trap for an adopter: the default must change, or install must ask.
+2. **The repository has no licence.** Without one, nobody else has permission to use it. The choice is the owner's.
+3. **The managed brief is written and installed in a throwaway root, not loaded.** That a session reads it, on the
+   Mac and in the cloud, waits for the canary.
+4. **Cowork (76).** On the Mac, Cowork reads the managed settings by default; that mhw's rules hold there is not
+   measured. Remote Cowork reads nothing from the machine, so mhw needs a plugin on the account to reach it. Cowork
+   loads a plugin's skills, agents and hooks ([vendor's table](https://claude.com/docs/plugins/platform-support)), and
+   whether hooks run in the remote form is to measure. Two consequences to settle first: decision 35 keeps mhw out of
+   plugins, and a plugin on the account also reaches Claude Code, where it would repeat what install writes. A plugin
+   carries no permission rules, so the deny list has no known way into remote Cowork. *(Later on 2026-12-26: the
+   plugin exists, for project threads, with hooks in place of the deny list
+   ([ADR-0079](adr/0079-a-generated-plugin-carries-phw-into-project-threads.md)). In Cowork it is not measured.)*
+5. **The default effort is written where recent models ignore it.** `mhw install` writes `effortLevel` in the user
+   settings, and Claude Code ignores that key there for Opus 5.5 and later. It does no harm today, because `medium` is
+   those models' default. The setting has to move to one that is read.
+6. **The list of decision 77 is not built.** The profile has no field for it, and the owner's own list is being settled
+   with him. mhw goes on installing one MCP server, `chrome-devtools` (38, 39).
+7. **The choice of apps in decision 78 is not built.** The profile has a `surfaces` list with two values, and install does
+   not read it. The options are Claude Code on the machine, cloud sessions (a setup script to paste), Cowork (a plugin)
+   and Chat (a text to paste). It is built with Cowork.
+   Cowork alone must need no terminal, repository or administrator password. So its plugin is the base package of
+   decision 79: the common rules, the hooks that Cowork accepts, the preferences and the person's list of integrations
+   from decision 77. Proposed, not settled by the owner: this version proves adoption by another developer, and adoption by someone who does not
+   program comes in the next one.
+8. **A claude.ai project thread gets none of the protections** when measured
+   ([#798](https://github.com/tedeuxx/mhw/issues/798)). *(Later on 2026-12-26: that is of an install. The account's
+   plugin stands in there, with hooks in place of the deny list
+   ([ADR-0079](adr/0079-a-generated-plugin-carries-phw-into-project-threads.md)).)*
+
+### Where each decision was taken
+
+In the owner's project thread of 2026-12-26 on claude.ai, as choices on decision cards or in his own messages. The
+pull request of this revision links it.
 
 ## 1. Problem
 
@@ -421,15 +527,15 @@ agent harness costs one command, not a migration.
 Ratified by the owner on 2026-11-01, one at a time ([#77](https://github.com/tedeuxx/mhw/issues/77)):
 the six principles he added on that Issue were consolidated with the draft ten into ten, and
 commandment 2 is his rewrite. They are the behavioural anchor of every agent harness on the
-workstation and are carried at the top of the user-level brief, [`global/AGENTS.md`](../global/AGENTS.md),
-which the installer renders to Claude Code, Codex and Kiro. That brief is the operative copy; this
+workstation and are carried at the top of the ~~user-level~~ common brief, [`global/AGENTS.md`](../global/AGENTS.md),
+which the installer renders to Claude Code~~, Codex and Kiro~~, in the managed layer since revision 7. That revision takes
+the other vendors out of commandment 1, following decision 33; the new wording is his to ratify with it. That brief is the operative copy; this
 section restates it. They are instructions, not enforced by any hook.
 
-1. **Native first, thin on top, one source for all.** Use each agent harness's own mechanisms before
-   building anything custom, and render one versioned source into every agent harness, so switching
-   vendor costs one command, not a migration. A thin layer benefits most from how the agent harnesses
-   evolve: each vendor improvement arrives for free, and there is less custom code to retest along the
-   way.
+1. **Native first, thin on top, one source for all.** Use the agent harness's own mechanisms before
+   building anything custom, and render one versioned source into every machine and environment. A thin
+   layer benefits most from how the agent harness evolves: each vendor improvement arrives for free,
+   and there is less custom code to retest along the way.
 2. **Talk plainly with your agents.** Direct instructions in, direct results out, in both directions; a
    clarifying question only when a decision truly needs one. Fewer words each way also saves tokens.
 3. **No build without an agreed document.** An idea becomes a requirements document before it becomes
@@ -552,7 +658,7 @@ controls, so it receives the user and workspace layers only (stated in the
 | **Managed** (admin) | this repository | the admin-layer install, one `sudo` line | The thin protection core only ([4](#4-protection-core-managed-layer)) | root; never the agent (`sudo` is in the deny floor) |
 | **User** | this repository | the installer, rendered per agent harness | Global brief, owner overlay, interaction standards ([5](#5-interaction-standards-user-layer)), working method ([6](#6-working-method-user-layer)) | the owner, through a release of this repository |
 | **Workspace** | each project | the project itself | What only that project needs ~~, plus the version key ([7](#7-version-key-per-project))~~ *(struck 2026-12-24, [#700](https://github.com/tedeuxx/mhw/issues/700))* | that project's own flow |
-| **Plugin** | `tadeumendonca-skills` | generated by CI from this repository | A packaged copy of the method for plugin users; never protections | nobody by hand (read-only mirror) |
+| **Plugin** | ~~`tadeumendonca-skills`~~ `plugins/phw/`, in this repository | ~~generated by CI from this repository~~ the claude.ai account, from this repository's sources | ~~A packaged copy of the method for plugin users; never protections~~ The brief, the method and the checks a hook can carry, for sessions the installer does not reach ([ADR-0079](adr/0079-a-generated-plugin-carries-phw-into-project-threads.md)) | nobody by hand ~~(read-only mirror)~~: it is generated |
 
 **Placement rule** (ADR-0026, ~~proposed, to be ratified~~ accepted 2026-10-11): an artifact lives in exactly one layer; a copy in
 a lower layer is a defect; where two layers disagree, the stricter applies; new protection is installed
@@ -623,7 +729,7 @@ single session he talks to, and it dispatches the working method's agents ([6](#
 as subagents.
 
 - **Toward the agents:** turns what he says into a minimal, sanitised brief for the right agent
-  (firewall rule 2).
+  (the owner's rule that work stays separate from what is not his).
 - **Toward him:** turns what the agents return into a short answer, and brings him only the decisions
   that are his, one at a time.
 - **Nothing else lives at its level.** Building, reviewing, gating and ordering the work belong to the
@@ -680,8 +786,8 @@ In the owner's words (translated, #52 and #60): "only make pull requests for rel
   wherever it exists. When an Issue closes, the agent appends one worklog entry (model, effort, tokens,
   Issue) as an instruction-driven step, not a hook. Which agent harnesses expose per-session token
   counts is measured in the [enforcement matrix](#10-native-enforcement-matrix).
-- **Firewall:** the worklog holds numbers and Issue references only, never prompt or output content
-  (firewall rules 3 and 5).
+- **Confidentiality:** the worklog holds numbers and Issue references only, never prompt or output content
+  (the brief's rules on personal data and secrets).
 - **Use:** the worklog is read when the configuration is reviewed. It informs decisions such as the
   default model and effort per agent harness (ADR-0007).
 - **Version 1 has no default on entry:** the orchestrating session can start in any of the three agent
@@ -810,7 +916,7 @@ barrier of the proposed managed workstation."
 
 | Element | Target behaviour | Status |
 | --- | --- | --- |
-| Owner overlay (language, tone, escalation limits, pacing) | Rendered into each agent harness's user brief by the profile compiler; the single place for owner-specific text (no owner language hard-coded in generic code) | Agreed |
+| Owner overlay (language, tone, escalation limits, pacing; since revision 7 also his principles and third-party rules) | Rendered into ~~each agent harness's~~ the user brief by the profile compiler; the single place for owner-specific text (no owner language hard-coded in generic code) | Agreed |
 | Picker behaviour | Instruction in the owner overlay only: one question per message, a stem of at most 280 characters, reasoning in a linked artifact; a decision gets three options (one extreme, the opposite extreme, the middle ground); no hook | Decided 2026-10-05 (#60) |
 | Language | Portuguese with the owner; English for everything published | Decided 2026-10-05 (#60) |
 | Session-type intake | ~~Workspace brief instruction only; `workspace/session-policy.json` is the single source; the global brief keeps one generic sentence~~ Removed entirely: no hook, no command, no brief copy | Decided 2026-10-05 (#60) |
@@ -821,7 +927,7 @@ barrier of the proposed managed workstation."
 
 The documentation standard for every repository on the workstation lives in one place: the
 [`documentation-standard`](../method/skills/documentation-standard/SKILL.md) skill, Part I, which the
-method installs at user level for Claude Code, Codex and Kiro
+method installs at user level for Claude Code~~, Codex and Kiro~~
 ([#69](https://github.com/tedeuxx/mhw/issues/69)). It carries the rules first agreed here on
 2026-10-05 and the owner's additions on #69:
 
@@ -1003,6 +1109,10 @@ Slice: [#57](https://github.com/tedeuxx/mhw/issues/57).
 
 ## 8. Plugin as a generated artifact
 
+> **Replaced 2026-12-26 by decision 83 and [ADR-0079](adr/0079-a-generated-plugin-carries-phw-into-project-threads.md).** The
+> plugin is generated into `plugins/phw/` in this repository. Nothing is pushed to `tadeumendonca-skills`, and no
+> credential for it is needed. The text below is the earlier plan, kept as a record.
+
 - **Source:** the method is edited only in this repository.
 - **Pipeline:** after each release, `version-main` runs a packager that builds the plugin layout
   (manifest, agents, skills, commands; never protections, and no hooks beyond the
@@ -1062,7 +1172,7 @@ agent harnesses, carries the commit SHA and the SemVer tag it came from, written
   release.
 - **Drift check:** `status` compares each file's stamp and content hash with the manifest and names any
   file that was edited by hand or left behind by an older version.
-- **Generated plugin:** every file in the `tadeumendonca-skills` mirror carries the same stamp.
+- ~~**Generated plugin:** every file in the `tadeumendonca-skills` mirror carries the same stamp.~~ *(struck 2026-12-26, decision 83)*
 - **As built for the installers (2026-10-05, [ADR-0029](adr/0029-provenance-stamp-in-every-installed-file.md)):**
   the JSON files carry the stamp in a field the agent harness ignores (Codex `hooks.json`
   `description`; one top-level key in the Claude Code settings and admin drop-in), measured to load,
@@ -1245,6 +1355,8 @@ is the owner's act, in a fresh session.
 - Every protection appears once, in one layer; nothing is duplicated between repositories (a CI check
   enforces it).
 - The README shows one current-state table whose claims match the evidence levels.
+- *(Revision 7)* Another developer installs mhw from its documentation, with their own profile, and nothing personal to
+  the owner reaches their machine.
 
 ## 13. Risks
 

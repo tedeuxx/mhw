@@ -339,5 +339,76 @@
     "head": "the admin layer; the user layer needs no copy",
     "replace": "the admin layer; <what the user copy is>",
     "why": "#759 (decision 62, PR #794): the fallback copy in the user file is retired, so the line that says which layer carries the deny list says no copy is needed."
+  },
+  {
+    "case": [
+      "full-install-then-check",
+      "full-admin-installed",
+      "full-stale-admin-layer",
+      "full-package-layout"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "head": "(?<=^|\\n)(?:  \\| | {4})?NOTE    no third-party rules in the brief: phw does not know what you owe to employers and clients; write them in third-party\\.md, beside your profile\\.json\\n",
+    "replace": "",
+    "why": "ADR-0077 (PR #799): a profile without third-party rules is said on every check, so the recorded output has one line fewer. test/install/install-user.test.js (9b4) holds the line and when it is printed; here only that exact line is allowed."
+  },
+  {
+    "case": [
+      "full-admin-installed"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "head": "(?<=^|\\n)OK {6}<ADMIN>/Library/Application Support/ClaudeCode/CLAUDE\\.md \\(release: v3\\.1\\.0; commit: c{40}\\)\\n",
+    "replace": "",
+    "why": "ADR-0077 (PR #799): the common brief is now a file of the admin layer, the managed CLAUDE.md, so check lists it among that layer's files. test/install/admin.test.js holds the file."
+  },
+  {
+    "case": [
+      "full-stale-admin-layer"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "head": "(?<=^|\\n)MISSING <ADMIN>/Library/Application Support/ClaudeCode/CLAUDE\\.md\\n",
+    "replace": "",
+    "why": "ADR-0077 (PR #799): the managed CLAUDE.md is a file of the admin layer, so a layer from before it is also short of that file."
+  },
+  {
+    "case": [
+      "full-stale-admin-layer"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "head": "(?<=\\nADMIN   MISSING package\\.json, clean\\.js, clean-unicode\\.js), CLAUDE\\.md(?=\\n)",
+    "replace": "",
+    "why": "ADR-0077 (PR #799): the same missing file on the summary line of the admin layer."
+  },
+  {
+    "case": [
+      "prereq-repository-declaration-nothing-on-path"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "base": "\\./phw install asks for its password once",
+    "head": "\\./[m]hw install asks for its password once",
+    "replace": "<the install command> asks for its password once",
+    "why": "ADR-0078 (PR #801): the case reads the frozen declaration of test/golden/S23/inputs, which still names the command mhw, while the recorded side is read with the new name. The declaration in force says phw. The pattern writes [m]hw because this file is read with the new name too."
+  },
+  {
+    "case": [
+      "prereq-repository-declaration-nothing-on-path"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "base": "server phw install renders",
+    "head": "server [m]hw install renders",
+    "replace": "server <the install command> renders",
+    "why": "ADR-0078 (PR #801): the same frozen declaration, in its line on the browser server."
   }
 ]

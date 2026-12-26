@@ -102,13 +102,13 @@ export const SCENARIOS = [
     setup: [{ write: 'H/.claude/settings.json', text: '{"theme": "dark", "permissions": {"allow": ["Bash(ls:*)", "Bash(find:*)"], "deny": ["Bash(mine:*)", "Bash(rm -rf:*)"]}, "hooks": {"Stop": [{"hooks": [{"type": "command", "command": "/opt/x"}]}]}}\n' }],
     runs: [{ args: ['--dry-run'] }, { args: [] }, { args: ['--check'] }, { args: ['--uninstall'] }],
   },
-  { name: 'node-missing', env: { MHW_NODE: null }, runs: [{ args: [] }, { args: ['--check'] }, { args: ['--uninstall'] }] },
-  { name: 'node-not-executable', env: { MHW_NODE: '/nonexistent/node' }, runs: [{ args: [] }, { args: ['--check'] }, { args: ['--uninstall'] }] },
-  { name: 'node-that-is-not-node', env: { MHW_NODE: '/usr/bin/true' }, runs: [{ args: [] }, { args: ['--uninstall'] }] },
+  { name: 'node-missing', env: { PHW_NODE: null }, runs: [{ args: [] }, { args: ['--check'] }, { args: ['--uninstall'] }] },
+  { name: 'node-not-executable', env: { PHW_NODE: '/nonexistent/node' }, runs: [{ args: [] }, { args: ['--check'] }, { args: ['--uninstall'] }] },
+  { name: 'node-that-is-not-node', env: { PHW_NODE: '/usr/bin/true' }, runs: [{ args: [] }, { args: ['--uninstall'] }] },
   {
     // Without a node while our allow list is installed, uninstall removes nothing at all (PR #519 lens B1).
     name: 'uninstall-without-node-after-install',
-    runs: [{ args: [] }, { args: ['--uninstall'], env: { MHW_NODE: null } }, { args: ['--check'], env: { MHW_NODE: null } }],
+    runs: [{ args: [] }, { args: ['--uninstall'], env: { PHW_NODE: null } }, { args: ['--check'], env: { PHW_NODE: null } }],
   },
   {
     // XDG_DATA_HOME and CODEX_HOME are honoured; a quote in the data directory refuses the paste filter.
@@ -143,7 +143,7 @@ export const SCENARIOS = [
   },
 ];
 
-// #600: `mhw hook prompt` left the CLI; these scenarios' output and hashed trees moved with it, and the originals are
+// #600: `phw hook prompt` left the CLI; these scenarios' output and hashed trees moved with it, and the originals are
 // deleted, so each is declared and its Node transcript, recorded at #600's head, is <scenario>.node.json
 // (expected-differences.json names why).
 const DECLARED_600 = new Set([

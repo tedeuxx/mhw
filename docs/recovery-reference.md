@@ -8,12 +8,12 @@ recovery is prepared before exposure:
 > allowed only when the project's MADR defines its recovery-time objective, the runbook has been
 > tested, and an identified operator is available for the deployment and observation period.
 
-**The lock stays a rule, and no mhw gate checks it. Each project's own pipeline must.** This page is how to write
+**The lock stays a rule, and no phw gate checks it. Each project's own pipeline must.** This page is how to write
 that, with a [runbook template](templates/recovery-runbook.md).
 
 ## What was lost on 2026-12-24
 
-[#700](https://github.com/tedeuxx/mhw/issues/700) removed two gates, because they read `project-policy.json`, which is
+[#700](https://github.com/tedeuxx/phw/issues/700) removed two gates, because they read `project-policy.json`, which is
 gone too:
 
 - `recovery-plan` stopped a PROD deployment when nobody knew which commit PROD ran, or when the manual runbook had no
@@ -22,9 +22,9 @@ gone too:
   scenario did not pass.
 
 Neither of the owner's other two repositories names `project-policy.json` or the delivery gates Action on its default
-branch (code search, 2026-12-24). A copy somewhere else was not looked for. Nothing in mhw makes either check now.
+branch (code search, 2026-12-24). A copy somewhere else was not looked for. Nothing in phw makes either check now.
 
-**Evidence level.** *Written.* mhw has no workflow with the jobs below, and no rollback has run or been measured here.
+**Evidence level.** *Written.* phw has no workflow with the jobs below, and no rollback has run or been measured here.
 
 ## The two paths
 

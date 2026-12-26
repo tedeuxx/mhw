@@ -1,4 +1,4 @@
-// The profile compiler (#479, S08 of #470; `mhw profile validate|plan|render|check` until #596, when it left
+// The profile compiler (#479, S08 of #470; `phw profile validate|plan|render|check` until #596, when it left
 // the CLI, ADR-0057): the Node form of global/profile/profile.py,
 // which this slice deletes. It validates a preference profile against global/profile/profile.schema.json
 // and compiles the owner overlay (AGENTS.md, clipboard.conf, desktop-instructions.md, profile-plan.json)
@@ -9,10 +9,10 @@
 //   node src/commands/profile.js render   --source overlay/profile.json --output overlay
 //   node src/commands/profile.js check    --source overlay/profile.json --output overlay
 //
-// mhw install-user runs `check` in process before writing any target (#596; a child `mhw profile check` until
-// then): a stale profile refuses the install (ADR-0018). Nothing in mhw runs `render`: the owner regenerates
+// phw install-user runs `check` in process before writing any target (#596; a child `phw profile check` until
+// then): a stale profile refuses the install (ADR-0018). Nothing in phw runs `render`: the owner regenerates
 // with this script. Its own --help names the script (SCRIPT_PROG); the S08 golden transcripts were recorded
-// under `mhw profile`, so its parity runner passes that spelling (specFor).
+// under `phw profile`, so its parity runner passes that spelling (specFor).
 //
 // Exit 0: success; 1: generated output drift; 2: invalid input or usage; 3: I/O error or an unmanaged or
 // symlink conflict. Errors never echo profile values or unrecognized keys.
@@ -42,6 +42,7 @@ import { parse, helpText, terminalColumns } from '../lib/argparse.js';
 import { PyFloat, dumps, isPyWs } from '../lib/py.js';
 import { realpathLoose } from '../lib/confine.js';
 import { RETIRED_NAMES } from '../lib/retired.js';
+import { THIRD_PARTY_HEADING } from '../lib/third-party.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const MANAGED = 'personal-multi-harness-workstation-configuration/profile-v1';
@@ -75,7 +76,7 @@ const PRIORITIES = {
   speed: 'Prioritize lower latency and subscription usage; reassess when the task requires more depth.',
 };
 
-/** How the script is run from a checkout (#596); after an npm install it is $(npm root -g)/mhw/src/commands/profile.js. */
+/** How the script is run from a checkout (#596); after an npm install it is $(npm root -g)/phw/src/commands/profile.js. */
 export const SCRIPT_PROG = 'node src/commands/profile.js';
 
 /** The help's description, naming the program it is printed for. @param {string} prog */
@@ -524,13 +525,49 @@ export function loadProfile(source, ctx) {
   } catch {
     throw new IoFailure('schema');
   }
-  // An agent harness mhw no longer supports is dropped, not refused: a profile written before still loads.
+  // An agent harness phw no longer supports is dropped, not refused: a profile written before still loads.
   const loaded = profile instanceof Map ? profile : new Map();
   const surfaces = loaded.get('surfaces');
   if (Array.isArray(surfaces)) loaded.set('surfaces', surfaces.filter((s) => !RETIRED_NAMES.includes(s)));
   const errors = validate(profile, sch);
   if (errors.length) throw new Refuse(2, errors.join('\n'));
   return /** @type {Map<string, any>} */ (profile);
+}
+
+/**
+ * The files, beside the profile, that a developer writes in their own words: each with the first line that marks it.
+ * The baseline carries none of it: principles.md holds what they hold themselves to, third-party.md what they owe others.
+ */
+export const OWN_RULES = Object.freeze({ 'principles.md': '## Principles', 'third-party.md': THIRD_PARTY_HEADING });
+
+/**
+ * The developer's own rules beside a profile, joined in the order above, or '' when there is no such file. A file that
+ * is there and cannot be used is refused: compiling without it would drop a protection in silence.
+ * @param {string} source the profile's path, as given
+ * @param {{ cwd: string, platform: string }} ctx
+ */
+export const ownRules = (source, ctx) => Object.entries(OWN_RULES).map(([name, heading]) => ownFile(source, name, heading, ctx))
+  .filter(Boolean).join('\n');
+
+/** @param {string} source @param {string} name @param {string} heading @param {{ cwd: string, platform: string }} ctx */
+function ownFile(source, name, heading, ctx) {
+  const P = ctx.platform === 'win32' ? path.win32 : path.posix;
+  const beside = P.join(P.dirname(source), name);
+  if (!lstat(P.isAbsolute(beside) ? beside : P.join(ctx.cwd, beside))) return '';
+  const file = confinedPath(beside, ctx);
+  let text;
+  try {
+    if (fs.statSync(file).size > MAX_BYTES) throw new Refuse(2, name + ' exceeds the size limit; contents omitted');
+    text = readText(file);
+  } catch (e) {
+    if (e instanceof Refuse) throw e;
+    throw new Refuse(3, 'cannot read ' + name + '; contents omitted');
+  }
+  const [first, ...rest] = text.split('\n');
+  if (first !== heading || !rest.join('').trim()) {
+    throw new Refuse(2, name + ': the first line must be "' + heading + '", with the rules after it');
+  }
+  return pyRstrip(text) + '\n';
 }
 
 /**
@@ -584,9 +621,10 @@ export function planJson(profile) {
  * global/profile/locales (a test passes a synthetic one).
  * @param {any} profile a plain, validated profile
  * @param {string} [root]
+ * @param {string} [own] the developer's own rules (ownRules), appended to both briefs
  * @returns {Record<string, string>}
  */
-export function compileProfile(profile, root = ROOT) {
+export function compileProfile(profile, root = ROOT, own = '') {
   const conversation = profile.conversation;
   const interaction = profile.interaction;
   const locale = conversation.language;
@@ -642,10 +680,11 @@ export function compileProfile(profile, root = ROOT) {
     : "# No notice overrides: use the components' built-in English messages.\n";
   // A desktop handoff includes the floor, not merely the personal preferences.
   const floor = readText(path.join(root, 'global', 'AGENTS.md'));
+  const rules = own ? '\n' + own : '';
   return {
-    'AGENTS.md': '<!-- ' + marker + ' -->\n\n' + body,
+    'AGENTS.md': '<!-- ' + marker + ' -->\n\n' + body + rules,
     'clipboard.conf': '# ' + marker + '\n' + notices,
-    'desktop-instructions.md': '<!-- ' + marker + ' -->\n\n' + pyRstrip(floor) + '\n\n' + body,
+    'desktop-instructions.md': '<!-- ' + marker + ' -->\n\n' + pyRstrip(floor) + '\n\n' + body + rules,
     'profile-plan.json': planJson(profile) + '\n',
   };
 }
@@ -752,6 +791,7 @@ export function run(argv, io) {
     const needsOutput = command === 'render' || command === 'check';
     if (needsOutput !== (output !== undefined)) throw new Refuse(2, '--output is required only for render and check');
     const profile = plain(loadProfile(/** @type {string} */ (source), ctx));
+    const own = ownRules(/** @type {string} */ (source), ctx);
     if (command === 'validate') {
       io.out('OK: valid preference profile; no installation or permission grant\n');
     } else if (command === 'plan') {
@@ -759,7 +799,7 @@ export function run(argv, io) {
     } else {
       let compiled;
       try {
-        compiled = compileProfile(profile);
+        compiled = compileProfile(profile, ROOT, own);
       } catch {
         throw new IoFailure('compile');
       }
@@ -786,7 +826,7 @@ export function run(argv, io) {
 }
 
 /**
- * The profile compiler's own command line: no longer an mhw subcommand (#596). The owner regenerates an
+ * The profile compiler's own command line: no longer a phw subcommand (#596). The owner regenerates an
  * overlay with it, and the CI byte-for-byte check of the committed overlay runs it, as
  * `node src/commands/profile.js` (SCRIPT_PROG).
  * @param {string[]} argv
@@ -803,7 +843,7 @@ export function main(argv, env) {
 }
 
 // Run as a script (`node src/commands/profile.js check --source ... --output ...`): the CI byte-for-byte
-// check of the committed overlay and the suites' process-boundary runner, since `mhw profile` left the CLI.
+// check of the committed overlay and the suites' process-boundary runner, since `phw profile` left the CLI.
 function isEntry() {
   try {
     return fs.realpathSync(process.argv[1] || '') === fs.realpathSync(fileURLToPath(import.meta.url));

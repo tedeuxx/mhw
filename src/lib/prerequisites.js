@@ -1,4 +1,4 @@
-// The prerequisites section of mhw check (Issue #89), moved from global/prerequisites.py (#494, S23 of
+// The prerequisites section of phw check (Issue #89), moved from global/prerequisites.py (#494, S23 of
 // #470): check-only, never applies anything.
 //
 // Reads the versioned declaration global/prerequisites.json and reports, per item: present or missing,
@@ -18,7 +18,7 @@
 // SonarCloud project lookup when the overlay names a project key. A credential is never read from anywhere
 // but the environment, never printed and never written. No probe child gets one: every variable a
 // declared item names as its auth.env is removed from a probe's environment (withoutTokens, #494; the
-// Python original passed them on). The GET starts no process. The installers' --check that mhw check runs
+// Python original passed them on). The GET starts no process. The installers' --check that phw check runs
 // before this section inherits the caller's environment, as before.
 //
 // Owner-specific values live in the untracked overlay file prerequisites.local.json (gitignored by
@@ -33,6 +33,7 @@
 // absolute path. node: modules only.
 import fs from 'node:fs';
 import path from 'node:path';
+import { overlayDir as overlayIn } from './admin-paths.js';
 import { fileURLToPath } from 'node:url';
 import { onPath } from './onpath.js';
 import { runAbsolute } from './run.js';
@@ -56,7 +57,7 @@ const LOOPBACK_HOST = '127.0.0.1';
 // from the declaration. Agent harnesses get --version only: nothing here can reach a model.
 /** @type {Record<string, { version?: string[], path?: string[] }>} */
 export const COMMANDS = Object.freeze({
-  // codex and kiro-cli: mhw declares neither, but a declaration of the owner's own may still name them.
+  // codex and kiro-cli: phw declares neither, but a declaration of the owner's own may still name them.
   claude: { version: ['--version'] }, codex: { version: ['--version'] },
   'kiro-cli': { version: ['--version'] }, gh: { version: ['--version'] },
   git: { version: ['--version'] }, jq: { version: ['--version'] },
@@ -201,11 +202,7 @@ export function loadDeclaration(p) {
 }
 
 /** The overlay directory, or null for none. @param {Env} env */
-export function overlayDir(env) {
-  const value = env.WORKSTATION_OVERLAY;
-  if (value === 'none' || value === '') return null;
-  return value ?? path.join(ROOT, 'overlay');
-}
+export const overlayDir = (env) => overlayIn(env, ROOT);
 
 /** pathlib's is_file(). @param {string} p */
 function isFile(p) {

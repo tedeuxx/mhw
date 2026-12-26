@@ -1,6 +1,6 @@
 // The owner-action queue (ADR-0035, decision 9), moved from global/owner_actions.py (#493, S22 of #470):
-// how many OPEN issues in the mhw repository carry the `owner-action` label, for `mhw status` and
-// `mhw status --summary`.
+// how many OPEN issues in the phw repository carry the `owner-action` label, for `phw status` and
+// `phw status --summary`.
 //
 // Read-only and REST, through `gh api` (#680): a Claude Code cloud session refuses gh's GraphQL commands
 // (`gh issue list` and `gh label list` among them) and serves `gh api`. The open issues with the label are
@@ -15,11 +15,11 @@ import os from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { onPath } from '../onpath.js';
 
-export const REPO = 'tedeuxx/mhw';
+export const REPO = 'tedeuxx/phw';
 export const LABEL = 'owner-action';
 export const TIMEOUT = 5; // seconds, per gh call
 export const PAGE = 100; // entries per page, the most the endpoint serves
-export const MAX_PAGES = 20; // a gh that never serves a short page must not hold `mhw status` for ever
+export const MAX_PAGES = 20; // a gh that never serves a short page must not hold `phw status` for ever
 export const AUTH_EXIT = 4; // gh's documented exit code for "authentication required" (measured with gh 2.93.0)
 
 /** @typedef {Record<string, string | undefined>} Env */
@@ -81,7 +81,7 @@ export function failure(code, err) {
 }
 
 /**
- * [count, reason]. count is a number when read, else null and reason says why. Never throws: `mhw status`
+ * [count, reason]. count is a number when read, else null and reason says why. Never throws: `phw status`
  * must exit 0 whatever gh does. Anything not classified reads as "gh output not understood"; the error
  * text is never shown.
  * @param {{ gh?: string | null, timeout?: number, env?: Env }} [o]

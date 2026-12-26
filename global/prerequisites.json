@@ -1,5 +1,5 @@
 {
-  "description": "Prerequisite tools and subscriptions of the managed workstation and its delivery lanes (Issue #89). Generic: no account, project key or credential value. Read by src/lib/prerequisites.js for mhw check; check-only, nothing here is ever applied. Owner-specific values (active lanes, repositories, Sonar project keys) go in the untracked overlay/prerequisites.local.json.",
+  "description": "Prerequisite tools and subscriptions of the managed workstation and its delivery lanes (Issue #89). Generic: no account, project key or credential value. Read by src/lib/prerequisites.js for phw check; check-only, nothing here is ever applied. Owner-specific values (active lanes, repositories, Sonar project keys) go in the untracked overlay/prerequisites.local.json.",
   "schema": 1,
   "lanes": {
     "workstation": "use the agent harnesses under the managed configuration",
@@ -78,15 +78,15 @@
     {"id": "admin-layer", "name": "macOS admin account (managed settings)", "category": "os-feature", "os": ["Darwin"],
      "required": "required", "lanes": {"workstation": "required"},
      "presence": {"kind": "manual"},
-     "manual": "An administrator account: ./mhw install asks for its password once, for the system-wide protections"},
+     "manual": "An administrator account: ./phw install asks for its password once, for the system-wide protections"},
     {"id": "bracketed-paste", "name": "Terminal with bracketed paste", "category": "os-feature",
      "required": "required", "lanes": {"workstation": "required"},
      "presence": {"kind": "manual"},
-     "manual": "Any current terminal enables it; the paste wrapper that relied on it (ADR-0011) was removed by #590, so no mhw control reads it now"},
+     "manual": "Any current terminal enables it; the paste wrapper that relied on it (ADR-0011) was removed by #590, so no phw control reads it now"},
     {"id": "node", "name": "Node.js with npm", "category": "local-tool",
      "required": "required", "lanes": {"workstation": "required", "delivery": "required", "site": "required"},
      "presence": {"commands": ["node"]}, "version": {"args": ["--version"], "minimum": "26"},
-     "manual": "Node.js 26 or later with npm, the engines.node floor mhw runs on (D11 of the Node runtime requirements): https://nodejs.org/en/download"},
+     "manual": "Node.js 26 or later with npm, the engines.node floor phw runs on (D11 of the Node runtime requirements): https://nodejs.org/en/download"},
     {"id": "terraform", "name": "Terraform CLI", "category": "local-tool",
      "required": "optional", "lanes": {"site": "required"},
      "presence": {"commands": ["terraform"]}, "version": {"args": ["version"], "minimum": "1.9"},
@@ -118,10 +118,10 @@
     {"id": "chrome-devtools-mcp", "name": "chrome-devtools-mcp with Google Chrome", "category": "local-tool",
      "required": "optional", "lanes": {"content": "optional"},
      "presence": {"kind": "manual"},
-     "manual": "Optional browser MCP; Google Chrome and Node.js (npx), plus the chrome-devtools server mhw install renders (ADR-0038)"},
+     "manual": "Optional browser MCP; Google Chrome and Node.js (npx), plus the chrome-devtools server phw install renders (ADR-0038)"},
     {"id": "container-runtime", "name": "Docker or Podman", "category": "local-tool",
      "required": "optional", "lanes": {"workstation": "optional"},
      "presence": {"commands": ["docker", "podman"]}, "version": {"args": ["--version"]},
-     "manual": "Optional; mhw starts no container itself. The local run of the portable tests needs one: https://podman.io/docs/installation or https://docs.docker.com/get-docker/"}
+     "manual": "Optional; phw starts no container itself. The local run of the portable tests needs one: https://podman.io/docs/installation or https://docs.docker.com/get-docker/"}
   ]
 }

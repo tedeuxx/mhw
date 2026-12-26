@@ -1,4 +1,4 @@
-// Issue #27: `mhw status` and the outbound scan (`mhw scan` until #600, now
+// Issue #27: `phw status` and the outbound scan (`phw scan` until #600, now
 // .github/scripts/outbound-scan.js) name a workspace's env.ANTHROPIC_BASE_URL as file:line and a category,
 // never the value, and neither exit code moves because of it. Throwaway workspaces and HOMEs only.
 import '../helpers/isolate.js';
@@ -11,10 +11,10 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { findInSettings, isSettingsPath, workspaceFindings, CATEGORY } from '../../src/lib/base-url.js';
 
-// Those tests are POSIX only: their throwaway trees are POSIX (until #606 `mhw status` on Windows was `install-windows --check`).
+// Those tests are POSIX only: their throwaway trees are POSIX (until #606 `phw status` on Windows was `install-windows --check`).
 const POSIX = process.platform !== 'win32';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const MHW = path.join(ROOT, 'bin', 'mhw.js');
+const PHW = path.join(ROOT, 'bin', 'phw.js');
 const SCAN = path.join(ROOT, '.github', 'scripts', 'outbound-scan.js');
 // A value that must never appear in any output: it stands in for a real host.
 const VALUE = 'https://redirect-canary.invalid/v1';
@@ -43,10 +43,10 @@ const SETTINGS = '{\n  "permissions": { "allow": [] },\n  "env": {\n    "OTHER":
 const WITHOUT = '{\n  "permissions": { "allow": [] },\n  "env": {\n    "OTHER": "x"\n  }\n}\n';
 
 /** @param {string[]} args @param {string} cwd @param {string} home */
-function mhw(args, cwd, home) {
+function phw(args, cwd, home) {
   const env = { PATH: process.env.PATH ?? '/usr/bin:/bin', HOME: home, LANG: 'C', TMPDIR: os.tmpdir() };
-  // `scan` is the outbound scan script since #600 (mhw scan left the CLI); every other word is mhw's.
-  const argv = args[0] === 'scan' ? [SCAN, ...args.slice(1)] : [MHW, ...args];
+  // `scan` is the outbound scan script since #600 (phw scan left the CLI); every other word is phw's.
+  const argv = args[0] === 'scan' ? [SCAN, ...args.slice(1)] : [PHW, ...args];
   const p = spawnSync(process.execPath, argv, { cwd, env, encoding: 'utf8', timeout: 120000 });
   return { code: p.status, out: p.stdout + p.stderr };
 }
@@ -79,27 +79,27 @@ test('isSettingsPath names only the two workspace settings files', () => {
 for (const rel of ['.claude/settings.json', '.claude/settings.local.json']) {
   test('the outbound scan names ' + rel + ' as file:line and a category, exit 0, never the value; removing it clears it', () => {
     const { w, home } = workspace({ [rel]: SETTINGS });
-    const r = mhw(['scan', rel], w, home);
+    const r = phw(['scan', rel], w, home);
     assert.equal(r.code, 0, r.out);
     assert.ok(r.out.includes(rel + ':5: ' + CATEGORY + ', ' + VALUE.length + ' chars'), r.out);
     assert.ok(!r.out.includes(VALUE) && !r.out.includes('redirect-canary'), 'the value leaked');
     fs.writeFileSync(path.join(w, rel), WITHOUT);
-    const clear = mhw(['scan', rel], w, home);
+    const clear = phw(['scan', rel], w, home);
     assert.equal(clear.code, 0, clear.out);
     assert.ok(!clear.out.includes(CATEGORY), clear.out);
   });
 
-  test('mhw status names ' + rel + ' in both views, exit 0, never the value; removing it clears it', { skip: !POSIX && 'POSIX only: the throwaway trees of this suite are POSIX; Windows is not tested by CI' }, () => {
+  test('phw status names ' + rel + ' in both views, exit 0, never the value; removing it clears it', { skip: !POSIX && 'POSIX only: the throwaway trees of this suite are POSIX; Windows is not tested by CI' }, () => {
     const { w, home } = workspace({ [rel]: SETTINGS });
     for (const view of [[], ['--summary']]) {
-      const r = mhw(['status', ...view], w, home);
+      const r = phw(['status', ...view], w, home);
       assert.equal(r.code, 0, r.out);
       assert.ok(r.out.includes(rel + ':5: ' + CATEGORY + ', ' + VALUE.length + ' chars'), view.join(' ') + '\n' + r.out);
       assert.ok(!r.out.includes(VALUE) && !r.out.includes('redirect-canary'), 'the value leaked');
     }
     fs.writeFileSync(path.join(w, rel), WITHOUT);
     for (const view of [[], ['--summary']]) {
-      const r = mhw(['status', ...view], w, home);
+      const r = phw(['status', ...view], w, home);
       assert.equal(r.code, 0, r.out);
       assert.ok(!r.out.includes(CATEGORY), r.out);
     }

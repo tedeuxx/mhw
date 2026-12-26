@@ -1,4 +1,4 @@
-// mhw mcp check (#595): the MCP connection test, `mhw status --mcp-connect[=SECONDS]` until v11, moved
+// phw mcp check (#595): the MCP connection test, `phw status --mcp-connect[=SECONDS]` until v11, moved
 // to its own command with the same lines and exit contract: 0 when every set member answers, 1 when one
 // fails, 2 on a usage error. The check itself (src/commands/mcp-connect.js) is held by connect.test.js; this
 // file holds the command around it. Throwaway HOMEs; every server is the synthetic stub
@@ -17,7 +17,7 @@ import { USAGE } from '../../src/commands/usage.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const RENDER = path.join(ROOT, 'src', 'render', 'mcp.js');
-const MHW = path.join(ROOT, 'bin', 'mhw.js');
+const PHW = path.join(ROOT, 'bin', 'phw.js');
 const STUB = path.join(ROOT, 'test', 'helpers', 'mcp-connect-stub.js');
 const NODE = process.execPath;
 const POSIX_ONLY = process.platform === 'win32' && 'the connection check is not available on Windows';
@@ -27,7 +27,7 @@ const { mkHome, writeSource, cleanEnv, targets, data } = mcpHomes(box.dir, RENDE
 /** @param {string} h */
 const configure = (h) => configureByHand(path.join(data(h), 'local-overlay', 'mcp-servers.json'), Object.values(targets(h)));
 /** @param {string[]} args @param {Record<string, string>} env */
-const mhw = (args, env) => spawnSync(NODE, [MHW, ...args], { env, cwd: box.dir, encoding: 'utf8', timeout: 120000 });
+const phw = (args, env) => spawnSync(NODE, [PHW, ...args], { env, cwd: box.dir, encoding: 'utf8', timeout: 120000 });
 // Claude Code, and the Claude desktop app where it is published (macOS here).
 const SURFACES = process.platform === 'darwin' ? 2 : 1;
 
@@ -45,17 +45,17 @@ test('a bad argument is a usage error (exit 2) that starts nothing', () => {
     /** @type {string[]} */
     const out = [];
     assert.equal(K.main([bad], {}, { err: (l) => err.push(l), out: (l) => out.push(l) }), 2, bad);
-    assert.deepEqual(err, ['mhw: unknown argument for mcp check: ' + bad, K.USAGE], bad);
+    assert.deepEqual(err, ['phw: unknown argument for mcp check: ' + bad, K.USAGE], bad);
     assert.deepEqual(out, [], bad);
   }
 });
 
-test('mhw mcp check: all set members ok exits 0; a failing member exits 1; --timeout bounds a hung one', { skip: POSIX_ONLY }, () => {
+test('phw mcp check: all set members ok exits 0; a failing member exits 1; --timeout bounds a hung one', { skip: POSIX_ONLY }, () => {
   const h = mkHome('home-check');
   const ok = { command: NODE, args: [STUB, 'ok', path.join(h, 'pid-ok')] };
   writeSource(h, { version: 1, active_set: {}, servers: { 's-ok': ok } });
   configure(h);
-  let p = mhw(['mcp', 'check'], cleanEnv(h));
+  let p = phw(['mcp', 'check'], cleanEnv(h));
   assert.equal(p.status, 0, p.stdout + p.stderr);
   const lines = p.stdout.trimEnd().split('\n');
   assert.equal(lines.length, SURFACES, p.stdout);
@@ -65,7 +65,7 @@ test('mhw mcp check: all set members ok exits 0; a failing member exits 1; --tim
 
   writeSource(h, { version: 1, active_set: {}, servers: { 's-ok': ok, 's-exit': { command: NODE, args: [STUB, 'exit', path.join(h, 'pid-exit')] } } });
   configure(h);
-  p = mhw(['mcp', 'check', '--timeout=5'], cleanEnv(h));
+  p = phw(['mcp', 'check', '--timeout=5'], cleanEnv(h));
   assert.equal(p.status, 1, p.stdout + p.stderr);
   assert.ok(p.stdout.includes('s-exit: fail: exited 3'), p.stdout);
   assert.ok(p.stdout.includes('s-ok: ok'), p.stdout);
@@ -73,33 +73,33 @@ test('mhw mcp check: all set members ok exits 0; a failing member exits 1; --tim
   writeSource(h, { version: 1, active_set: {}, servers: { 's-hang': { command: NODE, args: [STUB, 'hang', path.join(h, 'pid-hang')] } } });
   configure(h);
   const t0 = Date.now();
-  p = mhw(['mcp', 'check', '--timeout=1'], cleanEnv(h));
+  p = phw(['mcp', 'check', '--timeout=1'], cleanEnv(h));
   assert.equal(p.status, 1, p.stdout + p.stderr);
   assert.ok(p.stdout.includes('s-hang: fail: timeout'), p.stdout);
   assert.ok(Date.now() - t0 < 30000, 'the 1-second timeout held');
 });
 
-test('mhw mcp check with no active set declared checks nothing and exits 0', { skip: POSIX_ONLY }, () => {
+test('phw mcp check with no active set declared checks nothing and exits 0', { skip: POSIX_ONLY }, () => {
   const h = mkHome('home-check-none');
   writeSource(h, { version: 1, servers: { 's-ok': { command: '/bin/echo' } } });
-  const p = mhw(['mcp', 'check'], cleanEnv(h));
+  const p = phw(['mcp', 'check'], cleanEnv(h));
   assert.equal(p.status, 0, p.stdout + p.stderr);
   assert.equal(p.stdout, '  mcp connect      MCP connect: no active set is declared, so there is nothing to check\n');
 });
 
 test('the help shows mcp check and no mcp render', () => {
   const h = mkHome('home-check-help');
-  const p = mhw(['mcp', '--help'], cleanEnv(h));
+  const p = phw(['mcp', '--help'], cleanEnv(h));
   assert.equal(p.status, 0);
-  assert.match(p.stdout, /^usage: mhw mcp {2,}say what will change/);
-  assert.match(p.stdout, /mhw mcp check \[--timeout=SECONDS\] +connection test/);
+  assert.match(p.stdout, /^usage: phw mcp {2,}say what will change/);
+  assert.match(p.stdout, /phw mcp check \[--timeout=SECONDS\] +connection test/);
   assert.doesNotMatch(p.stdout + USAGE, /mcp (render|launch)/, 'launch is internal (#750)');
-  assert.match(USAGE, /\.\/mhw mcp {2,}the MCP step of mhw install alone/);
-  assert.match(USAGE, /\.\/mhw mcp check \[--timeout=SECONDS\] connection test/);
+  assert.match(USAGE, /\.\/phw mcp {2,}the MCP step of phw install alone/);
+  assert.match(USAGE, /\.\/phw mcp check \[--timeout=SECONDS\] connection test/);
   assert.doesNotMatch(USAGE, /mcp render/);
   assert.ok(!USAGE.includes('--mcp-connect['), 'the help no longer offers status --mcp-connect');
-  const help = mhw(['--help'], cleanEnv(h));
+  const help = phw(['--help'], cleanEnv(h));
   assert.equal(help.status, 0);
   // One usage on every OS since #606 (the Windows usage left src/cli.js with its router).
-  assert.ok(help.stdout.includes('./mhw mcp check [--timeout=SECONDS] connection test'), help.stdout);
+  assert.ok(help.stdout.includes('./phw mcp check [--timeout=SECONDS] connection test'), help.stdout);
 });

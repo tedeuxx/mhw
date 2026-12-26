@@ -4,7 +4,8 @@
   [PR #601](https://github.com/tedeuxx/mhw/pull/601#issuecomment-7110437425): «Ratificado»). The decision is his ruling of 2026-11-23 on
   [Issue #579](https://github.com/tedeuxx/mhw/issues/579); the text was written by `agents-lead`.
   Ratified as ADR-0046; renumbered to 0061 on 2026-12-09, when `rc/next` had given 0046 to another record
-  (the delivery gates as a reusable GitHub Action) before this one merged. The decision is unchanged.
+  (the delivery gates as a reusable GitHub Action) before this one merged. ~~The decision is unchanged.~~ Ended on
+  2026-12-26: there is no mirror any more; see the last amendment.
 - **Date:** 2026-11-23
 - **Deciders:** the owner (the premise and the ruling); written by `agents-lead`, the lens for the
   `loop` lane
@@ -204,6 +205,22 @@ git grep -l -i -E 'retired plugin|plugin.{0,20}retired' d0a3c5d34202d390f1db33ba
   commands (14 lines carry `#393`, for example, beside others such as `#409`) keep their meaning in the
   plugin repository; [`docs/loop-issue-transfer-map.md`](../loop-issue-transfer-map.md) maps the
   transferred ones. Only the agent briefs' `#393` was renamed.
+
+## Amendment 2026-12-26: there is no mirror
+
+The owner abandoned `tadeumendonca-skills`: "I want to abandon the old repository", "I only want to keep phw" (translated
+from Portuguese; [decision 83](../mhw-product-requirements-document-project.md#0c-revision-7-a-governance-reference-another-developer-can-adopt-2026-12-26)).
+The plugin form of the method is generated inside this repository, in `plugins/phw/`
+([ADR-0079](0079-a-generated-plugin-carries-phw-into-project-threads.md)).
+
+- The rule of this record ends: no method file describes a mirror. None did when this was written, because the notices
+  had already left with the hooks they described.
+- `test/render/mirror-notice.test.js`, which held the notice's wording, is replaced by `test/render/one-source.test.js`:
+  no agent, skill or glossary text names the old repository or speaks of a plugin's hooks as something beside it.
+- The gate's hold 2 still recognises the old plugin's manifest as the sign of a method repository. That is part of
+  what the gate may decide alone, so it is not changed here.
+- `phw status` and `phw install` still report that plugin when it is enabled, because a machine may still have it.
+- The evidence above stays as a record. Archiving the repository on GitHub keeps its links readable.
 
 ## Links
 

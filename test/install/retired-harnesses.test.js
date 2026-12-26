@@ -1,8 +1,8 @@
-// #756: Codex and Kiro are no longer supported. `mhw install` writes nothing for either and removes what earlier
+// #756: Codex and Kiro are no longer supported. `phw install` writes nothing for either and removes what earlier
 // releases installed for them. The home under test is built by running the previous release itself (v11.4.0, from
 // git: test/helpers/previous-release.js), so the cleanup is held to that code's real output. Everything runs in a
 // throwaway HOME and a throwaway administrator root; POSIX only, like the installers under test. The home is
-// built once, at one path (mhw's records name absolute paths), and copied back before each test.
+// built once, at one path (phw's records name absolute paths), and copied back before each test.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -19,14 +19,14 @@ import { editMember, JsonEditError } from '../../src/lib/json-edit.js';
 import { codexConfig, planRetire, retireHarnesses } from '../../src/render/retired-harnesses.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const BIN = path.join(ROOT, 'bin', 'mhw.js');
+const BIN = path.join(ROOT, 'bin', 'phw.js');
 const NAME = 'personal-multi-harness-workstation-configuration';
 const MARKER = 'managed-by: ' + NAME;
 const POSIX = process.platform !== 'win32';
 const base = POSIX ? fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 's756-'))) : '';
 /**
- * Remove a tree a program that mhw started may still be writing in (seen once in CI, ENOTEMPTY after a
- * `mhw status`; the writer was not identified). The retry is bounded; what outlasts it still fails the test.
+ * Remove a tree a program that phw started may still be writing in (seen once in CI, ENOTEMPTY after a
+ * `phw status`; the writer was not identified). The retry is bounded; what outlasts it still fails the test.
  * @param {string} dir
  */
 const remove = (dir) => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
@@ -47,7 +47,7 @@ const adminFiles = {
 };
 /** @type {Record<string, string>} */
 const env = { PATH: path.dirname(process.execPath) + ':/usr/bin:/bin', HOME: home, WORKSTATION_MANAGED_ROOT: admin, TMPDIR: path.join(base, 'tmp'), SHELL: '/bin/sh', LANG: 'C',
-  // `mhw status` runs the real gh where there is one; a newer gh may leave a telemetry process writing in HOME.
+  // `phw status` runs the real gh where there is one; a newer gh may leave a telemetry process writing in HOME.
   GH_TELEMETRY: 'false',
   // No prerequisite: which programs this machine carries is not under test.
   WORKSTATION_PREREQUISITES: path.join(base, 'prerequisites.json') };
@@ -57,7 +57,7 @@ function run(entry, args, more = {}) {
   const p = spawnSync(process.execPath, [entry, ...args], { env: { ...env, ...more }, encoding: 'utf8', timeout: 300000 });
   return { code: p.status, signal: p.signal, out: p.stdout + p.stderr };
 }
-const mhw = (/** @type {string[]} */ ...args) => run(BIN, args);
+const phw = (/** @type {string[]} */ ...args) => run(BIN, args);
 
 const H = (/** @type {string} */ rel) => path.join(home, rel);
 const read = (/** @type {string} */ f) => fs.readFileSync(f, 'utf8');
@@ -83,14 +83,14 @@ function snapshot(...dirs) {
   return out;
 }
 const HARNESS_DIRS = () => ['.codex', '.kiro', '.agents'].map(H);
-/** The files under either harness's directories, or their admin ones, that still hold mhw's marker. */
+/** The files under either harness's directories, or their admin ones, that still hold phw's marker. */
 const marked = () => [...Object.keys(snapshot(...HARNESS_DIRS())), adminFiles.codex, adminFiles.kiro]
   .filter((f) => !f.includes('.pmhwc-') && fs.existsSync(f) && read(f).includes(MARKER));
 /** The backup directories, oldest first. */
 const backups = () => (fs.existsSync(path.join(data, 'retired-harnesses')) ? fs.readdirSync(path.join(data, 'retired-harnesses')).sort() : []);
 const lines = (/** @type {string} */ out, /** @type {RegExp} */ re) => out.split('\n').filter((l) => re.test(l));
 
-// The owner's own files, there before mhw ever ran.
+// The owner's own files, there before phw ever ran.
 const OWN = {
   '.codex/config.toml': '# mine\nmodel = "my-model"\n\n[mcp_servers.own]\ncommand = "x"\n',
   '.codex/prompts/mine.md': 'my prompt\n',
@@ -108,7 +108,7 @@ before(() => {
   for (const [f, text] of Object.entries(OWN)) put(H(f), text);
   const r = run(/** @type {string} */ (old), ['install', '--yes', '--method']);
   assert.equal(r.code, 0, r.out);
-  // The home is what the test says it is: mhw's files for both harnesses, in every place it wrote them.
+  // The home is what the test says it is: phw's files for both harnesses, in every place it wrote them.
   for (const f of ['.codex/AGENTS.md', '.codex/rules/workstation-deny-floor.rules', '.codex/rules/workstation-allow-list.rules',
     '.codex/workstation.config.toml', '.codex/agents/developer.toml', '.agents/skills/scm/SKILL.md', '.kiro/steering/workstation-global-brief.md',
     '.kiro/agents/workstation.json', '.kiro/agents/developer.json', '.kiro/skills/scm/SKILL.md', '.kiro/hooks/' + NAME + '-pattern-check.json',
@@ -127,37 +127,37 @@ function fresh() {
 
 test('check and status name what is left in one line per layer, with the command that clears it, and nothing else about either harness', { skip }, () => {
   fresh();
-  const c = mhw('check');
+  const c = phw('check');
   assert.equal(c.code, 1, c.out);
   const said = lines(c.out, /codex|kiro/i);
   assert.equal(said.length, 2, said.join('\n'));
-  assert.match(said[0], /^STALE {3}Codex and Kiro, no longer supported: \d+ file\(s\) still hold what an earlier release installed; .*mhw install clears them$/);
-  assert.match(said[1], /^STALE {3}Codex and Kiro admin files: no longer supported, .*mhw install removes .*requirements\.toml and .*managed-settings\.json$/);
-  const s = lines(mhw('status').out, /codex|kiro/i);
+  assert.match(said[0], /^STALE {3}Codex and Kiro, no longer supported: \d+ file\(s\) still hold what an earlier release installed; .*phw install clears them$/);
+  assert.match(said[1], /^STALE {3}Codex and Kiro admin files: no longer supported, .*phw install removes .*requirements\.toml and .*managed-settings\.json$/);
+  const s = lines(phw('status').out, /codex|kiro/i);
   assert.equal(s.length, 2, s.join('\n'));
-  assert.match(s[0], /^ {2}leftovers {8}.*mhw install clears them/);
-  assert.match(s[1], /^ {2}leftovers {8}Codex and Kiro admin files: .*mhw install removes /);
+  assert.match(s[0], /^ {2}leftovers {8}.*phw install clears them/);
+  assert.match(s[1], /^ {2}leftovers {8}Codex and Kiro admin files: .*phw install removes /);
 });
 
-test('install removes everything mhw wrote for Codex and Kiro in both layers, says so, keeps a private copy of each, and a second run does nothing', { skip }, () => {
+test('install removes everything phw wrote for Codex and Kiro in both layers, says so, keeps a private copy of each, and a second run does nothing', { skip }, () => {
   fresh();
   const was = snapshot(...HARNESS_DIRS());
   const wasAdmin = Object.fromEntries(Object.values(adminFiles).map((f) => [f, read(f)]));
-  const r = mhw('install', '--yes');
+  const r = phw('install', '--yes');
   assert.equal(r.code, 0, r.out);
   assert.deepEqual(marked(), []);
   for (const f of Object.values(adminFiles)) assert.ok(!fs.existsSync(f), f);
   assert.ok(!fs.existsSync(path.dirname(adminFiles.codex)), 'the emptied admin directory goes too');
-  // The owner's files, and mhw's own earlier backups of them, are all that is left.
+  // The owner's files, and phw's own earlier backups of them, are all that is left.
   assert.deepEqual(Object.keys(snapshot(...HARNESS_DIRS())).filter((f) => !f.includes('.pmhwc-')).map((f) => path.relative(home, f)).sort(), Object.keys(OWN).sort());
   assert.equal(read(H('.codex/config.toml')), OWN['.codex/config.toml'], 'the replaced model is back, the pinned effort and the servers are gone');
   for (const f of /** @type {const} */ (['.codex/prompts/mine.md', '.kiro/settings/permissions.yaml', '.agents/skills/mine/SKILL.md'])) assert.equal(read(H(f)), OWN[f], f);
   for (const f of /** @type {const} */ (['.kiro/settings/mcp.json', '.kiro/settings/cli.json'])) assert.deepEqual(JSON.parse(read(H(f))), JSON.parse(OWN[f]), f);
   // What it says.
   assert.match(r.out, /^ *RETIRED .*\.codex\/config\.toml: .*model back to "my-model"; model_reasoning_effort removed/m);
-  assert.match(r.out, /^ *RETIRED \d+ file\(s\) mhw had installed for Codex and Kiro removed/m);
-  assert.match(r.out, /^ *RETIRED 2 system-wide file\(s\) mhw had installed for Codex and Kiro/m);
-  assert.match(r.out, /do not rely on mhw to protect either one\. The deny rules, hooks and brief removed here no longer apply;/);
+  assert.match(r.out, /^ *RETIRED \d+ file\(s\) phw had installed for Codex and Kiro removed/m);
+  assert.match(r.out, /^ *RETIRED 2 system-wide file\(s\) phw had installed for Codex and Kiro/m);
+  assert.match(r.out, /do not rely on phw to protect either one\. The deny rules, hooks and brief removed here no longer apply;/);
   // The copies: private, and byte for byte what was there.
   assert.deepEqual(backups(), ['1']);
   const dir = path.join(data, 'retired-harnesses', '1');
@@ -173,23 +173,23 @@ test('install removes everything mhw wrote for Codex and Kiro in both layers, sa
     assert.equal(read(copy), text);
     assert.equal((fs.statSync(copy).mode & 0o777).toString(8), '600');
   }
-  // mhw's own records name neither harness any more.
+  // phw's own records name neither harness any more.
   for (const f of Object.keys(snapshot(data)).filter((x) => x.endsWith('.json') && !x.includes('retired-harnesses') && !x.includes('/method/'))) {
     assert.doesNotMatch(read(f), /codex|kiro/i, f);
   }
   // Settled: nothing more to say or do.
-  const c = mhw('check');
+  const c = phw('check');
   assert.equal(c.code, 0, c.out);
   assert.deepEqual(lines(c.out, /codex|kiro/i), []);
-  assert.deepEqual(lines(mhw('status').out, /codex|kiro/i), []);
+  assert.deepEqual(lines(phw('status').out, /codex|kiro/i), []);
   const settled = snapshot(...HARNESS_DIRS(), admin, path.join(data, 'retired-harnesses'));
-  const again = mhw('install', '--yes');
+  const again = phw('install', '--yes');
   assert.equal(again.code, 0, again.out);
   assert.doesNotMatch(again.out, /RETIRED|LEFT|codex|kiro/i);
   assert.deepEqual(snapshot(...HARNESS_DIRS(), admin, path.join(data, 'retired-harnesses')), settled);
 });
 
-test('in a shared file only mhw\'s bytes go: the owner\'s formatting, comments, line endings and later edits stay', { skip }, () => {
+test('in a shared file only phw\'s bytes go: the owner\'s formatting, comments, line endings and later edits stay', { skip }, () => {
   fresh();
   const toml = read(H('.codex/config.toml'));
   const block = /\n# >>> managed-by[\s\S]*?# <<< managed-by[^\n]*\n/.exec(toml)?.[0] || '';
@@ -201,7 +201,7 @@ test('in a shared file only mhw\'s bytes go: the owner\'s formatting, comments, 
   put(H('.kiro/settings/cli.json'), cli.replace('{', '{\n\t"mine" : 1.0,'));
   const yaml = read(H('.kiro/settings/permissions.yaml'));
   put(H('.kiro/settings/permissions.yaml'), '# my rules\n' + yaml + '  # added later\n  - capability: "shell"\n    effect: "allow"\n    match: ["ls *"]\n');
-  const r = mhw('install', '--yes');
+  const r = phw('install', '--yes');
   assert.equal(r.code, 0, r.out);
   assert.equal(read(H('.codex/config.toml')), '# mine\r\nmodel = "my-model"\r\n\r\n[mcp_servers.own]\r\ncommand = "x"\r\n\r\n[mcp_servers.later]\r\ncommand   = "y" # mine, no newline after it');
   assert.equal(read(H('.kiro/settings/mcp.json')), '{"mcpServers": {"own": {"command":"x",  "args":[]}},\n "z": 1.50, "e": "\\u00e9"}');
@@ -212,16 +212,16 @@ test('in a shared file only mhw\'s bytes go: the owner\'s formatting, comments, 
 test('a pin the owner changed since is his: it stays, and is named', { skip }, () => {
   fresh();
   put(H('.codex/config.toml'), read(H('.codex/config.toml')).replace(/^model = .*$/m, 'model = "his-later-choice"'));
-  const r = mhw('install', '--yes');
+  const r = phw('install', '--yes');
   assert.equal(r.code, 0, r.out);
   const now = read(H('.codex/config.toml'));
   assert.match(now, /^model = "his-later-choice"$/m);
   assert.doesNotMatch(now, /model_reasoning_effort/);
-  assert.match(r.out, /LEFT {4}.*config\.toml: model holds a value of yours, not mhw's; kept/);
-  assert.equal(mhw('check').code, 0);
+  assert.match(r.out, /LEFT {4}.*config\.toml: model holds a value of yours, not phw's; kept/);
+  assert.equal(phw('check').code, 0);
 });
 
-test('left and reported, never guessed at: a hand-edited file, a symbolic link, a file mhw cannot parse, and one mhw did not write', { skip }, () => {
+test('left and reported, never guessed at: a hand-edited file, a symbolic link, a file phw cannot parse, and one phw did not write', { skip }, () => {
   fresh();
   const brief = read(H('.codex/AGENTS.md')) + '\nmy own line\n';
   put(H('.codex/AGENTS.md'), brief);
@@ -234,7 +234,7 @@ test('left and reported, never guessed at: a hand-edited file, a symbolic link, 
   const broken = read(H('.codex/config.toml')) + '\nnot toml [[\n';
   put(H('.codex/config.toml'), broken);
   put(H('.codex/workstation.config.toml'), 'approval_policy = "never" # his own profile\n');
-  const r = mhw('install', '--yes');
+  const r = phw('install', '--yes');
   assert.equal(r.code, 0, r.out);
   assert.equal(read(H('.codex/AGENTS.md')), brief);
   assert.equal(read(H('.codex/agents/developer.toml')), agent);
@@ -242,52 +242,52 @@ test('left and reported, never guessed at: a hand-edited file, a symbolic link, 
   assert.equal(read(target), linkedTo);
   assert.equal(read(H('.codex/config.toml')), broken);
   assert.equal(read(H('.codex/workstation.config.toml')), 'approval_policy = "never" # his own profile\n');
-  for (const [f, why] of [['.codex/AGENTS.md', 'changed since mhw wrote it'], ['.codex/agents/developer.toml', 'changed since mhw wrote it'],
-    ['.kiro/steering/workstation-global-brief.md', 'a symbolic link'], ['.codex/config.toml', 'mhw cannot parse it'], ['.codex/workstation.config.toml', 'not written by mhw']]) {
+  for (const [f, why] of [['.codex/AGENTS.md', 'changed since phw wrote it'], ['.codex/agents/developer.toml', 'changed since phw wrote it'],
+    ['.kiro/steering/workstation-global-brief.md', 'a symbolic link'], ['.codex/config.toml', 'phw cannot parse it'], ['.codex/workstation.config.toml', 'not written by phw']]) {
     assert.ok(lines(r.out, /^ *LEFT /).some((l) => l.includes('/' + f + ': ' + why)), f + '\n' + r.out);
   }
   // The rest went, and check keeps naming the four that need the owner, as a note: he does not have a failure to fix.
   assert.ok(!fs.existsSync(H('.codex/rules/workstation-deny-floor.rules')));
-  const c = mhw('check');
+  const c = phw('check');
   assert.equal(c.code, 0, c.out);
   const said = lines(c.out, /codex|kiro/i);
   assert.equal(said.length, 1, said.join('\n'));
   assert.match(said[0], /^NOTE {4}Codex and Kiro, no longer supported: 4 file\(s\) left for you: /);
-  // Repaired, the next install finishes it: the records that say what was mhw's were kept, and only those.
+  // Repaired, the next install finishes it: the records that say what was phw's were kept, and only those.
   const servers = read(path.join(data, 'mcp-managed.json'));
   assert.ok(servers.includes('"codex"') && !servers.includes('"kiro"'), servers);
   put(H('.codex/config.toml'), broken.replace('\nnot toml [[\n', ''));
-  assert.equal(mhw('check').code, 1);
-  const next = mhw('install', '--yes');
+  assert.equal(phw('check').code, 1);
+  const next = phw('install', '--yes');
   assert.equal(next.code, 0, next.out);
   assert.equal(read(H('.codex/config.toml')).trimEnd(), OWN['.codex/config.toml'].trimEnd());
   assert.deepEqual(backups(), ['1', '2'], 'an earlier copy is never replaced');
 });
 
-test('admin layer: a file of someone else and one that holds more than mhw wrote stay, and are named', { skip }, () => {
+test('admin layer: a file of someone else and one that holds more than phw wrote stay, and are named', { skip }, () => {
   fresh();
   const mine = read(adminFiles.codex) + '\n[mcp_servers.org]\ncommand = "x"\n';
   put(adminFiles.codex, mine);
-  const r = mhw('install', '--yes');
+  const r = phw('install', '--yes');
   assert.equal(r.code, 0, r.out);
   assert.equal(read(adminFiles.codex), mine);
   assert.ok(!fs.existsSync(adminFiles.kiro));
-  assert.ok(lines(r.out, /^ *LEFT /).some((l) => l.includes(adminFiles.codex + ': it holds more than mhw wrote')), r.out);
+  assert.ok(lines(r.out, /^ *LEFT /).some((l) => l.includes(adminFiles.codex + ': it holds more than phw wrote')), r.out);
   fresh();
   put(adminFiles.kiro, '{"rules": []}\n');
-  const f = mhw('install', '--yes');
+  const f = phw('install', '--yes');
   assert.equal(read(adminFiles.kiro), '{"rules": []}\n');
   assert.ok(!fs.existsSync(adminFiles.codex));
-  assert.ok(lines(f.out, /^ *LEFT /).some((l) => l.includes(adminFiles.kiro + ': not written by mhw')), f.out);
+  assert.ok(lines(f.out, /^ *LEFT /).some((l) => l.includes(adminFiles.kiro + ': not written by phw')), f.out);
 });
 
 test('--no-admin cleans the user layer, leaves the admin files and says so with the command that removes them', { skip }, () => {
   fresh();
-  const r = mhw('install', '--yes', '--no-admin');
+  const r = phw('install', '--yes', '--no-admin');
   assert.equal(r.code, 0, r.out);
   assert.deepEqual(marked().sort(), Object.values(adminFiles).sort());
-  assert.match(r.out, /System-wide files mhw installed for Codex or Kiro, no longer supported, are still there\. Run `[^`]*mhw install` without --no-admin to remove them/);
-  const said = lines(mhw('check').out, /codex|kiro/i);
+  assert.match(r.out, /System-wide files phw installed for Codex or Kiro, no longer supported, are still there\. Run `[^`]*phw install` without --no-admin to remove them/);
+  const said = lines(phw('check').out, /codex|kiro/i);
   assert.equal(said.length, 1, said.join('\n'));
   assert.match(said[0], /^STALE {3}Codex and Kiro admin files: /);
 });
@@ -298,16 +298,16 @@ test('a fresh install writes nothing for either harness, whether or not it is on
     fs.mkdirSync(admin, { recursive: true });
     fs.mkdirSync(home, { recursive: true });
     if (there) for (const d of ['.codex', '.kiro']) fs.mkdirSync(H(d));
-    const r = mhw('install', '--yes');
+    const r = phw('install', '--yes');
     assert.equal(r.code, 0, r.out);
     assert.ok(read(H('.claude/CLAUDE.md')).includes(MARKER), 'control: Claude Code is installed');
     for (const d of HARNESS_DIRS()) assert.equal(fs.existsSync(d) && fs.readdirSync(d).length === 0, there && !d.endsWith('.agents'), d);
     for (const f of Object.values(adminFiles)) assert.ok(!fs.existsSync(path.dirname(f)), f);
     assert.ok(!fs.existsSync(path.join(data, 'retired-harnesses')));
     assert.doesNotMatch(r.out, /RETIRED|LEFT|codex|kiro/i);
-    assert.equal(mhw('check').code, 0);
+    assert.equal(phw('check').code, 0);
     const before = snapshot(home, admin);
-    const u = mhw('uninstall', '--yes');
+    const u = phw('uninstall', '--yes');
     assert.equal(u.code, 0, u.out);
     assert.ok(Object.keys(before).some((f) => !fs.existsSync(f)), 'control: uninstall removed files');
     assert.ok(!fs.existsSync(H('.claude/CLAUDE.md')));
@@ -316,7 +316,7 @@ test('a fresh install writes nothing for either harness, whether or not it is on
 
 test('uninstall over a home the previous release set up removes both harnesses\' files in both layers and keeps the owner\'s', { skip }, () => {
   fresh();
-  const r = mhw('uninstall', '--yes');
+  const r = phw('uninstall', '--yes');
   assert.equal(r.code, 0, r.out);
   assert.deepEqual(marked(), []);
   for (const f of Object.values(adminFiles)) assert.ok(!fs.existsSync(f), f);
@@ -355,7 +355,7 @@ test('killed part-way through the cleanup, the run is rolled back byte for byte 
     for (const [f, state] of Object.entries(snapshot(p))) assert.equal(back[path.join(home, d, path.relative(p, f))]?.split(' ')[1], state.split(' ')[1], f);
   }
   cut();
-  const r = mhw('install', '--yes', '--no-admin');
+  const r = phw('install', '--yes', '--no-admin');
   assert.equal(r.code, 0, r.out);
   assert.deepEqual(marked().filter((f) => f.startsWith(home)), []);
   assert.equal(read(H('.codex/config.toml')).trimEnd(), OWN['.codex/config.toml'].trimEnd());
@@ -373,15 +373,15 @@ test('a CODEX_HOME elsewhere is cleaned too, and stays as a directory', { skip }
   assert.equal(r.code, 0, r.out);
   assert.deepEqual(Object.keys(snapshot(elsewhere)).filter((f) => !f.includes('.pmhwc-')), []);
   assert.ok(fs.existsSync(elsewhere));
-  // The owner had nothing for Kiro: the shared files mhw had made whole are gone, and the directory with them.
+  // The owner had nothing for Kiro: the shared files phw had made whole are gone, and the directory with them.
   assert.ok(!fs.existsSync(H('.kiro')), Object.keys(snapshot(H('.kiro'))).join(' '));
 });
 
-test('the MCP steps take neither harness as a surface, and mhw mcp render writes nothing', { skip }, () => {
+test('the MCP steps take neither harness as a surface, and phw mcp render writes nothing', { skip }, () => {
   fresh();
   const before = snapshot(home);
   for (const s of ['codex', 'kiro', 'claude-code,codex']) {
-    const r = mhw('mcp', 'render', '--mode=install', '--surfaces=' + s);
+    const r = phw('mcp', 'render', '--mode=install', '--surfaces=' + s);
     assert.equal(r.code, 2, r.out);
     assert.match(r.out, /mcp render left the CLI/);
     const scan = spawnSync(process.execPath, [path.join(ROOT, 'src', 'render', 'mcp.js'), '--scan', '--surfaces=' + s], { encoding: 'utf8', env: { PATH: '/usr/bin:/bin', HOME: home } });
@@ -391,7 +391,7 @@ test('the MCP steps take neither harness as a surface, and mhw mcp render writes
   assert.deepEqual(snapshot(home), before);
 });
 
-test('a harness directory that held only mhw\'s files goes with them', { skip }, () => {
+test('a harness directory that held only phw\'s files goes with them', { skip }, () => {
   fresh();
   for (const f of Object.keys(OWN)) fs.rmSync(H(f), { force: true });
   for (const f of Object.keys(snapshot(...HARNESS_DIRS()))) if (f.includes('.pmhwc-')) fs.rmSync(f);
@@ -410,7 +410,7 @@ test('a plan reads and never writes', { skip }, () => {
   assert.deepEqual(snapshot(home), before);
 });
 
-test('with no journal of what was written, an edited brief is still told by its own digest, and another edited file counts as mhw\'s', { skip }, () => {
+test('with no journal of what was written, an edited brief is still told by its own digest, and another edited file counts as phw\'s', { skip }, () => {
   fresh();
   assert.ok(fs.existsSync(journalDir(env)), 'control: the previous release kept a journal');
   fs.rmSync(journalDir(env), { recursive: true });
@@ -418,12 +418,12 @@ test('with no journal of what was written, an edited brief is still told by its 
   const plan = planRetire(env);
   assert.deepEqual(plan.left.map((l) => l.file).sort(), [H('.codex/AGENTS.md'), H('.kiro/steering/workstation-global-brief.md')]);
   assert.ok(plan.own.some((c) => c.file === H('.codex/agents/developer.toml')), 'its content is kept in the copy only');
-  // An edit that leaves it unparsable is told without a record: mhw's own always parses.
+  // An edit that leaves it unparsable is told without a record: phw's own always parses.
   fs.appendFileSync(H('.codex/agents/developer.toml'), 'mine\n');
-  assert.ok(planRetire(env).left.some((l) => l.file === H('.codex/agents/developer.toml') && l.why === 'mhw cannot parse it'));
+  assert.ok(planRetire(env).left.some((l) => l.file === H('.codex/agents/developer.toml') && l.why === 'phw cannot parse it'));
 });
 
-test('a table Codex wrote inside mhw\'s block, above the end marker, is the owner\'s: it stays with its env, and is named', { skip }, () => {
+test('a table Codex wrote inside phw\'s block, above the end marker, is the owner\'s: it stays with its env, and is named', { skip }, () => {
   fresh();
   // What `codex mcp add tracker --env K=V -- npx tracker` leaves (Codex 0.179.0), and a table of Codex's own there.
   const tables = '\n[mcp_servers.tracker]\ncommand = "npx"\nargs = ["tracker"]\n\n[mcp_servers.tracker.env]\nTRACKER_KEY = "synthetic"\n\n[projects."/work"]\ntrust_level = "trusted"\n';
@@ -431,16 +431,16 @@ test('a table Codex wrote inside mhw\'s block, above the end marker, is the owne
   const toml = read(H('.codex/config.toml'));
   assert.ok(toml.endsWith(end), 'control: the block ends the file');
   put(H('.codex/config.toml'), toml.slice(0, -end.length) + tables + end);
-  const r = mhw('install', '--yes');
+  const r = phw('install', '--yes');
   assert.equal(r.code, 0, r.out);
   assert.equal(read(H('.codex/config.toml')), OWN['.codex/config.toml'] + tables);
   assert.match(r.out, /LEFT {4}.*config\.toml: mcp_servers\.tracker, projects\./);
   assert.match(r.out, /MCP server\(s\) removed: chrome-devtools;/);
   assert.doesNotMatch(r.out, /TRACKER_KEY|synthetic/, 'no value of his is printed');
-  assert.equal(mhw('check').code, 0);
+  assert.equal(phw('check').code, 0);
 });
 
-/** The files the owner edited in place, one of each kind mhw wrote, and the text each holds now. */
+/** The files the owner edited in place, one of each kind phw wrote, and the text each holds now. */
 function edited() {
   /** @type {Record<string, string>} */
   const his = {};
@@ -459,18 +459,18 @@ for (const first of [true, false]) {
     fresh();
     const his = edited();
     if (first) {
-      const i = mhw('install', '--yes');
+      const i = phw('install', '--yes');
       assert.equal(i.code, 0, i.out);
       for (const f of Object.keys(his)) assert.ok(lines(i.out, /^ *LEFT /).some((l) => l.includes(f)), 'install names ' + f + '\n' + i.out);
     }
-    const r = mhw('uninstall', '--yes');
+    const r = phw('uninstall', '--yes');
     assert.equal(r.code, 0, r.out);
     for (const [f, text] of Object.entries(his)) {
       assert.ok(fs.existsSync(f), 'kept: ' + f);
       assert.equal(read(f), text, f);
       assert.ok(lines(r.out, /^ *LEFT /).some((l) => l.includes(f)), 'uninstall names ' + f + '\n' + r.out);
     }
-    assert.deepEqual(marked().sort(), Object.keys(his).sort(), 'every other file of mhw\'s went');
+    assert.deepEqual(marked().sort(), Object.keys(his).sort(), 'every other file of phw\'s went');
     assert.match(r.out, /Uninstall complete\./);
     assert.ok(!fs.existsSync(H('.claude/CLAUDE.md')));
     // What went has a copy, whichever command removed it.
@@ -480,11 +480,11 @@ for (const first of [true, false]) {
 
 test('a config.toml the cleanup refuses is left whole by every step of uninstall, and named', { skip }, () => {
   fresh();
-  // A server marked as turned off by mhw, with no record of what the line said.
+  // A server marked as turned off by phw, with no record of what the line said.
   const toml = read(H('.codex/config.toml')) + '\n[mcp_servers.other]\ncommand = "x"\nenabled = false  # ' + MARKER + ' (mcp active set)\n';
   put(H('.codex/config.toml'), toml);
-  const r = mhw('uninstall', '--yes');
-  assert.ok(lines(r.out, /^ *LEFT /).some((l) => l.includes('config.toml: mhw has no record of what it replaced')), r.out);
+  const r = phw('uninstall', '--yes');
+  assert.ok(lines(r.out, /^ *LEFT /).some((l) => l.includes('config.toml: phw has no record of what it replaced')), r.out);
   assert.equal(read(H('.codex/config.toml')), toml);
 });
 
@@ -499,34 +499,34 @@ test('the MCP steps, uninstalling, leave both harnesses\' files to install and u
 test('check and status name an admin file left for the owner in one line, and what he can do; the cleanup claims no more than it did', { skip }, () => {
   fresh();
   put(adminFiles.codex, read(adminFiles.codex) + '\n[mine]\nx = 1\n');
-  const i = mhw('install', '--yes');
+  const i = phw('install', '--yes');
   assert.equal(i.code, 0, i.out);
-  assert.match(i.out, /RETIRED Codex and Kiro are no longer supported: do not rely on mhw to protect either one\. .*a file mhw left, or a system-wide file still there, may still apply but is no longer updated/);
+  assert.match(i.out, /RETIRED Codex and Kiro are no longer supported: do not rely on phw to protect either one\. .*a file phw left, or a system-wide file still there, may still apply but is no longer updated/);
   const text = 'Codex and Kiro admin files: no longer supported, 1 file(s) left for you: ' + adminFiles.codex
-    + ' (it holds more than mhw wrote); mhw does not remove what may be yours: delete the file, or take your own content out and ';
+    + ' (it holds more than phw wrote); phw does not remove what may be yours: delete the file, or take your own content out and ';
   for (const [verb, start] of [['check', 'NOTE    '], ['status', '  leftovers        ']]) {
-    const said = lines(mhw(verb).out, /codex|kiro/i);
+    const said = lines(phw(verb).out, /codex|kiro/i);
     assert.equal(said.length, 1, verb + '\n' + said.join('\n'));
-    assert.ok(said[0].startsWith(start + text) && said[0].endsWith('mhw install removes the rest'), said[0]);
+    assert.ok(said[0].startsWith(start + text) && said[0].endsWith('phw install removes the rest'), said[0]);
   }
-  assert.equal(mhw('check').code, 0);
-  // The second way out it offers works: without his content the file is mhw's again, and goes.
+  assert.equal(phw('check').code, 0);
+  // The second way out it offers works: without his content the file is phw's again, and goes.
   put(adminFiles.codex, read(adminFiles.codex).replace('\n[mine]\nx = 1\n', ''));
-  assert.equal(mhw('install', '--yes').code, 0);
+  assert.equal(phw('install', '--yes').code, 0);
   assert.ok(!fs.existsSync(adminFiles.codex));
-  assert.equal(lines(mhw('status').out, /codex|kiro/i).length, 0);
+  assert.equal(lines(phw('status').out, /codex|kiro/i).length, 0);
 });
 
 test('uninstall keeps a copy of each admin file it removes', { skip }, () => {
   fresh();
   const was = read(adminFiles.codex);
-  const r = mhw('uninstall', '--yes');
+  const r = phw('uninstall', '--yes');
   assert.equal(r.code, 0, r.out);
   assert.ok(!fs.existsSync(adminFiles.codex));
   assert.equal(read(path.join(adminBase, 'retired-harnesses', '1', 'requirements.toml')), was);
 });
 
-test('admin layer: a comment, or a second rule for one capability, is not mhw\'s', { skip }, () => {
+test('admin layer: a comment, or a second rule for one capability, is not phw\'s', { skip }, () => {
   fresh();
   const toml = read(adminFiles.codex).replace('[rules]', '# why I keep this\n[rules]');
   put(adminFiles.codex, toml);
@@ -534,7 +534,7 @@ test('admin layer: a comment, or a second rule for one capability, is not mhw\'s
   doc.rules.push({ capability: 'shell', effect: 'deny', match: ['mine *'] });
   const json = JSON.stringify(doc);
   put(adminFiles.kiro, json);
-  const r = mhw('install', '--yes');
+  const r = phw('install', '--yes');
   assert.equal(r.code, 0, r.out);
   assert.equal(read(adminFiles.codex), toml);
   assert.equal(read(adminFiles.kiro), json);
@@ -547,7 +547,7 @@ for (const [name, from, to] of [['a value', 'timeout = 30\n', 'timeout = 30 # my
     assert.ok(toml.includes(to), 'control: the comment is in the file');
     put(adminFiles.codex, toml);
     for (const verb of ['install', 'uninstall']) {
-      const r = mhw(verb, '--yes');
+      const r = phw(verb, '--yes');
       assert.equal(r.code, 0, r.out);
       assert.ok(fs.existsSync(adminFiles.codex), verb);
       assert.equal(read(adminFiles.codex), toml, verb);
@@ -556,17 +556,17 @@ for (const [name, from, to] of [['a value', 'timeout = 30\n', 'timeout = 30 # my
   });
 }
 
-test('a key the owner added inside a server mhw wrote goes with it, and is named without its value', { skip }, () => {
+test('a key the owner added inside a server phw wrote goes with it, and is named without its value', { skip }, () => {
   fresh();
   const toml = read(H('.codex/config.toml'));
   put(H('.codex/config.toml'), toml.replace('[mcp_servers.chrome-devtools]\n', '[mcp_servers.chrome-devtools]\nstartup_note = "synthetic"\n'));
   const mcp = JSON.parse(read(H('.kiro/settings/mcp.json')));
   mcp.mcpServers['chrome-devtools'].timeout = 98765;
   put(H('.kiro/settings/mcp.json'), JSON.stringify(mcp));
-  const r = mhw('install', '--yes');
+  const r = phw('install', '--yes');
   assert.equal(r.code, 0, r.out);
-  assert.match(r.out, /with chrome-devtools\.startup_note, which mhw did not write/);
-  assert.match(r.out, /with chrome-devtools\.timeout, which mhw did not write/);
+  assert.match(r.out, /with chrome-devtools\.startup_note, which phw did not write/);
+  assert.match(r.out, /with chrome-devtools\.timeout, which phw did not write/);
   assert.doesNotMatch(r.out, /synthetic|98765/);
 });
 
@@ -586,27 +586,27 @@ function withCodexHome(dir) {
 test('a CODEX_HOME set at the old install and not now is found through the record, cleaned whole, and its switched-off server comes back', { skip }, () => {
   const dir = path.join(home, 'codex-home');
   withCodexHome(dir);
-  assert.equal(mhw('check').code, 1);
-  const r = mhw('install', '--yes', '--no-admin');
+  assert.equal(phw('check').code, 1);
+  const r = phw('install', '--yes', '--no-admin');
   assert.equal(r.code, 0, r.out);
   assert.deepEqual(Object.keys(snapshot(dir)).filter((f) => !f.includes('.pmhwc-')), [path.join(dir, 'config.toml')]);
   assert.equal(read(path.join(dir, 'config.toml')).trim(), '[mcp_servers.own]\ncommand = "x"\nenabled = true # mine');
-  assert.equal(mhw('check').code, 0);
+  assert.equal(phw('check').code, 0);
 });
 
-test('a recorded CODEX_HOME outside the home is named with what to run, and the records that say what is mhw\'s are kept', { skip }, () => {
+test('a recorded CODEX_HOME outside the home is named with what to run, and the records that say what is phw\'s are kept', { skip }, () => {
   const dir = path.join(station, 'codex-home');
   withCodexHome(dir);
   const was = snapshot(dir);
-  const r = mhw('install', '--yes', '--no-admin');
+  const r = phw('install', '--yes', '--no-admin');
   assert.equal(r.code, 0, r.out);
   assert.deepEqual(snapshot(dir), was);
   assert.ok(lines(r.out, /^ *LEFT /).some((l) => l.includes('run install with CODEX_HOME=' + dir)), r.out);
   const kept = JSON.parse(read(path.join(data, 'mcp-managed.json')));
   assert.deepEqual([kept.policy.codex, kept.active.codex], [['chrome-devtools'], { own: 'enabled = true # mine' }]);
-  assert.match(mhw('check').out, /^NOTE {4}Codex and Kiro, no longer supported: .*CODEX_HOME=/m);
+  assert.match(phw('check').out, /^NOTE {4}Codex and Kiro, no longer supported: .*CODEX_HOME=/m);
   assert.equal(lines(r.out, /^ *LEFT /).length, 1, 'named once\n' + r.out);
-  const u = mhw('uninstall', '--yes');
+  const u = phw('uninstall', '--yes');
   assert.ok(lines(u.out, /^ *LEFT /).some((l) => l.includes('CODEX_HOME=' + dir)), u.out);
   assert.deepEqual(snapshot(dir), was);
   assert.deepEqual(JSON.parse(read(path.join(data, 'mcp-managed.json'))).active.codex, { own: 'enabled = true # mine' });
@@ -620,9 +620,9 @@ test('a record of Codex servers with no config.toml to go with it is kept, and n
   const dir = path.join(station, 'codex-home');
   withCodexHome(dir);
   fs.rmSync(path.join(data, 'model-defaults.json'));
-  const r = mhw('install', '--yes', '--no-admin');
+  const r = phw('install', '--yes', '--no-admin');
   assert.equal(r.code, 0, r.out);
-  assert.ok(lines(r.out, /^ *LEFT /).some((l) => l.includes('mcp-managed.json: it records MCP servers for a Codex directory mhw cannot find')), r.out);
+  assert.ok(lines(r.out, /^ *LEFT /).some((l) => l.includes('mcp-managed.json: it records MCP servers for a Codex directory phw cannot find')), r.out);
   assert.ok(JSON.parse(read(path.join(data, 'mcp-managed.json'))).active.codex.own);
 });
 
@@ -636,27 +636,27 @@ test('with no digest on record an edited rules file goes, is named, and its cont
     const f = path.join(journalDir(env), n);
     if (fs.statSync(f).isFile()) put(f, read(f).split('\n').filter((l) => !l.includes('workstation-deny-floor.rules')).join('\n'));
   }
-  const r = mhw('install', '--yes');
+  const r = phw('install', '--yes');
   assert.equal(r.code, 0, r.out);
   assert.ok(!fs.existsSync(rules));
-  const said = lines(r.out, /^ *RETIRED no record says what mhw wrote in 1 of them/);
+  const said = lines(r.out, /^ *RETIRED no record says what phw wrote in 1 of them/);
   assert.ok(said.length === 1 && said[0].includes(rules), r.out);
   assert.equal(read(path.join(data, 'retired-harnesses', '1', '.codex', 'rules', 'workstation-deny-floor.rules')), text);
 });
 
-test('a mhw skill or agent copied under the owner\'s own name stays, and is named', { skip }, () => {
+test('a phw skill or agent copied under the owner\'s own name stays, and is named', { skip }, () => {
   fresh();
   const pairs = [['.agents/skills/scm/SKILL.md', '.agents/skills/my-scm/SKILL.md'], ['.kiro/skills/scm/SKILL.md', '.kiro/skills/my-scm/SKILL.md'],
     ['.codex/agents/developer.toml', '.codex/agents/my-developer.toml'], ['.kiro/agents/developer.json', '.kiro/agents/my-developer.json']];
   for (const [from, to] of pairs) put(H(to), read(H(from)));
-  const r = mhw('install', '--yes');
+  const r = phw('install', '--yes');
   assert.equal(r.code, 0, r.out);
   for (const [from, to] of pairs) {
     assert.ok(!fs.existsSync(H(from)), from);
     assert.ok(fs.existsSync(H(to)), to);
-    assert.ok(lines(r.out, /^ *LEFT /).some((l) => l.includes(H(to) + ': a copy of a mhw file under a name')), r.out);
+    assert.ok(lines(r.out, /^ *LEFT /).some((l) => l.includes(H(to) + ': a copy of a phw file under a name')), r.out);
   }
-  assert.equal(mhw('uninstall', '--yes').code, 0);
+  assert.equal(phw('uninstall', '--yes').code, 0);
   for (const [, to] of pairs) assert.ok(fs.existsSync(H(to)), 'after uninstall: ' + to);
 });
 
@@ -681,7 +681,7 @@ test('codexConfig refuses what it cannot take out exactly', () => {
   assert.throws(() => codexConfig(BLOCK('[mcp_servers.m]\ncommand = "c"\n') + 'stray = 1\n', REC), /would change another value/);
   assert.throws(() => codexConfig(BLOCK('').replace(/# <<<.*\n/, ''), REC), /markers are damaged/);
   assert.throws(() => codexConfig('[mcp_servers.o]\nenabled = false  # ' + MARKER + ' (mcp active set)\n', REC), /no record of what it replaced/);
-  assert.equal(codexConfig(split, REC).text, split, 'outside the block nothing is mhw\'s');
+  assert.equal(codexConfig(split, REC).text, split, 'outside the block nothing is phw\'s');
 });
 
 // The in-place JSON edit, on every OS.
@@ -721,13 +721,13 @@ test('a skill Claude Code reads through a link of another name stays and is name
   fs.symlinkSync('../../.agents/skills/scm', H('.claude/skills/my-scm'));
   for (const turn of ['first', 'second']) {
     fs.appendFileSync(H('.claude/CLAUDE.md'), 'edited\n'); // so the second run has something to write, and runs the cleanup again
-    const r = mhw('install', '--yes', '--no-admin', '--verbose');
+    const r = phw('install', '--yes', '--no-admin', '--verbose');
     assert.equal(r.code, 0, r.out);
     assert.equal(read(H('.claude/skills/my-scm/SKILL.md')), text, turn + ' run: the link is broken\n' + r.out);
     assert.ok(namedAsLinked(r.out, [user]), r.out);
     assert.ok(!r.out.includes(inProject), r.out);
   }
-  const u = mhw('uninstall', '--yes');
+  const u = phw('uninstall', '--yes');
   assert.equal(u.code, 0, u.out);
   assert.equal(read(H('.claude/skills/my-scm/SKILL.md')), text, 'uninstall keeps it too');
   assert.ok(!fs.existsSync(H('.agents/skills/ci/SKILL.md')), 'control: the others go');
@@ -748,32 +748,32 @@ for (const [name, link] of Object.entries(LINKS)) {
     fs.rmSync(H(link.at), { recursive: true, force: true });
     fs.symlinkSync(link.to, H(link.at));
     const agents = link.at.endsWith('agents');
-    // Everything mhw wrote that the link reaches: the one skill, or the whole directory.
+    // Everything phw wrote that the link reaches: the one skill, or the whole directory.
     const reached = () => Object.keys(snapshot(H(link.stays ? path.dirname(link.file) : link.file.split('/').slice(0, 2).join('/')))).filter((f) => read(f).includes(MARKER));
     const under = reached();
     assert.ok(under.includes(H(link.file)), 'control');
     edit(H(link.file));
     const his = read(H(link.file));
-    const i = mhw('install', '--yes', '--no-admin');
+    const i = phw('install', '--yes', '--no-admin');
     assert.equal(i.code, 0, i.out);
     assert.ok(namedAsLinked(i.out, under), i.out);
     assert.ok(!Object.keys(snapshot(path.join(data, 'retired-harnesses'))).some((f) => under.some((u) => f.endsWith(path.relative(home, u)))), 'no copy of a linked file');
     assert.ok(read(H(link.seen)).includes(MARKER), 'Claude Code still reads it');
-    assert.equal(read(H(link.file)) === his, agents || !link.updated, 'only a skill mhw ships is updated through the link');
-    // One mhw no longer ships goes with Claude Code's own files, unless its own directory is the link.
+    assert.equal(read(H(link.file)) === his, agents || !link.updated, 'only a skill phw ships is updated through the link');
+    // One phw no longer ships goes with Claude Code's own files, unless its own directory is the link.
     const gone = H(agents ? '.claude/agents/old-one.md' : '.claude/skills/old-one/SKILL.md');
     if (!link.stays) {
       put(gone, read(H(link.seen)));
-      // An agent's former name goes on mhw's own marker, and one of the owner's with that name stays.
+      // An agent's former name goes on phw's own marker, and one of the owner's with that name stays.
       const former = H('.claude/agents/developer.md');
       if (agents) put(former, read(H(link.seen)));
-      const again = mhw('install', '--yes', '--no-admin');
+      const again = phw('install', '--yes', '--no-admin');
       assert.equal(again.code, 0, again.out);
       assert.ok(!fs.existsSync(gone), again.out);
       if (agents) {
         assert.ok(!fs.existsSync(former), again.out);
         put(former, '---\nname: developer\n---\nmine\n');
-        const third = mhw('install', '--yes', '--no-admin');
+        const third = phw('install', '--yes', '--no-admin');
         assert.equal(third.code, 0, third.out);
         assert.match(read(former), /^mine$/m);
         assert.ok(fs.existsSync(H(link.file)), 'the Kiro agent beside it stays');
@@ -784,7 +784,7 @@ for (const [name, link] of Object.entries(LINKS)) {
     // Read again for skills: install wrote the ones this release adds or renames through the link too.
     const left = agents ? under.filter((f) => fs.existsSync(f)) : reached();
     if (!agents) edit(H(link.file));
-    const u = mhw('uninstall', '--yes');
+    const u = phw('uninstall', '--yes');
     assert.equal(u.code, 0, u.out);
     assert.ok(namedAsLinked(u.out, left), u.out);
     assert.equal(fs.existsSync(H(link.seen)), link.stays, u.out);

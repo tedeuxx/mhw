@@ -1,8 +1,8 @@
-// `mhw mcp launch` (#483, S12 of #470): the MCP launcher's behaviour, on throwaway HOMEs and SYNTHETIC
+// `phw mcp launch` (#483, S12 of #470): the MCP launcher's behaviour, on throwaway HOMEs and SYNTHETIC
 // secrets only. Every keychain: read goes to test/helpers/security-stub.js (a JSON file it creates under
 // the throwaway directory), never to the real security binary or the real Keychain: in process through
 // plan()'s security argument, and as a process through test/helpers/mcp-launch-driver.js, which refuses
-// any other path. The entries that use the real binary (bin/mhw.js and the file itself) are only ever
+// any other path. The entries that use the real binary (bin/phw.js and the file itself) are only ever
 // run here with env: sources; run() refuses a keychain: source on them.
 // Parity with the deleted global/mcp/mcp-launch.sh is test/mcp/launch-golden.test.js.
 import { test, after } from 'node:test';
@@ -19,7 +19,7 @@ import { throwawayHome } from '../helpers/home.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SRC = path.join(ROOT, 'src', 'commands', 'mcp-launch.js');
-const BIN = path.join(ROOT, 'bin', 'mhw.js');
+const BIN = path.join(ROOT, 'bin', 'phw.js');
 const STUB = path.join(ROOT, 'test', 'helpers', 'security-stub.js');
 const DRIVER = path.join(ROOT, 'test', 'helpers', 'mcp-launch-driver.js');
 const FAKE = path.join(ROOT, 'test', 'helpers', 'mcp-fake-server.js');
@@ -173,7 +173,7 @@ test('a value typed where the declaration names something is never on stderr, in
 
 test('every argument and source refusal stops before anything starts, naming NAME and the kind of source, never what follows it', () => {
   const env = { ...BASE_ENV, SET_ONE: 'x', EMPTY_ONE: '', NEWLINES: '\n\n' };
-  const usage = "unexpected argument (not shown; usage: mhw mcp launch [--secret NAME=SOURCE]... -- command [args...])";
+  const usage = "unexpected argument (not shown; usage: phw mcp launch [--secret NAME=SOURCE]... -- command [args...])";
   /** @type {Array<[string[], number, string]>} */
   const cases = [
     [[], 2, 'no server command after --'],
@@ -511,7 +511,7 @@ test('the copy the renderer installs (one marker line added, .mjs, anywhere) run
   assert.equal(imported.status, 0, String(imported.stderr));
 });
 
-test('mhw mcp with any other word is a usage error', async () => {
+test('phw mcp with any other word is a usage error', async () => {
   for (const args of [['launchx'], ['checkx'], ['--', 'x']]) {
     const p = spawnSync(NODE, [BIN, 'mcp', ...args], { env: BASE_ENV, encoding: 'utf8' });
     assert.equal(p.status, 2, JSON.stringify(args));

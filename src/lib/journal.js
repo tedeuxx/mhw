@@ -1,4 +1,4 @@
-// The write journal of `mhw install` (#550, slice (a) of #428). One file per run, one JSON line per
+// The write journal of `phw install` (#550, slice (a) of #428). One file per run, one JSON line per
 // event, written as the run goes: paths and SHA-256 digests only, never a file's content.
 //
 //   {"event":"begin","schema":1,"command":"install","started":"<ISO time>","pid":N}
@@ -11,17 +11,17 @@
 //    "ended":"<ISO time>"}                         appended by the roll-back of a stopped run (#551)
 //   {"event":"superseded","by":"uninstall","ended":"<ISO time>"}   appended when uninstall removed the settings
 //
-// A run whose newest file has no "end" line, or ends "incomplete", stopped part-way; `mhw status` names it,
-// until a roll-back restores all of it or an uninstall supersedes it. `mhw install` opens the run and hands
-// its file to every step it runs in MHW_JOURNAL; a step with no MHW_JOURNAL (an installer run on its own, or
-// by update or uninstall) records nothing. `mhw install` offers to roll a stopped run back (#551,
+// A run whose newest file has no "end" line, or ends "incomplete", stopped part-way; `phw status` names it,
+// until a roll-back restores all of it or an uninstall supersedes it. `phw install` opens the run and hands
+// its file to every step it runs in PHW_JOURNAL; a step with no PHW_JOURNAL (an installer run on its own, or
+// by update or uninstall) records nothing. `phw install` offers to roll a stopped run back (#551,
 // src/lib/rollback.js). node: modules only.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 
 /** The environment variable that names the open run's journal file (an absolute path). */
-export const JOURNAL_ENV = 'MHW_JOURNAL';
+export const JOURNAL_ENV = 'PHW_JOURNAL';
 /** The journal's line format. */
 export const SCHEMA = 1;
 /** How many runs are kept; older ones are pruned when a run opens. */
@@ -35,7 +35,7 @@ export const RUN_FILE = /^\d{8}T\d{9}Z-\d+\.jsonl$/;
 
 /**
  * The journal directory: ${XDG_STATE_HOME:-~/.local/state}/<project>/journal. A state directory, not the data
- * directory, so `mhw uninstall`, which removes the data directory once it is empty, works as before (#550).
+ * directory, so `phw uninstall`, which removes the data directory once it is empty, works as before (#550).
  * @param {Env} env
  */
 export function journalDir(env) {
@@ -55,7 +55,7 @@ export function digest(p) {
   }
 }
 
-/** The line a step prints when it cannot append to the journal; `mhw install` shows it without --verbose. */
+/** The line a step prints when it cannot append to the journal; `phw install` shows it without --verbose. */
 export const JOURNAL_NOTE = 'NOTE    write journal: ';
 
 let warned = false;
@@ -201,7 +201,7 @@ export function readRun(file) {
 }
 
 /**
- * Every digest the kept runs recorded for a file mhw wrote, per path. A path with digests whose content now
+ * Every digest the kept runs recorded for a file phw wrote, per path. A path with digests whose content now
  * has none of them was changed by someone else since; a path with none is unknown.
  * @param {Env} env
  * @returns {Map<string, Set<string>>}
@@ -262,7 +262,7 @@ export function incompleteRun(env) {
 }
 
 /**
- * Mark the newest run, when it stopped part-way, as superseded: `mhw uninstall` removed the settings it
+ * Mark the newest run, when it stopped part-way, as superseded: `phw uninstall` removed the settings it
  * wrote, so there is nothing left to roll back or finish (lens advisory on PR #644).
  * @param {Env} env @param {string} by @param {Date} [now]
  */

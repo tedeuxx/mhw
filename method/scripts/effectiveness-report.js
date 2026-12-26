@@ -1,5 +1,5 @@
 // The effectiveness report (#552, slice (a) of #531): a read-only, per-PR report from the tracker and git.
-// It is a method script, not an mhw subcommand: the CLI only distributes (CLI native baseline PRD, principle
+// It is a method script, not a phw subcommand: the CLI only distributes (CLI native baseline PRD, principle
 // 4; the decision is recorded on #552). Run it from a checkout or the npm package:
 //
 //   node method/scripts/effectiveness-report.js --repo=OWNER/REPO --since=YYYY-MM-DD --until=YYYY-MM-DD

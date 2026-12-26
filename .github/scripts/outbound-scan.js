@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The outbound scan (ADR-0035, decision 7): what a push or a pull request is about to send, checked with
 // the cleaning core (src/lib/clean.js), the port of the paste filter's own engine. There is no second
-// detector. It was `mhw scan` (src/commands/scan.js, Node since #486, S15 of #470) until #600 took the
+// detector. It was `phw scan` (src/commands/scan.js, Node since #486, S15 of #470) until #600 took the
 // command out of the CLI (CLI native baseline PRD, section 5: "CI calls the engine directly"); it is a
 // script of this repository's CI now, outside the npm package, and the outbound-scan workflow runs it.
 // test/golden/S15/ holds the deleted global/scan.py's transcripts, which test/scan/ plays against it.
@@ -30,7 +30,7 @@
 // Every category is reported, whatever block_categories says. Patterns only: since #589 no term list and no
 // salt exist, so employer and client terms, and the term half of health and colleague-name, are not
 // matched here. Third-party terms are judged through the global brief (and, since #733, on Claude Code the
-// owner's own MHW_BLOCK_TERMS list, read by the prompt hook only); this script reads no term, and says
+// owner's own PHW_BLOCK_TERMS list, read by the prompt hook only); this script reads no term, and says
 // nothing about them. Reads files and git objects; writes
 // nothing. node: modules only.
 import fs from 'node:fs';

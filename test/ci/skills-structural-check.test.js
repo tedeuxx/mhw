@@ -21,7 +21,7 @@ import {
 import { targets } from '../../src/render/method.js';
 
 const SCRIPT = path.join(ROOT, '.github', 'scripts', 'skills-structural-check.js');
-const work = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-553-structural-')));
+const work = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'phw-553-structural-')));
 after(() => fs.rmSync(work, { recursive: true, force: true }));
 const REAL = readAllowance(path.join(ROOT, ALLOWANCE));
 

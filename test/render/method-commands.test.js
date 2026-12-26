@@ -2,7 +2,7 @@
 // global/method/method_commands_test.py (#489, S18 of #470), one test per Python test method. It renders
 // method/ into throwaway homes (src/render/method.js, in this process) and asserts, per command, that
 // the command is installed, and that every required section of the command reaches the rendered text. For
-// /handoff (#198) it ran `mhw launch-line` until #599; since then it checks the text the command states and
+// /handoff (#198) it ran `phw launch-line` until #599; since then it checks the text the command states and
 // applies the stated quoting rule to a synthetic prompt under sh, bash and zsh. The text checks for secret-shaped and personal data run on the paste filter's detector,
 // src/lib/clean.js, called directly: the Python suite reached it through clipboard_guard.py, and (S17, #536)
 // through a shim; here no shim is needed. Each check is calibrated against a known-present hit.
@@ -37,7 +37,8 @@ const REQUIRED = {
   'backlog-grooming': [...SHARED, '## When to use', '## The shape: unattended, then ONE confirmation, then the writes', '## Steps',
     '### 6 · ONE owner activation, before any write', '### 8 · Hand off to sprint-planning', '## What nothing enforces'],
   // #432: the first-run tour; the generated block is the last section.
-  welcome: [...SHARED, '## How to show it', '## Where the tour comes from', '## The tour'],
+  welcome: [...SHARED, '## Which package this is', '## 1. Explain, then let them choose', '## 2. Set up, one question at a time',
+    '## 3. Say what is on and what is missing', '## 4. The tour, in the dev package only', '## Where the tour comes from', '## The tour'],
 };
 // The four rites moved from the plugin at #130 and became skills on 2026-10-26 ("para mim sao skills").
 /** @type {Record<string, string[]>} */
@@ -53,8 +54,6 @@ const RITE_COMMAND_HISTORY = /** @type {string[][]} */ ([]);
 // The old names, removed at #524. None may render in any carrier.
 /** @type {Record<string, string>} */
 const RETIRED = { 'new-idea': 'new-prd', 'idea-to-issues': 'prd-to-issues' };
-// The rites' notice heading, corrected on #579: the hooks are the plugin mirror's, and they did not retire.
-const MIRROR_NOTE = "> **Read this first: hooks named below are the plugin mirror's, not controls you have (#61).**";
 // Phrases that carry the behaviour the Issues require, beyond the headings.
 /** @type {Record<string, string[]>} */
 const PHRASES = {
@@ -75,10 +74,11 @@ const PHRASES = {
     "grep -F -- '<line>'", '/blob/<commit SHA>/', '`quality-assurance` dispatches, the median', '`loop-mode-repos`',
     '**This command creates no milestone and admits nothing to one**', 'run sprint planning for `<iteration title>`', '`/sprint-planning` is not a name he types', '-F body=@<path>'],
   // #432: it writes nothing, and the tour reaches every carrier with its glossary.
-  welcome: ['It writes no file, edits nothing and changes no setting.', 'It runs no tool', 'It posts nothing',
+  welcome: ['It writes no file, edits nothing and changes no setting.', 'It uses no tool but those that list or offer connectors and plugins', 'never ask for a password or a code',
+    'name no\nIssue, pull request, terminal or repository', 'these are instructions that Claude follows, not locks', 'write **not checked** until they\nanswer', 'It posts nothing',
     '<!-- welcome:tour:begin', '#### Loop terms', '| canary |', '**Example:** `/what-else`',
     // The main session's decision on PR #633, from the overlay's language rule: cards in the owner's language.
-    'present the cards in that language, keeping every command name, every example and every\n  glossary term verbatim',
+    'Present the cards in the language of the owner overlay, when it sets one, keeping every command name, every example and every\n  glossary term verbatim',
     'With no overlay language, print the tour as generated.'],
 };
 
@@ -184,7 +184,7 @@ describe('/need-me', () => {
     const flat = body.replace(/\s+/g, ' ');
     assert.ok(flat.includes('An empty list is not yet an empty queue'));
     assert.ok(flat.includes('If neither holds, or a call fails, say the queue was **not read** and why. Never report it as empty.'));
-    assert.ok(flat.includes('mhw status --summary'));
+    assert.ok(flat.includes('phw status --summary'));
     // The repository and label the status line reads (src/lib/readers/owner-actions.js) are the ones named here.
     const reader = read(path.join(ROOT, 'src', 'lib', 'readers', 'owner-actions.js'));
     const repo = /** @type {RegExpExecArray} */ (/^export const REPO = '([^']+)';$/m.exec(reader))[1];
@@ -241,7 +241,7 @@ describe('/backlog-grooming', () => {
     const record = read(path.join(ROOT, 'docs', 'loop-mode.md'));
     assert.deepEqual([...record.matchAll(/^loop-mode: (\S+)$/gm)].map((m) => m[1]).slice(0, 1), ['scrum']);
     assert.deepEqual([...record.matchAll(/^loop-mode-since: (\S+)$/gm)].map((m) => m[1]).slice(0, 1), ['2026-11-20']);
-    assert.deepEqual([...record.matchAll(/^loop-mode-repos: (.+)$/gm)].map((m) => m[1]).slice(0, 1), ['tedeuxx/mhw']);
+    assert.deepEqual([...record.matchAll(/^loop-mode-repos: (.+)$/gm)].map((m) => m[1]).slice(0, 1), ['tedeuxx/phw']);
     assert.ok(record.includes('issues/522#issuecomment-7049476494'));
   });
   test('exactly three options', () => {
@@ -300,16 +300,13 @@ describe('rites', () => {
       for (const [h, p] of Object.entries(skillCarriers(r.home.root, name))) assert.ok(head(p).includes('name: ' + JSON.stringify(name)), name + ' ' + h);
     }
   });
-  // sprint-review names no plugin hook any more, so it carries no note about them (#757).
-  test('headings and the retired note reach every carrier', () => {
+  test('headings reach every carrier', () => {
     const missing = [];
     for (const [name, headings] of Object.entries(RITES)) {
       for (const [h, p] of Object.entries(skillCarriers(r.home.root, name))) {
         const text = read(p);
         const lines = text.split('\n');
         missing.push(...headings.filter((x) => !lines.includes(x)).map((x) => name + '/' + h + ': ' + x));
-        // A rite that names no plugin hook needs no note about them (#757).
-        if (/hooks named below/i.test(text) && !text.includes(MIRROR_NOTE)) missing.push(name + '/' + h + ': the mirror-hooks note');
       }
     }
     assert.deepEqual(missing, []);
@@ -317,9 +314,7 @@ describe('rites', () => {
   test('no plugin-namespaced invocation', () => {
     for (const name of Object.keys(RITES)) {
       const text = read(path.join(SOURCE, 'skills', name, 'SKILL.md'));
-      const after = text.split(MIRROR_NOTE)[1];
-      const body = after === undefined ? text : after.slice(after.indexOf('\n\n') + 2);
-      assert.doesNotMatch(body, /\/tadeumendonca-skills:[a-z]/, name);
+      assert.doesNotMatch(text, /\/tadeumendonca-skills:[a-z]/, name);
     }
     assert.doesNotMatch(read(path.join(SOURCE, 'skills', 'autonomy', 'SKILL.md')), /\/tadeumendonca-skills:(sprint|funnel)/);
   });
@@ -336,7 +331,7 @@ describe('rites', () => {
         ]);
         // A rite that moved to project level (#577) resolves in a project that carries it: the pointer is
         // allowed where its file carries the content-lane note (test/render/method-content-lane.test.js).
-        const projectLevel = (/** @type {string} */ name) => LEFT_THE_METHOD.has(name) && /\*\*The content lane is project-level(?: \(mhw#577\))?\.\*\*/.test(read(path.join(SOURCE, rel)));
+        const projectLevel = (/** @type {string} */ name) => LEFT_THE_METHOD.has(name) && /\*\*The content lane is project-level(?: \(phw#577\))?\.\*\*/.test(read(path.join(SOURCE, rel)));
         for (const name of names) if (!fs.existsSync(path.join(SOURCE, 'skills', name, 'SKILL.md')) && !projectLevel(name)) unresolved.push(rel + ':' + (n + 1) + ' -> ' + name);
         if (new RegExp('commands/' + RITE_RE + '\\.md').test(line)) {
           history.push([rel, line]);
@@ -384,7 +379,7 @@ describe('method scripts', () => {
   test('render succeeds', () => assert.equal(r.code, 0, r.out));
   test('the hold 2 script is installed, and nothing else', () => {
     // The source holds no *.py or *.sh since #478; one added back is not installed either (#489).
-    assert.deepEqual(sourceScripts, [], 'method/scripts/ holds a script again; a rite runs an mhw command instead');
+    assert.deepEqual(sourceScripts, [], 'method/scripts/ holds a script again; a rite runs a phw command instead');
     assert.deepEqual(filesUnder(dir).map((f) => path.relative(dir, f).split(path.sep).join('/')), ['hold-2.mjs']);
   });
   test('rendered paths into the scripts directory exist', () => {
@@ -407,15 +402,15 @@ describe('method scripts', () => {
     // copy below (uninstall) and in test/render/method.test.js and the S18 goldens.
     assert.equal(refs, 1);
     const planning = read(r.home.p('.claude/skills/sprint-planning/SKILL.md'));
-    // #475, #476: the milestone routes were mhw commands; the rite names no installed script. #594: the
-    // worklog is the worklog skill, and `mhw worklog` survives only struck. #593: the milestone calls are
-    // gh api, spelled endpoint first, and `mhw milestone` survives only struck or as history.
+    // #475, #476: the milestone routes were phw commands; the rite names no installed script. #594: the
+    // worklog is the worklog skill, and `phw worklog` survives only struck. #593: the milestone calls are
+    // gh api, spelled endpoint first, and `phw milestone` survives only struck or as history.
     assert.ok(planning.includes('with the `worklog` skill'));
-    assert.ok(!planning.replace(/~~[^~]*~~/g, '').includes('and `mhw worklog`'));
+    assert.ok(!planning.replace(/~~[^~]*~~/g, '').includes('and `phw worklog`'));
     assert.ok(!planning.includes(prefix + 'worklog.py'));
     assert.ok(planning.includes('`github-milestones`, *Create,\nread and close*, has the calls'));
     assert.ok(planning.includes('follow *Update a description* there'));
-    assert.ok(!planning.replace(/~~[^~]*~~/g, '').includes('mhw milestone create "'), 'an unstruck mhw milestone call');
+    assert.ok(!planning.replace(/~~[^~]*~~/g, '').includes('phw milestone create "'), 'an unstruck phw milestone call');
     assert.ok(!planning.includes(prefix + 'milestone-'));
   });
   test('source references are shipped or listed', () => {
@@ -491,9 +486,8 @@ describe('method scripts', () => {
 const CLAUDE_MD_ALLOWED = [
   ['skills/github/SKILL.md', '`.claude/`, `.codex/`, `.github/`, `AGENTS.md` and `CLAUDE.md`,'],
   ['skills/new-issue/SKILL.md', '`apps/*/AGENTS.md` or `apps/*/CLAUDE.md`'],
-  // #757: the file that hides a project's AGENTS.md from Claude Code, and the user-level brief.
+  // #757: the file that hides a project's AGENTS.md from Claude Code.
   ['skills/repository-onboarding/SKILL.md', 'Claude Code does not read `AGENTS.md` where the project has a `CLAUDE.md`'],
-  ['skills/repository-onboarding/SKILL.md', 'the safety rules in `~/.claude/CLAUDE.md`'],
 ];
 
 test('the root brief is AGENTS.md: every CLAUDE.md left in method/ is allowlisted', () => {
@@ -524,7 +518,7 @@ const SHELLS = ['sh', 'bash', ...(which('zsh') ? ['zsh'] : [])];
 // The checkout the block changes into (#198). Its name carries a space, a single quote, `$` and backticks.
 const CHECKOUT_NAME = "it's a $HOME `id` checkout";
 
-// #599: `mhw launch-line` left the CLI, and /handoff writes the block itself. What is checked here is the
+// #599: `phw launch-line` left the CLI, and /handoff writes the block itself. What is checked here is the
 // TEXT: that the command states the launch and resume forms at their evidence level,
 // the quoting rule and the checks; and that the quoting rule, applied exactly as written, gives a line
 // sh, bash and zsh parse back to the prompt. That checks the rule, never that a session applied it.
@@ -586,7 +580,7 @@ describe('/handoff', { skip: !POSIX && 'the launch line is POSIX shell; Windows 
       assert.ok(body.includes('`$ARGUMENTS` is the objective, used only when none was anchored.'), where);
       assert.ok(body.includes('When its first word is exactly `claude-code` or `claude`, that word is not part of the objective.'), where);
       // Outside struck text, a line may name the removed command only as history (its strike note).
-      const live = text.replace(/~~.*?~~/gs, '').split('\n').filter((l) => l.includes('mhw launch-line') && !/mhw#599|left the CLI/.test(l));
+      const live = text.replace(/~~.*?~~/gs, '').split('\n').filter((l) => l.includes('phw launch-line') && !/phw#599|left the CLI/.test(l));
       assert.deepEqual(live, [], where);
     }
   });

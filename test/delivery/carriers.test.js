@@ -1,6 +1,6 @@
 // The repository-content cases of the deleted workspace/delivery_test.py (#474), unchanged in what they
 // assert, plus what the moves add: since #591 the carriers name the github skill and its one
-// pinned gh pr merge, no live instruction names the Python route, and `mhw delivery` is an unknown
+// pinned gh pr merge, no live instruction names the Python route, and `phw delivery` is an unknown
 // command.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -79,7 +79,7 @@ test('the carriers route every merge through the github skill, pinned to the hea
   for (const carrier of ['workspace/README.md', 'AGENTS.md']) {
     assert.ok(flat(carrier).includes('`github`'), carrier);
     assert.ok(flat(carrier).includes('gh pr merge N --merge --match-head-commit'), carrier);
-    assert.ok(!/\.\/mhw delivery (merge|verify)/.test(liveOf(carrier)), carrier + ': a live mention of the removed command');
+    assert.ok(!/\.\/phw delivery (merge|verify)/.test(liveOf(carrier)), carrier + ': a live mention of the removed command');
   }
   assert.ok(exists('method/skills/github/SKILL.md'));
   assert.ok(!exists('src/commands/delivery.js'));
@@ -97,22 +97,22 @@ test('no live instruction names the Python route: every remaining mention is str
   assert.deepEqual(live, []);
 });
 
-test('mhw delivery is an unknown command (#591): it merges nothing and runs no gh', { skip: process.platform === 'win32' && './mhw is the POSIX launcher' }, () => {
+test('phw delivery is an unknown command (#591): it merges nothing and runs no gh', { skip: process.platform === 'win32' && './phw is the POSIX launcher' }, () => {
   for (const args of [['delivery'], ['delivery', 'merge', '--pr', '1'], ['delivery', 'verify', '--pr', '1'], ['delivery', '--help']]) {
-    const sh = spawnSync(path.join(ROOT, 'mhw'), args, { encoding: 'utf8', env: { PATH: path.dirname(process.execPath) + ':/usr/bin:/bin' } });
+    const sh = spawnSync(path.join(ROOT, 'phw'), args, { encoding: 'utf8', env: { PATH: path.dirname(process.execPath) + ':/usr/bin:/bin' } });
     assert.notEqual(sh.status, 0, args.join(' '));
-    assert.match(sh.stderr, /^mhw: unknown (subcommand delivery |argument for delivery: )/, args.join(' '));
+    assert.match(sh.stderr, /^phw: unknown (subcommand delivery |argument for delivery: )/, args.join(' '));
     assert.ok(!sh.stdout.includes('MERGED'));
   }
 });
 
-test('the global brief and its renderings carry no rule to run mhw scan (#600)', () => {
-  // `mhw scan` left the CLI (CLI native baseline PRD, section 5): brief rule 8 is removed from the source,
+test('the global brief and its renderings carry no rule to run phw scan (#600)', () => {
+  // `phw scan` left the CLI (CLI native baseline PRD, section 5): brief rule 8 is removed from the source,
   // from the owner overlay's rendering of it, and from the repository brief. The fixed-pattern check's
   // PreToolUse hook carries the outbound check now.
   for (const carrier of ['global/AGENTS.md', 'overlay/desktop-instructions.md', 'overlay/AGENTS.md', 'AGENTS.md']) {
     const text = flat(carrier);
-    assert.ok(!/run `?(\.\/)?mhw scan`?/.test(text), carrier + ': a rule to run mhw scan');
+    assert.ok(!/run `?(\.\/)?phw scan`?/.test(text), carrier + ': a rule to run phw scan');
     assert.ok(!text.includes('Before every push and pull request'), carrier + ': brief rule 8');
   }
   // The brief's "What you must do" list ends at rule 7 now, in the source and in the overlay's rendering.

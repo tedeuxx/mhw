@@ -1,0 +1,8 @@
+{
+  "name": "phw",
+  "description": "phw working rules and protections for sessions where phw is not installed, such as claude.ai project threads",
+  "author": {
+    "name": "tedeuxx"
+  },
+  "repository": "https://github.com/tedeuxx/phw"
+}

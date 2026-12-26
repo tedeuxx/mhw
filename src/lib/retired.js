@@ -1,5 +1,5 @@
 // The words that say something an earlier release installed, for Codex, Kiro, container sessions or the analytics server, is still there. The
-// user-layer cleanups (src/render/retired-harnesses.js, retired-session.js, retired-analytics.js) and the admin installer print them; mhw install, check and status read them,
+// user-layer cleanups (src/render/retired-harnesses.js, retired-session.js, retired-analytics.js) and the admin installer print them; phw install, check and status read them,
 // so those views carry one leftovers line per layer and subject, and nothing else about them. node: modules only.
 
 /** The start of the user layer's line, after STALE (install clears it) or NOTE (left for the owner). */
@@ -12,7 +12,7 @@ export const SESSION_LEFT = 'Local container sessions, removed: ';
 export const ANALYTICS_LEFT = 'Site-analytics read server, removed: ';
 
 /** The start of the NOTE that names the files Claude Code reaches through a link; install and uninstall always show it. */
-export const LINKED = 'A link puts these files in Claude Code\'s directories, so mhw does not remove them here; it may update or remove '
+export const LINKED = 'A link puts these files in Claude Code\'s directories, so phw does not remove them here; it may update or remove '
   + 'the ones Claude Code uses with its other files, edited or not, without a copy: ';
 
 /** Where earlier releases rendered the working method for Codex (agents, then skills) and Kiro, under the home. */

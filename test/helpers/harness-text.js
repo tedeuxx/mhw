@@ -128,7 +128,7 @@ const body = (t) => t.slice(t.startsWith('---\n') ? t.indexOf('\n---\n') + 5 : 0
 export function starting(texts, r) {
   const files = Object.keys(texts);
   const all = files.filter((f) => kindOf(f) === 'skill' && nameOf(f)).reduce((n, f) => n + listing(f, texts[f]), 0)
-    + texts['global/AGENTS.md'].length + texts['AGENTS.md'].length + r.starts.adds;
+    + ['global/AGENTS.md', 'overlay/principles.md', 'overlay/third-party.md'].reduce((n, f) => n + (texts[f] ?? '').length, 0) + texts['AGENTS.md'].length + r.starts.adds;
   return Object.fromEntries(files.filter((f) => kindOf(f) === 'agent').map((f) => [f,
     preloads(texts[f]).reduce((n, name) => n + body(texts['method/skills/' + name + '/SKILL.md'] ?? '').length, all + body(texts[f]).length)]));
 }

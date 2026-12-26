@@ -1,8 +1,8 @@
 # Recovery runbook: <project> PROD (TEMPLATE)
 
-<!-- ADR-0015 lock 5 of 5, mhw Issue #247. A project copies this file through its own adoption Issue and
-fills every <...> value. Read docs/recovery-reference.md in mhw first. A project needs this runbook only
-when automatic rollback is not reliable there. No mhw gate reads this file (#700): the project's own
+<!-- ADR-0015 lock 5 of 5, phw Issue #247. A project copies this file through its own adoption Issue and
+fills every <...> value. Read docs/recovery-reference.md in phw first. A project needs this runbook only
+when automatic rollback is not reliable there. No phw gate reads this file (#700): the project's own
 pipeline checks that it exists and that a test is on record. -->
 
 ## When this runbook applies

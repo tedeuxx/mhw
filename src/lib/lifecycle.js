@@ -1,13 +1,13 @@
 // The install conversation's shared parts (Issue #113), moved from global/workstation.py by #495 (S24 of
-// #470): mhw install, update and uninstall say what will change, wait for RETURN, ask for the
+// #470): phw install, update and uninstall say what will change, wait for RETURN, ask for the
 // administrator password once and only when the admin layer changes, show a few ==> headings, and end
 // with the result and numbered next steps. The installers' own lines are shown with --verbose; a problem
 // line (REFUSE, STALE, DRIFT, MISSING) and every CHANGED line are always shown.
 //
-// `mhw install-user` (src/commands/install-user.js; global/install.sh until #503) and `mhw install-admin`
+// `phw install-user` (src/commands/install-user.js; global/install.sh until #503) and `phw install-admin`
 // (src/commands/install-admin.js; global/install-managed.sh until #496) stay the internals: this module
 // decides their flags and summarises their output, it renders nothing itself. Both run on this process's
-// own node (process.execPath) and bin/mhw.js, by absolute path, never a program looked up on PATH. sudo
+// own node (process.execPath) and bin/phw.js, by absolute path, never a program looked up on PATH. sudo
 // (/usr/bin/sudo, by absolute path) runs only for install-admin --apply or --remove, after the owner confirmed in a terminal (or passed --yes), and sudo itself asks for the
 // password: `-k` makes it ignore any cached credential. Without a terminal it is never run. Under
 // WORKSTATION_MANAGED_ROOT (tests and probes) the admin root is a directory of theirs and no sudo runs.
@@ -20,6 +20,7 @@ import tty from 'node:tty';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { managedRoot, splitlines } from './readers/common.js';
+import { NO_THIRD_PARTY, PROFILE_NOTE } from './third-party.js';
 import { leadingWord } from './readers/admin.js';
 import { runAbsolute } from './run.js';
 import { isRoot, WINDOWS_HOOKS_NOTE } from './environment.js';
@@ -34,12 +35,12 @@ export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 export const SH = '/bin/sh';
 export const SUDO = '/usr/bin/sudo';
 export const STTY = '/bin/stty';
-/** The node running mhw: the user-layer installer runs on it, by absolute path. */
+/** The node running phw: the user-layer installer runs on it, by absolute path. */
 export const NODE = process.execPath;
-/** This package's entry; `node MHW_JS install-user` is the user-layer installer (#503). */
-export const MHW_JS = path.join(ROOT, 'bin', 'mhw.js');
-/** `node MHW_JS install-admin` is the admin-layer installer (#496); global/install-managed.sh until then. */
-export const ADMIN = [MHW_JS, 'install-admin'];
+/** This package's entry; `node PHW_JS install-user` is the user-layer installer (#503). */
+export const PHW_JS = path.join(ROOT, 'bin', 'phw.js');
+/** `node PHW_JS install-admin` is the admin-layer installer (#496); global/install-managed.sh until then. */
+export const ADMIN = [PHW_JS, 'install-admin'];
 export const FRESH = 'Open new Claude Code sessions: a session already running keeps its old settings.';
 const PROBLEM = ['REFUSE', 'STALE', 'DRIFT', 'MISSING'];
 // What the cleanups of earlier releases did, and what they left for the owner (src/render/retired-harnesses.js, retired-session.js).
@@ -88,7 +89,7 @@ export function show(lines, verbose, io, also = []) {
     // A step that could not append to the write journal (#550) says so whatever --verbose, and so does the
     // declared hook gap on Windows outside WSL (#606, lens B1 on PR #650), and the files the cleanup leaves to
     // Claude Code because of a link (#756).
-    if (verbose || leadingWord(line, [...PROBLEM, ...RETIREMENT, ...also]) || line.startsWith('CHANGED ') || line.startsWith(JOURNAL_NOTE) || line.startsWith('NOTE    ' + LINKED) || line === WINDOWS_HOOKS_NOTE) io.out('    ' + line + '\n');
+    if (verbose || leadingWord(line, [...PROBLEM, ...RETIREMENT, ...also]) || line.startsWith('CHANGED ') || line.startsWith(JOURNAL_NOTE) || line.startsWith('NOTE    ' + LINKED) || line === WINDOWS_HOOKS_NOTE || line === NO_THIRD_PARTY || line.startsWith(PROFILE_NOTE)) io.out('    ' + line + '\n');
   }
 }
 
@@ -116,7 +117,7 @@ export function capture(exe, args, env) {
 export function passThrough(exe, args, env, io) {
   const r = runAbsolute(exe, args, { env, stdio: 'inherit' });
   if (r.error) {
-    io.err('mhw: ' + path.basename(exe) + ' did not start: ' + r.error.message + '\n');
+    io.err('phw: ' + path.basename(exe) + ' did not start: ' + r.error.message + '\n');
     return 2;
   }
   return r.code;
@@ -124,7 +125,7 @@ export function passThrough(exe, args, env, io) {
 
 /** The user-layer installer's argv (run on NODE): the flags, and the managed root when one is set. @param {string[]} extra @param {Env} env */
 export function installArgs(extra, env) {
-  const args = [MHW_JS, 'install-user', ...extra];
+  const args = [PHW_JS, 'install-user', ...extra];
   if (managedRoot(env)) args.push('--managed-root=' + managedRoot(env));
   return args;
 }
@@ -185,13 +186,13 @@ export function adminAccess(asking, env, io, root = isRoot()) {
   if (managedRoot(env)) return true;
   if (root) {
     heading('Administrator access', env, io);
-    io.out('mhw runs as root here, so the system-wide protections are installed directly: no sudo, no password.\n');
+    io.out('phw runs as root here, so the system-wide protections are installed directly: no sudo, no password.\n');
     return true;
   }
   if (!asking) return false;
   heading('Administrator access', env, io);
   io.out('The system-wide protections live in folders only an administrator can change, so that no agent\n');
-  io.out('session can switch them off. sudo asks for your password now; mhw uses it for that step only.\n');
+  io.out('session can switch them off. sudo asks for your password now; phw uses it for that step only.\n');
   return true;
 }
 

@@ -5,9 +5,9 @@ localization, and a complete instruction text for a Claude desktop account-setti
 It does **not** install into a harness, write account settings, select a native model or grant tools.
 The decision records are in `docs/adr/`.
 
-The compiler is `src/commands/profile.js`: Node, `node:` modules only, at the version that `package.json` names. It is a script, not an `mhw`
-command. CI runs the overlay check on macOS, Ubuntu and Windows. `mhw install` runs its `check` before it writes any target and refuses a stale or
-uncompiled profile. Nothing in mhw writes the overlay.
+The compiler is `src/commands/profile.js`: Node, `node:` modules only, at the version that `package.json` names. It is a script, not a `phw`
+command. CI runs the overlay check on macOS, Ubuntu and Windows. `phw install` runs its `check` before it writes any target and refuses a stale or
+uncompiled profile. A stale `desktop-instructions.md` alone is a `NOTE`: it embeds the baseline, and install does not read it. Nothing in phw writes the overlay.
 
 ## Source and generated files
 
@@ -18,6 +18,14 @@ uncompiled profile. Nothing in mhw writes the overlay.
   preferences, including **balanced** session-start intent.
 - `AGENTS.md`, `clipboard.conf`, `desktop-instructions.md` and `profile-plan.json` in the
   output directory are generated. Edit the JSON and regenerate; do not edit the output by hand.
+
+Three more files in the output directory are written by hand, and all are optional: `principles.md`
+(the ethical base that a developer works by), `third-party.md` (the rules on other people's
+property) and `auto-mode.json` (rules for auto mode: `environment`, `soft_deny` and `hard_deny`, each a list of
+texts). The user brief carries the first two with the profile. The admin layer carries the third, after the baseline's
+own rules, and install refuses one it cannot read. A profile without them has no such rules:
+the common brief in the managed layer holds the mechanisms, not these choices. The reference owner's
+three files are his own and are not a default for an adopter.
 
 The generated notice file adds localization; it does not remove detection categories. The selected
 question-length limit is rendered into the brief as an instruction. English and Brazilian
@@ -54,13 +62,13 @@ node src/commands/profile.js render --source overlay/profile.json --output overl
 node src/commands/profile.js check --source overlay/profile.json --output overlay
 ```
 
-After an npm install the script is `$(npm root -g)/mhw/src/commands/profile.js`
-(`node "$(npm root -g)/mhw/src/commands/profile.js" render ...`). Its own `--help` names the script.
+After an npm install the script is `$(npm root -g)/phw/src/commands/profile.js`
+(`node "$(npm root -g)/phw/src/commands/profile.js" render ...`). Its own `--help` names the script.
 On Windows,
 the same lines under WSL or Git Bash. Source and output paths must stay within the current working
 directory, including after resolving parent symlinks. To create your own profile, copy the example
 into a directory you control, change into that directory, and invoke the compiler by its absolute
-path (`node /path/to/repository/src/commands/profile.js ...`) with `--source profile.json --output .`; then pass the directory to `WORKSTATION_OVERLAY=DIR mhw install`. Installers scope their drift check to the explicitly
+path (`node /path/to/repository/src/commands/profile.js ...`) with `--source profile.json --output .`; then pass the directory to `WORKSTATION_OVERLAY=DIR phw install`. Installers scope their drift check to the explicitly
 selected overlay directory. Generated artifact names are restricted to the four names above.
 
 `validate` and `plan` write nothing. `render` updates only its marked outputs, leaves unrelated files
@@ -79,13 +87,13 @@ Exit codes: `0` success; `1` generated output missing or stale; `2` invalid prof
 ## Install the prepared overlay
 
 After reviewing it, use the existing installer with the generated directory in the environment:
-`WORKSTATION_OVERLAY=PATH mhw install`. Follow [the onboarding guide](../../docs/new-workstation.md). Compilation
+`WORKSTATION_OVERLAY=PATH phw install`. Follow [the onboarding guide](../../docs/new-workstation.md). Compilation
 and the installer's file check are separate checks. When an overlay contains `profile.json`, both
 installers run the compiler's drift check before writing any target and refuse stale output. Such an
 overlay therefore requires node (26 or later) at installation too. Hand-authored overlays and `none` retain
 their previous dependency requirements. Neither check proves runtime enforcement.
 
-For Claude desktop, `desktop-instructions.md` includes the global protection brief followed by the
+For Claude desktop, `desktop-instructions.md` includes the common brief followed by the
 profile. Review it alongside existing account instructions before applying it through the product's
 supported settings. No automatic account merge, upload or activation is implemented here.
 

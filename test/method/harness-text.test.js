@@ -17,8 +17,10 @@ const FILE = 'test/method/harness-text.json';
 const RECORD = JSON.parse(read(path.join(ROOT, FILE)));
 // Test data, read by no session: retained comments of the tracker, and a sample project's record with its date.
 const DATA = ['method/scripts/fixtures/', 'global/project-policy/reference/fixture/'];
+// What the owner wrote in their own words, beside the profile: the brief carries it, so it is held as the brief is.
+const OWN = ['overlay/principles.md', 'overlay/third-party.md'];
 const FILES = ['method', 'global'].flatMap((d) => fs.readdirSync(path.join(ROOT, d), { recursive: true, encoding: 'utf8' }).map((f) => d + '/' + f.replaceAll('\\', '/')))
-  .filter((f) => /\.md$/i.test(f) && !DATA.some((d) => f.startsWith(d))).concat('AGENTS.md').sort(byCode);
+  .filter((f) => /\.md$/i.test(f) && !DATA.some((d) => f.startsWith(d))).concat('AGENTS.md', OWN).sort(byCode);
 const TREE = Object.fromEntries(FILES.map((f) => [f, read(path.join(ROOT, f)).replaceAll('\r\n', '\n')]));
 const SKILL = 'method/skills/shell/SKILL.md';
 const AGENT = 'method/agents/tech-lead.md';
@@ -28,7 +30,7 @@ const plus = (file, text) => ({ ...TREE, [file]: TREE[file] + text });
 const changed = (change) => { const r = structuredClone(RECORD); change(r); return r; };
 
 test('the tree is read whole', () => {
-  for (const f of ['method/README.md', 'method/glossary.md', 'method/scripts/worklog-contract/README.md', 'global/profile/README.md', 'global/AGENTS.md', SKILL, AGENT]) assert.ok(FILES.includes(f), f);
+  for (const f of ['method/README.md', 'method/glossary.md', 'method/scripts/worklog-contract/README.md', 'global/profile/README.md', 'global/AGENTS.md', ...OWN, SKILL, AGENT]) assert.ok(FILES.includes(f), f);
   assert.ok(FILES.length >= 48, String(FILES.length));
   assert.ok(listed(RECORD).length >= 80, String(listed(RECORD).length));
 });
@@ -59,7 +61,7 @@ test('a file that a skill keeps beside its SKILL.md, and any new one, is held to
 
 test('each file stays within its ceiling, and a named exception only shrinks', () => {
   assert.deepEqual(sizes(TREE, RECORD), []);
-  assert.equal(sizes(plus('global/AGENTS.md', 'x'.repeat(3000)), RECORD).length, 1);
+  assert.equal(sizes(plus('global/AGENTS.md', 'x'.repeat(RECORD.ceilings.document)), RECORD).length, 1);
   assert.equal(sizes(plus(AGENT, 'x'.repeat(4000)), RECORD).length, 1);
   assert.equal(sizes(plus(SKILL, 'x'.repeat(20000)), RECORD).length, 1);
   for (const [file, size] of Object.entries(RECORD.over)) {
@@ -85,7 +87,7 @@ test('the instructions each agent starts with stay within 20,000 estimated token
     // Each part counts: a preloaded skill, the list of skills, both briefs, and what Claude Code adds.
     const preloaded = 'method/skills/' + (/\nskills:\n {2}- (\S+)/.exec(TREE[file])?.[1] ?? assert.fail(name)) + '/SKILL.md';
     const more = 'x'.repeat(room + 1);
-    for (const f of [preloaded, 'global/AGENTS.md', 'AGENTS.md']) assert.ok(over(plus(f, more)).includes(name), name + ' ' + f);
+    for (const f of [preloaded, 'global/AGENTS.md', ...OWN, 'AGENTS.md']) assert.ok(over(plus(f, more)).includes(name), name + ' ' + f);
     const listed_ = TREE['method/skills/terraform/SKILL.md'].replace('description: "', () => 'description: "' + more);
     assert.ok(over({ ...TREE, 'method/skills/terraform/SKILL.md': listed_ }).includes(name), name + ' the list of skills');
     assert.ok(!over(plus('method/skills/terraform/SKILL.md', more)).includes(name), name + ' pays for a skill it does not preload');

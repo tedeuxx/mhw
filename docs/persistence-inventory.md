@@ -1,6 +1,6 @@
 # Local persistence inventory, per agent surface
 
-**A dated record.** It keeps what was measured on 2026-10-01. mhw configures Claude Code only, so the parts
+**A dated record.** It keeps what was measured on 2026-10-01. phw configures Claude Code only, so the parts
 about other agent harnesses describe no control it renders.
 
 **What this is.** For each agent surface in scope ([ADR-0006](adr/0006-coverage-scope-all-agent-surfaces.md)),

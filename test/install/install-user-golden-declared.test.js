@@ -12,7 +12,7 @@ import { USAGE, pasteWrap, isManaged } from '../../src/commands/install-user.js'
 import { readGolden } from '../helpers/golden.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const MHW = path.join(ROOT, 'bin', 'mhw.js');
+const PHW = path.join(ROOT, 'bin', 'phw.js');
 const MARKER = 'managed-by: personal-multi-harness-workstation-configuration';
 const POSIX = process.platform !== 'win32';
 const skip = !POSIX && 'POSIX only';
@@ -22,8 +22,8 @@ after(() => fs.rmSync(T, { recursive: true, force: true }));
 /** @param {string} home @param {string[]} args @param {Record<string, string>} [extra] */
 function inst(home, args, extra = {}) {
   fs.mkdirSync(home, { recursive: true });
-  const env = { PATH: process.env.PATH || '', HOME: home, LANG: 'C', SHELL: '/bin/zsh', TMPDIR: T, MHW_NODE: process.execPath, ...extra };
-  return spawnSync(process.execPath, [MHW, 'install-user', ...args, '--managed-root=' + path.join(T, 'admin')], { env, encoding: 'utf8', timeout: 120000 });
+  const env = { PATH: process.env.PATH || '', HOME: home, LANG: 'C', SHELL: '/bin/zsh', TMPDIR: T, PHW_NODE: process.execPath, ...extra };
+  return spawnSync(process.execPath, [PHW, 'install-user', ...args, '--managed-root=' + path.join(T, 'admin')], { env, encoding: 'utf8', timeout: 120000 });
 }
 
 /** A hash of every path, kind, mode and content under dir. @param {string} dir */
@@ -77,7 +77,7 @@ test('exit codes 0, 1, 2 and 3 keep their meanings', { skip }, () => {
     { code: 1, why: 'drift, stamp or missing under --check', setup: () => {}, args: ['--check'] },
     { code: 2, why: 'usage', setup: () => {}, args: ['--bogus'] },
     { code: 2, why: 'an invalid allow-list entry', setup: (/** @type {string} */ h) => fs.writeFileSync(path.join(h, 'ov', 'allow-list.conf'), 'wide cmd git push\n'), args: ['--overlay=OV'] },
-    { code: 2, why: 'a missing dependency (no node)', setup: () => {}, args: [], env: { MHW_NODE: '/nonexistent/node' } },
+    { code: 2, why: 'a missing dependency (no node)', setup: () => {}, args: [], env: { PHW_NODE: '/nonexistent/node' } },
     // QA R3 on PR #546: a retired file of ours still on disk is drift under --check (STALE), never a clean 0.
     { code: 1, why: 'a stale retired file under --check, on an otherwise clean install', setup: (/** @type {string} */ h) => {
       assert.equal(inst(h, ['--overlay=none']).status, 0);

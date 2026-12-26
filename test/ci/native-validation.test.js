@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { CAUGHT, KINDS, MISSED, ROOT, SOUND, check, installArgs, realTools, validatorEnv } from '../../.github/scripts/native-validation.js';
 
-const work = fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-758-native-'));
+const work = fs.mkdtempSync(path.join(os.tmpdir(), 'phw-758-native-'));
 after(() => fs.rmSync(work, { recursive: true, force: true }));
 
 /** Every Markdown file under dir. @param {string} dir @returns {string[]} */
@@ -65,7 +65,7 @@ describe('the check', () => {
     assert.deepEqual(r.specs, ['latest']);
     for (const d of CAUGHT) assert.ok(r.out.includes('refuses, under ' + d.kind + ': ' + d.what), r.out);
     for (const d of MISSED) assert.ok(r.out.includes('does NOT refuse, under ' + d.kind + ': ' + d.what), r.out);
-    assert.equal(files(r.dir).filter((f) => f.includes('mhw-planted')).length, 0);
+    assert.equal(files(r.dir).filter((f) => f.includes('phw-planted')).length, 0);
     for (const kind of KINDS) assert.ok(fs.existsSync(path.join(r.dir, '.claude', kind)), kind);
   });
   test('a defect both versions refuse is the pull request\'s', () => {
@@ -101,9 +101,9 @@ describe('the check', () => {
   test('a refusal that does not name the planted file, or of a sound one, is not a green', () => {
     const vague = run({ latest: (dir) => ({ ok: strict(dir).ok, output: 'something' }) });
     assert.equal(vague.code, 3);
-    const talks = run({ latest: () => ({ ok: true, output: 'read mhw-planted' }) });
+    const talks = run({ latest: () => ({ ok: true, output: 'read phw-planted' }) });
     assert.equal(talks.code, 3);
-    const harsh = run({ latest: (dir) => ({ ok: !files(dir).some((f) => f.includes('mhw-planted')), output: 'no' }) });
+    const harsh = run({ latest: (dir) => ({ ok: !files(dir).some((f) => f.includes('phw-planted')), output: 'no' }) });
     assert.match(harsh.out, /refuses a sound planted file under skills/);
   });
   test('every kind has a control and its two required refusals', () => {
@@ -157,12 +157,12 @@ fs.writeFileSync(path.join(native, 'claude'), ${JSON.stringify(claudeText)}, { m
     const during = (act) => {
       const before = process.env.PATH;
       process.env.PATH = path.join(dir, 'bin');
-      process.env.MHW_JOB_VARIABLE = 'of the job';
+      process.env.PHW_JOB_VARIABLE = 'of the job';
       try {
         return act(realTools(dir));
       } finally {
         process.env.PATH = before;
-        delete process.env.MHW_JOB_VARIABLE;
+        delete process.env.PHW_JOB_VARIABLE;
       }
     };
     /** @returns {Array<{ tool: string, args: string[], env: Record<string, string>, cwd: string }>} */
@@ -191,9 +191,9 @@ fs.writeFileSync(path.join(native, 'claude'), ${JSON.stringify(claudeText)}, { m
     assert.equal(run1.tool, 'claude');
     assert.deepEqual(run1.args, ['plugin', 'validate', '--strict', s.dir]);
     assert.equal(run1.cwd, s.dir);
-    assert.equal(run1.env.MHW_JOB_VARIABLE, undefined);
+    assert.equal(run1.env.PHW_JOB_VARIABLE, undefined);
     assert.ok(run1.env.HOME.startsWith(path.join(s.dir, 'home-')), run1.env.HOME);
-    assert.equal(s.calls()[0].env.MHW_JOB_VARIABLE, 'of the job'); // the control: npm does inherit it
+    assert.equal(s.calls()[0].env.PHW_JOB_VARIABLE, 'of the job'); // the control: npm does inherit it
   });
   test('a validator that exits non-zero is a refusal, with its words', () => {
     const s = standIns({ claude: 1 });

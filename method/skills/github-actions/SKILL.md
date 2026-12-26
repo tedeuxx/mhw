@@ -64,7 +64,7 @@ pushed to the trunk after the merge. The wiring:
 
 - **The version gate is a required check on every pull request into the trunk.** It runs again when a label changes. It
   checks out the merge of the pull request with the trunk, with full history and tags, and needs only read access.
-  It is `tedeuxx/mhw/actions/delivery-gates` with `gate: version`, pinned to a full commit SHA that carries that gate.
+  It is `tedeuxx/phw/actions/delivery-gates` with `gate: version`, pinned to a full commit SHA that carries that gate.
 - **The release job runs when a pull request into the trunk is merged**, on the merge commit and never on the trunk's tip, so a
   late re-run cannot tag a later commit. It applies the same version rule, pushes one tag and publishes the release. It
   needs its own job token with contents write, and no stored credential. A tag that is already on that commit stays, and
@@ -113,7 +113,7 @@ Read the label first, from the API, into `steps.part.outputs.part`. The check, o
 ```yaml
 - uses: actions/checkout@<sha>          # no ref: the merge of the pull request with its base
   with: { fetch-depth: 0, persist-credentials: false }
-- uses: tedeuxx/mhw/actions/delivery-gates@<sha>
+- uses: tedeuxx/phw/actions/delivery-gates@<sha>
   with: { gate: version, part: "${{ steps.part.outputs.part }}" }
 ```
 The release job checks out `github.event.pull_request.merge_commit_sha` with `fetch-depth: 0`, sets git's `user.name` and

@@ -108,34 +108,9 @@
             "const": "active"
           },
           "bypass_actors": {
+            "$comment": "No ruleset has a bypass actor (the owner's decision for main, https://github.com/tedeuxx/phw/issues/607#issuecomment-8102662565).",
             "type": "array",
-            "maxItems": 1,
-            "items": {
-              "type": "object",
-              "required": [
-                "actor_id",
-                "actor_type",
-                "bypass_mode"
-              ],
-              "additionalProperties": false,
-              "properties": {
-                "actor_id": {
-                  "type": "integer",
-                  "minimum": 1
-                },
-                "actor_type": {
-                  "enum": [
-                    "RepositoryRole"
-                  ]
-                },
-                "bypass_mode": {
-                  "$comment": "pull_request only (the owner's decision on PR #708, https://github.com/tedeuxx/mhw/pull/708#issuecomment-7872960828): the admin role may bypass through a pull request, never by a direct push.",
-                  "enum": [
-                    "pull_request"
-                  ]
-                }
-              }
-            }
+            "maxItems": 0
           },
           "conditions": {
             "type": "object",
@@ -384,7 +359,7 @@
         },
         "allOf": [
           {
-            "$comment": "rc/next: no bypass actor at all, and the lens is required there.",
+            "$comment": "rc/next: the lens is required there.",
             "if": {
               "type": "object",
               "properties": {
@@ -407,10 +382,6 @@
             },
             "then": {
               "properties": {
-                "bypass_actors": {
-                  "type": "array",
-                  "maxItems": 0
-                },
                 "rules": {
                   "type": "array",
                   "contains": {

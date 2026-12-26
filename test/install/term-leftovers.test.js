@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { moveAside, asideNotice } from '../../src/commands/install-user.js';
 
-const BASE = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-589-aside-')));
+const BASE = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'phw-589-aside-')));
 after(() => fs.rmSync(BASE, { recursive: true, force: true }));
 
 /** A fresh directory holding f with text. @param {string} name @param {string} text */

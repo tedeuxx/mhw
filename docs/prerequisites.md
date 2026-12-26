@@ -1,13 +1,13 @@
 # Prerequisites: tools and subscriptions, checked, never applied
 
-Issue [#89](https://github.com/tedeuxx/mhw/issues/89),
+Issue [#89](https://github.com/tedeuxx/phw/issues/89),
 check-only scope (owner decision, 2026-10-05). The declaration is
 [`global/prerequisites.json`](../global/prerequisites.json); the checker is
 ~~`global/prerequisites.py`~~ [`src/lib/prerequisites.js`](../src/lib/prerequisites.js) (Node since
-[#494](https://github.com/tedeuxx/mhw/issues/494)), run as the last section of `./mhw check`.
+[#494](https://github.com/tedeuxx/phw/issues/494)), run as the last section of `./phw check`.
 
 ```sh
-./mhw check   # installed targets, then prerequisites
+./phw check   # installed targets, then prerequisites
 ```
 
 ## What the declaration holds
@@ -67,7 +67,7 @@ refused as an invalid declaration.
 - No probe child (`git`, `gh`, `terraform`, any `--version` query) gets a token: every variable a
   declared item names as its `auth.env` is removed from a probe's environment first. The Python
   checker passed them on (#494, a declared narrowing). The installers' `--check`, which the full
-  `mhw check` runs before this section, still inherits the caller's environment.
+  `phw check` runs before this section, still inherits the caller's environment.
 - Proxies: like Python's `urllib`, the GET honours `http_proxy`, `https_proxy` and `no_proxy` (either
   case) from the caller's environment: its worker runs with `--use-env-proxy` and those variables only.
   On Node 26, the `engines.node` floor, the result is the same as with `urllib` (golden case
@@ -112,16 +112,16 @@ The SonarCloud and HCP Terraform calls have not been run against the real servic
 original's transcripts of these cases and more, and the Node check reproduces them (one declared
 difference, an `AGENTS.md` that is not UTF-8). Since then `node` is a required item at the `engines.node`
 floor (26). ~~`python3` stays required, because `mhw install`, `update` and `uninstall` still run
-`global/workstation.py`.~~ *Amended 2026-11-21 (#495, S24 of #470):* `mhw install`, `update` and
+`global/workstation.py`.~~ *Amended 2026-11-21 (#495, S24 of #470):* `phw install`, `update` and
 `uninstall` are Node too, and `global/workstation.py` is gone. ~~`python3` stays required, because
 `global/install-managed.sh` still runs `/usr/bin/python3` for the admin layer until S26 (#496).~~
-*Amended 2026-11-21 (#496, S26 of #470):* the admin layer is `mhw install-admin`, in Node, and runs no
+*Amended 2026-11-21 (#496, S26 of #470):* the admin layer is `phw install-admin`, in Node, and runs no
 Python and no `jq`: that was the last installer to run `/usr/bin/python3`. ~~`python3` and `jq` stay in
 `global/prerequisites.json` until S32 removes them (owner ruling «Adiar para a S32»), so their entries'
 own words, which still name `install-managed.sh`, are corrected there.~~
 *Amended 2026-11-22 (#502, S32 of #470, [ADR-0050](adr/0050-one-node-runtime.md)):* `python3` and `jq`
 are removed from `global/prerequisites.json` (the owner's ruling on #494, «Adiar para a S32»), and
-`python3` and the dead `pwsh` probe leave the closed probe set. mhw needs Node.js 26 or later and git;
+`python3` and the dead `pwsh` probe leave the closed probe set. phw needs Node.js 26 or later and git;
 no Python, PowerShell or `jq`. `jq` stays in the probe set, so another declaration may still name it. A
 declaration (`WORKSTATION_PREREQUISITES`) that names `python3` or `pwsh` is now refused as naming a
 command outside the probe set; the overlay declares no items, so it is not affected.

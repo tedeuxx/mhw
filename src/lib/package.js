@@ -1,5 +1,5 @@
-// This copy of mhw as a package: its root, its name and its version, read from package.json (Issue #68,
-// ADR-0034). It lived in src/commands/postinstall.js until #584 removed the postinstall and `mhw
+// This copy of phw as a package: its root, its name and its version, read from package.json (Issue #68,
+// ADR-0034). It lived in src/commands/postinstall.js until #584 removed the postinstall and `phw
 // postinstall`. node: modules only.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -13,15 +13,15 @@ function packageJson(root) {
 }
 
 /**
- * The npm package name of this install: mhw, or the name an earlier release shipped.
+ * The npm package name of this install: phw, or the name an earlier release shipped.
  * @param {string} root
  */
 export function packageName(root = ROOT) {
   try {
     const name = packageJson(root).name;
-    return typeof name === 'string' && name ? name : 'mhw';
+    return typeof name === 'string' && name ? name : 'phw';
   } catch {
-    return 'mhw';
+    return 'phw';
   }
 }
 
@@ -40,7 +40,7 @@ export function packageVersion(root) {
 
 /**
  * True when this copy is the one `npx` unpacked into its cache (<cache>/_npx/<hash>/node_modules/<name>),
- * the copy `npx -y github:tedeuxx/mhw install` runs (Issue #584). That copy is temporary: npm may clear
+ * the copy `npx -y github:tedeuxx/phw install` runs (Issue #584). That copy is temporary: npm may clear
  * it at any time, so the workstation is never installed from it.
  * @param {string} root
  */

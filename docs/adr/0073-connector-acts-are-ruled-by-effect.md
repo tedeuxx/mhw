@@ -101,6 +101,10 @@ with a small model unless the row says otherwise. The first row was measured whi
 
 Status: accepted with the merge of the pull request that adds it, under the owner's [standing authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547) of 2026-12-24, as it carries out decision 62 of revision 6.
 
+*(Amended 2026-12-26, [ADR-0077](0077-the-baseline-brief-in-the-managed-layer-personal-rules-in-the-profile.md).)* The
+`hard_deny` texts on client and employer data, and the `environment` text on his public repositories, moved unchanged to
+the owner's profile, `overlay/auto-mode.json`. `mhw install-admin` adds them to the same drop-in.
+
 The connector acts moved from ~~`global/connector-acts.json`~~ to `global/permissions.json`, unchanged. The same `autoMode` section gains
 `environment` (his repositories are public), three `soft_deny` texts (infrastructure, releases, checks) and two `hard_deny` texts
 (client or employer data by any tool; a direct push to `main` or `rc/next`). With `auto` as the starting mode they apply from the start of

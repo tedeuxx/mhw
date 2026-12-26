@@ -15,7 +15,7 @@ import { which } from '../helpers/home.js';
 
 const POSIX = process.platform !== 'win32';
 const GIT = which('git');
-const base = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-confine-')));
+const base = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'phw-confine-')));
 after(() => fs.rmSync(base, { recursive: true, force: true }));
 const underTmp = POSIX && (base + '/').startsWith(fs.realpathSync('/tmp') + '/');
 

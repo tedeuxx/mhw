@@ -1,10 +1,12 @@
 // The admin layer as status reads it (#493, S22 of #470), moved from global/workstation.py: where our
 // Claude Code drop-in, our admin directory and the Codex requirements file live, whether one is present,
-// and what the admin installer's --check said about it (`mhw install-admin`; global/install-managed.sh until #496). mhw check, install, update and uninstall use the
+// and what the admin installer's --check said about it (`phw install-admin`; global/install-managed.sh until #496). phw check, install, update and uninstall use the
 // same readers since #494 and #495 (S23, S24), when workstation.py's own copy went. node: modules only.
 import fs from 'node:fs';
 import path from 'node:path';
 import { NAME, MARKER, darwin, managedRoot, pathOf, exists, readJson, readText, baseName, isDict, unreadable } from './common.js';
+import { isManaged } from '../marker.js';
+import { autoModeWith, overlayDir, targets } from '../admin-paths.js';
 import { isPyWs, loads } from '../py.js';
 import { readTextPy } from '../clean.js';
 
@@ -84,15 +86,21 @@ export function adminPresent(env) {
   return protectionsPresent(env) || retiredAdminPresent(env);
 }
 
-/** Whether mhw's own admin layer is there, a Codex or Kiro file left for the owner aside. @param {Env} env */
-export const protectionsPresent = (env) => exists(adminDropin(env)) || adminBaseUsed(env);
+/** Whether phw's own admin layer is there, a Codex or Kiro file left for the owner aside. @param {Env} env */
+export const protectionsPresent = (env) => exists(adminDropin(env)) || adminBaseUsed(env) || managedBriefOurs(env);
+
+/** Whether the managed brief is one phw wrote: an earlier release's uninstall leaves it behind. @param {Env} env */
+function managedBriefOurs(env) {
+  const text = readText(targets(managedRoot(env)).brief);
+  return text !== null && isManaged(text);
+}
 
 /** Kiro's administration file. @param {Env} env */
 export function kiroManaged(env) {
   return pathOf(managedRoot(env) + (darwin() ? '/Library/Application Support/Kiro' : '/etc/kiro') + '/managed-settings.json');
 }
 
-/** Whether an admin file mhw installed for Codex or Kiro, no longer supported, is still there. @param {Env} env */
+/** Whether an admin file phw installed for Codex or Kiro, no longer supported, is still there. @param {Env} env */
 export function retiredAdminPresent(env) {
   const req = codexRequirements(env);
   // A requirements file that is there and cannot be read may be ours: it counts as present, so the admin
@@ -125,6 +133,19 @@ export function permissionsSource(root) {
   return JSON.parse(fs.readFileSync(path.join(root, 'global', 'permissions.json'), 'utf8'));
 }
 
+/** A brief phw wrote, without its marker line and the blank line after it. @param {string} text */
+const briefBody = (text) => text.split('\n').slice(2).join('\n');
+
+/**
+ * Whether the admin layer already carries exactly this baseline: phw's file, whatever its stamp. Only then may the
+ * user brief leave the baseline out; a file of someone else, or another release's text, keeps it in both.
+ * @param {string} file the managed CLAUDE.md (targets(root).brief) @param {string} baseline global/AGENTS.md
+ */
+export function carriesBaseline(file, baseline) {
+  const text = readText(file);
+  return text !== null && isManaged(text) && briefBody(text) === baseline;
+}
+
 // "Read(path)" or "Bash(command)": the two tools the list names. A rule of another shape is one Claude Code
 // would skip with a warning, so it stops the run instead.
 const DENY_RULE = /^(?:Read|Bash)\([^()\s](?:[^()\n]*[^()\s])?\)$/;
@@ -143,7 +164,7 @@ export function denyRules(src) {
 }
 
 /**
- * The CONNECTOR ACTS line of mhw check: how many of the source's rules the installed Claude Code drop-in
+ * The CONNECTOR ACTS line of phw check: how many of the source's rules the installed Claude Code drop-in
  * carries. A report, never a status change: the admin --check fails on a drop-in that drifted, and no user-layer
  * copy exists, so without the admin layer nothing covers them.
  * @param {string} root the package or checkout root @param {Env} env @param {string} next the way to install it
@@ -159,7 +180,13 @@ export function connectorActsLine(root, env, next) {
   const carried = (have, want) => want.filter((r) => Array.isArray(have) && have.includes(r)).length;
   const n = [carried(doc.permissions?.ask, src.ask), 0];
   const want = [src.ask.length, 0];
-  for (const [list, rules] of Object.entries(src.autoMode)) {
+  let autoMode;
+  try {
+    autoMode = autoModeWith(src.autoMode, overlayDir(env, root) ?? '');
+  } catch (e) {
+    return head + 'not compared: ' + (e instanceof Error ? e.message : String(e));
+  }
+  for (const [list, rules] of Object.entries(autoMode)) {
     const prose = rules.filter((r) => r !== '$defaults');
     n[1] += carried(doc.autoMode?.[list], prose);
     want[1] += prose.length;
@@ -169,7 +196,7 @@ export function connectorActsLine(root, env, next) {
 }
 
 // Files an earlier release's admin layer installed for controls this release removed, by the name of the
-// control (ADR-0028; ADR-0013, 2026-10-05). mhw install-admin --check reports them as STALE.
+// control (ADR-0028; ADR-0013, 2026-10-05). phw install-admin --check reports them as STALE.
 export const REMOVED_CONTROLS = /** @type {const} */ ([
   ['restart_guard.py', 'restart guard'],
   ['hitl-escalation-guard.sh', 'picker guard'],
@@ -219,7 +246,7 @@ export function entryOf(line) {
 }
 
 /**
- * -> [{kind: [file name]}, [removed control]] from mhw install-admin --check output.
+ * -> [{kind: [file name]}, [removed control]] from phw install-admin --check output.
  * @param {string[]} lines
  * @returns {[Record<string, string[]>, string[]]}
  */

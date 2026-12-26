@@ -4,7 +4,7 @@
 // #470): same commands, same checks, the same PASS and FAIL lines and exit codes, except where
 // test/golden/S31/expected-differences.json says otherwise.
 //
-// mhw has no STG or PROD environment. Its PROD is the owner running `mhw install` on his workstation, so
+// phw has no STG or PROD environment. Its PROD is the owner running `phw install` on his workstation, so
 // this is that install, repeated where nothing of his exists: a throwaway HOME, a throwaway npm prefix and
 // a throwaway admin root, on a clean container (CI, Linux) or a throwaway HOME (CI, macOS; or by hand).
 //
@@ -15,24 +15,24 @@
 //
 // `pack` builds the package from a source archive, as GitHub serves a tag: `git archive` fills in
 // .workstation-archive, and npm packs that tree. `run` installs HEAD.tgz with `npm install -g`, then
-// `mhw install --yes`; with --from-tgz it first installs OLD.tgz the same way, so the head is an upgrade
+// `phw install --yes`; with --from-tgz it first installs OLD.tgz the same way, so the head is an upgrade
 // over it. Then it checks, and every check prints PASS or FAIL:
 //
 //   0. the installed package carries no .py, .sh or .ps1 file, but those --legacy names (the files a later
 //      slice of #470 still has to retire), and every --legacy name is still carried (a stale one is red);
 //   1. the deny floor in the admin layer under the throwaway root equals global/permissions.json in --source,
 //      the user settings.json carries no copy of it nor any rule an earlier release put there, and the owner's
-//      own rule is kept; and Codex and Kiro hold nothing of mhw: the owner's own files there are as he left them,
+//      own rule is kept; and Codex and Kiro hold nothing of phw: the owner's own files there are as he left them,
 //      no other file is beside them but a backup, and no admin file of theirs exists;
 //   2. the installed prompt hook (the fixed-pattern check's prompt half), run as the harness runs it, blocks
 //      a synthetic credential-shaped prompt and passes a clean one, with the paste-wrapper marker unset and SET;
-//   3. `mhw status` and `mhw check` exit 0;
-//   4. `mhw uninstall --yes` restores every file the owner had, removes the admin layer, and leaves no
-//      floor rule, brief or data directory of mhw behind.
+//   3. `phw status` and `phw check` exit 0;
+//   4. `phw uninstall --yes` restores every file the owner had, removes the admin layer, and leaves no
+//      floor rule, brief or data directory of phw behind.
 //
 // `container` runs `run` inside IMAGE (pinned by digest),
 // as the image's unprivileged `node` user, against packages built OUTSIDE it by `pack`: PKG_DIR holds
-// mhw-HEAD.tgz, src-HEAD/ and, for upgrade, mhw-from.tgz, mounted read-only, and the canary that runs is
+// phw-HEAD.tgz, src-HEAD/ and, for upgrade, phw-from.tgz, mounted read-only, and the canary that runs is
 // src-HEAD's own copy of this file. CONTAINER_RUNTIME picks docker (default) or podman. The one thing
 // fetched inside is jq, from the image's own Debian archive, because install.sh needs it.
 //
@@ -45,6 +45,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import zlib from 'node:zlib';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { pyRepr, pyStrip, isPyWs, cmpStr, codePoints } from '../../src/lib/py.js';
@@ -329,7 +330,7 @@ function cmdPack(a) {
   if (p.returncode) die('npm pack: ' + p.stdout + p.stderr);
   const lines = splitLines(pyStrip(p.stdout));
   const tgz = path.join(outDir, String(lines.at(-1)));
-  const named = path.join(outDir, 'mhw-' + name + '.tgz');
+  const named = path.join(outDir, 'phw-' + name + '.tgz');
   fs.renameSync(tgz, named);
   out(named);
 }
@@ -423,7 +424,7 @@ function one(paths, what) {
 const OWNER_DENY = 'Bash(owner-canary-tool --only-mine:*)';
 const OWNER_KIRO = 'owner-canary-tool --only-mine *';
 
-/** What the owner already has before mhw arrives: uninstall must give it back byte for byte. @param {string} home */
+/** What the owner already has before phw arrives: uninstall must give it back byte for byte. @param {string} home */
 function seed(home) {
   /** @type {Record<string, string>} */
   const files = {
@@ -465,6 +466,19 @@ function toolsDir(work) {
   return d;
 }
 
+/** The npm package's name, and its command, before v13. */
+const FORMER = 'mhw';
+
+/** The name in a packed package's package.json: phw, or the former one; phw when it cannot be read, so npm says why. @param {string} tgz */
+function packedName(tgz) {
+  try {
+    const file = readTar(zlib.gunzipSync(fs.readFileSync(tgz))).find((e) => e.name === 'package/package.json');
+    return JSON.parse(String(file?.data)).name === FORMER ? FORMER : 'phw';
+  } catch {
+    return 'phw';
+  }
+}
+
 class Box {
   /** @param {string} work @param {string} label */
   constructor(work, label) {
@@ -476,7 +490,7 @@ class Box {
     this.env = {
       PATH: [path.join(this.d, 'prefix', 'bin'), path.join(work, 'tools'), '/usr/bin', '/bin'].join(path.delimiter),
       HOME: this.home, TMPDIR: path.join(this.d, 'tmp'), LANG: 'C.UTF-8',
-      WORKSTATION_MANAGED_ROOT: this.root, MHW_POSTINSTALL_TTY: '0',
+      WORKSTATION_MANAGED_ROOT: this.root, PHW_POSTINSTALL_TTY: '0',
       npm_config_cache: path.join(this.d, 'cache'), npm_config_prefix: path.join(this.d, 'prefix'),
       npm_config_userconfig: path.join(this.d, 'npmrc'), npm_config_update_notifier: 'false',
       npm_config_audit: 'false', npm_config_fund: 'false',
@@ -491,16 +505,24 @@ class Box {
 
   /** @param {string} tgz @param {string} what */
   install(tgz, what) {
-    let p = this.run('npm', 'install', '-g', '--offline', '--foreground-scripts', tgz);
+    const name = packedName(tgz);
+    let p;
+    // The package was named mhw before v13, and npm refuses phw while that one owns the `mhw` command: the upgrade
+    // takes the documented step (docs/runbooks/npm-install.md). The way back is not this canary's.
+    if (name !== FORMER && fs.existsSync(path.join(this.d, 'prefix', 'lib', 'node_modules', FORMER))) {
+      p = this.run('npm', 'uninstall', '-g', FORMER);
+      if (!check(p.returncode === 0, 'npm uninstall -g ' + FORMER + ' (the former name) exits 0', tail(p.stdout + p.stderr, 1000))) return false;
+    }
+    p = this.run('npm', 'install', '-g', '--offline', '--foreground-scripts', tgz);
     if (!check(p.returncode === 0, 'npm install -g ' + what, tail(p.stdout + p.stderr, 2000))) return false;
-    p = this.run('mhw', 'install', '--yes');
+    p = this.run(name, 'install', '--yes');
     return check(p.returncode === 0 && p.stdout.includes('Installation successful!'),
-      'mhw install --yes (' + what + ')', 'exit ' + p.returncode + '\n' + tail(p.stdout + p.stderr, 3000));
+      name + ' install --yes (' + what + ')', 'exit ' + p.returncode + '\n' + tail(p.stdout + p.stderr, 3000));
   }
 
   /** The installed package directory, its links resolved. */
   pkg() {
-    return path.join(this.d, 'prefix', 'lib', 'node_modules', 'mhw');
+    return path.join(this.d, 'prefix', 'lib', 'node_modules', 'phw');
   }
 }
 
@@ -535,7 +557,7 @@ const missingExtra = (want, got) => 'missing ' + pyRepr(sorted(minus(want, got))
 const denyOf = (doc) => new Set(strings(get(get(doc, 'permissions', {}), 'deny', [])));
 
 /**
- * 1, user level: the admin layer carries the floor, so the user settings hold the owner's own rule and the few mhw
+ * 1, user level: the admin layer carries the floor, so the user settings hold the owner's own rule and the few phw
  * records beside its allow list, and nothing else: over an earlier release, a rule that one wrote is an extra here.
  * @param {Box} box
  */
@@ -544,9 +566,9 @@ function checkUserCarriers(box) {
   const deny = denyOf(s);
   const owned = strings(get(s, NAME + '-owned-deny', []));
   const beside = strings(get(get(s, NAME + '-owned-allow', {}), 'deny', []));
-  check(!owned.length, 'Claude Code: the user settings record no floor rule of mhw', 'recorded: ' + pyRepr(owned.slice(0, 10)));
+  check(!owned.length, 'Claude Code: the user settings record no floor rule of phw', 'recorded: ' + pyRepr(owned.slice(0, 10)));
   const extra = sorted(minus(deny, new Set([OWNER_DENY, ...beside])));
-  check(!extra.length, 'Claude Code: the user settings deny only what the owner wrote and what mhw records beside its allow list',
+  check(!extra.length, 'Claude Code: the user settings deny only what the owner wrote and what phw records beside its allow list',
     'extra: ' + pyRepr(extra.slice(0, 10)));
   check(deny.has(OWNER_DENY), "Claude Code: the owner's own deny rule is kept");
 }
@@ -563,11 +585,11 @@ function checkUnsupported(box, before) {
   const now = snapshot(box.home);
   const changed = theirs(before.keys()).filter((r) => now.get(r) !== before.get(r));
   const extra = theirs(now.keys()).filter((r) => !before.has(r) && !r.includes('.pmhwc-'));
-  check(!changed.length && !extra.length, "Codex and Kiro: the owner's own files are as he left them and no file of mhw is there",
-    'changed: ' + pyRepr(changed) + '; mhw: ' + pyRepr(extra.slice(0, 10)));
+  check(!changed.length && !extra.length, "Codex and Kiro: the owner's own files are as he left them and no file of phw is there",
+    'changed: ' + pyRepr(changed) + '; phw: ' + pyRepr(extra.slice(0, 10)));
   const admin = [...rglob(box.root, 'codex/requirements.toml'), ...rglob(box.root, 'managed-settings.json')
     .filter((p) => path.basename(path.dirname(p)).toLowerCase() === 'kiro')];
-  check(!admin.length, 'Codex and Kiro: no admin file of mhw in the throwaway root', 'found: ' + pyRepr(admin));
+  check(!admin.length, 'Codex and Kiro: no admin file of phw in the throwaway root', 'found: ' + pyRepr(admin));
 }
 
 /**
@@ -591,7 +613,7 @@ function checkAdmin(box, exp) {
 
 /**
  * The prompt hook among the admin hooks: since #600 the fixed-pattern check's prompt half (#588, the installed
- * src/hooks/pattern-check.js), where it was `mhw hook prompt`'s entry. Its pre-tool half is in other groups,
+ * src/hooks/pattern-check.js), where it was `phw hook prompt`'s entry. Its pre-tool half is in other groups,
  * and test/hooks/ and test/install/admin.test.js hold it.
  * @param {string} cmd
  */
@@ -612,7 +634,7 @@ function claudeHooks(doc) {
 /**
  * @param {Box} box
  * @param {Expected} exp
- * @param {Map<string, string>} before HOME before mhw arrived
+ * @param {Map<string, string>} before HOME before phw arrived
  * @returns {Record<string, string[]>}
  */
 function checkFloor(box, exp, before) {
@@ -651,7 +673,7 @@ function checkJsonHook(harness, cmds, rig) {
   check(p.returncode === 0 && p.stdout === '', harness + ': the installed hook passes a clean prompt',
     'exit ' + p.returncode + ', stdout ' + pyRepr(head(p.stdout, 300)));
   // Since #600 the hook defers to nothing: in a session the paste wrapper started it still blocks what is
-  // typed. (Until then `mhw hook prompt` let such a session's prompts through, and this was a calibration.)
+  // typed. (Until then `phw hook prompt` let such a session's prompts through, and this was a calibration.)
   p = rig.fire(cmds[0], rig.dirty, { ...rig.env, [MARKER]: '1' });
   check(p.returncode === 0 && decisionOf(p.stdout) === 'block' && !p.stdout.includes(rig.fakeKey), harness + ': with the wrapper marker set the hook still blocks');
 }
@@ -683,25 +705,25 @@ const NOT_HERE = new Set(['claude', 'github']);
 
 /** @param {Box} box */
 function checkCli(box) {
-  let p = box.run('mhw', 'status');
-  check(p.returncode === 0, 'mhw status exits 0', 'exit ' + p.returncode + '\n' + tail(p.stdout + p.stderr, 3000));
+  let p = box.run('phw', 'status');
+  check(p.returncode === 0, 'phw status exits 0', 'exit ' + p.returncode + '\n' + tail(p.stdout + p.stderr, 3000));
   out('      ' + splitLines(p.stdout).map(pyStrip).filter((l) => l.startsWith('source ') || l.startsWith('evidence ')).join('\n      '));
-  p = box.run('mhw', 'check');
+  p = box.run('phw', 'check');
   const lines = splitLines(p.stdout);
   let cut = lines.findIndex((l) => l.startsWith('PREREQ '));
   if (cut < 0) cut = lines.length;
   const installed = lines.slice(0, cut);
   const prereq = lines.slice(cut);
   const bad = installed.filter((l) => PROBLEM.test(l));
-  check(!bad.length && cut < lines.length, 'mhw check: the installed-state and admin sections report no problem',
+  check(!bad.length && cut < lines.length, 'phw check: the installed-state and admin sections report no problem',
     bad.slice(0, 20).join('\n') || 'no PREREQ section found');
   const missing = new Set(prereq.map((l) => /^MISSING (\S+) \[required/.exec(l)).filter((m) => m !== null).map((m) => m[1]));
-  if (p.returncode === 0) check(true, 'mhw check exits 0');
+  if (p.returncode === 0) check(true, 'phw check exits 0');
   else {
     // Exit 1 is accepted only when it comes from the prerequisites section alone, and only for the
     // CLIs this throwaway workstation cannot hold. The owner's PROD has them; there, the exit is 0.
     check(p.returncode === 1 && !bad.length && missing.size > 0 && [...missing].every((m) => NOT_HERE.has(m)),
-      missing.size ? 'mhw check exits 0 but for the required CLIs absent by construction here (' + sorted(missing).join(', ') + ')' : 'mhw check exits 0',
+      missing.size ? 'phw check exits 0 but for the required CLIs absent by construction here (' + sorted(missing).join(', ') + ')' : 'phw check exits 0',
       'exit ' + p.returncode + '; required missing: ' + pyRepr(sorted(missing)) + '\n' + tail(p.stderr, 1000));
   }
 }
@@ -735,7 +757,7 @@ function jsonEqual(a, b) {
 /** A run file of the install's write journal, relative to HOME (#550): ~/.local/state/<project>/journal/<start>-<pid>.jsonl. */
 export const JOURNAL_RUN = /^\.local\/state\/personal-multi-harness-workstation-configuration\/journal\/[0-9]{8}T[0-9]{9}Z-[0-9]+\.jsonl$/;
 
-/** A copy kept from before mhw left Codex and Kiro, relative to HOME or to the admin root. */
+/** A copy kept from before phw left Codex and Kiro, relative to HOME or to the admin root. */
 export const KEPT_COPY = /(^|\/)personal-multi-harness-workstation-configuration\/retired-harnesses\/\d+\//;
 
 /**
@@ -753,32 +775,32 @@ export function setAside(rel, home) {
  * @param {Expected} exp
  */
 function checkUninstall(box, before, seeded, exp) {
-  let p = box.run('mhw', 'uninstall', '--yes');
-  check(p.returncode === 0, 'mhw uninstall --yes exits 0', tail(p.stdout + p.stderr, 2000));
+  let p = box.run('phw', 'uninstall', '--yes');
+  check(p.returncode === 0, 'phw uninstall --yes exits 0', tail(p.stdout + p.stderr, 2000));
   const after = snapshot(box.home);
   /** @param {string} rel */
   const same = (rel) => {
     const f = path.join(box.home, rel);
     if (!isFile(f)) return false;
-    // mhw re-serialises a JSON settings file (its indentation): the document is what must return.
+    // phw re-serialises a JSON settings file (its indentation): the document is what must return.
     if (rel.endsWith('.json')) return jsonEqual(readJson(f), JSON.parse(seeded[rel]));
     return after.get(rel) === before.get(rel);
   };
   const changed = Object.keys(seeded).filter((r) => !same(r));
   check(!changed.length, 'uninstall restores every file the owner had (' + Object.keys(seeded).length + '; JSON as a document, the rest byte '
     + 'for byte)', 'changed or missing: ' + pyRepr(changed));
-  // The install's write journal (#550, ADR-0053) is a record mhw leaves on purpose, like a backup: uninstall
+  // The install's write journal (#550, ADR-0053) is a record phw leaves on purpose, like a backup: uninstall
   // stays as it is, and the roll-back of #551 reads it. Only run files under the journal directory are set aside.
   const leftover = [...after.keys()].filter((r) => !before.has(r) && !setAside(r, box.home));
-  check(!leftover.length, "uninstall leaves no file of mhw in HOME (backups, the install's write journal and empty documents aside)",
+  check(!leftover.length, "uninstall leaves no file of phw in HOME (backups, the install's write journal and empty documents aside)",
     'left: ' + pyRepr(leftover));
   const rootLeft = [...snapshot(box.root).keys()].filter((r) => !KEPT_COPY.test(r));
   check(!rootLeft.length, 'uninstall removes the admin layer from the throwaway root', 'left: ' + pyRepr(rootLeft.slice(0, 10)));
   const s = readJson(path.join(box.home, CLAUDE_SETTINGS));
   const deny = new Set(strings(get(get(s, 'permissions', {}), 'deny', [])));
   check(![...exp.claude].some((x) => deny.has(x)), 'no floor rule is left in Claude Code settings');
-  p = box.run('npm', 'uninstall', '-g', 'mhw');
-  check(p.returncode === 0, 'npm uninstall -g mhw exits 0', tail(p.stdout + p.stderr, 1000));
+  p = box.run('npm', 'uninstall', '-g', 'phw');
+  check(p.returncode === 0, 'npm uninstall -g phw exits 0', tail(p.stdout + p.stderr, 1000));
 }
 
 /** @param {string | undefined} v */
@@ -829,7 +851,7 @@ const CONTAINER_SH = String.raw`
     apt-get install -y -qq --no-install-recommends jq >/dev/null
     echo "image: $(. /etc/os-release && echo "$PRETTY_NAME"); node $(node --version); npm $(npm --version); $(git --version); jq $(jq --version)"
     exec su node -s /bin/sh -c "node /pkg/src-HEAD/.github/scripts/prod-canary.js run --source /pkg/src-HEAD \
-      --tgz /pkg/mhw-HEAD.tgz $3 --work /tmp/prod-canary-$2 --commit $1 --legacy '$4'"
+      --tgz /pkg/phw-HEAD.tgz $3 --work /tmp/prod-canary-$2 --commit $1 --legacy '$4'"
   `;
 
 /** @param {string[]} argv IMAGE PKG_DIR COMMIT MODE [--legacy LIST] */
@@ -856,7 +878,7 @@ function cmdContainer(argv) {
     return 2;
   }
   /** @type {Record<string, string>} */
-  const froms = { fresh: '', upgrade: '--from-tgz /pkg/mhw-from.tgz' };
+  const froms = { fresh: '', upgrade: '--from-tgz /pkg/phw-from.tgz' };
   if (!Object.hasOwn(froms, mode)) {
     process.stderr.write('mode must be fresh or upgrade\n');
     return 2;

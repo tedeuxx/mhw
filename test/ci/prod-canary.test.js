@@ -52,7 +52,7 @@ function packed(change) {
 }
 
 /** @param {{ d: string, repo: string }} f @param {string} work @param {string[]} more */
-const runIn = (f, work, more = []) => canary(f.repo, ['run', '--source', path.join(f.d, 'pkg', 'src-unit'), '--tgz', path.join(f.d, 'pkg', 'mhw-unit.tgz'),
+const runIn = (f, work, more = []) => canary(f.repo, ['run', '--source', path.join(f.d, 'pkg', 'src-unit'), '--tgz', path.join(f.d, 'pkg', 'phw-unit.tgz'),
   '--work', path.join(f.d, work), ...more], envOf(f.d));
 
 test('a .py, .sh or .ps1 file in the installed package is a FAIL; a --legacy one passes; a --legacy one no longer carried is a FAIL', { skip: SKIP }, () => {
@@ -79,37 +79,37 @@ test('a .py, .sh or .ps1 file in the installed package is a FAIL; a --legacy one
 });
 
 // QA B1 on PR #545: every check the goldens never show failing gets a row here. Each row breaks exactly one
-// property of the fake package (test/helpers/s31-fixture/bin/mhw.js, through <work>.variant.json) and expects
+// property of the fake package (test/helpers/s31-fixture/bin/phw.js, through <work>.variant.json) and expects
 // exit 1 and that check's FAIL line, so a canary condition blinded in the source turns this test red. The
 // checks the goldens already show failing (run-broken, run-floor-mismatch, run-install-fails, the stamp
 // row of run-good) are not repeated. Two sites cannot fail by construction and have no row: the canary's
 // own `the paste-wrapper marker is unset for the hook` (it reads the environment the canary built) and the
-// constant `mhw check exits 0` on exit 0.
+// constant `phw check exits 0` on exit 0.
 /** @type {Array<[Record<string, unknown>, string]>} */
 const ROWS = [
-  [{ noSuccessLine: true }, 'mhw install --yes (the head)'],
+  [{ noSuccessLine: true }, 'phw install --yes (the head)'],
   [{ twoDropIns: true }, 'Claude Code admin drop-in'],
-  [{ userFloor: true }, 'Claude Code: the user settings record no floor rule of mhw'],
-  [{ strayUserRule: true }, 'Claude Code: the user settings deny only what the owner wrote and what mhw records beside its allow list'],
+  [{ userFloor: true }, 'Claude Code: the user settings record no floor rule of phw'],
+  [{ strayUserRule: true }, 'Claude Code: the user settings deny only what the owner wrote and what phw records beside its allow list'],
   [{ dropOwnerDeny: true }, "Claude Code: the owner's own deny rule is kept"],
-  [{ writesCodex: true }, "Codex and Kiro: the owner's own files are as he left them and no file of mhw is there"],
-  [{ changesKiro: true }, "Codex and Kiro: the owner's own files are as he left them and no file of mhw is there"],
-  [{ adminCodex: true }, 'Codex and Kiro: no admin file of mhw in the throwaway root'],
-  [{ adminKiro: true }, 'Codex and Kiro: no admin file of mhw in the throwaway root'],
+  [{ writesCodex: true }, "Codex and Kiro: the owner's own files are as he left them and no file of phw is there"],
+  [{ changesKiro: true }, "Codex and Kiro: the owner's own files are as he left them and no file of phw is there"],
+  [{ adminCodex: true }, 'Codex and Kiro: no admin file of phw in the throwaway root'],
+  [{ adminKiro: true }, 'Codex and Kiro: no admin file of phw in the throwaway root'],
   [{ twoHooks: true }, 'claude: exactly one installed prompt hook'],
   [{ hookBlockExit1: true }, 'claude: the installed hook blocks a synthetic credential-shaped prompt'],
   [{ hookEchoesKey: true }, 'claude: the installed hook blocks a synthetic credential-shaped prompt'],
   [{ hookCleanNoise: true }, 'claude: the installed hook passes a clean prompt'],
   [{ hookCleanExit1: true }, 'claude: the installed hook passes a clean prompt'],
   [{ hookHonoursMarker: true }, 'claude: with the wrapper marker set the hook still blocks'],
-  [{ statusExit1: true }, 'mhw status exits 0'],
-  [{ noPrereq: true }, 'mhw check: the installed-state and admin sections report no problem'],
-  [{ checkExit2: true }, 'mhw check exits 0 but for the required CLIs absent by construction here (claude)'],
-  [{ checkNoMissing: true }, 'mhw check exits 0'],
-  [{ uninstallExit1: true }, 'mhw uninstall --yes exits 0'],
+  [{ statusExit1: true }, 'phw status exits 0'],
+  [{ noPrereq: true }, 'phw check: the installed-state and admin sections report no problem'],
+  [{ checkExit2: true }, 'phw check exits 0 but for the required CLIs absent by construction here (claude)'],
+  [{ checkNoMissing: true }, 'phw check exits 0'],
+  [{ uninstallExit1: true }, 'phw uninstall --yes exits 0'],
   [{ uninstallChangesZshrc: true }, 'uninstall restores every file the owner had (5; JSON as a document, the rest byte for byte)'],
   [{ uninstallKeepsFloor: true }, 'no floor rule is left in Claude Code settings'],
-  [{ lockPackage: true }, 'npm uninstall -g mhw exits 0'],
+  [{ lockPackage: true }, 'npm uninstall -g phw exits 0'],
 ];
 
 test('every check the goldens never fail is driven red by a package broken in exactly that way', { skip: SKIP }, () => {
@@ -274,15 +274,15 @@ test('container runs the runtime with the packages read-only and the canary of s
   const argv = JSON.parse(fs.readFileSync(s.log, 'utf8'));
   assert.deepEqual(argv.slice(0, 6), ['run', '--rm', '--network=bridge', '-v', pkg + ':/pkg:ro', IMAGE]);
   assert.deepEqual(argv.slice(6, 8), ['sh', '-euc']);
-  assert.deepEqual(argv.slice(9), ['canary', COMMIT, 'upgrade', '--from-tgz /pkg/mhw-from.tgz', 'global/install.sh global/install.ps1']);
+  assert.deepEqual(argv.slice(9), ['canary', COMMIT, 'upgrade', '--from-tgz /pkg/phw-from.tgz', 'global/install.sh global/install.ps1']);
   const script = argv[8];
   assert.match(script, /apt-get install -y -qq --no-install-recommends jq/);
   assert.match(script, /exec su node -s \/bin\/sh -c "node \/pkg\/src-HEAD\/\.github\/scripts\/prod-canary\.js run --source \/pkg\/src-HEAD/);
-  assert.match(script, /--tgz \/pkg\/mhw-HEAD\.tgz \$3 --work \/tmp\/prod-canary-\$2 --commit \$1 --legacy '\$4'"/);
+  assert.match(script, /--tgz \/pkg\/phw-HEAD\.tgz \$3 --work \/tmp\/prod-canary-\$2 --commit \$1 --legacy '\$4'"/);
   assert.doesNotMatch(script, /python/);
 });
 
-test("uninstall's leftovers: a backup, a copy of a Codex or Kiro file and a journal run file are set aside; any other file of mhw is not (#550)", () => {
+test("uninstall's leftovers: a backup, a copy of a Codex or Kiro file and a journal run file are set aside; any other file of phw is not (#550)", () => {
   const d = tmp();
   const home = path.join(d, 'home');
   const J = '.local/state/personal-multi-harness-workstation-configuration/journal/';
@@ -290,10 +290,10 @@ test("uninstall's leftovers: a backup, a copy of a Codex or Kiro file and a jour
     '.local/share/personal-multi-harness-workstation-configuration/retired-harnesses/1/.codex/AGENTS.md']) assert.ok(setAside(rel, home), rel);
   // A file the canary must still report, beside the journal: written so it is not an empty document.
   for (const rel of [J + 'other.txt', J + '20261206T192638194Z-1721.jsonl.tmp', '.local/state/personal-multi-harness-workstation-configuration/x.jsonl',
-    '.local/share/personal-multi-harness-workstation-configuration/journal/20261206T192638194Z-1721.jsonl', '.mhw-leftover',
+    '.local/share/personal-multi-harness-workstation-configuration/journal/20261206T192638194Z-1721.jsonl', '.phw-leftover',
     '.local/share/personal-multi-harness-workstation-configuration/retired-harnesses/notes.txt']) {
     fs.mkdirSync(path.dirname(path.join(home, rel)), { recursive: true });
-    fs.writeFileSync(path.join(home, rel), 'mhw\n');
+    fs.writeFileSync(path.join(home, rel), 'phw\n');
     assert.ok(!setAside(rel, home), rel);
   }
 });
