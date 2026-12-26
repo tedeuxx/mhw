@@ -1,4 +1,4 @@
-// `mhw install-user`: the user-layer installer, moved from global/install.sh by #503 (S25 of #470). It
+// `phw install-user`: the user-layer installer, moved from global/install.sh by #503 (S25 of #470). It
 // renders the global brief for Claude Code, installs the user-level deny floor and the fixed-pattern check at
 // the prompt (ADR-0010, ADR-0016), renders the inner-loop allow list (allow-list.conf; ADR-0031: wide only
 // while the admin deny floor is complete), and sets the session-start default model and effort from
@@ -6,7 +6,7 @@
 // The brief, the managed files, the retirements and the modes run in this process; each renderer of
 // src/render runs as its own node process, by absolute path, with the arguments and exit-code reading
 // install.sh gave it. The profile compiler and the Chrome toggle run in this process since #596 (ADR-0057;
-// `mhw profile check` and `mhw chrome-debugging` were child processes until then). Its lines go to this process's own
+// `phw profile check` and `phw chrome-debugging` were child processes until then). Its lines go to this process's own
 // output, written synchronously, so they interleave with the renderers' in the order they happen.
 //
 // The command line and the exit codes are install.sh's (USAGE below). A file is managed when its marker line
@@ -26,7 +26,7 @@ import { remote, WINDOWS_HOOKS_NOTE } from '../lib/environment.js';
 import { journaled } from '../lib/journal.js';
 import { adminInstalled, adminDropin, carriesBaseline, denyRules, permissionsSource } from '../lib/readers/admin.js';
 import { adminFile, bypassOff, claudeComplete } from '../render/allow-list.js';
-// In process since #596 (ADR-0057): `mhw profile` and `mhw chrome-debugging` left the CLI.
+// In process since #596 (ADR-0057): `phw profile` and `phw chrome-debugging` left the CLI.
 import { run as profileRun } from './profile.js';
 import { NO_THIRD_PARTY, PROFILE_NOTE, hasThirdPartyRules } from '../lib/third-party.js';
 import { main as chromeMain } from '../render/chrome-debugging.js';
@@ -45,7 +45,7 @@ export const PASTE_START_NOTICE = 'Paste filter (ADR-0033): internal error (Hook
 export const OUTBOUND_START_NOTICE = 'Outbound check (ADR-0035 decision 7): internal error (HookStartError); this command was NOT run.';
 /**
  * The fixed-pattern check's files (#588), as they sit in the source and under <data dir>/pattern-check, so the
- * script's relative import of the core resolves in both. No hook command names mhw.
+ * script's relative import of the core resolves in both. No hook command names phw.
  */
 export const PATTERN_FILES = Object.freeze(['src/hooks/pattern-check.js', 'src/lib/clean.js', 'src/lib/clean-unicode.js']);
 
@@ -54,23 +54,23 @@ the prompt (ADR-0010, ADR-0016), render the working method (method/: agents and 
 while the admin deny floor is complete), and set the session-start default model and effort from
 overlay/model-defaults.json (ADR-0007, ADR-0035). Codex and Kiro are not supported: nothing is written for
 them, and what an earlier release installed for them is removed (a 0600 copy is kept).
-The owner runs it through mhw install, update and uninstall; this is their internal step.
+The owner runs it through phw install, update and uninstall; this is their internal step.
 
-  mhw install-user                  install or update every managed target
-  mhw install-user --dry-run        print exactly what would be written or merged where; write nothing
-  mhw install-user --uninstall      remove every file this step placed (only files carrying its marker) and
+  phw install-user                  install or update every managed target
+  phw install-user --dry-run        print exactly what would be written or merged where; write nothing
+  phw install-user --uninstall      remove every file this step placed (only files carrying its marker) and
                                     its hook entries, deny-floor rules and stamp key from ~/.claude/settings.json
-  mhw install-user --check          exit non-zero if any target is missing, drifted, unmanaged, or carries a
+  phw install-user --check          exit non-zero if any target is missing, drifted, unmanaged, or carries a
                                     provenance stamp (release and commit) other than the source's
-  mhw install-user --overlay=DIR    owner overlay directory (default: <repo>/overlay); --overlay=none for none.
+  phw install-user --overlay=DIR    owner overlay directory (default: <repo>/overlay); --overlay=none for none.
                                     WORKSTATION_OVERLAY=DIR|none in the environment sets the same default (empty: none);
                                     an --overlay argument wins over it
-  mhw install-user --hooks=managed  the hooks run from the admin layer (mhw install-admin, ADR-0025): remove
+  phw install-user --hooks=managed  the hooks run from the admin layer (phw install-admin, ADR-0025): remove
                                     this project's hook entries from the user settings instead of writing them
-  mhw install-user --hooks=user     the hooks are registered in the user layer
+  phw install-user --hooks=user     the hooks are registered in the user layer
                                     Default, with no --hooks=: managed when a stamped admin layer of ours is
                                     installed under the admin root (--managed-root, else /), user otherwise,
-                                    as mhw install, update and check choose it (#714); --check and --dry-run
+                                    as phw install, update and check choose it (#714); --check and --dry-run
                                     print the mode in use and where it came from on a HOOKS line
   --managed-root=DIR                read the admin layer under DIR instead of / (tests only); this step never
                                     writes the admin layer, it only reports which layer carries the deny floor
@@ -210,22 +210,22 @@ const sha256 = (b) => crypto.createHash('sha256').update(b).digest('hex');
 // ------------------------------------------------------------------------------------------- node lookups
 
 /**
- * Which node a step runs: MHW_NODE when it is an absolute path, else node on PATH; null when there is
- * none. `refused` is set when an absolute MHW_NODE is not an executable file: it is never replaced by
+ * Which node a step runs: PHW_NODE when it is an absolute path, else node on PATH; null when there is
+ * none. `refused` is set when an absolute PHW_NODE is not an executable file: it is never replaced by
  * another node (PR #515 lens A1).
  * @param {Env} env
  * @returns {{ node: string | null, refused: boolean }}
  */
 export function nodeLookup(env) {
-  const given = env.MHW_NODE || '';
+  const given = env.PHW_NODE || '';
   if (given.startsWith('/')) return executableFile(given) ? { node: given, refused: false } : { node: null, refused: true };
   return { node: onPath('node', env), refused: false };
 }
 
 /** The node answers as node: a program that exits 0 and prints nothing never reads as one. @param {string} node @param {Env} env */
 function answersAsNode(node, env) {
-  const r = runAbsolute(node, ['-e', 'process.stdout.write("mhw-node-ok")'], { env });
-  return r.stdout.replace(/\n+$/, '') === 'mhw-node-ok';
+  const r = runAbsolute(node, ['-e', 'process.stdout.write("phw-node-ok")'], { env });
+  return r.stdout.replace(/\n+$/, '') === 'phw-node-ok';
 }
 
 export { deriveStamp } from '../lib/user-layer.js';
@@ -253,13 +253,13 @@ export function toolWrap(cmd) {
 
 /**
  * The fixed-pattern check's hook command (#588): the installed script by absolute path, run by node with the
- * same environment cleared as the prompt hook; never `mhw`.
+ * same environment cleared as the prompt hook; never `phw`.
  * @param {'prompt' | 'pre-tool'} mode @param {string} node @param {string} script @param {string} conf
  */
 export function patternCmd(mode, node, script, conf) {
   const cmd = '/usr/bin/env -u NODE_OPTIONS -u NODE_ICU_DATA -u NODE_PATH -u NODE_COMPILE_CACHE "' + node + '" "' + script + '" ' + mode
     + ' --harness claude --config "' + conf + '"';
-  // Since #600 the prompt half is the only prompt hook: `mhw hook prompt`, which it deferred to with
+  // Since #600 the prompt half is the only prompt hook: `phw hook prompt`, which it deferred to with
   // --defer-to-paste-filter while both ran (#588), left the CLI, and the flag with it.
   return mode === 'prompt' ? pasteWrap(cmd) : toolWrap(cmd);
 }
@@ -300,7 +300,7 @@ const warn = (ctx, s) => ctx.io.err(s + '\n');
  */
 function runNode(ctx, node, args, cwd) {
   const r = runAbsolute(node, args, { env: ctx.env, stdio: 'inherit', cwd });
-  if (r.error) warn(ctx, 'mhw: ' + node + ' did not start: ' + r.error.message);
+  if (r.error) warn(ctx, 'phw: ' + node + ' did not start: ' + r.error.message);
   return r.code;
 }
 
@@ -401,7 +401,7 @@ export function prepare(argv, env, io, repoRoot = ROOT) {
   }
   const home = env.HOME;
   if (home === undefined) {
-    io.err('mhw install-user: HOME is not set\n');
+    io.err('phw install-user: HOME is not set\n');
     return 2;
   }
   const src = scriptDir + '/AGENTS.md';
@@ -420,7 +420,7 @@ export function prepare(argv, env, io, repoRoot = ROOT) {
   }
   // Structured profiles must be compiled and current before any target is written (ADR-0018): a stale one
   // refuses the run, in every mode, and nothing here writes the overlay. The check runs in this process since
-  // #596 (ADR-0057; a child `mhw profile check` until then); the owner regenerates with
+  // #596 (ADR-0057; a child `phw profile check` until then); the owner regenerates with
   // `node src/commands/profile.js render`.
   if (a.mode !== 'uninstall' && overlay && isFile(overlay + '/profile.json')) {
     let said = '';
@@ -442,11 +442,11 @@ export function prepare(argv, env, io, repoRoot = ROOT) {
     return 2;
   }
   const stamp = deriveStamp(repoRoot, version, env);
-  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-install-'));
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'phw-install-'));
   /** @type {Ctx} */
   const ctx = /** @type {Ctx} */ (/** @type {unknown} */ ({
     env, io, home, ...a, scriptDir, repoRoot, dataDir: paths.dataDir, stamp, work, status: 0, paths,
-    cmd: env.MHW_CMD || './mhw', mergeRefused: false,
+    cmd: env.PHW_CMD || './phw', mergeRefused: false,
     processRefused: false,
     remote: remote(env),
   }));
@@ -484,7 +484,7 @@ export function floorWords(floor) {
 const RENDER_PROFILE = 'in that folder, run `node "' + path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'profile.js') + '" render --source profile.json --output .`';
 
 /** What the user brief says in place of the baseline. @param {string} managed */
-const profileOnly = (managed) => '# mhw profile brief\n\nThe baseline is in the managed layer, `' + managed
+const profileOnly = (managed) => '# phw profile brief\n\nThe baseline is in the managed layer, `' + managed
   + '`.\nEvery session loads it first. This file carries only what is the owner\'s own.\n\n';
 
 /**
@@ -531,17 +531,17 @@ function prepareTargets(ctx, src, floorSrc, clipConfSrc) {
   }
 
   // The allow list (Issue #83, ADR-0031): parsed and checked against the floor before anything is written,
-  // by src/render/allow-list.js (#490). An absolute MHW_NODE that is not an executable file is refused, never
+  // by src/render/allow-list.js (#490). An absolute PHW_NODE that is not an executable file is refused, never
   // replaced by another node; the node must answer as node (PR #519 lens A1). Without one the list is neither
   // checked nor rendered, and the settings merge, the floor report and the start-up block are not run either.
   const allow = nodeLookup(env);
   ctx.allowNode = allow.node;
   ctx.allowWhy = '';
-  if (allow.refused) ctx.allowWhy = 'REFUSE  the allow list: MHW_NODE (' + env.MHW_NODE + ') is not an executable file; nothing written';
+  if (allow.refused) ctx.allowWhy = 'REFUSE  the allow list: PHW_NODE (' + env.PHW_NODE + ') is not an executable file; nothing written';
   else if (!allow.node) ctx.allowWhy = 'SKIP    the allow list: node (26 or later) is required';
   else if (!answersAsNode(allow.node, env)) ctx.allowWhy = 'REFUSE  the allow list: ' + allow.node + ' did not run as node; nothing written';
   if (!ctx.allowWhy) ctx.settingsWhy = '';
-  else if (allow.refused) ctx.settingsWhy = 'MHW_NODE (' + env.MHW_NODE + ') is not an executable file';
+  else if (allow.refused) ctx.settingsWhy = 'PHW_NODE (' + env.PHW_NODE + ') is not an executable file';
   else if (ctx.allowWhy.includes('did not run as node')) ctx.settingsWhy = allow.node + ' did not run as node';
   else ctx.settingsWhy = 'node (26 or later) is required';
   if (!ctx.allowWhy) {
@@ -553,11 +553,11 @@ function prepareTargets(ctx, src, floorSrc, clipConfSrc) {
   // The clipboard guard's settings: generic defaults, then the overlay's (last value of a key wins).
   ctx.clipConf = Buffer.concat([fs.readFileSync(clipConfSrc), ...(hasOverlayFile('clipboard.conf') ? [fs.readFileSync(overlay + '/clipboard.conf')] : [])]);
 
-  // The prompt hook's node (#487, #488): MHW_NODE (an absolute path), else the first
-  // node on PATH. MHW_NODE is process.execPath, the resolved, versioned path, so node on PATH is rendered when
-  // it is the same file (ADR-0017, PR #516 lens A1). An absolute MHW_NODE that is not an executable file is
+  // The prompt hook's node (#487, #488): PHW_NODE (an absolute path), else the first
+  // node on PATH. PHW_NODE is process.execPath, the resolved, versioned path, so node on PATH is rendered when
+  // it is the same file (ADR-0017, PR #516 lens A1). An absolute PHW_NODE that is not an executable file is
   // refused, never replaced by another node.
-  const given = env.MHW_NODE || '';
+  const given = env.PHW_NODE || '';
   const pathNode = onPath('node', env) || '';
   ctx.wrapRefused = false;
   if (given.startsWith('/')) {
@@ -591,7 +591,7 @@ function prepareTargets(ctx, src, floorSrc, clipConfSrc) {
     warn(ctx, 'REFUSE  paste filter: the data directory, node or package path holds a quote (single or double), backslash, dollar sign or backtick');
   } else if (!ctx.wrapNode.startsWith('/')) {
     ctx.pasteOk = false;
-    if (ctx.wrapRefused) warn(ctx, 'REFUSE  paste filter: MHW_NODE (' + given + ') is not an executable file; the hook is not registered');
+    if (ctx.wrapRefused) warn(ctx, 'REFUSE  paste filter: PHW_NODE (' + given + ') is not an executable file; the hook is not registered');
     else warn(ctx, 'REFUSE  paste filter: node (26 or later) not found; the hook is not registered');
   }
   if (ctx.pasteOk && !executableFile('/usr/bin/env')) {
@@ -829,7 +829,7 @@ export function mergeSettings(ctx) {
   const args = [ctx.scriptDir + '/../src/render/settings-merge.js', '--phase=merge', '--mode=' + ctx.mode, '--settings=' + settings,
     '--floor-claude=' + ctx.floorUser, '--stamp=' + ctx.stamp];
   if (ctx.pasteOk && ctx.hooksMode !== 'managed') {
-    // No --paste-cmd since #600: without it the merge removes a `mhw hook prompt` entry an earlier install
+    // No --paste-cmd since #600: without it the merge removes a `phw hook prompt` entry an earlier install
     // left, as it removes every entry of ours it is not given. legacyPasteCmd is a step driver's switch
     // (test/helpers/install-step-driver.js), never set by prepare(): the S20 goldens of this step were
     // recorded with that entry, and the merge still places one when given --paste-cmd.
@@ -843,7 +843,7 @@ export function mergeSettings(ctx) {
   }
   // ~~#589: the third-party term check, a `prompt`-type hook Claude Code runs itself~~ (struck #733, ADR-0072:
   // the model judge is retired; the merge always removes an earlier install's entry, and listed terms are
-  // matched by the fixed-pattern check's prompt mode from MHW_BLOCK_TERMS, which install never writes).
+  // matched by the fixed-pattern check's prompt mode from PHW_BLOCK_TERMS, which install never writes).
   const rc = runNode(ctx, /** @type {string} */ (ctx.allowNode), args);
   if (rc === 0) return;
   if (ctx.mode === 'check' && rc === 1) raise(ctx, 1);
@@ -878,7 +878,7 @@ export function uninstallUser(ctx) {
     if (rmdir(p.patternDir + d) && d === '') say(ctx, 'REMOVED ' + p.patternDir + ' (empty)');
   }
   if (isDir(ctx.dataDir + '/retired-harnesses')) {
-    say(ctx, 'NOTE    ' + ctx.dataDir + '/retired-harnesses kept: 0600 copies of the files mhw removed (Codex, Kiro, container sessions); delete it when you no longer need it');
+    say(ctx, 'NOTE    ' + ctx.dataDir + '/retired-harnesses kept: 0600 copies of the files phw removed (Codex, Kiro, container sessions); delete it when you no longer need it');
   }
   for (const d of ['/method/scripts', '/method']) rmdir(ctx.dataDir + d);
   if (rmdir(ctx.dataDir)) say(ctx, 'REMOVED ' + ctx.dataDir + ' (empty)');
@@ -898,7 +898,7 @@ export function uninstallUser(ctx) {
 }
 
 /**
- * A step run by the node lookup of models_step: an absolute MHW_NODE that is not an executable file is
+ * A step run by the node lookup of models_step: an absolute PHW_NODE that is not an executable file is
  * refused (REFUSE, exit 2), no node is a SKIP (exit 2), else the node.
  * @param {Ctx} ctx @param {string} what @param {string} skip
  * @returns {string | null}
@@ -906,7 +906,7 @@ export function uninstallUser(ctx) {
 function stepNode(ctx, what, skip) {
   const l = nodeLookup(ctx.env);
   if (l.refused) {
-    say(ctx, 'REFUSE  ' + what + ': MHW_NODE (' + ctx.env.MHW_NODE + ') is not an executable file; nothing written');
+    say(ctx, 'REFUSE  ' + what + ': PHW_NODE (' + ctx.env.PHW_NODE + ') is not an executable file; nothing written');
     raise(ctx, 2);
     return null;
   }
@@ -941,7 +941,7 @@ export function modelsStep(ctx) {
 }
 
 /**
- * The one MCP server mhw renders (ADR-0038, #759), with the credential launcher and the removal of what earlier
+ * The one MCP server phw renders (ADR-0038, #759), with the credential launcher and the removal of what earlier
  * releases rendered, then the MCP active set (Issue #219, ADR-0041): src/render/mcp.js --policy, then --active.
  * @param {Ctx} ctx
  */
@@ -955,8 +955,8 @@ export function mcpStep(ctx) {
 
 /**
  * Chrome's remote-debugging toggle (Issue #224, ADR-0038 amendment; src/render/chrome-debugging.js, #480), in
- * this process since #596 (ADR-0057): `mhw chrome-debugging` left the CLI, so it needs no node of its own
- * (until #596 it ran as a child of MHW_NODE or node on PATH, and printed a SKIP when neither was found).
+ * this process since #596 (ADR-0057): `phw chrome-debugging` left the CLI, so it needs no node of its own
+ * (until #596 it ran as a child of PHW_NODE or node on PATH, and printed a SKIP when neither was found).
  * @param {Ctx} ctx
  */
 export function chromeStep(ctx) {
@@ -1008,7 +1008,7 @@ export function allowUninstall(ctx) {
     if (ownKey) {
       warn(ctx, ctx.allowWhy);
       warn(ctx, 'REFUSE  uninstall: the allow list this installer wrote cannot be removed without node, and the deny floor must not leave '
-        + 'from beside it; nothing uninstalled. Re-run with node 26 or later on PATH (or MHW_NODE)');
+        + 'from beside it; nothing uninstalled. Re-run with node 26 or later on PATH (or PHW_NODE)');
       throw new Exit(2);
     }
     say(ctx, ctx.allowWhy);
@@ -1114,9 +1114,9 @@ export function asideNotice(f, r, what) {
 }
 
 /**
- * The term lists and their salt (#589): `mhw add-term` and every reader of them are removed, and third-party
+ * The term lists and their salt (#589): `phw add-term` and every reader of them are removed, and third-party
  * terms are judged by the agent (the brief) and, on Claude Code since #733, matched against the owner's own
- * MHW_BLOCK_TERMS in settings `env`, a plain list nothing hashes (ADR-0072). What an earlier install left
+ * PHW_BLOCK_TERMS in settings `env`, a plain list nothing hashes (ADR-0072). What an earlier install left
  * in <data dir>/local-overlay is moved aside, on install and on uninstall alike: each file becomes a 0600
  * <file>.pmhwc-backup beside it, named in the notice, and the directory goes when nothing else is in it.
  * --check names each as STALE (drift); --dry-run says what install would do. The files' content is never
@@ -1125,7 +1125,7 @@ export function asideNotice(f, r, what) {
  */
 export function termListsStep(ctx) {
   const lo = ctx.dataDir + '/local-overlay';
-  const what = 'a hashed term list or its salt from an earlier install, no longer read (#589; since #733 a listed term lives in MHW_BLOCK_TERMS)';
+  const what = 'a hashed term list or its salt from an earlier install, no longer read (#589; since #733 a listed term lives in PHW_BLOCK_TERMS)';
   for (const f of termLeftovers(lo)) {
     if (ctx.mode === 'check') {
       say(ctx, 'STALE   ' + f + ': ' + what + '; install moves it aside');
@@ -1176,7 +1176,7 @@ function pasteFiles(ctx) {
     return;
   }
   patternFiles(ctx);
-  retire(ctx, p.wrapDest, 'the Python paste wrapper, replaced by mhw paste-wrapper (Node, #487)');
+  retire(ctx, p.wrapDest, 'the Python paste wrapper, replaced by phw paste-wrapper (Node, #487)');
   retire(ctx, p.snippetDest, snippet);
 }
 
@@ -1234,7 +1234,7 @@ export function run(ctx) {
   retire(ctx, p.glasscmdDest, 'the removed /breaking-glass command (ADR-0028)');
   retire(ctx, p.restartDest, 'the removed restart guard (ADR-0028)');
   restartState(ctx);
-  retire(ctx, p.clipDest, 'the Python prompt hook core, replaced by mhw hook prompt (Node, #488; removed by #600)');
+  retire(ctx, p.clipDest, 'the Python prompt hook core, replaced by phw hook prompt (Node, #488; removed by #600)');
   processTarget(ctx, 'clipconf', p.clipConfDest);
   termListsStep(ctx);
   pasteFiles(ctx);
@@ -1269,7 +1269,7 @@ export function finish(ctx, body = run) {
 }
 
 /**
- * `mhw install-user [flags]`: the exit code.
+ * `phw install-user [flags]`: the exit code.
  * @param {string[]} argv @param {Env} env @param {Io} [io]
  */
 export function main(argv, env, io = STDIO) {

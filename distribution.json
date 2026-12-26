@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "repository": "tedeuxx/mhw",
+  "repository": "tedeuxx/phw",
   "role": "governance-reference",
   "peer": "tedeuxx/tadeumendonca-skills",
   "path_rules": "An entry ending in '/' is a directory prefix; an entry containing '*' is matched against the file's basename; any other entry is an exact repository-relative path. Precedence: a not_distributed entry wins over an artifact's directory entry, so a test file inside an artifact's directory is not distributed. With that rule every tracked file matches exactly one artifact or not_distributed.",
@@ -21,13 +21,13 @@
       "id": "global-brief",
       "layer": "managed",
       "paths": ["global/AGENTS.md"],
-      "gap": "Claude Code's managed CLAUDE.md, written by mhw install-admin (ADR-0077). Without the admin layer it goes into the user brief. An instruction in both places."
+      "gap": "Claude Code's managed CLAUDE.md, written by phw install-admin (ADR-0077). Without the admin layer it goes into the user brief. An instruction in both places."
     },
     {
       "id": "permissions",
       "layer": "managed",
       "paths": ["global/permissions.json"],
-      "gap": "Claude Code only, in the admin layer (macOS and Linux), rendered by mhw install-admin: the deny list, the connector tools that ask, auto mode as the starting mode with rules in prose, and the bypass mode off. Without the admin layer mhw install-user writes the deny list alone at user level, and mhw check says so. Cowork is not covered (ADR-0073, proposed)."
+      "gap": "Claude Code only, in the admin layer (macOS and Linux), rendered by phw install-admin: the deny list, the connector tools that ask, auto mode as the starting mode with rules in prose, and the bypass mode off. Without the admin layer phw install-user writes the deny list alone at user level, and phw check says so. Cowork is not covered (ADR-0073, proposed)."
     },
     {
       "id": "paste-filter",
@@ -41,13 +41,13 @@
       "id": "term-check",
       "layer": "user",
       "paths": ["src/hooks/pattern-check.js", "src/lib/term-leftovers.js"],
-      "gap": "Claude Code on macOS and Linux only: the fixed-pattern check's prompt hook blocks a term the owner listed by hand in MHW_BLOCK_TERMS, in the env of his Claude Code user settings (whole words, case and accents ignored), best effort and fail open; no list ships and install never writes one; the model judge (ADR-0047) is retired; settings env reaches tool subprocesses, so the list is kept out of inference by instruction only (ADR-0072, accepted)."
+      "gap": "Claude Code on macOS and Linux only: the fixed-pattern check's prompt hook blocks a term the owner listed by hand in PHW_BLOCK_TERMS, in the env of his Claude Code user settings (whole words, case and accents ignored), best effort and fail open; no list ships and install never writes one; the model judge (ADR-0047) is retired; settings env reaches tool subprocesses, so the list is kept out of inference by instruction only (ADR-0072, accepted)."
     },
     {
       "id": "outbound-scan",
       "layer": "managed",
       "paths": ["src/lib/clean.js", "src/lib/clean-unicode.js"],
-      "gap": "The detection engine. mhw scan and brief rule 8 were removed (#600): the fixed-pattern check's PreToolUse hook carries the outbound check in an agent harness, and the outbound-scan CI check runs the engine from .github/scripts/outbound-scan.js, which is not distributed (ADR-0035, decision 7)."
+      "gap": "The detection engine. phw scan and brief rule 8 were removed (#600): the fixed-pattern check's PreToolUse hook carries the outbound check in an agent harness, and the outbound-scan CI check runs the engine from .github/scripts/outbound-scan.js, which is not distributed (ADR-0035, decision 7)."
     },
     {
       "id": "managed-installer",
@@ -76,7 +76,7 @@
         "src/render/chrome-debugging.js",
         "src/lib/private-copy.js",
         "src/lib/journal.js",
-        "mhw",
+        "phw",
         "bin/",
         "package.json",
         ".workstation-archive"
@@ -117,7 +117,7 @@
       "id": "working-method",
       "layer": "user",
       "paths": ["method/", "global/method/"],
-      "gap": "Every install renders it. While the tadeumendonca-skills plugin is also enabled the method sits in two layers: mhw does not turn the plugin off, and mhw status reports DUPLICATE."
+      "gap": "Every install renders it. While the tadeumendonca-skills plugin is also enabled the method sits in two layers: phw does not turn the plugin off, and phw status reports DUPLICATE."
     },
     {
       "id": "workspace-session-contract",

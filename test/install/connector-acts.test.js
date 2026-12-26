@@ -1,5 +1,5 @@
 // What the Claude Code admin drop-in holds beside the deny list (#755, #759): the starting mode, the bypass
-// switch, permissions.ask and autoMode, all copied from global/permissions.json by `mhw install-admin`. Everything runs under a throwaway --root and
+// switch, permissions.ask and autoMode, all copied from global/permissions.json by `phw install-admin`. Everything runs under a throwaway --root and
 // throwaway HOMEs: never a system path, never root, never sudo. What Claude Code does with the rules is not
 // tested here: the tool-name match below is this file's own reading of the vendor's `*` wildcard.
 import '../helpers/isolate.js';
@@ -26,11 +26,11 @@ const r = path.join(base, 'root');
 const t = targetsOf(r);
 const source = () => JSON.parse(fs.readFileSync(SOURCE, 'utf8'));
 
-/** `mhw ARGS` on this checkout under a throwaway HOME. @param {string[]} args @param {string} [managed] */
-function mhw(args, managed = r) {
+/** `phw ARGS` on this checkout under a throwaway HOME. @param {string[]} args @param {string} [managed] */
+function phw(args, managed = r) {
   const env = { HOME: path.join(base, 'home'), PATH: path.dirname(process.execPath) + ':/usr/bin:/bin', SHELL: '/bin/sh', TMPDIR: path.join(base, 'tmp'),
-    LANG: 'C', WORKSTATION_OVERLAY: 'none', MHW_NODE: process.execPath, WORKSTATION_MANAGED_ROOT: managed };
-  const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), ...args], { env, cwd: base, encoding: 'utf8', timeout: 300000 });
+    LANG: 'C', WORKSTATION_OVERLAY: 'none', PHW_NODE: process.execPath, WORKSTATION_MANAGED_ROOT: managed };
+  const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'phw.js'), ...args], { env, cwd: base, encoding: 'utf8', timeout: 300000 });
   return { code: p.status, out: p.stdout, err: p.stderr };
 }
 
@@ -40,11 +40,11 @@ let stage = '';
 before(() => {
   if (SKIP) return;
   for (const d of ['home', 'tmp', 'root', 'bare']) fs.mkdirSync(path.join(base, d));
-  const render = mhw(['install-admin', '--root=' + r]);
+  const render = phw(['install-admin', '--root=' + r]);
   const m = /^RUN {5}.* --apply="([^"]+)" --sha256=([0-9a-f]+)/m.exec(render.out);
   assert.ok(m, render.out + render.err);
   stage = m[1];
-  const a = mhw(['install-admin', '--apply=' + stage, '--sha256=' + m[2], '--root=' + r]);
+  const a = phw(['install-admin', '--apply=' + stage, '--sha256=' + m[2], '--root=' + r]);
   assert.equal(a.code, 0, a.out + a.err);
 });
 
@@ -197,7 +197,7 @@ test('a broken link in the place of auto-mode.json is refused, never read as no 
 test('install-admin stages the profile\'s prose, refuses one it cannot use, and stages none without a profile', { skip: SKIP }, () => {
   const dir = fs.mkdtempSync(path.join(base, 'staged-'));
   const staged = () => {
-    const out = mhw(['install-admin', '--root=' + r, '--overlay=' + dir]);
+    const out = phw(['install-admin', '--root=' + r, '--overlay=' + dir]);
     const m = /^STAGED {2}(\S+)/m.exec(out.out);
     return { ...out, doc: m && JSON.parse(fs.readFileSync(path.join(m[1], 'claude.json'), 'utf8')) };
   };
@@ -236,15 +236,15 @@ test('the source cites no decision record and no Issue: it states only the rules
 /** The CONNECTOR ACTS lines of a check's output. @param {string} out */
 const lines = (out) => out.split('\n').filter((l) => l.startsWith('CONNECTOR ACTS'));
 
-test('mhw check prints one CONNECTOR ACTS line: complete with the admin layer, NOT INSTALLED without it', { skip: SKIP }, () => {
+test('phw check prints one CONNECTOR ACTS line: complete with the admin layer, NOT INSTALLED without it', { skip: SKIP }, () => {
   const n = source().ask.length;
-  assert.deepEqual(lines(mhw(['check']).out), ['CONNECTOR ACTS  Claude Code: admin layer ' + n + '/' + n + ' ask rules, ' + PROSE + '/' + PROSE + ' prose rules']);
+  assert.deepEqual(lines(phw(['check']).out), ['CONNECTOR ACTS  Claude Code: admin layer ' + n + '/' + n + ' ask rules, ' + PROSE + '/' + PROSE + ' prose rules']);
   const bare = path.join(base, 'bare');
-  const i = mhw(['install', '--yes', '--no-admin'], bare);
+  const i = phw(['install', '--yes', '--no-admin'], bare);
   assert.equal(i.code, 0, i.out + i.err);
   const settings = JSON.parse(fs.readFileSync(path.join(base, 'home', '.claude', 'settings.json'), 'utf8'));
   assert.ok(!settings.autoMode && !JSON.stringify(settings.permissions.ask ?? []).includes('mcp__'), 'no user-layer copy');
-  const [line, ...more] = lines(mhw(['check'], bare).out);
+  const [line, ...more] = lines(phw(['check'], bare).out);
   assert.equal(more.length, 0);
   assert.match(line, /^CONNECTOR ACTS {2}Claude Code: admin layer NOT INSTALLED, and no user layer carries them; next: .* install/);
 });
@@ -265,7 +265,7 @@ test('an edited ask or prose entry is DRIFT to --check, and the CONNECTOR ACTS l
       const d = JSON.parse(keep);
       change(d);
       fs.writeFileSync(t.claude, JSON.stringify(d, null, 2) + '\n');
-      const c = mhw(['install-admin', '--check', '--root=' + r]);
+      const c = phw(['install-admin', '--check', '--root=' + r]);
       assert.equal(c.code, 1);
       assert.ok(c.out.includes('DRIFT   ' + t.claude + ' ('), c.out);
       assert.equal(connectorActsLine(ROOT, env, 'NEXT'), 'CONNECTOR ACTS  Claude Code: admin layer ' + want);
@@ -274,7 +274,7 @@ test('an edited ask or prose entry is DRIFT to --check, and the CONNECTOR ACTS l
     assert.equal(connectorActsLine(ROOT, env, 'NEXT'), 'CONNECTOR ACTS  Claude Code: admin layer not read; NEXT');
     // The untouched document in the same form is not DRIFT: the rows above failed on their edit, not on it.
     fs.writeFileSync(t.claude, JSON.stringify(JSON.parse(keep), null, 2) + '\n');
-    assert.equal(mhw(['install-admin', '--check', '--root=' + r]).code, 0);
+    assert.equal(phw(['install-admin', '--check', '--root=' + r]).code, 0);
   } finally {
     fs.writeFileSync(t.claude, keep);
   }
@@ -286,7 +286,7 @@ test('--remove leaves no drop-in, and the line then says NOT INSTALLED', { skip:
   const o = targetsOf(own);
   assert.ok(fs.existsSync(o.claude));
   assert.equal(JSON.parse(fs.readFileSync(o.claude, 'utf8'))[NAME].includes('managed-by'), true);
-  assert.equal(mhw(['install-admin', '--remove', '--root=' + own]).code, 0);
+  assert.equal(phw(['install-admin', '--remove', '--root=' + own]).code, 0);
   assert.deepEqual(fs.readdirSync(o.claudeDir), []);
   assert.match(connectorActsLine(ROOT, { WORKSTATION_MANAGED_ROOT: own }, 'NEXT'), /NOT INSTALLED/);
 });

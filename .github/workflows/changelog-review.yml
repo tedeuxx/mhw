@@ -25,7 +25,7 @@ concurrency:
 
 jobs:
   review:
-    if: github.repository == 'tedeuxx/mhw'
+    if: github.repository == 'tedeuxx/phw' || github.repository == 'tedeuxx/mhw' # the name before the rename
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

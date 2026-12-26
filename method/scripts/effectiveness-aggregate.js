@@ -1,7 +1,7 @@
 // The effectiveness aggregate (#555, slice (d) of #531): the report of effectiveness-report.js, reduced to
 // one versioned file under docs/effectiveness/. The owner's ruling D2 on #531: raw signals stay on the
 // tracker as the source; the aggregate is generated on demand into a repository file; no tracker comment is
-// written. It is a method script, not an mhw subcommand: the CLI only distributes.
+// written. It is a method script, not a phw subcommand: the CLI only distributes.
 //
 //   node method/scripts/effectiveness-aggregate.js --input=REPORT.json --repo=OWNER/REPO [--out=DIR]
 //   node method/scripts/effectiveness-aggregate.js --repo=OWNER/REPO --since=YYYY-MM-DD --until=YYYY-MM-DD

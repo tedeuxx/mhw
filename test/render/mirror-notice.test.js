@@ -1,10 +1,10 @@
 // The method's agent briefs, skills and commands name tadeumendonca-skills as the method's plugin-form
-// mirror (Issue #579, ADR-0061). mhw's method/ is the source; tadeumendonca-skills is a Claude Code plugin
+// mirror (Issue #579, ADR-0061). phw's method/ is the source; tadeumendonca-skills is a Claude Code plugin
 // that mirrors it. This suite fails when a file in method/agents/, method/skills/ or method/commands/
 // carries the old "text moved from the plugin" notice, describes the mirror or its rules and hooks as
 // retired, archived or deprecated, or keeps the evidence command that no longer runs. Each
 // pattern is calibrated against a known-present hit, so a dead pattern fails instead of passing quietly.
-// It checks wording, not truth: it cannot tell whether the mirror really carries what mhw maintains.
+// It checks wording, not truth: it cannot tell whether the mirror really carries what phw maintains.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -83,7 +83,7 @@ describe('the plugin mirror notice in the method files (#579)', () => {
     }
     assert.deepEqual(found, []);
   });
-  test('every file that names plugin hooks says mhw is the source and the plugin its mirror', () => {
+  test('every file that names plugin hooks says phw is the source and the plugin its mirror', () => {
     const missing = [];
     const noticed = { agents: 0, others: 0 };
     for (const [kind, files] of /** @type {const} */ ([['agents', AGENTS], ['others', OTHERS]])) {
@@ -93,7 +93,7 @@ describe('the plugin mirror notice in the method files (#579)', () => {
         noticed[kind] += 1;
         const rel = path.relative(SOURCE, f);
         if (!/hooks named below are the plugin mirror's, not controls you have/i.test(text)) missing.push(rel + ': heading');
-        if (!text.includes('The source of this text is the `method/` directory of `tedeuxx/mhw`; `tedeuxx/tadeumendonca-skills` is its plugin-form mirror')) missing.push(rel + ': source line');
+        if (!text.includes('The source of this text is the `method/` directory of `tedeuxx/phw`; `tedeuxx/tadeumendonca-skills` is its plugin-form mirror')) missing.push(rel + ': source line');
       }
     }
     assert.deepEqual(missing, []);

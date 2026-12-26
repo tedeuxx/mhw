@@ -1,7 +1,7 @@
 // The cleaning core (#486, S15 of #470): the detection and redaction engine of
 // global/clipboard/clipboard_guard.py (ADR-0011, ADR-0033) ported to Node. Terms, credentials and
 // personal data, the same eleven categories in the same order, the same spans in the same order.
-// clipboard_guard.py was deleted by #488 (S17): the prompt hook, the paste wrapper and mhw scan all ran this core;
+// clipboard_guard.py was deleted by #488 (S17): the prompt hook, the paste wrapper and phw scan all ran this core;
 // since #600 and #590 (the wrapper removed) the fixed-pattern check and the CI scan do.
 //
 // Fail-open is the risk this file is built against: Python's re and JavaScript's RegExp disagree on
@@ -31,9 +31,9 @@ export const CATEGORY_ORDER = Object.freeze(['employer-client-term', 'credential
 // employer-client-term stays a category name, so a block_categories setting that names it still reads. ~~Nothing
 // produces it since #589: third-party terms are judged by the model (the global brief, and on Claude Code a
 // prompt hook), never matched against a list.~~ Since #733 (ADR-0072) the fixed-pattern check's prompt mode
-// produces it, and colleague-name, for the owner's own MHW_BLOCK_TERMS list (src/hooks/pattern-check.js,
+// produces it, and colleague-name, for the owner's own PHW_BLOCK_TERMS list (src/hooks/pattern-check.js,
 // termsOf and termSpans, which reuse tokens() below); the model judge is retired. The hashed term lists,
-// their salt and `mhw add-term` stay gone; health and colleague-name keep their pattern half, which the
+// their salt and `phw add-term` stay gone; health and colleague-name keep their pattern half, which the
 // fixed-pattern check does not run.
 /**
  * The fixed-format categories (#588, CLI native baseline PRD section 6): found by a pattern alone, no term

@@ -1,4 +1,4 @@
-// Versions mhw reads: its own release (.bumpversion.toml) and the Node floor (package.json engines.node,
+// Versions phw reads: its own release (.bumpversion.toml) and the Node floor (package.json engines.node,
 // D11 of #470). node: modules only, because the CLI entry imports it (convention 5 of #470).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,7 +17,7 @@ export function parseVersion(text) {
 }
 
 /**
- * The floor of an engines range. Only the one form mhw declares is read, '>=X[.Y[.Z]]'; anything else
+ * The floor of an engines range. Only the one form phw declares is read, '>=X[.Y[.Z]]'; anything else
  * is null, so a range this code cannot read is reported as unreadable rather than as met.
  * @param {string | undefined} range
  */
@@ -46,7 +46,7 @@ export function enginesNode(root) {
 }
 
 /**
- * The NODE line `mhw status` prints (D11): the running node against engines.node. A report, like the
+ * The NODE line `phw status` prints (D11): the running node against engines.node. A report, like the
  * rest of status: it never changes the exit code.
  * @param {string} running process.version, e.g. 'v26.13.1'
  * @param {string | undefined} range engines.node, e.g. '>=26'
@@ -69,7 +69,7 @@ export function nodeLine(running, range) {
 }
 
 /**
- * mhw's own release from .bumpversion.toml, as ['10', '1', '0'], or null.
+ * phw's own release from .bumpversion.toml, as ['10', '1', '0'], or null.
  * @param {string} root
  * @returns {[string, string, string] | null}
  */

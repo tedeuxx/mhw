@@ -42,9 +42,9 @@ export function mcpHomes(base, render) {
   function cleanEnv(h, extra = {}) {
     /** @type {Record<string, string>} */
     const env = {};
-    const drop = new Set([...AGENT_ENV, 'XDG_DATA_HOME', 'APPDATA', 'MHW_NODE', 'MHW_MCP_RENDER_NODE']);
+    const drop = new Set([...AGENT_ENV, 'XDG_DATA_HOME', 'APPDATA', 'PHW_NODE', 'PHW_MCP_RENDER_NODE']);
     for (const [k, v] of Object.entries(process.env)) if (!drop.has(k) && v !== undefined) env[k] = v;
-    return { ...env, HOME: h, USERPROFILE: h, MHW_NODE: NODE, ...extra };
+    return { ...env, HOME: h, USERPROFILE: h, PHW_NODE: NODE, ...extra };
   }
   /** @param {string} h @param {string[]} args @param {Record<string, string>} [env] */
   function run(h, args, env) {

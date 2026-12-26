@@ -35,7 +35,7 @@ const contexts = (rs) => rule(rs, 'required_status_checks').parameters.required_
 test('the declaration validates against its schema', () => {
   assert.deepEqual(findings(doc()), []);
   assert.deepEqual(repoStandard().map(([k, v]) => [k, v]), [['allow_merge_commit', true], ['allow_rebase_merge', false], ['allow_squash_merge', false]],
-    'mhw check still reads the settings beside the rulesets');
+    'phw check still reads the settings beside the rulesets');
 });
 
 test('the schema refuses each weakening of the delivery route', () => {

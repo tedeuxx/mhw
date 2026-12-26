@@ -27,7 +27,7 @@ process.on('exit', () => cleanups.forEach((c) => c()));
 
 /** A new directory under the OS temporary directory, removed at exit. @param {string} label */
 export function tempDir(label) {
-  const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-s18-' + label + '-')));
+  const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'phw-s18-' + label + '-')));
   cleanups.push(() => fs.rmSync(dir, { recursive: true, force: true }));
   return dir;
 }
@@ -40,7 +40,7 @@ function throwaway(dir) {
 }
 
 /**
- * Why a run of mhw must not be spawned, or null. As root, `mhw uninstall --yes` removes the machine's own admin
+ * Why a run of phw must not be spawned, or null. As root, `phw uninstall --yes` removes the machine's own admin
  * layer, so HOME and WORKSTATION_MANAGED_ROOT must both be throwaway directories. The two internal installers do
  * not read that variable, so their own flag must name the same directory.
  * @param {string[]} args @param {Record<string, string | undefined>} env @returns {string | null}
@@ -57,12 +57,12 @@ export function notIsolated(args, env) {
 }
 
 /**
- * Run an mhw entry as a process, refusing (throwing, nothing spawned) unless it is isolated.
+ * Run a phw entry as a process, refusing (throwing, nothing spawned) unless it is isolated.
  * @param {string} bin @param {string[]} args @param {{ env: Record<string, string | undefined>, cwd: string }} o
  */
-export function spawnMhw(bin, args, { env, cwd }) {
+export function spawnPhw(bin, args, { env, cwd }) {
   const why = notIsolated(args, env);
-  if (why) throw new Error('not spawned: mhw ' + args.join(' ') + ': ' + why);
+  if (why) throw new Error('not spawned: phw ' + args.join(' ') + ': ' + why);
   const r = spawnSync(process.execPath, [bin, ...args], { cwd, env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   return { code: r.status, out: r.stdout + r.stderr };
 }

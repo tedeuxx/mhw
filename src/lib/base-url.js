@@ -1,5 +1,5 @@
 // Issue #27 (ADR-0003 h1): a workspace's Claude Code settings can route the subscription bearer to another host
-// through `env.ANTHROPIC_BASE_URL`. `mhw status` and `mhw scan` name it as file:line and a category, never the
+// through `env.ANTHROPIC_BASE_URL`. `phw status` and `phw scan` name it as file:line and a category, never the
 // value. It informs only: no caller changes its exit code because of a finding (owner ruling, 2026-11-17).
 import fs from 'node:fs';
 import path from 'node:path';

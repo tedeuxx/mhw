@@ -14,7 +14,7 @@ import { preToolCheck, loadConfig, actionsOf, parsedActionsOf, createsCommit, me
 
 const GIT = which('git');
 const EMAIL = J('synthetic.person', '@', 'fixture-mail.dev');
-const BASE = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-725-')));
+const BASE = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'phw-725-')));
 after(() => fs.rmSync(BASE, { recursive: true, force: true }));
 const CONF = loadConfig(null, {});
 const ENV = { PATH: process.env.PATH || '', HOME: path.join(BASE, 'nohome') };

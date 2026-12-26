@@ -393,11 +393,12 @@ test('every committed aggregate under docs/effectiveness/ is a valid aggregate w
     assert.equal(f, fileName(a.source.window), f);
     assert.equal(text, render(a), f + ' is not in the generator\'s own byte form');
     assert.ok(!text.includes('://'), f + ' carries a URL');
-    assert.equal(a.source.repo, OWN_REPO, f + ' is not an aggregate of this repository');
+    // tedeuxx/mhw is this repository's name before its rename (ADR-0078); a committed aggregate stays as it was written.
+    assert.ok([OWN_REPO, 'tedeuxx/mhw'].includes(a.source.repo), f + ' is not an aggregate of this repository');
     assert.ok(/^[0-9a-f]{40}$/.test(a.source.git.commit), f);
     assert.doesNotThrow(() => fileName(a.source.window));
     assert.ok(isDate(a.source.window.since) && isDate(a.source.window.until), f);
-    const allowed = allowedStrings(OWN_REPO, a.source.git.commit, [a.source.window.since, a.source.window.until]);
+    const allowed = allowedStrings(a.source.repo, a.source.git.commit, [a.source.window.since, a.source.window.until]);
     for (const s of strings(a)) assert.ok(allowed.has(s), f + ': a string outside the closed set ' + JSON.stringify(s));
   }
 });

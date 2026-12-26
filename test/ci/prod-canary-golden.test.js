@@ -1,11 +1,11 @@
 // S31 parity (#501, convention 3 of #470): .github/scripts/prod-canary.js against the deleted
 // .github/scripts/prod_canary.py, on test/helpers/s31-cases.js, in a fixture repository whose package is
-// a fake mhw (test/helpers/s31-fixture/).
+// a fake phw (test/helpers/s31-fixture/).
 //   golden: the Node script against the transcripts recorded from the Python script: each step's exit
 //           code, stdout and stderr, and the files of every tarball pack wrote.
 //   live:   while the base revision still holds the Python (until this slice merges), on the CPython the
-//           goldens were recorded from: the original beside the Node script. MHW_UPDATE_GOLDEN=1 rewrites
-//           the goldens from the original, never from the Node side. MHW_S31_LIVE_REQUIRED=1 turns a skip
+//           goldens were recorded from: the original beside the Node script. PHW_UPDATE_GOLDEN=1 rewrites
+//           the goldens from the original, never from the Node side. PHW_S31_LIVE_REQUIRED=1 turns a skip
 //           into a failure while the base holds it.
 // POSIX only: the canary runs hooks through /bin/sh, and runs on Linux and macOS. Each case
 // installs the fake package with npm, offline (about a minute for all of them).
@@ -25,7 +25,7 @@ import { parityBase } from '../helpers/parity-base.js';
 
 const SLICE = 'S31';
 const POSIX = process.platform !== 'win32';
-const REQUIRED = process.env.MHW_S31_LIVE_REQUIRED === '1';
+const REQUIRED = process.env.PHW_S31_LIVE_REQUIRED === '1';
 /** @type {{ differences: import('../helpers/s31.js').ExpectedDifference[], residuals: Array<{ what: string, why: string, pinned: string }> }} */
 const declared = readGolden(SLICE, 'expected-differences.json');
 const expected = declared.differences;
@@ -65,7 +65,7 @@ test('every case has a golden transcript and every expected difference names a c
   for (const c of Object.values(golden)) for (const s of c.steps) assert.doesNotMatch(s.stdout + s.stderr, /Traceback/);
 });
 
-test('golden: the Node script matches the recorded transcripts', { skip: (!POSIX && 'the canary runs hooks through /bin/sh') || TOOLS || (UPDATE && 'MHW_UPDATE_GOLDEN=1') }, () => {
+test('golden: the Node script matches the recorded transcripts', { skip: (!POSIX && 'the canary runs hooks through /bin/sh') || TOOLS || (UPDATE && 'PHW_UPDATE_GOLDEN=1') }, () => {
   const golden = readGolden(SLICE, 'transcripts.json');
   const diffs = [];
   for (const c of CASES) diffs.push(...differences(c.name, golden[c.name], transcript(c, nodeRunner), expected));
@@ -80,7 +80,7 @@ function pythonBase() {
   const git = which('git');
   if (!py || !git) return 'needs python3 and git on PATH';
   const base = parityBase(git, ROOT);
-  if (!base) return 'no base revision (MHW_PARITY_BASE unset, no merge-base with origin/rc/next)';
+  if (!base) return 'no base revision (PHW_PARITY_BASE unset, no merge-base with origin/rc/next)';
   const dest = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 's31-base-')));
   cleanups.push(() => fs.rmSync(dest, { recursive: true, force: true }));
   if (!extractRevision(ROOT, base, path.join(dest, 'tree'))) return 'base revision ' + base + ' is not readable here';
@@ -95,7 +95,7 @@ function pythonBase() {
 test('live: the original beside the Node script', (t) => {
   const base = pythonBase();
   if (typeof base === 'string') {
-    if (REQUIRED && !base.startsWith('retired:')) assert.fail('MHW_S31_LIVE_REQUIRED=1 and the live arm cannot run: ' + base);
+    if (REQUIRED && !base.startsWith('retired:')) assert.fail('PHW_S31_LIVE_REQUIRED=1 and the live arm cannot run: ' + base);
     t.skip(base);
     return;
   }

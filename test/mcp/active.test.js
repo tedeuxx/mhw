@@ -179,7 +179,7 @@ group('the active set, through the CLI', { skip: POSIX_ONLY }, () => {
     writeSource(h, { version: 1, active_set: {}, servers: { 'set-a': { command: '/bin/cat', args: ['-u'] } } });
     putJson(targets(h)['claude-code'], { mcpServers: { 'set-a': { command: '/bin/cat', args: ['-u'] } } });
     putJson(path.join(h, '.claude', 'settings.json'), { deniedMcpServers: [{ serverCommand: ['/bin/cat', '-u'] }] });
-    assert.ok(active(h, 'check').stdout.includes('ABSENT  claude-code: set member(s) blocked by a deniedMcpServers entry mhw did not write: set-a (1)'));
+    assert.ok(active(h, 'check').stdout.includes('ABSENT  claude-code: set member(s) blocked by a deniedMcpServers entry phw did not write: set-a (1)'));
     const { h: h2, settings } = home('home-active-empty-deny');
     putJson(settings, { deniedMcpServers: [] });
     assert.equal(active(h2, 'install').code, 0);
@@ -258,7 +258,7 @@ group('the active set, through the CLI', { skip: POSIX_ONLY }, () => {
     p = active(h, 'check');
     assert.equal(p.code, 0, p.all);
     assert.equal(active(h, 'uninstall').code, 0);
-    assert.equal(denied(), undefined, 'the key mhw added leaves with its last entry');
+    assert.equal(denied(), undefined, 'the key phw added leaves with its last entry');
   });
 
   test('ADR-0058: a fresh home with no definition denies claude-in-chrome; a declared set may not keep it', () => {

@@ -1,19 +1,19 @@
-// Recording stand-ins for the user-layer installer (mhw install-user, global/install.sh until #503) and the
-// admin-layer installer (mhw install-admin, global/install-managed.sh until #496) (#495, S24 of #470), for the
+// Recording stand-ins for the user-layer installer (phw install-user, global/install.sh until #503) and the
+// admin-layer installer (phw install-admin, global/install-managed.sh until #496) (#495, S24 of #470), for the
 // lifecycle parity cases marked `stub`. Each appends one line per run to $STUB_LOG: its arguments, and the
-// environment the lifecycle command hands the installers (WORKSTATION_OVERLAY, MHW_NODE, MHW_CMD and
+// environment the lifecycle command hands the installers (WORKSTATION_OVERLAY, PHW_NODE, PHW_CMD and
 // WORKSTATION_MANAGED_ROOT), so the golden pins the exact argv and env, which the written-tree comparison
 // alone does not once the live arm retires. They write only under the case's own directories.
 import fs from 'node:fs';
 import path from 'node:path';
 
-// The user layer is `mhw install-user` since #503 (S25): its stand-in replaces src/commands/install-user.js
+// The user layer is `phw install-user` since #503 (S25): its stand-in replaces src/commands/install-user.js
 // and logs the same line, named install-user (test/golden/S24/expected-differences.json).
 const INSTALL_USER = `import fs from 'node:fs';
 export function main(argv, env) {
   const v = (k) => (env[k] === undefined ? '<unset>' : env[k]);
   fs.appendFileSync(env.STUB_LOG, 'install-user' + argv.map((a) => ' [' + a + ']').join('')
-    + ' | overlay=' + v('WORKSTATION_OVERLAY') + ' node=' + v('MHW_NODE') + ' cmd=' + v('MHW_CMD') + ' root=' + v('WORKSTATION_MANAGED_ROOT') + '\\n');
+    + ' | overlay=' + v('WORKSTATION_OVERLAY') + ' node=' + v('PHW_NODE') + ' cmd=' + v('PHW_CMD') + ' root=' + v('WORKSTATION_MANAGED_ROOT') + '\\n');
   const out = (s) => fs.writeSync(1, s + '\\n');
   if (argv.includes('--check')) {
     if (fs.existsSync(env.STUB_STATE)) { out('OK      stub user layer'); return 0; }
@@ -27,7 +27,7 @@ export function main(argv, env) {
 }
 `;
 
-// The admin layer is `mhw install-admin` since #496 (S26): its stand-in replaces src/commands/install-admin.js,
+// The admin layer is `phw install-admin` since #496 (S26): its stand-in replaces src/commands/install-admin.js,
 // which src/cli.js starts as a child, and logs the same line, named install-admin
 // (test/golden/S24/expected-differences.json). It answers as global/install-managed.sh's stand-in did.
 const INSTALL_ADMIN = `import fs from 'node:fs';
@@ -36,7 +36,7 @@ const env = process.env;
 const argv = process.argv.slice(2);
 const v = (k) => (env[k] === undefined ? '<unset>' : env[k]);
 fs.appendFileSync(env.STUB_LOG, 'install-admin' + argv.map((a) => ' [' + a + ']').join('')
-  + ' | overlay=' + v('WORKSTATION_OVERLAY') + ' node=' + v('MHW_NODE') + ' cmd=' + v('MHW_CMD') + ' root=' + v('WORKSTATION_MANAGED_ROOT') + '\\n');
+  + ' | overlay=' + v('WORKSTATION_OVERLAY') + ' node=' + v('PHW_NODE') + ' cmd=' + v('PHW_CMD') + ' root=' + v('WORKSTATION_MANAGED_ROOT') + '\\n');
 let root = '';
 let mode = 'render';
 for (const a of argv) {

@@ -2,15 +2,15 @@
 
 [ADR-0015](adr/0015-master-of-first-principles-ethical-locks-on-own-aims.md)'s first concrete lock says
 what must be true before a deploying project's revision reaches STG and PROD. **The lock stays a rule, and
-no mhw gate checks it. Each project's own pipeline must.** This page lists what to check.
+no phw gate checks it. Each project's own pipeline must.** This page lists what to check.
 
 ## What was lost on 2026-12-24
 
-[#700](https://github.com/tedeuxx/mhw/issues/700) removed `project-policy.json` and every gate that read it:
+[#700](https://github.com/tedeuxx/phw/issues/700) removed `project-policy.json` and every gate that read it:
 `contract`, `container`, `installed-stg`, `classify`, `recovery-plan` and `prod-validation`. A project that
 wants one of these checks now writes it:
 
-| Removed gate | What it checked, and nothing in mhw does now |
+| Removed gate | What it checked, and nothing in phw does now |
 | --- | --- |
 | `contract` | the project declared its coverage threshold, journeys, risk scenarios, security controls and recovery, none of them below the common floor, and its MADR was accepted |
 | `container` | complete evidence, bound to the exact revision and to a test image pinned by digest |
@@ -24,7 +24,7 @@ says so.
 
 ## What the Action still checks
 
-`uses: tedeuxx/mhw/actions/delivery-gates@<ref>`
+`uses: tedeuxx/phw/actions/delivery-gates@<ref>`
 ([ADR-0046](adr/0046-delivery-gates-as-a-reusable-github-action.md)) has three gates. Exit 0 passes, 1 blocks, and 2
 means it cannot decide; the step fails on both 1 and 2.
 
@@ -34,7 +34,7 @@ means it cannot decide; the step fails on both 1 and 2.
 | `version-tag` | after the merge, on the merge commit | the same rule fails; a tag at another commit is exit 2 | sending the tag and publishing the release: the caller's job, with its own token |
 | `environment` | before an owner-approval deployment | the environment does not exist, or it has no required reviewer | that the reviewer is the owner |
 
-**Evidence level.** *Written and tested* (`test/action/gates.test.js`). mhw's own CI does not call the Action. The
+**Evidence level.** *Written and tested* (`test/action/gates.test.js`). phw's own CI does not call the Action. The
 lock's deployment half is not installed, loaded or enforced in any repository that this page knows of.
 
 ## What a project's pipeline checks
@@ -69,5 +69,5 @@ Three habits keep such a pipeline safe:
 - **A job that names an environment that does not exist creates it, with no protection.** Run `environment` first.
 - **Required reviewers on a private repository need a paid GitHub plan.**
 - **A project with no STG cannot meet point 4.** It needs its own decision first.
-- **A workflow that calls mhw's former `reference-delivery-gate.yml`** works while its pin names a commit that has the
+- **A workflow that calls phw's former `reference-delivery-gate.yml`** works while its pin names a commit that has the
   file. After that the run fails when it starts, and nothing deploys.

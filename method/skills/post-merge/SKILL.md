@@ -124,7 +124,7 @@ only possible one.
 Do not announce a release until all of these hold:
 
 1. the pull request is `MERGED` with a merge commit;
-2. the newest run of the release workflow for that change succeeded (in mhw's own repository, `version-main.yml`, which
+2. the newest run of the release workflow for that change succeeded (in phw's own repository, `version-main.yml`, which
    runs for the pull request's head:
    `gh run list --workflow version-main.yml --repo OWNER/REPO --json headSha,event,conclusion,databaseId`);
 3. the latest release is published, neither draft nor prerelease, and its numeric SemVer tag is newer than the version

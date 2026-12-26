@@ -1,4 +1,4 @@
-// The roll-back of an install that stopped part-way (#551, slice (b) of #428): `mhw install`, on finding the
+// The roll-back of an install that stopped part-way (#551, slice (b) of #428): `phw install`, on finding the
 // newest incomplete run, rolls it back from its backups after one confirmation and verifies each restored
 // target. No seventh command (the owner's ruling on #551). Throwaway HOMEs and admin roots only
 // (WORKSTATION_MANAGED_ROOT, so no sudo ever runs).
@@ -16,7 +16,7 @@ import { planRollback, applyRollback, recordRollback, pidAlive, journalOwnerOk }
 
 const POSIX = process.platform !== 'win32';
 const JQ = !!which('jq');
-const BIN = path.resolve(import.meta.dirname, '..', '..', 'bin', 'mhw.js');
+const BIN = path.resolve(import.meta.dirname, '..', '..', 'bin', 'phw.js');
 const cleanups = /** @type {Array<() => void>} */ ([]);
 after(() => cleanups.forEach((c) => c()));
 const sha = (/** @type {string} */ s) => crypto.createHash('sha256').update(s).digest('hex');
@@ -28,7 +28,7 @@ function box(label) {
   const h = throwawayHome(label);
   cleanups.push(h.cleanup);
   const env = { PATH: process.env.PATH || '', HOME: h.home, TMPDIR: path.join(h.dir, 'tmp'), WORKSTATION_MANAGED_ROOT: h.root, SHELL: '/bin/sh',
-    LANG: 'C.UTF-8', WORKSTATION_OVERLAY: 'none', MHW_NODE: process.execPath, MHW_CMD: './mhw' };
+    LANG: 'C.UTF-8', WORKSTATION_OVERLAY: 'none', PHW_NODE: process.execPath, PHW_CMD: './phw' };
   return { ...h, env };
 }
 
@@ -58,7 +58,7 @@ function differ(a, b, strip) {
   return [...new Set([...a.keys(), ...b.keys()])].filter((p) => a.get(p) !== b.get(p)).map((p) => p.replace(strip, '')).sort();
 }
 
-/** A hand-made run: its file, and an env whose MHW_JOURNAL is it. @param {ReturnType<typeof box>} b */
+/** A hand-made run: its file, and an env whose PHW_JOURNAL is it. @param {ReturnType<typeof box>} b */
 function run(b) {
   const r = openRun(b.env, 'install', new Date('2026-01-01T00:00:00.000Z'));
   assert.ok(r.file);
@@ -86,7 +86,7 @@ function stoppedRun(b) {
   fs.writeFileSync(settings, '{"mine": 1}\n');
   const before = snapshot([b.home, b.root]);
   wrote(file, settings + '.pmhwc-backup', '{"mine": 1}\n', 'backup');
-  wrote(file, settings, '{"mine": 1, "mhw": 2}\n');
+  wrote(file, settings, '{"mine": 1, "phw": 2}\n');
   wrote(file, created, 'generated\n');
   return { file, settings, created, before };
 }
@@ -131,7 +131,7 @@ test('a backup no longer holding the earlier content is not restored from', () =
   assert.match(String(t?.why), /no backup of its earlier content/);
 });
 
-test('an overwritten session-mode record with no backup is left, and the reason says mhw no longer uses it', () => {
+test('an overwritten session-mode record with no backup is left, and the reason says phw no longer uses it', () => {
   const b = box('rb-session');
   const file = run(b);
   const rec = path.join(b.home, '.local', 'share', 'personal-multi-harness-workstation-configuration', 'local-overlay', 'session.local.json');
@@ -140,7 +140,7 @@ test('an overwritten session-mode record with no backup is left, and the reason 
   wrote(file, rec, '{"session_mode": "container", "container_runtime": "podman"}\n');
   const t = planRollback(file, b.env).targets.find((x) => x.path === rec);
   assert.equal(t?.action, 'left');
-  assert.match(String(t?.why), /earlier session-mode record; mhw no longer uses it, and `install` removes it/);
+  assert.match(String(t?.why), /earlier session-mode record; phw no longer uses it, and `install` removes it/);
   assert.doesNotMatch(String(t?.why), /rewrites it/);
 });
 
@@ -157,7 +157,7 @@ test('system-wide files root wrote (op apply) are left, and make the roll-back p
   assert.deepEqual(plan.admin, [floor]);
   assert.ok(!plan.targets.some((t) => t.path === floor));
   const s = sink();
-  assert.equal(offerRollback(/** @type {any} */ (incompleteRun(b.env)), './mhw', true, false, b.env, s.io, () => true), 1, s.text);
+  assert.equal(offerRollback(/** @type {any} */ (incompleteRun(b.env)), './phw', true, false, b.env, s.io, () => true), 1, s.text);
   assert.ok(fs.existsSync(floor), 'a system-wide file was removed');
   assert.equal(fs.existsSync(user), false);
   assert.match(s.text, /LEFT {5}1 system-wide file\(s\)/);
@@ -172,7 +172,7 @@ test('--yes and no terminal never roll back, never ask, and say so in one line',
     const mid = snapshot([b.home, b.root]);
     const s = sink();
     let asked = 0;
-    assert.equal(offerRollback(/** @type {any} */ (incompleteRun(b.env)), './mhw', asking, yes, b.env, s.io, () => { asked++; return true; }), null);
+    assert.equal(offerRollback(/** @type {any} */ (incompleteRun(b.env)), './phw', asking, yes, b.env, s.io, () => { asked++; return true; }), null);
     assert.equal(asked, 0);
     assert.match(s.text, why);
     assert.match(s.text, /Not rolled back: a roll-back asks first/);
@@ -189,7 +189,7 @@ test('declined: nothing is touched and the install goes on; every RESTORE and RE
   const s = sink();
   let asked = 0;
   let shown = '';
-  assert.equal(offerRollback(/** @type {any} */ (incompleteRun(b.env)), './mhw', true, false, b.env, s.io, () => { asked++; shown = s.text; return false; }), 'declined');
+  assert.equal(offerRollback(/** @type {any} */ (incompleteRun(b.env)), './phw', true, false, b.env, s.io, () => { asked++; shown = s.text; return false; }), 'declined');
   assert.equal(asked, 1);
   assert.ok(shown.includes('    RESTORE  ' + r.settings + '\n'), shown);
   assert.ok(shown.includes('    REMOVE   ' + r.created + '\n'), shown);
@@ -206,7 +206,7 @@ test('a run whose process is still alive is not offered', () => {
   assert.equal(pidAlive(process.pid), false, 'this process is never "another run"');
   const s = sink();
   let asked = 0;
-  assert.equal(offerRollback(stopped, './mhw', true, false, b.env, s.io, () => { asked++; return true; }), null);
+  assert.equal(offerRollback(stopped, './phw', true, false, b.env, s.io, () => { asked++; return true; }), null);
   assert.equal(asked, 0);
   assert.match(s.text, /is still running, so it is not offered/);
 });
@@ -218,7 +218,7 @@ test('a run with nothing left to undo is recorded as rolled back without a quest
   wrote(file, p, 'x\n');
   fs.rmSync(p);
   let asked = 0;
-  assert.equal(offerRollback(/** @type {any} */ (incompleteRun(b.env)), './mhw', true, false, b.env, sink().io, () => { asked++; return true; }), null);
+  assert.equal(offerRollback(/** @type {any} */ (incompleteRun(b.env)), './phw', true, false, b.env, sink().io, () => { asked++; return true; }), null);
   assert.equal(asked, 0);
   assert.equal(readRun(file).at(-1)?.outcome, 'rolled-back');
   assert.equal(incompleteRun(b.env), null);
@@ -234,7 +234,7 @@ test('uninstall supersedes a stopped run: status no longer names it (lens adviso
   assert.equal(readRun(fs.readdirSync(journalDir(b.env)).filter((n) => RUN_FILE.test(n)).map((n) => path.join(journalDir(b.env), n))[0]).at(-1)?.event, 'superseded');
 });
 
-test('mhw install, killed part-way in a throwaway HOME, is rolled back by the next install after one y (#551)', { skip: (!POSIX || !JQ) && 'POSIX sh and jq' }, () => {
+test('phw install, killed part-way in a throwaway HOME, is rolled back by the next install after one y (#551)', { skip: (!POSIX || !JQ) && 'POSIX sh and jq' }, () => {
   const b = box('rb-interrupt');
   // The owner's own settings, which the install backs up and rewrites.
   fs.mkdirSync(path.join(b.home, '.claude'));
@@ -243,7 +243,7 @@ test('mhw install, killed part-way in a throwaway HOME, is rolled back by the ne
   // The interrupt, at a fixed point mid-run: a module every node of the run preloads (NODE_OPTIONS reaches
   // each step) that, once its process has recorded the first finished write of ~/.claude/settings.json (the
   // backup of the owner's file is taken by then, and another step writes it later), kills the whole process
-  // group (the top mhw install and every step under it), as a Ctrl+C or a closed terminal would.
+  // group (the top phw install and every step under it), as a Ctrl+C or a closed terminal would.
   const preload = path.join(b.dir, 'interrupt.mjs');
   fs.writeFileSync(preload, "import fs from 'node:fs';\nconst w = fs.writeSync;\n"
     + "fs.writeSync = function (...a) {\n  const r = w.apply(this, a);\n"
@@ -371,7 +371,7 @@ test('B2: when another install ran while the question was open, nothing is rolle
     fs.appendFileSync(n.file, JSON.stringify({ event: 'end', code: 0, outcome: 'complete', ended: '2026-01-02T00:00:01.000Z' }) + '\n');
     return true;
   };
-  assert.equal(offerRollback(/** @type {any} */ (incompleteRun(b.env)), './mhw', true, false, b.env, s.io, answer), 1, s.text);
+  assert.equal(offerRollback(/** @type {any} */ (incompleteRun(b.env)), './phw', true, false, b.env, s.io, answer), 1, s.text);
   assert.match(s.text, /another install ran while the question was open; nothing was changed/);
   assert.deepEqual(differ(mid, snapshot([b.home, b.root]), b.dir), []);
   assert.equal(readRun(r.file).some((e) => e.event === 'rollback'), false);
@@ -400,7 +400,7 @@ test('A1: as root, a journal another user owns is not offered', { skip: (!POSIX 
   assert.equal(journalOwnerOk(r.file, /** @type {number} */ (process.getuid?.())), true);
   const s = sink();
   let asked = 0;
-  assert.equal(offerRollback(/** @type {any} */ (incompleteRun(b.env)), './mhw', true, false, b.env, s.io, () => { asked++; return true; }, 0), null);
+  assert.equal(offerRollback(/** @type {any} */ (incompleteRun(b.env)), './phw', true, false, b.env, s.io, () => { asked++; return true; }, 0), null);
   assert.equal(asked, 0);
   assert.match(s.text, /runs as root and the journal belongs to another user/);
 });
@@ -411,36 +411,36 @@ test('A3: pidAlive counts a process this user may not signal (EPERM) as alive', 
   assert.equal(pidAlive(2 ** 22 + 12345), false, 'a pid that does not exist');
 });
 
-test('A4: after a decline in the npx copy, the installed mhw (with --yes) says so instead of offering again', () => {
+test('A4: after a decline in the npx copy, the installed phw (with --yes) says so instead of offering again', () => {
   const b = box('rb-npx-declined');
   const r = stoppedRun(b);
   const s = sink();
   let asked = 0;
-  assert.equal(offerRollback(/** @type {any} */ (incompleteRun(b.env)), './mhw', false, true, { ...b.env, [DECLINED_ENV]: r.file }, s.io, () => { asked++; return true; }), null);
+  assert.equal(offerRollback(/** @type {any} */ (incompleteRun(b.env)), './phw', false, true, { ...b.env, [DECLINED_ENV]: r.file }, s.io, () => { asked++; return true; }), null);
   assert.equal(asked, 0);
   assert.match(s.text, /Not rolled back: you declined above; this install finishes it\./);
   assert.ok(!s.text.includes('in a terminal offers it'));
   // Another run's file in the variable shortens nothing.
   const o = sink();
-  offerRollback(/** @type {any} */ (incompleteRun(b.env)), './mhw', false, true, { ...b.env, [DECLINED_ENV]: '/other.jsonl' }, o.io, () => true);
+  offerRollback(/** @type {any} */ (incompleteRun(b.env)), './phw', false, true, { ...b.env, [DECLINED_ENV]: '/other.jsonl' }, o.io, () => true);
   assert.match(o.text, /in a terminal offers it/);
 });
 
-test('A4: the npx copy hands the declined run to the installed mhw it runs', { skip: !POSIX && 'POSIX' }, () => {
+test('A4: the npx copy hands the declined run to the installed phw it runs', { skip: !POSIX && 'POSIX' }, () => {
   const b = box('rb-npx-pass');
   const r = stoppedRun(b);
   const prefix = path.join(b.dir, 'prefix');
   const root = path.resolve(import.meta.dirname, '..', '..');
   const name = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).name;
   fs.mkdirSync(path.join(prefix, 'lib', 'node_modules', name, 'bin'), { recursive: true });
-  fs.writeFileSync(path.join(prefix, 'lib', 'node_modules', name, 'bin', 'mhw.js'), '');
+  fs.writeFileSync(path.join(prefix, 'lib', 'node_modules', name, 'bin', 'phw.js'), '');
   /** @type {Record<string, string | undefined>} */
   let passed = {};
   const runner = /** @type {any} */ ((/** @type {string} */ _exe, /** @type {string[]} */ args) => {
     const at = args.indexOf('--pack-destination');
     if (args[0] === 'pack' && at >= 0) {
-      fs.writeFileSync(path.join(args[at + 1], 'mhw-0.0.0.tgz'), '');
-      return [0, ['mhw-0.0.0.tgz']];
+      fs.writeFileSync(path.join(args[at + 1], 'phw-0.0.0.tgz'), '');
+      return [0, ['phw-0.0.0.tgz']];
     }
     return [0, []];
   });

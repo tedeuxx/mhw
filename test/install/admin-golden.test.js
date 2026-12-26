@@ -1,13 +1,13 @@
 // S26 parity (#496, convention 3 of #470): the admin-layer installer, global/install-managed.sh until this slice
-// and `mhw install-admin` (src/commands/install-admin.js) since, end to end on a throwaway --root.
+// and `phw install-admin` (src/commands/install-admin.js) since, end to end on a throwaway --root.
 //   golden: transcripts/<scenario>.json holds, per run of each scenario in admin-cases.js, the exit code,
 //           stdout, stderr and the admin root's tree (path, kind, mode, and each file's normalised text, or its
 //           sha256 past 2 KiB), recorded from the base revision's install-managed.sh.
-//   head:   the same runs of this tree's `mhw install-admin`. Every difference is named in
+//   head:   the same runs of this tree's `phw install-admin`. Every difference is named in
 //           expected-differences.json; a pattern there is folded on both sides, so the rest is compared.
 //   live:   while the base revision still holds install-managed.sh (until this slice merges), both run on the
 //           same inputs, and the hash each RUN line prints must be the digest of its stage on both sides.
-//           MHW_UPDATE_GOLDEN=1 rewrites the goldens from the base side.
+//           PHW_UPDATE_GOLDEN=1 rewrites the goldens from the base side.
 // Both sides run a tree assembled in the scenario's directory from their own src/, bin/ and method/ and the
 // frozen inputs of test/golden/S25/inputs (the global brief, the floor, the allow list, the clipboard defaults
 // and the policy MCP servers), with --overlay=none. Nothing runs as root and no system path is written: every
@@ -24,7 +24,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { readGolden, writeGolden, goldenPath, UPDATE } from '../helpers/golden.js';
+import { readGolden, writeGolden, goldenPath, asRecorded, renamed, copyRenamed, UPDATE } from '../helpers/golden.js';
 import { patternPath, stripFile, stripOutput } from '../helpers/s588.js';
 import { parse as jqParse, stringify as jqStringify } from '../../src/lib/jq-json.js';
 import { baseRevision, assertTranscriptInventory } from '../helpers/install-golden.js';
@@ -54,7 +54,7 @@ function freshDir(label) {
  */
 function assemble(source, dest, shell) {
   for (const p of ['src', 'bin', 'method', 'package.json', '.bumpversion.toml']) fs.cpSync(path.join(source, p), path.join(dest, p), { recursive: true });
-  fs.cpSync(path.join(INPUTS, 'global'), path.join(dest, 'global'), { recursive: true });
+  copyRenamed(path.join(INPUTS, 'global'), path.join(dest, 'global'));
   fs.mkdirSync(path.join(dest, 'overlay'));
   if (shell) fs.copyFileSync(path.join(source, 'global', 'install-managed.sh'), path.join(dest, 'global', 'install-managed.sh'));
 }
@@ -103,7 +103,7 @@ function adminTree(t, treeDir, norm) {
           continue;
         }
         const n = norm(text);
-        out.push({ path: r, kind: 'file', mode, data: n.length > 2048 ? 'sha256:' + crypto.createHash('sha256').update(n).digest('hex') : n });
+        out.push({ path: r, kind: 'file', mode, data: n.length > 2048 ? 'sha256:' + crypto.createHash('sha256').update(asRecorded(n)).digest('hex') : n });
       }
     }
   };
@@ -118,7 +118,7 @@ function adminTree(t, treeDir, norm) {
 const RUN_LINE = /^RUN {5}.* --apply="([^"]+)" --sha256=([0-9a-f]+)/m;
 
 /**
- * Run one scenario on the given tree: its install-managed.sh (shell) or its `mhw install-admin` (node).
+ * Run one scenario on the given tree: its install-managed.sh (shell) or its `phw install-admin` (node).
  * -> { runs, digests }: the normalised runs, and per RUN line whether its hash is the digest of the stage it
  * names, computed here (so both installers hash a stage the same way, though their stages name two roots).
  * @param {import('./admin-cases.js').Scenario} sc @param {string} source @param {'shell' | 'node'} side
@@ -139,7 +139,7 @@ export function runScenario(sc, source, side) {
     [clean.base, '<CLEAN>/<BASE>'], [clean.claudeDir, '<CLEAN>/<CLAUDE_DIR>'], [clean.codexDir, '<CLEAN>/<CODEX_DIR>'], [clean.kiro, '<CLEAN>/<KIRO_FILE>'],
     [quoted.base, '<QUOTED>/<BASE>'],
     [T, '<T>'], [process.execPath, '<NODE>'], [nodeReal, '<NODE>']]);
-  const norm = (/** @type {string} */ s) => normalise(s, subs)
+  const norm = (/** @type {string} */ s) => renamed(normalise(s, subs))
     .replaceAll(/pmhwc-(managed|apply)\.[A-Za-z0-9]{6}/g, 'pmhwc-$1.<X>')
     .replaceAll(/--sha256=[0-9a-f]{64}/g, '--sha256=<SHA>');
   const jqDir = path.dirname(which('jq') || '/usr/bin/jq');
@@ -150,7 +150,7 @@ export function runScenario(sc, source, side) {
     r.before?.(p);
     /** @type {Record<string, string>} */
     const env = { PATH: (jqDir === '/usr/bin' ? '' : jqDir + ':') + '/usr/bin:/bin', HOME: path.join(T, 'home'), LANG: 'C', TMPDIR: path.join(T, 'tmp'),
-      SHELL: '/bin/sh', MHW_NODE: process.execPath };
+      SHELL: '/bin/sh', PHW_NODE: process.execPath };
     for (const [k, v] of Object.entries(r.env || {})) {
       if (v === null) delete env[k];
       else env[k] = v.replace(/^T\//, T + '/');
@@ -161,7 +161,7 @@ export function runScenario(sc, source, side) {
     })];
     const c = side === 'shell'
       ? spawnSync('/bin/sh', [path.join(treeDir, 'global', 'install-managed.sh'), ...args], { encoding: 'utf8', env, cwd: T, timeout: 300000 })
-      : spawnSync(process.execPath, [path.join(treeDir, 'bin', 'mhw.js'), 'install-admin', ...args], { encoding: 'utf8', env, cwd: T, timeout: 300000 });
+      : spawnSync(process.execPath, [path.join(treeDir, 'bin', 'phw.js'), 'install-admin', ...args], { encoding: 'utf8', env, cwd: T, timeout: 300000 });
     const m = RUN_LINE.exec(c.stdout);
     if (m) {
       p.stage = m[1];
@@ -193,27 +193,27 @@ function fold(runs, name) {
   });
 }
 
-// CI sets MHW_S26_LIVE_REQUIRED=1 in its S26 step: there, a base that still holds install-managed.sh and cannot
+// CI sets PHW_S26_LIVE_REQUIRED=1 in its S26 step: there, a base that still holds install-managed.sh and cannot
 // be run (no base, not extractable) is a failure, not a skip. A base without it retires the live arm.
-const LIVE_REQUIRED = process.env.MHW_S26_LIVE_REQUIRED === '1';
+const LIVE_REQUIRED = process.env.PHW_S26_LIVE_REQUIRED === '1';
 const SKIP = (!POSIX && 'POSIX only: the admin layer is macOS and Linux') || (ROOT_USER && 'never as root: these runs must be refused their system paths');
 
 /** @param {import('node:test').TestContext} t @param {string} why */
 function skipOrFail(t, why) {
-  if (LIVE_REQUIRED) assert.fail('MHW_S26_LIVE_REQUIRED=1: ' + why);
+  if (LIVE_REQUIRED) assert.fail('PHW_S26_LIVE_REQUIRED=1: ' + why);
   t.skip(why);
 }
 
 /** The base revision extracted once, or null with the reason. @returns {[string | null, string]} */
 function baseTree() {
   const base = baseRevision(ROOT);
-  if (!base) return [null, 'no base revision (MHW_PARITY_BASE, or the merge-base with origin/rc/next)'];
+  if (!base) return [null, 'no base revision (PHW_PARITY_BASE, or the merge-base with origin/rc/next)'];
   const dest = path.join(freshDir('base'), 'rev');
   if (!extractRevision(ROOT, base, dest)) return [null, 'the base revision ' + base + ' could not be extracted'];
   return [dest, base];
 }
 
-test('golden: mhw install-admin matches the transcripts recorded from install-managed.sh', { skip: SKIP || (UPDATE && 'MHW_UPDATE_GOLDEN=1'), timeout: 1800000 }, () => {
+test('golden: phw install-admin matches the transcripts recorded from install-managed.sh', { skip: SKIP || (UPDATE && 'PHW_UPDATE_GOLDEN=1'), timeout: 1800000 }, () => {
   assertTranscriptInventory(SLICE, SCENARIOS);
   for (const sc of SCENARIOS) {
     // A declared scenario (#600) has its Node transcript as <scenario>.node.json; expected-differences.json says why.
@@ -225,7 +225,7 @@ test('golden: mhw install-admin matches the transcripts recorded from install-ma
   }
 });
 
-test('live: install-managed.sh at the base revision, and mhw install-admin here, on the same inputs', { skip: SKIP, timeout: 1800000 }, (t) => {
+test('live: install-managed.sh at the base revision, and phw install-admin here, on the same inputs', { skip: SKIP, timeout: 1800000 }, (t) => {
   const [base, why] = baseTree();
   if (!base) return skipOrFail(t, why);
   if (!fs.existsSync(path.join(base, 'global', 'install-managed.sh'))) {

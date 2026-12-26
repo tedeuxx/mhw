@@ -4,7 +4,7 @@
 // synthetic salt and invented terms. test/golden/S15/corpus.json holds what the Python original answers.
 //
 // Every value is synthetic and obviously fake. Every would-be finding is assembled at run time from
-// pieces (J), so this file itself carries no string the detectors, or mhw scan reading this file, report.
+// pieces (J), so this file itself carries no string the detectors, or phw scan reading this file, report.
 
 /** @param {...string} parts */
 export const J = (...parts) => parts.join('');

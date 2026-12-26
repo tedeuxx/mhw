@@ -1,9 +1,9 @@
 // The S31 harness (#501, convention 3 of #470): one case of the prod canary run in a fresh fixture
 // repository. The fixture is a git repository built from test/helpers/s31-fixture/ with fixed identities
-// and dates, so its commits have the same SHA on every machine; its package is a fake mhw (s31-fixture/
-// bin/mhw.js) that installs into the canary's throwaway HOME and admin root in seconds, offline. The canary
+// and dates, so its commits have the same SHA on every machine; its package is a fake phw (s31-fixture/
+// bin/phw.js) that installs into the canary's throwaway HOME and admin root in seconds, offline. The canary
 // script under test is copied into the fixture's .github/scripts/ (untracked, so git archive never sees
-// it): pack reads the checkout the script sits in, as in mhw. What is recorded: each step's exit code,
+// it): pack reads the checkout the script sits in, as in phw. What is recorded: each step's exit code,
 // stdout and stderr, and the files of each tarball a case names (path, mode, sha256). The case directory
 // becomes <D> and each fixture commit <sha:TAG>. POSIX only: the canary runs hooks through /bin/sh.
 import fs from 'node:fs';
@@ -14,6 +14,7 @@ import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { which } from './home.js';
+import { asRecorded } from './golden.js';
 import { readTar } from '../../.github/scripts/prod-canary.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -104,7 +105,7 @@ export const nodeRunner = {
     fs.copyFileSync(SCRIPT, path.join(repo, '.github', 'scripts', 'prod-canary.js'));
     fs.mkdirSync(path.join(repo, 'src', 'lib'), { recursive: true });
     for (const f of LIBS) fs.copyFileSync(path.join(ROOT, 'src', 'lib', f), path.join(repo, 'src', 'lib', f));
-    // The checkout's package.json makes the copied files ES modules, as in mhw. Untracked like the rest.
+    // The checkout's package.json makes the copied files ES modules, as in phw. Untracked like the rest.
     fs.writeFileSync(path.join(repo, '.github', 'package.json'), '{"type": "module"}\n');
     fs.writeFileSync(path.join(repo, 'src', 'package.json'), '{"type": "module"}\n');
   },
@@ -160,7 +161,7 @@ export function tarballListing(file, subs) {
   return readTar(zlib.gunzipSync(fs.readFileSync(file)))
     .map((e) => {
       const text = e.data.toString('utf8');
-      const body = Buffer.from(text, 'utf8').equals(e.data) ? Buffer.from(normalise(text, subs), 'utf8') : e.data;
+      const body = Buffer.from(text, 'utf8').equals(e.data) ? Buffer.from(asRecorded(normalise(text, subs)), 'utf8') : e.data;
       return { path: e.name, mode: e.mode.toString(8) + ':' + e.type, sha256: crypto.createHash('sha256').update(body).digest('hex') };
     })
     .sort((a, b) => Number(a.path > b.path) - Number(a.path < b.path));

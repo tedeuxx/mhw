@@ -1,4 +1,4 @@
-// changelog-review (#758, ADR-0075; PRD decision 46): keeps mhw in step with Claude Code's changelog.
+// changelog-review (#758, ADR-0075; PRD decision 46): keeps phw in step with Claude Code's changelog.
 // Once a week .github/workflows/changelog-review.yml runs this script. It reads the last version reviewed
 // from .github/changelog-review.json, fetches the public changelog, selects the entries of newer versions
 // that name a configuration element, and opens ONE Issue listing them, or adds the missing ones to the open
@@ -198,8 +198,8 @@ const introduction = (reviewed) => MARKER + '\n'
   + 'The changelog entries below are from Claude Code versions after **' + reviewed + '** and mention a configuration element. '
   + 'They are picked by words, so some may not concern one. The source is the [public changelog](' + PAGE + ').\n\n'
   + 'Close each entry: write one verdict and its reason after it, then tick the box.\n\n'
-  + '- *adopt*: mhw should use it. Name the Issue that will do it.\n'
-  + '- *migrate*: something mhw already has must change. Name the Issue.\n'
+  + '- *adopt*: phw should use it. Name the Issue that will do it.\n'
+  + '- *migrate*: something phw already has must change. Name the Issue.\n'
   + '- *nothing to do*: say why.\n\n'
   + 'Newer entries arrive as comments on this Issue. The job never edits what is already here. '
   + 'Once every entry is closed, here and in the comments, move `reviewed` in `.github/changelog-review.json` to the newest '

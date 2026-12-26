@@ -3,7 +3,7 @@
 // #470): both forms ran on identical fixtures and had to leave identical outcomes (exit, and every entry in
 // the directory: kind, mode, bytes or link target). #503 (S25) deleted install.sh, the shell form's last
 // home: its outcomes are kept in test/golden/S25/private-copy.json, recorded from it before the deletion
-// (MHW_UPDATE_GOLDEN=1 with a tree that still holds install.sh records them again), and the Node form is held
+// (PHW_UPDATE_GOLDEN=1 with a tree that still holds install.sh records them again), and the Node form is held
 // to them. POSIX only, like the fixtures (FIFOs, symlinks, modes).
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -120,7 +120,7 @@ function runShell(src, dst, plant) {
 }
 
 function base() {
-  return fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-private-copy-')));
+  return fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'phw-private-copy-')));
 }
 
 test('the Node form opens write-only, create, exclusive and no-follow', { skip: !POSIX && 'POSIX' }, () => {

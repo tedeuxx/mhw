@@ -1,5 +1,5 @@
-// #589 (CLI native baseline PRD, section 5): `mhw add-term`, the hashed term lists and their salt are
-// removed. (Since #733, ADR-0072, the owner's own terms are a plain list in MHW_BLOCK_TERMS, read by the
+// #589 (CLI native baseline PRD, section 5): `phw add-term`, the hashed term lists and their salt are
+// removed. (Since #733, ADR-0072, the owner's own terms are a plain list in PHW_BLOCK_TERMS, read by the
 // fixed-pattern check's prompt mode with no hash and no salt; that reader is not what this sweep looks for.) `add-term` is an unknown subcommand, and no shipped
 // code reads a term list or a salt. The sweep runs over the tracked JavaScript of the npm package and the CI
 // scripts (bin/, src/, .github/scripts/), and it is calibrated: its patterns are first shown to match the
@@ -62,16 +62,16 @@ test('no shipped code reads a term list or a salt (bin/, src/, .github/scripts/)
   for (const gone of ['src/commands/add-term.js', 'src/lib/salt.js']) assert.ok(!fs.existsSync(path.join(ROOT, gone)), gone + ' still exists');
 });
 
-test('`mhw add-term` is an unknown subcommand', () => {
-  const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), 'add-term'], { encoding: 'utf8', env: { ...process.env, MHW_NODE: process.execPath } });
+test('`phw add-term` is an unknown subcommand', () => {
+  const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'phw.js'), 'add-term'], { encoding: 'utf8', env: { ...process.env, PHW_NODE: process.execPath } });
   assert.equal(p.status, 2, p.stdout + p.stderr);
   // One refusal on every OS since #606: the Windows router left src/cli.js.
-  assert.match(p.stderr, /^mhw: unknown subcommand add-term /);
+  assert.match(p.stderr, /^phw: unknown subcommand add-term /);
   assert.equal(p.stdout, '');
 });
 
 // QA B1 on PR #614: every sentence that says where the term check or the pattern hook applies carries its OS
-// scope, because Windows (before #606, `mhw install-windows`) installed no hook. Table-driven: one
+// scope, because Windows (before #606, `phw install-windows`) installed no hook. Table-driven: one
 // row per file, the sentences found by what they claim, each held to "macOS and Linux".
 const SCOPED = /\b(?:a prompt hook also judges|a prompt hook also blocks|checked by a pattern hook|The hook, Claude Code only|a `prompt`-type hook\s+install renders)/;
 /** [file, how to read its text] */

@@ -17,7 +17,7 @@ import { which } from '../helpers/home.js';
 
 const SCRIPT = path.join(ROOT, '.github', 'scripts', 'runtime-guard.js');
 const GIT = which('git');
-const work = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-s32-guard-')));
+const work = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'phw-s32-guard-')));
 after(() => fs.rmSync(work, { recursive: true, force: true }));
 const EMPTY = JSON.stringify({ files: [], workflow_lines: [] });
 
@@ -100,7 +100,7 @@ const PLANTED = /** @type {Array<[string, Record<string, string>]>} */ ([
   ['a .ps1 file', { 'win/X.PS1': 'Write-Output 1\n' }],
   ['a .psm1 file', { 'win/m.psm1': '\n' }],
   ['a .bash file', { 'x.bash': 'echo\n' }],
-  ['an extensionless sh script', { mhw: '#!/bin/sh\nexec node bin/mhw.js "$@"\n' }],
+  ['an extensionless sh script', { phw: '#!/bin/sh\nexec node bin/phw.js "$@"\n' }],
   ['an extensionless bash script through env', { 'global/security.test.stub': '#!/usr/bin/env bash\necho\n' }],
   ['a python script through env -S', { 'bin/run': '#!/usr/bin/env -S python3 -I\nprint(1)\n' }],
   ['a versioned python', { 'bin/p': '#! /usr/local/bin/python3.14\n' }],

@@ -19,7 +19,7 @@ import { which } from '../helpers/home.js';
 
 const GIT = which('git');
 const POSIX = process.platform !== 'win32';
-const work = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-442-')));
+const work = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'phw-442-')));
 after(() => fs.rmSync(work, { recursive: true, force: true }));
 
 /** @param {string} dir @param {Record<string, string>} files */
@@ -218,7 +218,7 @@ test('end to end: both legs pass and the marker names HEAD', { skip: e2eSkip }, 
   assert.match(body, /^host: darwin\/arm64, node v26\.13\.1, 0 macOS-specific files: tests 2, pass 2, fail 0, skipped \?$/m);
   const log = fs.readFileSync(f.log, 'utf8');
   assert.match(log, /^built$/m);
-  assert.match(log, new RegExp('^run run --rm -i localhost/mhw-portable-suite:[0-9a-f]{12} sh -euc .* ' + f.head + '$', 'ms'));
+  assert.match(log, new RegExp('^run run --rm -i localhost/phw-portable-suite:[0-9a-f]{12} sh -euc .* ' + f.head + '$', 'ms'));
   assert.match(log, /^host --test$/m);
 });
 

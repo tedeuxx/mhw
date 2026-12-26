@@ -1,6 +1,6 @@
-// The secrets a declaration outside mhw asks the credential launcher for (#749), and whether each is there.
-// `mhw status` prints it. A declaration is an MCP server started through the launcher, by its installed copy
-// (mcp-launch.mjs: run by node, run directly, or inside a `sh -c` line) or by `mhw mcp launch`, in the workspace's
+// The secrets a declaration outside phw asks the credential launcher for (#749), and whether each is there.
+// `phw status` prints it. A declaration is an MCP server started through the launcher, by its installed copy
+// (mcp-launch.mjs: run by node, run directly, or inside a `sh -c` line) or by `phw mcp launch`, in the workspace's
 // .mcp.json or in ~/.claude.json (the user's own servers, and the ones of this workspace). An entry that names the
 // launcher in a form not read here is said to be unread, never passed over. Only presence is read: a variable's
 // value is never kept, and the Keychain is asked whether the item exists, never for its value. What a declaration
@@ -11,7 +11,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const SECURITY = '/usr/bin/security';
-const RUNBOOK = 'https://github.com/tedeuxx/mhw/blob/main/docs/runbooks/declared-secret.md';
+const RUNBOOK = 'https://github.com/tedeuxx/phw/blob/main/docs/runbooks/declared-secret.md';
 const VAR = String.raw`[A-Za-z_]\w*`;
 const SERVICE = '[A-Za-z0-9][A-Za-z0-9._@:+-]{0,127}';
 const SOURCE_RE = new RegExp(`^(${VAR})=(?:env:(${VAR})(?:,keychain:(${SERVICE}))?|keychain:(${SERVICE}))$`);

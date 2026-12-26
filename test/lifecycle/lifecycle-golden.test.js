@@ -1,9 +1,9 @@
-// S24 parity (#495, convention 3 of #470): mhw install, update, uninstall, postinstall and the usage text in
+// S24 parity (#495, convention 3 of #470): phw install, update, uninstall, postinstall and the usage text in
 // Node (src/commands/lifecycle.js, install.js, update.js, uninstall.js; postinstall.js until #584) against the deleted
-// global/workstation.py, reached through the shell ./mhw. Throwaway HOMEs, a throwaway admin root
-// (WORKSTATION_MANAGED_ROOT, so no sudo ever runs) and a stand-in npm (MHW_NPM) only; an update runs on the
+// global/workstation.py, reached through the shell ./phw. Throwaway HOMEs, a throwaway admin root
+// (WORKSTATION_MANAGED_ROOT, so no sudo ever runs) and a stand-in npm (PHW_NPM) only; an update runs on the
 // case's own git origin and clone, never on this checkout.
-// Each case (test/lifecycle/cases.js) runs its steps on a fresh HOME through `node <tree>/bin/mhw.js`, on a
+// Each case (test/lifecycle/cases.js) runs its steps on a fresh HOME through `node <tree>/bin/phw.js`, on a
 // copy of the tree with a synthetic provenance stamp (.workstation-archive), so both sides print the same.
 // Each step records its exit code, stdout and stderr, and the case ends with the written file tree of the
 // HOME and the admin root (content, mode, link-ness), all normalised. The live arm compares it all; the
@@ -11,8 +11,8 @@
 //   golden: each case runs on the head and is compared with the transcript recorded from the original
 //           (macOS, where the transcripts were recorded: the installers' target lists differ per OS).
 //   live:   where the base revision still holds global/workstation.py, the original runs beside the head on
-//           the same case (macOS and Linux). MHW_UPDATE_GOLDEN=1 rewrites the transcripts from the original
-//           side only. MHW_S24_LIVE_REQUIRED=1 turns a skip into a failure while the base still holds it.
+//           the same case (macOS and Linux). PHW_UPDATE_GOLDEN=1 rewrites the transcripts from the original
+//           side only. PHW_S24_LIVE_REQUIRED=1 turns a skip into a failure while the base still holds it.
 // Both sides run their tree with the frozen method of test/golden/S24/inputs/method, so a later change to
 // method/ does not move the goldens.
 // The intended differences are in test/golden/S24/expected-differences.json, with reasons.
@@ -49,8 +49,8 @@ const TOOLS = ['node', 'python3', 'jq', 'git'];
 /** The write journal under the state directory (#550): ~/.local/state, the project's directory, the journal, its run files. */
 const JOURNAL = /^\.local\/state(\/personal-multi-harness-workstation-configuration(\/journal(\/[0-9]{8}T[0-9]{9}Z-[0-9]+\.jsonl)?)?)?$/;
 const h = throwawayHome('lifecycle-golden');
-// Development only: MHW_S24_ONLY=<case,...> plays (and with MHW_UPDATE_GOLDEN=1 records) those cases.
-const ONLY = (process.env.MHW_S24_ONLY || '').split(',').filter(Boolean);
+// Development only: PHW_S24_ONLY=<case,...> plays (and with PHW_UPDATE_GOLDEN=1 records) those cases.
+const ONLY = (process.env.PHW_S24_ONLY || '').split(',').filter(Boolean);
 const PLAYED = CASES.filter((c) => !ONLY.length || ONLY.includes(c.name));
 after(() => h.cleanup());
 
@@ -85,7 +85,7 @@ function copyTree(from, dest) {
 }
 
 /**
- * The release the goldens hold. The lifecycle commands print the tree's own release ("==> mhw <release> will
+ * The release the goldens hold. The lifecycle commands print the tree's own release ("==> phw <release> will
  * change this workstation"), so the checkout's release is a frozen input like method/ above: a version bump
  * would otherwise move the golden, which can no longer be re-recorded. It did on the release candidate
  * (PR #672): its merge ref carries main's bump commit, 10.1.1, and the golden arm failed on macOS. Every copy
@@ -114,7 +114,7 @@ function binDir(dir) {
 
 /**
  * One case on one side: every step's exit code, stdout and stderr, and the written tree at the end.
- * @param {import('./cases.js').Case} c @param {string} from the mhw tree (the head's ROOT, or the base's)
+ * @param {import('./cases.js').Case} c @param {string} from the phw tree (the head's ROOT, or the base's)
  */
 function play(c, from) {
   const base = fs.mkdtempSync(path.join(h.dir, 'case-'));
@@ -143,7 +143,7 @@ function play(c, from) {
     git(w, tree, 'checkout', '-q', 'v9.0.0');
   } else {
     copyTree(from, tree);
-    // A checkout to mhw (package.json and .git), no repository to git.
+    // A checkout to phw (package.json and .git), no repository to git.
     if (c.layout === 'checkout') fs.mkdirSync(path.join(tree, '.git'));
   }
   if (c.stub) stubInstallers(tree);
@@ -214,7 +214,7 @@ const differences = (name, base, head) => diffsOf(expected, name, withHeadOnly(n
  * A transcript as the golden keeps it. The live arm compares the written files' content between the two
  * sides; the golden keeps each file's path, kind and mode, and a rendered file's sha256 as a placeholder,
  * so a later change to what the installers render (a deny-floor rule, the brief) does not read as a
- * change of mhw install, which a deleted original could no longer re-record.
+ * change of phw install, which a deleted original could no longer re-record.
  * @param {Record<string, any>} t
  */
 export function forGolden(t) {
@@ -231,10 +231,10 @@ function differing(d) {
   const [title, was, now] = d.split(/\n--- (?:original|head)\n/);
   return title + '\n' + unifiedHunks((was ?? '') + '\n', (now ?? '') + '\n', 0);
 }
-// Development only: MHW_S24_DIFF_FILE=<path> also writes the differences found there, in full.
+// Development only: PHW_S24_DIFF_FILE=<path> also writes the differences found there, in full.
 /** @param {string[]} diffs */
 const report = (diffs) => {
-  if (process.env.MHW_S24_DIFF_FILE && diffs.length) fs.writeFileSync(process.env.MHW_S24_DIFF_FILE, diffs.join('\n\n=====\n\n'));
+  if (process.env.PHW_S24_DIFF_FILE && diffs.length) fs.writeFileSync(process.env.PHW_S24_DIFF_FILE, diffs.join('\n\n=====\n\n'));
   assert.equal(diffs.length, 0, diffs.map(differing).join('\n'));
 };
 
@@ -275,7 +275,7 @@ test('#756 leaves out of the recorded admin files the two harnesses\' own paths 
   const kiro = 'admin/Library/Application Support/Kiro';
   assert.deepEqual([...gone].sort(), [kiro, kiro + '/managed-settings.json', 'admin/etc', 'admin/etc/codex', 'admin/etc/codex/requirements.toml']);
   assert.ok([...kept].some((f) => f.includes('/ClaudeCode/managed-settings.d/')), 'control: Claude Code\'s file is compared');
-  assert.ok([...kept].some((f) => f.includes('/personal-multi-harness-workstation-configuration/')), 'control: mhw\'s own files are compared');
+  assert.ok([...kept].some((f) => f.includes('/personal-multi-harness-workstation-configuration/')), 'control: phw\'s own files are compared');
 });
 
 // The golden arm below is macOS only, so the frozen method it installs is checked here on every system.
@@ -307,7 +307,7 @@ test('#756 keeps admin/etc in the comparison when anything else is under it, or 
   assert.equal(diffs({ 'admin/Library/Application Support/Kiro/other.json': 'file 644', 'admin/Library/Application Support/KiroX': 'dir 755' }, {}), 2);
 });
 
-test('golden: the Node lifecycle commands match the transcripts of workstation.py', { skip: (!DARWIN && 'the transcripts were recorded on macOS; these cases run in CI on the release candidate only') || missing() || (UPDATE && 'MHW_UPDATE_GOLDEN=1') }, () => {
+test('golden: the Node lifecycle commands match the transcripts of workstation.py', { skip: (!DARWIN && 'the transcripts were recorded on macOS; these cases run in CI on the release candidate only') || missing() || (UPDATE && 'PHW_UPDATE_GOLDEN=1') }, () => {
   /** @type {string[]} */
   const diffs = [];
   for (const c of PLAYED) diffs.push(...differences(c.name, readGolden(SLICE, goldenName(c.name)), forGolden(play(c, ROOT))));
@@ -321,7 +321,7 @@ test('live: the lifecycle commands of the base revision\'s workstation.py, side 
   const holds = why || (version !== RECORDED.cpython && 'needs CPython ' + RECORDED.cpython + ' (found ' + (version || 'none') + ')') || '';
   const base = holds || baseTree({ root: ROOT, dir: h.dir, holds: path.join('global', 'workstation.py') });
   if (!path.isAbsolute(base)) {
-    if (process.env.MHW_S24_LIVE_REQUIRED === '1' && !base.includes('has merged')) assert.fail('the live arm is required here: ' + base);
+    if (process.env.PHW_S24_LIVE_REQUIRED === '1' && !base.includes('has merged')) assert.fail('the live arm is required here: ' + base);
     t.skip(base);
     return;
   }

@@ -1,7 +1,7 @@
-// The latest published release of mhw, beside the installed one (#680, freshness): `mhw status` says
-// whether this workstation is current, behind, or has no mhw at all, and what fixes it where it runs.
+// The latest published release of phw, beside the installed one (#680, freshness): `phw status` says
+// whether this workstation is current, behind, or has no phw at all, and what fixes it where it runs.
 //
-// Read-only: one `gh api repos/tedeuxx/mhw/releases/latest` call, REST, because a Claude Code cloud VM
+// Read-only: one `gh api repos/tedeuxx/phw/releases/latest` call, REST, because a Claude Code cloud VM
 // refuses gh's GraphQL commands (`gh release view` among them) and serves `gh api`. Bounded by a timeout.
 // When the release cannot be read the answer is "not read (<reason>)", never a guess: a false "current"
 // would hide the gap this exists to show. gh's error text is classified, never printed.
@@ -52,7 +52,7 @@ function parts(release) {
  * How the installed release stands against the latest one.
  *   current        the installed release is the latest (or newer: a release cut after the read)
  *   behind         an older plain release is installed
- *   absent         no user layer of mhw on this machine
+ *   absent         no user layer of phw on this machine
  *   not a release  a checkout's 'unreleased, after vX' or stamps that disagree: not compared
  *   not read       the latest release could not be read
  * @param {string} installed keyRelease() of the user stamps: 'vX.Y.Z', 'unreleased, after vX.Y.Z', 'mixed' or 'none'
@@ -73,7 +73,7 @@ export function verdict(installed, latest) {
 }
 
 /**
- * The one fix for a workstation behind or without mhw, by where it runs. In a Claude Code cloud VM the
+ * The one fix for a workstation behind or without phw, by where it runs. In a Claude Code cloud VM the
  * running session cannot be updated in place: the next session starts from the environment's setup
  * script, whose result is cached until the script itself changes (*documented*), so the fix is a new
  * script naming the latest release as its floor. Only the install line changes: the lines before it put
@@ -92,7 +92,7 @@ export function fixText(state, tag, where) {
     if (state === 'absent') {
       return 'cloud: set the environment setup script to the block in ' + runbook + ', with its install line `' + install + '`' + tail;
     }
-    return 'cloud: in the environment setup script, set the install line to `' + install + '` and keep the lines before it that put Node.js 26 and mhw on PATH (' + runbook + ')' + tail;
+    return 'cloud: in the environment setup script, set the install line to `' + install + '` and keep the lines before it that put Node.js 26 and phw on PATH (' + runbook + ')' + tail;
   }
   return state === 'absent' ? 'run `' + install + '`' : 'run `' + where.cmd + ' update`';
 }

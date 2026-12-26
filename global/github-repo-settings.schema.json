@@ -129,7 +129,7 @@
                   ]
                 },
                 "bypass_mode": {
-                  "$comment": "pull_request only (the owner's decision on PR #708, https://github.com/tedeuxx/mhw/pull/708#issuecomment-7872960828): the admin role may bypass through a pull request, never by a direct push.",
+                  "$comment": "pull_request only (the owner's decision on PR #708, https://github.com/tedeuxx/phw/pull/708#issuecomment-7872960828): the admin role may bypass through a pull request, never by a direct push.",
                   "enum": [
                     "pull_request"
                   ]

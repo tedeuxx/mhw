@@ -8,7 +8,7 @@
 //        --home=D [--codex-home=D] --repo-root=D [--cmd=TEXT]
 //   node src/render/allow-list.js --phase=uninstall --settings=F --home=D
 //
-// --gh-api=FILE (step only; mhw install-user passes global/gh-api.conf whenever it is there) also renders
+// --gh-api=FILE (step only; phw install-user passes global/gh-api.conf whenever it is there) also renders
 // the baseline's gh api rule set (read by src/render/gh-api.js, Issue #593, ADR-0048) into every tier, and retires
 // the hand-kept deny it names ("Bash(gh api:*)") from settings.json with a backup. The endpoint allows
 // (milestones; issues and pulls since ADR-0070) name
@@ -156,16 +156,16 @@ function shapeWhy(f) {
 /** The route and runner rules, or the word set of every other kind. @param {string[]} f @param {string} w */
 function kindWhy(f, w) {
   if (f[1] === 'route') {
-    // A route names ONE reviewed, read-only subcommand of the mhw CLI, by its words (Issue #475; it
+    // A route names ONE reviewed, read-only subcommand of the phw CLI, by its words (Issue #475; it
     // replaced the "script" kind of #242 when the milestone routes moved to Node). Wide tier only,
-    // Claude Code only. The set is closed and written here: every other mhw subcommand installs,
+    // Claude Code only. The set is closed and written here: every other phw subcommand installs,
     // removes or writes, and stays never pre-authorised.
-    // Since #593 `mhw milestone` is gone (ADR-0048) and global/allow-list.conf carries no route. The one
+    // Since #593 `phw milestone` is gone (ADR-0048) and global/allow-list.conf carries no route. The one
     // member is still accepted so the S19 parity inputs, recorded from the deleted shell step, parse as
     // they did; such an entry now pre-authorises an unknown subcommand (exit 2). test/render/gh-api.test.js
     // holds that the repository list has no route.
     if (f[0] !== 'wide') return 'a route runs installed code, so it belongs to the wide tier only';
-    return w === 'mhw milestone read' ? '' : 'a route names a reviewed read-only mhw subcommand, and the only one is "mhw milestone read"';
+    return w === 'phw milestone read' ? '' : 'a route names a reviewed read-only phw subcommand, and the only one is "phw milestone read"';
   }
   if (f[1] === 'script') {
     if (f[0] !== 'wide') return 'a script runs installed code, so it belongs to the wide tier only';
@@ -227,8 +227,8 @@ function cmdWhy(f, w) {
     return 'the program "' + p + '" runs whatever it is given (a shell, an interpreter, a dispatcher or a project-code runner)';
   }
   // The workstation command itself, on PATH after an npm install (Issue #68): it installs and removes
-  // the configuration this list is part of (ADR-0031: never pre-authorised, like ./mhw).
-  if (p === 'mhw' || p === 'workstation') return 'the program "' + p + '" installs or removes this configuration; it is never pre-authorised';
+  // the configuration this list is part of (ADR-0031: never pre-authorised, like ./phw).
+  if (p === 'phw' || p === 'mhw' || p === 'workstation') return 'the program "' + p + '" installs or removes this configuration; it is never pre-authorised';
   // An option before the subcommand reaches every subcommand, and "git -c" sets core.pager,
   // core.sshCommand or an alias that runs any program: the second word must be a subcommand.
   if ((p === 'git' || p === 'gh') && f.length >= 4 && f[3].startsWith('-')) {
@@ -633,7 +633,7 @@ function missingScriptNote(ctx, parsed, tier) {
 /** @param {Ctx} ctx @param {Parsed} parsed @param {Tier} tier */
 function claudeStep(ctx, parsed, tier) {
   const settings = ctx.opts['--settings'];
-  const cmd = ctx.opts['--cmd'] || './mhw';
+  const cmd = ctx.opts['--cmd'] || './phw';
   const has = exists(settings);
   let cur;
   if (has) {
@@ -674,7 +674,7 @@ function claudeStep(ctx, parsed, tier) {
   } else if (mode === 'dry-run') {
     ctx.out('WOULD MERGE ' + settings + ': the ' + tier + ' allow list (' + nAllow + ' rules) and permission mode ' + modeNow + '\n');
     const s = (/** @type {JqValue} */ v) => stringify(v, { indent: 2, sortKeys: true }) + '\n';
-    // #733: never print a settings `env` value (the owner's MHW_BLOCK_TERMS lives there).
+    // #733: never print a settings `env` value (the owner's PHW_BLOCK_TERMS lives there).
     const [mc, mw] = maskedEnv(cur, want, equal);
     ctx.out(unifiedHunks(s(mc), s(mw)));
   } else {
@@ -792,7 +792,7 @@ function denyList(doc) {
 }
 
 /**
- * The owner's hand-kept "Bash(gh api:*)" deny (mhw#242), retired by #593 (ADR-0048): the baseline renders
+ * The owner's hand-kept "Bash(gh api:*)" deny (phw#242), retired by #593 (ADR-0048): the baseline renders
  * the gh api rules itself. Removed from permissions.deny only, the previous file kept as
  * settings.json.pmhwc-gh-api-backup, owner-only. An existing backup is never overwritten: install then
  * refuses and leaves the entry. Returns false when the step must stop (the backup could not be written).
@@ -891,7 +891,7 @@ function restoreGhApi(ctx) {
 /** The whole step (allow_step). @param {Ctx} ctx @param {Parsed} parsed */
 export function step(ctx, parsed) {
   const tier = adminState(ctx);
-  const cmd = ctx.opts['--cmd'] || './mhw';
+  const cmd = ctx.opts['--cmd'] || './phw';
   if (tier === 'narrow') {
     // #606 (lens B6 on PR #650): on a Windows node there is no admin layer to install, so no password to ask for.
     ctx.out('RISK    admin deny floor incomplete (Claude Code: ' + tier + ' tier): an allow list without the admin barrier is limited to reading; '

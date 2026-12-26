@@ -34,7 +34,7 @@ function rng(seed) {
 test('the same hunks as the diff on PATH', (t) => {
   const diff = process.platform === 'win32' ? null : which('diff');
   if (!diff) return t.skip('no diff on PATH');
-  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-udiff-')));
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'phw-udiff-')));
   try {
     const base = ['{', '  "permissions": {', '    "allow": [', '      "Bash(git status:*)",', '      "Bash(gh pr view:*)"', '    ],',
       '    "deny": [', '      "Edit(~/.claude/settings.json)"', '    ]', '  },', '  "owned": {', '    "allow": [', '      "Bash(git status:*)"',

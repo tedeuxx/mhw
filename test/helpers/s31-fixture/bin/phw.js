@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// S31 fixture (#501): a FAKE mhw, the package the prod canary's golden cases install and check. It renders
+// S31 fixture (#501): a FAKE phw, the package the prod canary's golden cases install and check. It renders
 // the deny list of its own global/permissions.json into a throwaway admin root (and, with userFloor, into the user
 // settings too, as an earlier release did) in the shapes the canary reads, answers `status`, `check`, `uninstall --yes` and the prompt hook (since #600 a
 // script install writes, as the fixed-pattern check's, that runs this file with `prompt`), and can be told by
 // variant.json to break each of them (one key per property; a test may override the package's variant.json
-// with <work>.variant.json beside the canary's work directory, so one package serves every row). It is not mhw and claims nothing about mhw: it exists so both the
+// with <work>.variant.json beside the canary's work directory, so one package serves every row). It is not phw and claims nothing about phw: it exists so both the
 // deleted prod_canary.py and .github/scripts/prod-canary.js can be run against the same package, offline,
 // in seconds. Every value is synthetic. CommonJS (this package declares no "type"); node: modules only.
 'use strict';
@@ -47,7 +47,7 @@ function original(p) {
   return null;
 }
 
-// #600: the prompt hook is an installed script (the fixed-pattern check's place), never mhw itself.
+// #600: the prompt hook is an installed script (the fixed-pattern check's place), never phw itself.
 const SCRIPT = path.join(HOME, '.local', 'share', NAME, 'pattern-check', 'src', 'hooks', 'pattern-check.js');
 
 /** @param {string} harness */
@@ -58,7 +58,7 @@ function hookCommand(harness) {
 function install() {
   const claude = floor();
   if (VARIANT.broken) claude.pop();
-  // Claude Code user settings: the owner's document; userFloor adds the floor and the record of what is mhw's, which
+  // Claude Code user settings: the owner's document; userFloor adds the floor and the record of what is phw's, which
   // the next install takes out by that record (keepsOldFloor leaves the rules behind).
   const settings = path.join(HOME, '.claude', 'settings.json');
   const sText = original(settings);
@@ -78,7 +78,7 @@ function install() {
     fs.writeFileSync(p, 'synthetic\n');
   };
   if (VARIANT.writesCodex) stray(path.join(HOME, '.codex', 'rules', 'workstation-deny-floor.rules'));
-  if (VARIANT.changesKiro) fs.appendFileSync(path.join(HOME, '.kiro', 'settings', 'permissions.yaml'), '# mhw\n');
+  if (VARIANT.changesKiro) fs.appendFileSync(path.join(HOME, '.kiro', 'settings', 'permissions.yaml'), '# phw\n');
   if (VARIANT.adminCodex) stray(path.join(ROOT, 'etc', 'codex', 'requirements.toml'));
   if (VARIANT.adminKiro) stray(path.join(ROOT, 'etc', 'kiro', 'managed-settings.json'));
   // The admin layer, under the throwaway root only.
@@ -98,7 +98,7 @@ function install() {
   fs.mkdirSync(data, { recursive: true });
   fs.writeFileSync(path.join(data, 'clipboard.conf'), '# synthetic\n');
   mkdirFor(SCRIPT);
-  fs.writeFileSync(SCRIPT, "'use strict';\nrequire(" + JSON.stringify(path.join(PKG, 'bin', 'mhw.js')) + ');\n');
+  fs.writeFileSync(SCRIPT, "'use strict';\nrequire(" + JSON.stringify(path.join(PKG, 'bin', 'phw.js')) + ');\n');
   if (VARIANT.badSettings) fs.writeFileSync(settings, '{ not json\n');
   if (VARIANT.installExit) {
     process.stdout.write('install: a synthetic failure\n');
@@ -140,7 +140,7 @@ function uninstall() {
   if (VARIANT.lockPackage) fs.chmodSync(path.dirname(PKG), 0o500);
   if (VARIANT.uninstallExit1) return 1;
   if (VARIANT.broken) {
-    fs.writeFileSync(path.join(HOME, '.mhw-leftover'), 'left behind\n');
+    fs.writeFileSync(path.join(HOME, '.phw-leftover'), 'left behind\n');
     fs.mkdirSync(path.join(ROOT, 'etc'), { recursive: true });
     fs.writeFileSync(path.join(ROOT, 'etc', 'leftover.json'), '{"x": 1}\n');
   }
@@ -173,7 +173,7 @@ function main() {
   if (cmd === 'uninstall' && rest[0] === '--yes') return uninstall();
   if (cmd === 'prompt') return hook(); // run through the installed script (#600)
   if (cmd === 'status') {
-    process.stdout.write('mhw status (fixture)\n  source fixture package\n  evidence installed\n');
+    process.stdout.write('phw status (fixture)\n  source fixture package\n  evidence installed\n');
     return VARIANT.statusExit1 ? 1 : 0;
   }
   if (cmd === 'check') {
@@ -185,7 +185,7 @@ function main() {
     process.stdout.write(lines.join('\n') + '\n');
     return VARIANT.checkExit2 ? 2 : 1;
   }
-  process.stderr.write('fixture mhw: unknown command\n');
+  process.stderr.write('fixture phw: unknown command\n');
   return 2;
 }
 

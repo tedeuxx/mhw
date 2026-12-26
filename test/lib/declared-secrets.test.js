@@ -1,4 +1,4 @@
-// src/lib/declared-secrets.js (#749): what `mhw status` says about the secrets a declaration outside mhw names.
+// src/lib/declared-secrets.js (#749): what `phw status` says about the secrets a declaration outside phw names.
 // Throwaway HOMEs and SYNTHETIC values; the Keychain is a function here, never the real binary.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -27,7 +27,7 @@ const CHAIN = 'SA_KEY=env:SA_KEY_B64,keychain:synthetic.analytics';
 test('one declaration is read from the project, the user and this workspace\'s own servers, however the launcher is named', () => {
   const w = world('sources', { mcpServers: { a: one(CHAIN) } }, {});
   fs.writeFileSync(path.join(w.home, '.claude.json'), JSON.stringify({
-    mcpServers: { b: { command: 'mhw', args: ['mcp', 'launch', '--secret', 'B=env:B_VAR', '--', 'x'] }, plain: { command: 'x', args: ['--secret', 'C=env:C'] } },
+    mcpServers: { b: { command: 'phw', args: ['mcp', 'launch', '--secret', 'B=env:B_VAR', '--', 'x'] }, plain: { command: 'x', args: ['--secret', 'C=env:C'] } },
     projects: { [w.root]: { mcpServers: { d: one('D=keychain:synthetic.d') } }, '/other': { mcpServers: { e: one('E=env:E') } } },
   }));
   const r = secretLines({ env: { B_VAR: VALUE }, ...w, platform: 'linux' });
@@ -47,7 +47,7 @@ test('present by the variable on any target, by the Keychain on macOS only; miss
   const never = () => assert.fail('the Keychain is asked on macOS only');
   assert.deepEqual(at({ platform: 'linux', remote: true, env: { SA_KEY_B64: '' }, has: never }).lines, ['1 declared, 1 missing',
     "a: SA_KEY MISSING (the variable of its env: source is not set here, keychain: is macOS only); fix: set the variable its declaration names in the cloud environment's settings, then start a new session"]);
-  assert.match(at({ platform: 'darwin', has: () => false }).lines[1], /no Keychain item for its keychain: source\); fix: add the item yourself, typed at the prompt: security add-generic-password -s <service in the declaration> -a "\$USER" -w; a key file, or more than 128 characters: https:\/\/github\.com\/tedeuxx\/mhw\/blob\/main\/docs\/runbooks\/declared-secret\.md$/);
+  assert.match(at({ platform: 'darwin', has: () => false }).lines[1], /no Keychain item for its keychain: source\); fix: add the item yourself, typed at the prompt: security add-generic-password -s <service in the declaration> -a "\$USER" -w; a key file, or more than 128 characters: https:\/\/github\.com\/tedeuxx\/phw\/blob\/main\/docs\/runbooks\/declared-secret\.md$/);
 });
 
 test('nothing declared, nothing said; a file that is not JSON is not read', () => {
@@ -88,10 +88,10 @@ test('the launcher is read however an entry starts it: by node, directly, or in 
     { command: 'node', args: [L, '--secret', 'K=env:V', '--', 'srv'] },
     { command: L, args: ['--secret', 'K=env:V', '--', 'srv'] },
     { command: LAUNCHER, args: ['--secret', 'K=env:V', '--', 'sh', '-c', 'srv "$X" | tee y'] },
-    { command: 'npx', args: ['mhw', 'mcp', 'launch', '--secret', 'K=env:V', '--', 'srv'] },
+    { command: 'npx', args: ['phw', 'mcp', 'launch', '--secret', 'K=env:V', '--', 'srv'] },
     { command: 'sh', args: ['-c', 'exec node "$HOME/.local/share/x/mcp-launch.mjs" --secret K=env:V -- srv --flag "$X"'] },
     { command: '/bin/bash', args: ['-lc', "cd /tmp && '" + L + "' --keychain /k --secret 'K=env:V' -- srv"] },
-    { command: '/usr/bin/env', args: ['zsh', '-c', 'mhw mcp launch --secret "K=env:V" -- srv; echo done'] },
+    { command: '/usr/bin/env', args: ['zsh', '-c', 'phw mcp launch --secret "K=env:V" -- srv; echo done'] },
     { command: 'sh', args: ['-c', '~/x/mcp-launch.mjs --secret K=env:V -- srv'] },
   ];
   for (const e of forms) assert.deepEqual(declaredIn({ s: e }), want, JSON.stringify(e));

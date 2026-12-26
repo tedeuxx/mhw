@@ -1,14 +1,15 @@
 {
-  "name": "mhw",
+  "name": "phw",
   "version": "12.1.0",
   "private": true,
   "type": "module",
-  "description": "managed workstation configuration for Claude Code",
+  "description": "personal harness workstation: managed configuration for Claude Code",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/tedeuxx/mhw.git"
+    "url": "git+https://github.com/tedeuxx/phw.git"
   },
   "bin": {
+    "phw": "bin/phw.js",
     "mhw": "bin/mhw.js"
   },
   "scripts": {
@@ -16,9 +17,11 @@
     "test": "node --import ./test/helpers/isolate.js --test \"test/**/*.test.js\""
   },
   "files": [
+    "phw",
     "mhw",
     ".bumpversion.toml",
     ".workstation-archive",
+    "bin/phw.js",
     "bin/mhw.js",
     "src/",
     "npm-shrinkwrap.json",

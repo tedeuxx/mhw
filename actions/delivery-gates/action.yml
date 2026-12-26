@@ -1,11 +1,11 @@
 # The delivery gates, as one reusable GitHub Action (#592, ADR-0046). A project calls it as
 #
-#     - uses: tedeuxx/mhw/actions/delivery-gates@<release tag or full commit SHA>
+#     - uses: tedeuxx/phw/actions/delivery-gates@<release tag or full commit SHA>
 #       with:
 #         gate: version
 #         part: minor
 #
-# with no mhw installed on the runner: GitHub fetches this repository at the ref named, and the step runs
+# with no phw installed on the runner: GitHub fetches this repository at the ref named, and the step runs
 # src/action/gates.js from that copy on the Node this Action sets up. Exit 0 passes, 1 blocks, 2 is a usage error
 # or "cannot decide"; both 1 and 2 fail the step.
 #
@@ -26,7 +26,7 @@
 # Its one third-party step is actions/setup-node, pinned to a full commit SHA. Inputs reach the script
 # through env, never by expression interpolation into a run block. Setting up Node changes the node on
 # the caller's job PATH for the steps after this one.
-name: mhw delivery gates
+name: phw delivery gates
 description: The release version check and tag, and the check that an owner-approval environment requires a reviewer
 inputs:
   gate:
@@ -61,9 +61,9 @@ runs:
     - id: gate
       shell: bash
       env:
-        MHW_INPUT_GATE: ${{ inputs.gate }}
-        MHW_INPUT_PROJECT_DIR: ${{ inputs.project-dir }}
-        MHW_INPUT_NAME: ${{ inputs.name }}
-        MHW_INPUT_PROTECTION: ${{ inputs.protection }}
-        MHW_INPUT_PART: ${{ inputs.part }}
+        PHW_INPUT_GATE: ${{ inputs.gate }}
+        PHW_INPUT_PROJECT_DIR: ${{ inputs.project-dir }}
+        PHW_INPUT_NAME: ${{ inputs.name }}
+        PHW_INPUT_PROTECTION: ${{ inputs.protection }}
+        PHW_INPUT_PART: ${{ inputs.part }}
       run: node "$GITHUB_ACTION_PATH/../../src/action/gates.js" --action

@@ -1,5 +1,5 @@
-// `mhw mcp` alone (#750): install's MCP step on its own. It informs, waits for RETURN, then writes what
-// `mhw install` would. Throwaway HOMEs; no server is started.
+// `phw mcp` alone (#750): install's MCP step on its own. It informs, waits for RETURN, then writes what
+// `phw install` would. Throwaway HOMEs; no server is started.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -42,7 +42,7 @@ test('it says what will change and writes only after RETURN; a second run has no
   assert.equal(none.code, 0);
   assert.equal(none.asked, 0);
   assert.match(none.out, /WOULD CHANGE .*chrome-devtools absent -> /);
-  assert.match(none.out, /Nothing was changed: no terminal to confirm in\. .*`mhw install --yes`/);
+  assert.match(none.out, /Nothing was changed: no terminal to confirm in\. .*`phw install --yes`/);
   assert.deepEqual(tree(h), before);
   const no = go(env, { answer: false });
   assert.equal(no.code, 1);
@@ -56,7 +56,7 @@ test('it says what will change and writes only after RETURN; a second run has no
   assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(cfg, 'utf8')).mcpServers), ['mine', 'chrome-devtools'], 'the user\'s own server stays');
   assert.match(fs.readFileSync(path.join(h, '.claude', 'settings.json'), 'utf8'), /"serverName": "claude-in-chrome"/, 'the active set ran too');
   assert.ok(fs.existsSync(path.join(data(h), 'mcp-launch.mjs')), 'the launcher is installed');
-  assert.ok(fs.readFileSync(manifest(h), 'utf8').includes(deriveStamp(ROOT, VERSION, env)), 'install\'s own stamp, so mhw check finds no drift');
+  assert.ok(fs.readFileSync(manifest(h), 'utf8').includes(deriveStamp(ROOT, VERSION, env)), 'install\'s own stamp, so phw check finds no drift');
 
   const installed = tree(h);
   const again = go(env);
@@ -72,7 +72,7 @@ test('what the renderer refuses stays refused, with its exit code', POSIX_ONLY, 
   const seed = fs.readFileSync(targets(h)['claude-code'], 'utf8');
   const r = go(cleanEnv(h));
   assert.equal(r.code, 3);
-  assert.match(r.out, /REFUSE .*already exist and were not written by mhw/);
+  assert.match(r.out, /REFUSE .*already exist and were not written by phw/);
   assert.equal(fs.readFileSync(targets(h)['claude-code'], 'utf8'), seed);
   assert.doesNotMatch(r.out, /RESTART REQUIRED/);
 });
@@ -95,11 +95,11 @@ test('the command takes no flag, and with no terminal it only informs', POSIX_ON
   const h = mkHome('cli');
   const before = tree(h);
   /** @param {string[]} args */
-  const mhw = (...args) => spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), 'mcp', ...args], { env: cleanEnv(h), encoding: 'utf8', input: '\r' });
-  const p = mhw();
+  const phw = (...args) => spawnSync(process.execPath, [path.join(ROOT, 'bin', 'phw.js'), 'mcp', ...args], { env: cleanEnv(h), encoding: 'utf8', input: '\r' });
+  const p = phw();
   assert.equal(p.status, 0, p.stderr);
-  assert.match(p.stdout, /mhw will change the MCP servers:/);
+  assert.match(p.stdout, /phw will change the MCP servers:/);
   assert.match(p.stdout, /no terminal to confirm in/);
-  for (const f of ['--yes', '-y', '--mode=install']) assert.equal(mhw(f).status, 2, f);
+  for (const f of ['--yes', '-y', '--mode=install']) assert.equal(phw(f).status, 2, f);
   assert.deepEqual(tree(h), before);
 });

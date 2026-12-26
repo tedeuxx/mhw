@@ -1,5 +1,5 @@
 // The `env` values of a Claude Code settings document, masked before a dry run prints a diff of it (#733,
-// ADR-0072). The owner's MHW_BLOCK_TERMS list lives in that `env`, and a diff prints context lines, so an
+// ADR-0072). The owner's PHW_BLOCK_TERMS list lives in that `env`, and a diff prints context lines, so an
 // unmasked diff would show the list to whoever reads the output, an agent included. Each value becomes a
 // fixed placeholder: the key stays visible, and so does a change (a value that differs between the two
 // sides reads HIDDEN_CHANGED on the after side), but never the value. node: modules only.

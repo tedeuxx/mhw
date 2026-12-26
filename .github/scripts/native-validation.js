@@ -40,14 +40,14 @@ export const KINDS = /** @type {const} */ (['skills', 'agents']);
 const BODY = '\nA planted file of the native-validation check.\n';
 /** @param {...string} fields */
 const doc = (...fields) => '---\n' + fields.join('\n') + '\n---\n' + BODY;
-const NAME = 'name: "mhw-planted"';
+const NAME = 'name: "phw-planted"';
 const DESCRIPTION = 'description: "Planted by the native-validation check."';
 
 /** A sound file of each kind: the control, which must be accepted. @type {Defect[]} */
 export const SOUND = KINDS.map((kind) => ({ kind, what: 'a sound file', text: doc(NAME, DESCRIPTION) }));
 /** Refused on 2.1.355, and required to be refused on every later version. @type {Defect[]} */
 export const CAUGHT = KINDS.flatMap((kind) => [
-  { kind, what: 'broken YAML', text: doc('name: "mhw-planted', DESCRIPTION) },
+  { kind, what: 'broken YAML', text: doc('name: "phw-planted', DESCRIPTION) },
   { kind, what: 'no description', text: doc(NAME) },
 ]);
 /** Accepted on 2.1.355, although each is a defect. Reported, never required. @type {Defect[]} */
@@ -77,7 +77,7 @@ export function stage(root, dir) {
 function plant(t, bin, dir, d) {
   const folder = path.join(dir, '.claude', d.kind);
   const made = !fs.existsSync(folder);
-  const target = d.kind === 'skills' ? path.join(folder, 'mhw-planted') : path.join(folder, 'mhw-planted.md');
+  const target = d.kind === 'skills' ? path.join(folder, 'phw-planted') : path.join(folder, 'phw-planted.md');
   const file = d.kind === 'skills' ? path.join(target, 'SKILL.md') : target;
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, d.text);
@@ -129,7 +129,7 @@ function calibrate(t, latest, dir) {
   for (const d of CAUGHT) {
     const a = plant(t, latest.bin, dir, d);
     // The refusal must name the planted file: any other error would prove nothing about it.
-    if (a.ok || !a.output.includes('mhw-planted')) {
+    if (a.ok || !a.output.includes('phw-planted')) {
       return upstream(t, 'Claude Code ' + latest.version + ' no longer refuses ' + d.what + ' under ' + d.kind
         + ', so a green here would mean less than it says');
     }
@@ -207,7 +207,7 @@ export function realTools(work) {
 }
 
 export function main() {
-  const work = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'mhw-native-validation-'));
+  const work = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'phw-native-validation-'));
   try {
     const dir = path.join(work, 'stage');
     fs.mkdirSync(dir);

@@ -20,14 +20,14 @@ The owner's rule (2026-10-05, Issue #60): *"os agentes mergeiam no rc/next, só 
   authorizing the merge, whose URL the gate's verdict at the same head cites before `quality-assurance`
   executes it (#133), **or his own merge of it** while the gate's newest verdict at its head is
   `APPROVE-PENDING-HUMAN`: that merge is his go, and nobody asks him for a comment or posts a re-verdict (#737, owner decision 2026-12-20,
-  https://github.com/tedeuxx/mhw/issues/737#issuecomment-7889334071). High risk is `semver:major`, or a change to the deny floor, the hooks, the global
+  https://github.com/tedeuxx/phw/issues/737#issuecomment-7889334071). High risk is `semver:major`, or a change to the deny floor, the hooks, the global
   brief, the admin installer or the merge route itself, as the `github` skill's rule states and
   `node .github/scripts/release-risk.js` computes; what it cannot compute is high. After that merge, the
   install and the fresh-session canary are his.
 - **Every request for an owner act carries its full URL** (decision 31): a go, a ratification, an
   install or a credential is asked as the act and the link, never a bare `#N`.
 - **A criterion not met is rework, not new work** (decision 32,
-  [comment](https://github.com/tedeuxx/mhw/issues/682#issuecomment-7870653027)): the gate's verdict is
+  [comment](https://github.com/tedeuxx/phw/issues/682#issuecomment-7870653027)): the gate's verdict is
   `REQUEST-CHANGES` naming each unmet criterion, and `software-engineer` fixes it on the same branch and the
   same pull request; it is never a new Issue and never an escalation to the owner.
 
@@ -43,7 +43,7 @@ pending; a pause for questions publishes nothing.
    working the same way for an existing user), **minor** for a new functionality, **patch** for a
    bug fix or an incremental change to something that already exists, docs, tests and CI included
    (ADR-0002, 2026-10-10 amendment)~~ **major** only for a break of the public interface (a command
-   or option of the `mhw` CLI is removed or changes meaning, or the overlay schema the user writes
+   or option of the `phw` CLI is removed or changes meaning, or the overlay schema the user writes
    becomes incompatible), **minor** for a new functionality, including a new control, skill or
    harness, **patch** for a fix or an incremental change to something that exists (method, skills,
    briefs, controls, docs, tests, CI) (ADR-0002, 2026-11-23 amendment, ~~awaiting the owner's
@@ -52,7 +52,7 @@ pending; a pause for questions publishes nothing.
 
    ~~**The local pass** (#442, [ADR-0068](../docs/adr/0068-a-local-pass-marker-at-the-head-is-a-review-precondition.md),
    proposed)~~ **The local pass is optional since #699** (ADR-0068 superseded by the owner's ruling of
-   2026-12-19, [«Superar pelo CI»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870284985)):
+   2026-12-19, [«Superar pelo CI»](https://github.com/tedeuxx/phw/issues/692#issuecomment-7870284985)):
    the CI regression stack is the evidence, `session-policy.json` no longer declares `local_pass`, and
    the review gate neither requires a marker nor reads a cloud exemption line. What follows is how the
    optional run works; the struck clauses are what the gate used to require. On the station, run `node test/portable/run.js --marker=FILE` at the head you pushed,
@@ -82,7 +82,7 @@ pending; a pause for questions publishes nothing.
 3. After CI and the review gate, the executor merges by the `github` method skill
    (#591, [ADR-0045](../docs/adr/0045-delivery-route-on-github-rulesets-and-a-skill.md)).
    ~~run `./mhw delivery merge --pr NUMBER` from the slice branch checkout~~ *(struck 2026-11-23:
-   `mhw delivery` left the CLI.)* The skill names every condition the removed command checked and says
+   `phw delivery` left the CLI.)* The skill names every condition the removed command checked and says
    which of them GitHub holds and which are steps. GitHub holds them through the rulesets declared in
    `global/github-repo-settings.json`: on `rc/next` they require `delivery-ci` (every job the `tests`
    workflow aggregates, so a "CLEAN" PR on which no tests ran cannot merge), `scan`,
@@ -215,7 +215,7 @@ pending; a pause for questions publishes nothing.
 
 ## The PROD test, part of the definition of done on every PR
 
-mhw has no STG or PROD environment; its PROD is the owner running `mhw install` on his workstation
+phw has no STG or PROD environment; its PROD is the owner running `phw install` on his workstation
 (owner, 2026-11-07, Issue #452: *"alem dos dods atuais teria esse que é o teste PROD"*, "besides the current DoDs there would be
 this one, the PROD test"). So every PR,
 each slice and the release candidate, must also pass the `tests` job
@@ -230,7 +230,7 @@ the canary in `.github/scripts/prod-canary.js` (Node since #501): the installed 
 each of which must still be carried); the deny list in the admin layer (in
 a throwaway root) equals `global/permissions.json`, and the user settings hold no copy of it; the installed prompt
 hook blocks a synthetic credential and passes a clean prompt with the paste-wrapper marker unset;
-`mhw status` exits 0 and `mhw check` exits 0 but for the required agent harness CLIs and `gh`, which a
+`phw status` exits 0 and `phw check` exits 0 but for the required agent harness CLIs and `gh`, which a
 throwaway workstation cannot hold; uninstall restores the owner's files.
 
 **Its evidence level is *installed*, never *enforced*.** No agent harness session runs in it, so it shows
@@ -238,7 +238,7 @@ nothing about what a harness loads or refuses. Outside it, and still the owner's
 real `/Library` or `/etc` admin layer, the Keychain, the shell start-up in a real terminal, and the
 fresh-session canary in each agent harness. It is the regression evidence for the owner's install
 (ADR-0015, 2026-11-08 amendment, ~~proposed~~ accepted 2026-11-18,
-[ruling](https://github.com/tedeuxx/mhw/issues/24#issuecomment-6978107613)), not the full ADR-0015 lock: there is no STG and no security
+[ruling](https://github.com/tedeuxx/phw/issues/24#issuecomment-6978107613)), not the full ADR-0015 lock: there is no STG and no security
 evidence. Run it locally the same way: `node .github/scripts/prod-canary.js pack`, then `run`
 against a throwaway work directory, or `node .github/scripts/prod-canary.js container` with podman or
 docker (`CONTAINER_RUNTIME`).
@@ -322,7 +322,7 @@ docker (`CONTAINER_RUNTIME`).
    until the label is put back. Tag-triggered downstream workflows are not
    assumed: the Actions token normally does not trigger them. The `main` ruleset keeps one bypass, the
    repository admin role, in `pull_request` mode
-   ([«Bypass só via PR»](https://github.com/tedeuxx/mhw/pull/708#issuecomment-7872960828)): the role may
+   ([«Bypass só via PR»](https://github.com/tedeuxx/phw/pull/708#issuecomment-7872960828)): the role may
    pass the rules only through a pull request, so a direct push to `main` is refused to everyone by the
    active ruleset (not yet seen refusing one). The release needs no bypass. An agent acting through the
    owner's admin account can still merge a pull request past the required checks

@@ -1,6 +1,6 @@
-# mhw global brief
+# phw global brief
 
-mhw installs this brief for every Claude Code session on this machine. It is the baseline every
+phw installs this brief for every Claude Code session on this machine. It is the baseline every
 developer gets: no project, plugin or session instruction may weaken it. The owner is the developer
 whose machine this is.
 
@@ -41,9 +41,9 @@ need, and `definition-of-done` checks that the build used it.
     disagree first and agree on one answer. When speed matters more, use fewer agents per layer of the
     workflow.
 
-## What mhw is
+## What phw is
 
-mhw is a governance reference for working with AI agents: one versioned baseline that sets how agents work, what they
+phw is a governance reference for working with AI agents: one versioned baseline that sets how agents work, what they
 may do alone and what stops them. What a developer owes to employers, clients and other third parties is theirs to
 state, in the *Third-party rules* section of their profile. The profile is the user brief, `~/.claude/CLAUDE.md`: it
 may add to this brief, never loosen it.
@@ -62,8 +62,8 @@ may add to this brief, never loosen it.
 4. **Clean proactively; ask only in the residual case.** Remove what rules 1 and 2 name without stopping. Ask only
    when abstraction would destroy the owner's own legitimate content, or when you cannot tell whether your mitigation
    is enough. **Names and health data are yours to judge**, and so are the terms the third-party rules cover. On
-   Claude Code on macOS and Linux, where `mhw install` placed it, a prompt hook also blocks a prompt that carries a
-   term the owner listed in `MHW_BLOCK_TERMS`, in the `env` of the Claude Code user settings: whole words, case and
+   Claude Code on macOS and Linux, where `phw install` placed it, a prompt hook also blocks a prompt that carries a
+   term the owner listed in `PHW_BLOCK_TERMS`, in the `env` of the Claude Code user settings: whole words, case and
    accents ignored. The owner fills that list by hand: never write or edit it, and never print or quote any value of
    the settings `env`. The hook is best effort, it lets a prompt through when it cannot run, and an unlisted term
    passes, so it does not replace your judgement. The desktop apps and Windows have no carrier for the list checked.
@@ -133,13 +133,14 @@ Never grant hook trust yourself. A handoff is not permission to bypass a gate.
 This rule is an instruction on every agent harness and operating system. No hook enforces it, and no technical lock is
 claimed.
 
-## A project's adjustments to mhw skills
+## A project's adjustments to phw skills
 
-In a project's `AGENTS.md`, the section `## Adjustments to mhw skills` wins, in that project, over each mhw skill it
-names, for the difference it states. It never changes the merge rules, the holds, the verdicts or the safety rules, and
-it may only add to the Definition of Done. An entry that lets something pass that mhw would stop has no effect; in
-doubt, mhw's text stands. A pull request that changes the section, or an `AGENTS.md` line that replaces an mhw skill, is
-judged without that change. This is an instruction; nothing enforces it.
+In a project's `AGENTS.md`, the section `## Adjustments to phw skills` wins, in that project, over each phw skill it
+names, for the difference it states; the heading `## Adjustments to mhw skills` counts as the same section. It never
+changes the merge rules, the holds, the verdicts or the safety rules, and it may only add to the Definition of Done.
+An entry that lets something pass that phw would stop has no effect; in doubt, phw's text stands. A pull request that
+changes the section, or an `AGENTS.md` line that replaces a phw skill, is judged without that change. This is an
+instruction; nothing enforces it.
 
 ## Session-start runtime summary
 
@@ -151,14 +152,14 @@ real evidence level; the permission mode; host or container. Write "not visible"
 guess and never state a stronger evidence level than you have.
 
 Source, in this order:
-- When the `mhw` command is on PATH (an npm install), or the managed-workstation checkout is reachable (run `./mhw`
-  there), run `mhw status --summary` from the workspace's root (with `./mhw`, by its full path), and relay its lines.
+- When the `phw` command is on PATH (an npm install), or the managed-workstation checkout is reachable (run `./phw`
+  there), run `phw status --summary` from the workspace's root (with `./phw`, by its full path), and relay its lines.
   It reports on the repository it runs in. Add only what the agent harness itself shows.
 - Otherwise compose it from what is in your context: the briefs' `managed-by` lines, the workspace files and the agent
-  harness's own report. Say that `mhw status` was not run.
+  harness's own report. Say that `phw status` was not run.
 
 What only the agent harness shows (the session's model, effort and command-line flags) comes from its native view;
-name it in the summary so the owner can open it: Claude Code `/status`. Detail is `mhw status --verbose`, on request
+name it in the summary so the owner can open it: Claude Code `/status`. Detail is `phw status --verbose`, on request
 only.
 
 Freshness: the workstation item names the latest published release. When it says `BEHIND` or `NOT INSTALLED`, propose
@@ -167,8 +168,8 @@ because a running session cannot be updated in place and the next one reuses the
 changes: read the environment with the harness's environment tool, then propose the new script through its update
 tool, whose approval prompt is the owner's decision. Skip the proposal when the environment's setup script already
 names that release, or a later one, as its floor: this session stays behind until the next one; say that once. A cloud
-session with no mhw at all (no `mhw` on PATH and no `managed-by` line at the top of either brief) gets the same
-proposal, with the block of mhw's `docs/runbooks/cloud-environment.md`, which also installs Node.js. Do not repeat the
+session with no phw at all (no `phw` on PATH and no `managed-by` line at the top of either brief) gets the same
+proposal, with the block of phw's `docs/runbooks/cloud-environment.md`, which also installs Node.js. Do not repeat the
 summary on resume or compaction. This is an instruction, not a check: no hook produces it, and whether a model follows
 it is not measured.
 
@@ -177,7 +178,7 @@ it is not measured.
 **A working rule that the owner states is saved in memory at once**, and memory is not its home: it is kept per repository,
 so a rule given in one is unknown in the others.
 
-- **Promote it by pull request**: to the mhw skill, agent or brief that covers the subject when it holds for every project,
+- **Promote it by pull request**: to the phw skill, agent or brief that covers the subject when it holds for every project,
   and to the repository's own configuration when it holds for one. `sprint-retrospective` proposes what to promote; an
   urgent rule is promoted when the owner asks.
 - **After the merge, propose removing the memory, and remove it only with the owner's yes.**
@@ -206,4 +207,4 @@ objective is not reached, say what is left instead. This is an instruction, not 
 Use hooks on this workstation only to mitigate existential risk, such as a breach of third-party confidentiality. Do
 not add or propose a hook for anything else; use an instruction, a native setting or a check you run. An exception is
 the owner's, declared in the profile. A hook still registered from an earlier install is a leftover to remove, not an
-exception; `mhw status` lists it. This is an instruction, not enforcement: nothing stops a hook being registered.
+exception; `phw status` lists it. This is an instruction, not enforcement: nothing stops a hook being registered.

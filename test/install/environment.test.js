@@ -1,4 +1,4 @@
-// mhw install detects the machine it runs on (Issue #580; the owner's decision of 2026-12-05, "Detectar
+// phw install detects the machine it runs on (Issue #580; the owner's decision of 2026-12-05, "Detectar
 // sozinho"): no option, the same command on a laptop and in a Claude Code cloud VM. End to end against a
 // throwaway HOME and admin root (WORKSTATION_MANAGED_ROOT, so no sudo runs), with CLAUDE_CODE_REMOTE=true and
 // a PATH that holds only node, /usr/bin and /bin, plus stub codex and kiro-cli programs where a case says so. Root itself cannot
@@ -21,7 +21,7 @@ const NAME = 'personal-multi-harness-workstation-configuration';
 const MARKER = 'managed-by: ' + NAME;
 const POSIX = process.platform !== 'win32';
 const skip = !POSIX && 'the user-layer installer is POSIX';
-const BASE = POSIX ? fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-580-'))) : '';
+const BASE = POSIX ? fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'phw-580-'))) : '';
 after(() => {
   if (BASE) fs.rmSync(BASE, { recursive: true, force: true });
 });
@@ -45,9 +45,9 @@ function envOf(m, extra = {}) {
     TERM: 'dumb', NO_COLOR: '1', SHELL: '/bin/bash', ...extra };
 }
 
-/** `./mhw <args>` in this checkout, no terminal. @param {string[]} args @param {Record<string, string>} env */
-function mhw(args, env) {
-  const r = spawnSync(process.execPath, [path.join(ROOT, 'mhw'), ...args], { cwd: BASE, env, encoding: 'utf8', timeout: 240000 });
+/** `./phw <args>` in this checkout, no terminal. @param {string[]} args @param {Record<string, string>} env */
+function phw(args, env) {
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'phw'), ...args], { cwd: BASE, env, encoding: 'utf8', timeout: 240000 });
   return { code: r.status, out: (r.stdout || '') + (r.stderr || '') };
 }
 
@@ -66,7 +66,7 @@ const FLOOR_RULE = 'Bash(git reset *--hard*)';
 test('a cloud VM: install, no flag, writes the Claude Code layers and nothing else', { skip }, () => {
   const m = machine('cloud');
   const env = envOf(m, { CLAUDE_CODE_REMOTE: 'true' });
-  const r = mhw(['install', '--yes'], env);
+  const r = phw(['install', '--yes'], env);
   assert.equal(r.code, 0, r.out);
   assert.match(r.out, /Installation successful!/);
   // The user brief, with its marker.
@@ -90,35 +90,35 @@ test('a cloud VM: install, no flag, writes the Claude Code layers and nothing el
   assert.match(r.out, /Your settings in Claude Code: /);
   assert.match(r.out, /Open new Claude Code sessions/);
 
-  // mhw status there: the cloud runtime, each layer installed, nothing differs.
-  const s = mhw(['status'], env);
+  // phw status there: the cloud runtime, each layer installed, nothing differs.
+  const s = phw(['status'], env);
   assert.equal(s.code, 0, s.out);
   assert.match(s.out, /runtime {10}Claude Code cloud VM \(CLAUDE_CODE_REMOTE=true\)/);
   assert.match(s.out, /layers {11}managed: installed · user: installed/);
   assert.match(s.out, /check {12}matches this checkout/);
   assert.match(s.out, /brief: installed \(an instruction\)/);
-  assert.doesNotMatch(s.out + r.out, /Codex|Kiro/, 'neither harness is named: nothing of mhw is left in either');
+  assert.doesNotMatch(s.out + r.out, /Codex|Kiro/, 'neither harness is named: nothing of phw is left in either');
   assert.match(s.out, /policy: matches/);
   assert.match(s.out, /deny floor: the admin layer;/);
 
-  // The user layer's own check agrees. (mhw check also runs the prerequisites, which list gh as required, so
+  // The user layer's own check agrees. (phw check also runs the prerequisites, which list gh as required, so
   // it is not the witness here.)
-  const c = mhw(['install-user', '--check', '--hooks=managed', '--managed-root=' + m.root], env);
+  const c = phw(['install-user', '--check', '--hooks=managed', '--managed-root=' + m.root], env);
   assert.equal(c.code, 0, c.out);
 });
 
 test('a cloud VM leaves a shell start-up file alone, even one holding the retired block', { skip }, () => {
   const m = machine('cloud-rc');
   const rc = path.join(m.home, '.bashrc');
-  const text = '# >>> ' + NAME + ': paste wrapper (ADR-0011); managed block, mhw uninstall removes it\n. x\n# <<< ' + NAME + ': paste wrapper\n';
+  const text = '# >>> ' + NAME + ': paste wrapper (ADR-0011); managed block, phw uninstall removes it\n. x\n# <<< ' + NAME + ': paste wrapper\n';
   fs.writeFileSync(rc, text);
-  const r = mhw(['install-user', '--overlay=none', '--managed-root=' + m.root], envOf(m, { CLAUDE_CODE_REMOTE: 'true' }));
+  const r = phw(['install-user', '--overlay=none', '--managed-root=' + m.root], envOf(m, { CLAUDE_CODE_REMOTE: 'true' }));
   assert.match(r.out, /SKIP {4}the shell start-up files: a Claude Code cloud VM/);
   assert.equal(fs.readFileSync(rc, 'utf8'), text, 'the file is unchanged');
   // Control: off the cloud the same block is taken out.
   const c = machine('local-rc');
   fs.writeFileSync(path.join(c.home, '.bashrc'), text);
-  mhw(['install-user', '--overlay=none', '--managed-root=' + c.root], envOf(c));
+  phw(['install-user', '--overlay=none', '--managed-root=' + c.root], envOf(c));
   assert.notEqual(fs.readFileSync(path.join(c.home, '.bashrc'), 'utf8'), text, 'off the cloud the block is removed');
 });
 
@@ -126,7 +126,7 @@ test('Codex and Kiro on the machine: install writes nothing for either', { skip 
   const m = machine('both-present', ['codex', 'kiro-cli']);
   for (const d of ['.codex', '.kiro']) fs.mkdirSync(path.join(m.home, d));
   fs.writeFileSync(path.join(m.home, '.codex', 'config.toml'), 'model = "mine"\n');
-  const r = mhw(['install', '--yes'], envOf(m));
+  const r = phw(['install', '--yes'], envOf(m));
   assert.equal(r.code, 0, r.out);
   assert.ok(files(path.join(m.home, '.claude', 'skills')).length > 0, 'the Claude Code method is rendered');
   assert.deepEqual(files(path.join(m.home, '.codex')), ['config.toml'], 'the owner\'s own file, alone');
@@ -136,14 +136,14 @@ test('Codex and Kiro on the machine: install writes nothing for either', { skip 
   assert.deepEqual(files(m.root).filter((f) => /codex|kiro/i.test(f)), [], 'no admin file for either');
   assert.match(r.out, /Your settings in Claude Code: /);
   // Neither directory is a finding of the check, and neither harness is a floor to complete.
-  const c = mhw(['install-user', '--check', '--managed-root=' + m.root], envOf(m));
+  const c = phw(['install-user', '--check', '--managed-root=' + m.root], envOf(m));
   assert.equal(c.code, 0, c.out);
   assert.doesNotMatch(c.out, /^FLOOR +(Codex|Kiro)/m);
 });
 
 test('with no admin layer, Claude Code alone completes the user layer in the FLOOR report', { skip }, () => {
   const m = machine('cloud-user-floor');
-  const r = mhw(['install-user', '--overlay=none', '--managed-root=' + m.root], envOf(m, { CLAUDE_CODE_REMOTE: 'true' }));
+  const r = phw(['install-user', '--overlay=none', '--managed-root=' + m.root], envOf(m, { CLAUDE_CODE_REMOTE: 'true' }));
   assert.equal(r.code, 0, r.out);
   assert.match(r.out, /FLOOR {3}carried by: the user layer only;/, 'not "NO complete layer"');
 });

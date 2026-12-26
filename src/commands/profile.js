@@ -1,4 +1,4 @@
-// The profile compiler (#479, S08 of #470; `mhw profile validate|plan|render|check` until #596, when it left
+// The profile compiler (#479, S08 of #470; `phw profile validate|plan|render|check` until #596, when it left
 // the CLI, ADR-0057): the Node form of global/profile/profile.py,
 // which this slice deletes. It validates a preference profile against global/profile/profile.schema.json
 // and compiles the owner overlay (AGENTS.md, clipboard.conf, desktop-instructions.md, profile-plan.json)
@@ -9,10 +9,10 @@
 //   node src/commands/profile.js render   --source overlay/profile.json --output overlay
 //   node src/commands/profile.js check    --source overlay/profile.json --output overlay
 //
-// mhw install-user runs `check` in process before writing any target (#596; a child `mhw profile check` until
-// then): a stale profile refuses the install (ADR-0018). Nothing in mhw runs `render`: the owner regenerates
+// phw install-user runs `check` in process before writing any target (#596; a child `phw profile check` until
+// then): a stale profile refuses the install (ADR-0018). Nothing in phw runs `render`: the owner regenerates
 // with this script. Its own --help names the script (SCRIPT_PROG); the S08 golden transcripts were recorded
-// under `mhw profile`, so its parity runner passes that spelling (specFor).
+// under `phw profile`, so its parity runner passes that spelling (specFor).
 //
 // Exit 0: success; 1: generated output drift; 2: invalid input or usage; 3: I/O error or an unmanaged or
 // symlink conflict. Errors never echo profile values or unrecognized keys.
@@ -76,7 +76,7 @@ const PRIORITIES = {
   speed: 'Prioritize lower latency and subscription usage; reassess when the task requires more depth.',
 };
 
-/** How the script is run from a checkout (#596); after an npm install it is $(npm root -g)/mhw/src/commands/profile.js. */
+/** How the script is run from a checkout (#596); after an npm install it is $(npm root -g)/phw/src/commands/profile.js. */
 export const SCRIPT_PROG = 'node src/commands/profile.js';
 
 /** The help's description, naming the program it is printed for. @param {string} prog */
@@ -525,7 +525,7 @@ export function loadProfile(source, ctx) {
   } catch {
     throw new IoFailure('schema');
   }
-  // An agent harness mhw no longer supports is dropped, not refused: a profile written before still loads.
+  // An agent harness phw no longer supports is dropped, not refused: a profile written before still loads.
   const loaded = profile instanceof Map ? profile : new Map();
   const surfaces = loaded.get('surfaces');
   if (Array.isArray(surfaces)) loaded.set('surfaces', surfaces.filter((s) => !RETIRED_NAMES.includes(s)));
@@ -826,7 +826,7 @@ export function run(argv, io) {
 }
 
 /**
- * The profile compiler's own command line: no longer an mhw subcommand (#596). The owner regenerates an
+ * The profile compiler's own command line: no longer a phw subcommand (#596). The owner regenerates an
  * overlay with it, and the CI byte-for-byte check of the committed overlay runs it, as
  * `node src/commands/profile.js` (SCRIPT_PROG).
  * @param {string[]} argv
@@ -843,7 +843,7 @@ export function main(argv, env) {
 }
 
 // Run as a script (`node src/commands/profile.js check --source ... --output ...`): the CI byte-for-byte
-// check of the committed overlay and the suites' process-boundary runner, since `mhw profile` left the CLI.
+// check of the committed overlay and the suites' process-boundary runner, since `phw profile` left the CLI.
 function isEntry() {
   try {
     return fs.realpathSync(process.argv[1] || '') === fs.realpathSync(fileURLToPath(import.meta.url));

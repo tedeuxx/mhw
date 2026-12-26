@@ -1,6 +1,6 @@
 """Run a command on a pseudo-terminal and answer one prompt (#590).
 
-The lifecycle suite's real-terminal arm ran `mhw install` through the vendored node-pty until #590 removed
+The lifecycle suite's real-terminal arm ran `phw install` through the vendored node-pty until #590 removed
 it with the paste wrapper, its only runtime user. This test helper takes its place with the standard
 library's pty module, so no package is needed: CPython on the macOS and Linux runners, never shipped.
 

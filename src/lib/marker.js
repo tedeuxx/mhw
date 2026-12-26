@@ -1,4 +1,4 @@
-// The managed-by marker (ADR-0029): the line that says mhw wrote a file and carries its provenance
+// The managed-by marker (ADR-0029): the line that says phw wrote a file and carries its provenance
 // stamp. The same rules as global/install.sh's is_managed() and unstamp(); node: modules only.
 
 export const NAME = 'personal-multi-harness-workstation-configuration';

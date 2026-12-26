@@ -1,26 +1,26 @@
-// The cleanup of what earlier releases installed for Codex and Kiro, which mhw no longer supports: `mhw install`
-// runs it before it writes anything, `mhw uninstall` runs it with the same judgement, and `mhw check` and `mhw status`
+// The cleanup of what earlier releases installed for Codex and Kiro, which phw no longer supports: `phw install`
+// runs it before it writes anything, `phw uninstall` runs it with the same judgement, and `phw check` and `phw status`
 // run it to say whether something is left. What may be the owner's stays, and is named.
 //
 //   node src/render/retired-harnesses.js --mode=install|uninstall|check|dry-run
 //
 // Two kinds of file:
-//   mhw's own     briefs, deny rules, allow rules, hook files, the permission profile and agent, method skills and
+//   phw's own     briefs, deny rules, allow rules, hook files, the permission profile and agent, method skills and
 //                 agents: removed when they carry the managed-by line
-//   shared        config.toml, cli.json, mcp.json, permissions.yaml: only mhw's entries go, found through the
-//                 records and block markers. A value mhw replaced comes back, and the owner's entries and comments
+//   shared        config.toml, cli.json, mcp.json, permissions.yaml: only phw's entries go, found through the
+//                 records and block markers. A value phw replaced comes back, and the owner's entries and comments
 //                 stay. config.toml is edited by whole lines and the JSON files member by member, no other byte
 //                 moved; permissions.yaml by whole lines, a comment on a removed line going with it. Every edit
 //                 is parsed and compared first.
 //
-// Left as it is and reported: a symbolic link, a file that does not parse, a file changed since mhw wrote it (the
-// brief's own digest, or the write journal's), and a file at one of mhw's paths that mhw did not write. A copy of one of
-// mhw's files under another name stays too. A file Claude Code reaches through a link is Claude Code's own: it is
+// Left as it is and reported: a symbolic link, a file that does not parse, a file changed since phw wrote it (the
+// brief's own digest, or the write journal's), and a file at one of phw's paths that phw did not write. A copy of one of
+// phw's files under another name stays too. A file Claude Code reaches through a link is Claude Code's own: it is
 // named and never touched here, and method.js treats it like Claude Code's other files. An edit cannot always be told: with no digest on record the file
 // goes, is named, and the backup holds its content.
 //
 // Every file changed or removed is first copied, 0600 (src/lib/retire-files.js). The same command then runs the cleanup of
-// the container sessions, src/render/retired-session.js, and of the analytics server, src/render/retired-analytics.js, into the same directory of copies. mhw's records go last, so an interrupted run is finished by the next one. node: modules, the
+// the container sessions, src/render/retired-session.js, and of the analytics server, src/render/retired-analytics.js, into the same directory of copies. phw's records go last, so an interrupted run is finished by the next one. node: modules, the
 // vendored TOML parser and the renderers' own helpers only. The admin files are src/commands/install-admin.js's.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -50,23 +50,23 @@ import { USER_LEFT, LINKED } from '../lib/retired.js';
 /** @typedef {Record<string, string | undefined>} Env */
 /** @typedef {import('../lib/toml-lines.js').Line} Line */
 /** @typedef {{ file: string, text: string | null, base: string | null, what: string, lock?: boolean, unsure?: boolean }} Change
- *   text null removes the file; base is its digest when planned; unsure: no record says what mhw wrote there */
+ *   text null removes the file; base is its digest when planned; unsure: no record says what phw wrote there */
 /** @typedef {{ file: string, why: string }} Left */
 /** @typedef {{ own: Change[], shared: Change[], records: Change[], left: Left[], notes: Left[], linked: string[], foreign: Left[], stops: string[] }} Plan linked: files Claude Code reaches through a link; stops: the harness directories the run may work in */
 
-/** The first word of every line that tells the owner what the retirement did; `mhw install` always shows it. */
+/** The first word of every line that tells the owner what the retirement did; `phw install` always shows it. */
 export const RETIRED = 'RETIRED ';
 export const LEFT = 'LEFT    ';
 /** What an owner who still runs either harness must know. */
-export const UNPROTECTED = 'Codex and Kiro are no longer supported: do not rely on mhw to protect either one. '
-  + 'The deny rules, hooks and brief removed here no longer apply; a file mhw left, or a system-wide file still there, may still apply but is no longer updated';
+export const UNPROTECTED = 'Codex and Kiro are no longer supported: do not rely on phw to protect either one. '
+  + 'The deny rules, hooks and brief removed here no longer apply; a file phw left, or a system-wide file still there, may still apply but is no longer updated';
 const MODES = ['install', 'check', 'dry-run', 'uninstall'];
-/** The two blocks mhw wrote in a Codex config.toml: the local MCP definition's, and the policy servers'. */
+/** The two blocks phw wrote in a Codex config.toml: the local MCP definition's, and the policy servers'. */
 const LOCAL_BLOCK = { prefix: '# >>> ' + MARKER_ID + ' (mcp servers)', end: '# <<< ' + MARKER_ID + ' (mcp servers)', name: 'the managed block' };
 const POLICY_BLOCK = {
   prefix: '# >>> ' + MARKER_ID + ' (policy mcp servers)', end: '# <<< ' + MARKER_ID + ' (policy mcp servers)', name: "the policy servers' managed block",
 };
-/** The comment on a line where mhw turned an MCP server off. */
+/** The comment on a line where phw turned an MCP server off. */
 const OFF_MARK = '# ' + MARKER_ID + ' (mcp active set)';
 
 /** The document a TOML 1.0 text holds; throws when it does not parse. @param {string} text @returns {any} */
@@ -98,9 +98,9 @@ function where(env) {
 }
 
 /**
- * The files mhw rendered whole for either harness: the fixed paths, then the method's, by the names it gave them.
+ * The files phw rendered whole for either harness: the fixed paths, then the method's, by the names it gave them.
  * The allow rules come before the deny rules, so a stopped run never leaves them alone.
- * @param {ReturnType<typeof where>} w @param {string[]} codexHomes every Codex directory mhw may have written to
+ * @param {ReturnType<typeof where>} w @param {string[]} codexHomes every Codex directory phw may have written to
  * @returns {{ fixed: string[], method: string[] }}
  */
 function ownFiles(w, codexHomes) {
@@ -122,7 +122,7 @@ function ownFiles(w, codexHomes) {
 }
 
 /**
- * Whether a method file stands under the name mhw gave it: its managed-by line names the source it was rendered
+ * Whether a method file stands under the name phw gave it: its managed-by line names the source it was rendered
  * from, and the skill's directory or the agent's file carries that name. A copy under another name is the owner's.
  * @param {string} file @param {string} text
  */
@@ -169,11 +169,11 @@ function onceEach(part) {
   });
   for (const l of part.left) {
     const to = seen.get(real(l.file));
-    if (to) l.why = 'a symbolic link to ' + to + ', which mhw removes';
+    if (to) l.why = 'a symbolic link to ' + to + ', which phw removes';
   }
 }
 
-/** Whether a JSON or TOML file does not parse; mhw's always do. @param {string} file @param {string} text */
+/** Whether a JSON or TOML file does not parse; phw's always do. @param {string} file @param {string} text */
 function broken(file, text) {
   try {
     if (file.endsWith('.json')) loads(text);
@@ -184,7 +184,7 @@ function broken(file, text) {
   }
 }
 
-/** Whether a Kiro agent's prompt starts with mhw's managed-by line, wherever the file holds it. @param {string} file @param {string} text */
+/** Whether a Kiro agent's prompt starts with phw's managed-by line, wherever the file holds it. @param {string} file @param {string} text */
 function kiroMarked(file, text) {
   if (!file.endsWith('.json')) return false;
   try {
@@ -196,8 +196,8 @@ function kiroMarked(file, text) {
 }
 
 /**
- * One of mhw's own files: planned for removal, left, or not there.
- * @param {Pick<Plan, 'own' | 'left' | 'linked' | 'foreign'>} plan @param {string} file @param {boolean} fixed one of mhw's fixed paths, where a file of someone else is worth naming
+ * One of phw's own files: planned for removal, left, or not there.
+ * @param {Pick<Plan, 'own' | 'left' | 'linked' | 'foreign'>} plan @param {string} file @param {boolean} fixed one of phw's fixed paths, where a file of someone else is worth naming
  * @param {Map<string, Set<string>>} written @param {string[]} stops @param {Set<string>} claude see claudeEntries
  */
 function planOwn(plan, file, fixed, written, stops, claude) {
@@ -205,21 +205,21 @@ function planOwn(plan, file, fixed, written, stops, claude) {
   if (!st || st.isDirectory()) return;
   const read = readStrict(file);
   const mine = read !== null && (isManaged(read.text) || kiroMarked(file, read.text));
-  if (read !== null && read.text.includes(MARKER_ID) && broken(file, read.text)) plan.left.push({ file, why: 'mhw cannot parse it' });
+  if (read !== null && read.text.includes(MARKER_ID) && broken(file, read.text)) plan.left.push({ file, why: 'phw cannot parse it' });
   else if (!mine) {
-    if (fixed) plan.foreign.push({ file, why: read === null ? 'mhw cannot read it' : 'not written by mhw' });
+    if (fixed) plan.foreign.push({ file, why: read === null ? 'phw cannot read it' : 'not written by phw' });
   } else if (claudeReads(file, claude)) plan.linked.push(file);
   else if (linked(file, stops)) plan.left.push({ file, why: 'a symbolic link' });
   else if (briefChanged(read.text) || (written.has(path.resolve(file)) && !written.get(path.resolve(file))?.has(read.sha))) {
-    plan.left.push({ file, why: 'changed since mhw wrote it; delete it, or its managed-by line to keep it as yours' });
-  } else if (!fixed && !ownName(file, read.text)) plan.foreign.push({ file, why: 'a copy of a mhw file under a name mhw did not give it; kept as yours' });
+    plan.left.push({ file, why: 'changed since phw wrote it; delete it, or its managed-by line to keep it as yours' });
+  } else if (!fixed && !ownName(file, read.text)) plan.foreign.push({ file, why: 'a copy of a phw file under a name phw did not give it; kept as yours' });
   else plan.own.push({ file, text: null, base: read.sha, what: '', unsure: !written.has(path.resolve(file)) && !BRIEF.test(read.text) });
 }
 
 /** Whether a line sets key, spelled bare, "basic" or 'literal'. @param {string} line @param {string} key */
 const isKeyLine = (line, key) => line.includes('=') && [key, '"' + key + '"', "'" + key + "'"].includes(line.slice(0, line.indexOf('=')).trim());
 
-/** A file's recorded pins: the key, the value mhw set, and the one it replaced. @param {unknown} entry @returns {Array<[string, unknown, string | null]>} */
+/** A file's recorded pins: the key, the value phw set, and the one it replaced. @param {unknown} entry @returns {Array<[string, unknown, string | null]>} */
 function pinsOf(entry) {
   const rec = isDict(entry) ? /** @type {Record<string, any>} */ (entry) : {};
   const keys = isDict(rec.keys) ? rec.keys : {};
@@ -227,11 +227,11 @@ function pinsOf(entry) {
   return Object.entries(keys).map(([key, pin]) => [key, pin, typeof replaced[key] === 'string' ? replaced[key] : null]);
 }
 
-/** The servers taken out, naming (never quoting) a key mhw does not write in one: the owner's, now only in the copy. @param {Array<[string, string[]]>} gone */
+/** The servers taken out, naming (never quoting) a key phw does not write in one: the owner's, now only in the copy. @param {Array<[string, string[]]>} gone */
 function removedWords(gone) {
   const his = gone.flatMap(([n, keys]) => keys.filter((k) => !['command', 'args', 'env', 'env_vars'].includes(k)).map((k) => n + '.' + k));
   return 'MCP server(s) removed: ' + gone.map(([n]) => n).join(', ')
-    + (his.length ? ' (with ' + his.join(', ') + ', which mhw did not write: look in the copy)' : '');
+    + (his.length ? ' (with ' + his.join(', ') + ', which phw did not write: look in the copy)' : '');
 }
 
 /** @param {Array<[string, string | null]>} undone */
@@ -246,7 +246,7 @@ function tomlDoc(text) {
   }
 }
 
-/** The lines of one of mhw's blocks, as [begin, end], or null when there is none. @param {Line[]} lines @param {{ prefix: string, end: string, name: string }} kind */
+/** The lines of one of phw's blocks, as [begin, end], or null when there is none. @param {Line[]} lines @param {{ prefix: string, end: string, name: string }} kind */
 function blockOf(lines, kind) {
   const at = (/** @type {(raw: string) => boolean} */ is) => lines.flatMap((l, i) => (l.open && is(l.raw) ? [i] : []));
   const begins = at((raw) => raw.startsWith(kind.prefix));
@@ -257,9 +257,9 @@ function blockOf(lines, kind) {
 }
 
 /**
- * One Codex config.toml: the servers mhw turned off back on, mhw's servers out of its blocks, the pins undone. Whole
+ * One Codex config.toml: the servers phw turned off back on, phw's servers out of its blocks, the pins undone. Whole
  * lines are dropped or replaced and no other byte moves; a comment on such a line stays, and so does anything in a
- * block that mhw's record does not list (Codex itself writes a new table there, above the end marker). The result
+ * block that phw's record does not list (Codex itself writes a new table there, above the end marker). The result
  * must parse to the old document with exactly those changes.
  * @param {string} raw @param {{ active: any, managed: string[], pins: unknown }} rec
  * @returns {{ text: string, what: string[], notes: string[] }}
@@ -281,9 +281,9 @@ export function codexConfig(raw, rec) {
     if (l.comment < 0 || !l.raw.startsWith(OFF_MARK, l.comment)) return;
     const [top, n] = l.table;
     if (l.kind !== 'key' || top !== 'mcp_servers' || l.table.length !== 2 || !isDict(servers[n]) || servers[n].enabled !== false) {
-      throw new Refuse(3, 'a line where mhw turned an MCP server off was changed since');
+      throw new Refuse(3, 'a line where phw turned an MCP server off was changed since');
     }
-    if (!has(rec.active, n)) throw new Refuse(3, 'mhw has no record of what it replaced when it turned off the MCP server ' + n);
+    if (!has(rec.active, n)) throw new Refuse(3, 'phw has no record of what it replaced when it turned off the MCP server ' + n);
     const was = get(rec.active, n);
     next[i] = was ? was + eolOf(l.raw) : '';
     if (was) servers[n].enabled = tomlDoc(was).enabled;
@@ -319,25 +319,25 @@ export function codexConfig(raw, rec) {
     }
     next[begin] = '';
     next[end] = '';
-    if (begin > 0 && lines[begin - 1].kind === 'blank') next[begin - 1] = ''; // the one mhw put above its block
+    if (begin > 0 && lines[begin - 1].kind === 'blank') next[begin - 1] = ''; // the one phw put above its block
   }
   if (gone.size) {
     what.push(removedWords([...gone].sort(byCode).map((n) => [n, Object.keys(servers[n])])));
     for (const n of gone) delete servers[n];
     if (!Object.keys(servers).length) delete want.mcp_servers;
   }
-  if (kept.size) notes.push([...kept].sort(byCode).join(', ') + ' stood inside mhw\'s block and is not on mhw\'s record; kept as yours');
+  if (kept.size) notes.push([...kept].sort(byCode).join(', ') + ' stood inside phw\'s block and is not on phw\'s record; kept as yours');
 
   /** @type {Array<[string, string | null]>} */
   const undone = [];
   for (const [key, pin, back] of pinsOf(rec.pins)) {
     if (!Object.hasOwn(want, key) || want[key] === back) continue;
     if (want[key] !== pin) {
-      notes.push(key + ' holds a value of yours, not mhw\'s; kept');
+      notes.push(key + ' holds a value of yours, not phw\'s; kept');
       continue;
     }
     const i = lines.findIndex((l) => l.kind === 'key' && !l.table.length && isKeyLine(l.raw, key));
-    if (i < 0) throw new Refuse(3, 'mhw cannot find the line that sets ' + key);
+    if (i < 0) throw new Refuse(3, 'phw cannot find the line that sets ' + key);
     if (back === null) {
       next[i] = commentOnly(lines[i]);
       delete want[key];
@@ -359,7 +359,7 @@ export function codexConfig(raw, rec) {
   } catch {
     // reported below: the edit, not the file, is what does not parse
   }
-  if (!same) throw new Refuse(3, 'taking mhw\'s entries out would change another value');
+  if (!same) throw new Refuse(3, 'taking phw\'s entries out would change another value');
   return { text, what, notes };
 }
 
@@ -390,7 +390,7 @@ function kiroCli(raw, pins) {
 }
 
 /**
- * Kiro's mcp.json: the servers mhw turned off back on, and mhw's own servers out.
+ * Kiro's mcp.json: the servers phw turned off back on, and phw's own servers out.
  * @param {string} raw @param {any} active @param {string[]} managed
  * @returns {{ text: string, what: string[] }}
  */
@@ -441,7 +441,7 @@ function ruleLines(lines) {
 }
 
 /**
- * Kiro's permissions.yaml without the deny rules mhw appended and without its header.
+ * Kiro's permissions.yaml without the deny rules phw appended and without its header.
  * @param {string} raw @param {{ appended: any[] }} owned
  * @returns {{ text: string, what: string[], his: number, empty: boolean }}
  */
@@ -455,7 +455,7 @@ function kiroRules(raw, owned) {
   if (drop.size && out.length !== doc.rules.length) throw new YamlRefuse('its rules are not laid out as one item per rule');
   const cut = new Set();
   for (const i of drop) for (let k = out[i][0]; k < out[i][1]; k++) cut.add(k);
-  if ([...cut].some((k) => lines[k].trimStart().startsWith('#'))) throw new YamlRefuse('a comment sits inside a rule mhw wrote');
+  if ([...cut].some((k) => lines[k].trimStart().startsWith('#'))) throw new YamlRefuse('a comment sits inside a rule phw wrote');
   const kept = lines.map((l, k) => (k === at && drop.size && !rules.length ? l.replace('rules:', 'rules: []') : l))
     .filter((l, k) => !cut.has(k) && !(l.startsWith('# ') && (l.includes(MARKER_ID) || KIRO_HEADER.has(l.trimEnd()))));
   const text = kept.join('');
@@ -463,7 +463,7 @@ function kiroRules(raw, owned) {
   if (!same(parseYaml(text.replaceAll('\r\n', '\n')), want)) throw new YamlRefuse('the edit would change another rule');
   const n = [...drop].reduce((s, i) => s + (doc.rules[/** @type {number} */ (i)].match?.length || 0), 0);
   return {
-    text, what: drop.size ? [n + ' deny pattern(s) removed'] : ['mhw\'s header removed'], his: found.filter((i) => i === null).length,
+    text, what: drop.size ? [n + ' deny pattern(s) removed'] : ['phw\'s header removed'], his: found.filter((i) => i === null).length,
     empty: !rules.length && !doc.policies?.length && !kept.some((l) => l.startsWith('#')),
   };
 }
@@ -471,12 +471,12 @@ function kiroRules(raw, owned) {
 /** Why a shared file was not edited, in a few words that never quote its content. @param {unknown} e */
 function whyNot(e) {
   if (e instanceof Refuse || e instanceof YamlRefuse || e instanceof JsonEditError) {
-    return /not valid TOML|does not parse/.test(e.message) ? 'mhw cannot parse it' : e.message;
+    return /not valid TOML|does not parse/.test(e.message) ? 'phw cannot parse it' : e.message;
   }
-  return 'mhw cannot parse it';
+  return 'phw cannot parse it';
 }
 
-/** Whether mhw's record of the servers it turned off has the shape it wrote. @param {any} active */
+/** Whether phw's record of the servers it turned off has the shape it wrote. @param {any} active */
 function activeRecord(active) {
   const codex = isD(active) ? get(active, 'codex', dict()) : null;
   const kiro = isD(active) ? get(active, 'kiro', dict()) : null;
@@ -499,14 +499,14 @@ export function planRetire(env) {
   const rfile = w.p.dataDir + '/model-defaults.json';
   const record = readRecord(rfile);
   const set = /** @type {Record<string, any>} */ (record.record);
-  // Every config.toml mhw may have written: the one Codex reads now, the default one, and each its record names. A
+  // Every config.toml phw may have written: the one Codex reads now, the default one, and each its record names. A
   // CODEX_HOME set at an earlier install and not now is reached that way.
   /** @type {Map<string, string>} the file by its resolved path, spelled as this run spells it */
   const configs = new Map();
   for (const d of [w.codex, w.home + '/.codex']) if (!configs.has(path.resolve(d + '/config.toml'))) configs.set(path.resolve(d + '/config.toml'), d + '/config.toml');
   const roots = [w.home, w.codex].map((d) => path.resolve(d) + path.sep);
   let codexDone = true;
-  let known = false; // whether a config.toml mhw wrote to was found, or is named by its record
+  let known = false; // whether a config.toml phw wrote to was found, or is named by its record
   for (const f of Object.keys(set).filter((k) => isDict(set[k]) && set[k].harness === 'codex' && !configs.has(path.resolve(k)))) {
     if (roots.some((r) => path.resolve(f).startsWith(r))) configs.set(path.resolve(f), process.platform === 'win32' ? f.replaceAll('\\', '/') : f);
     else {
@@ -525,7 +525,7 @@ export function planRetire(env) {
   onceEach(plan);
 
   /**
-   * One shared file. Its records may go when it was cleaned, is absent, or held nothing of mhw's.
+   * One shared file. Its records may go when it was cleaned, is absent, or held nothing of phw's.
    * @param {string} file @param {(raw: string) => { text: string, what: string[], empty?: boolean, notes?: string[] }} edit
    * @param {boolean} [lock] taken under Kiro's own lock @returns {boolean}
    */
@@ -538,7 +538,7 @@ export function planRetire(env) {
     }
     const read = readStrict(file);
     if (read === null || !st.isFile()) {
-      plan.left.push({ file, why: 'mhw cannot read it' });
+      plan.left.push({ file, why: 'phw cannot read it' });
       return false;
     }
     try {
@@ -551,9 +551,9 @@ export function planRetire(env) {
       return false;
     }
   };
-  const hisPins = (/** @type {string[]} */ his) => his.map((k) => k + ' holds a value of yours, not mhw\'s; kept');
+  const hisPins = (/** @type {string[]} */ his) => his.map((k) => k + ' holds a value of yours, not phw\'s; kept');
 
-  // The records first: they say which entries are mhw's.
+  // The records first: they say which entries are phw's.
   const mctx = { env, platform: process.platform, cwd: process.cwd(), out: () => {}, err: () => {} };
   const mfile = manifestPath(mctx);
   /** @type {Map<string, any>} */
@@ -566,15 +566,15 @@ export function planRetire(env) {
     if (!activeRecord(get(manifest, 'active', dict()))) throw new Refuse(3, 'unexpected shape');
   } catch {
     manifestOk = false;
-    if (holdsAny) plan.left.push({ file: mfile, why: 'mhw cannot read its record of MCP servers, so the servers it wrote for Codex and Kiro stay' });
+    if (holdsAny) plan.left.push({ file: mfile, why: 'phw cannot read its record of MCP servers, so the servers it wrote for Codex and Kiro stay' });
   }
   const active = (/** @type {string} */ s) => get(get(manifest, 'active', dict()), s, dict());
   const managed = (/** @type {string} */ s) => [...new Set([...strings(get(get(manifest, 'surfaces', dict()), s, [])), ...strings(get(get(manifest, 'policy', dict()), s, []))])];
 
-  if (record.state === 'foreign' && holdsAny) plan.left.push({ file: rfile, why: 'mhw cannot read its record of model defaults, so the values it set for Codex and Kiro stay' });
+  if (record.state === 'foreign' && holdsAny) plan.left.push({ file: rfile, why: 'phw cannot read its record of model defaults, so the values it set for Codex and Kiro stay' });
   /** @type {Set<string>} */
   const undoneFiles = new Set();
-  // The record of the servers mhw turned off does not say which config.toml it describes.
+  // The record of the servers phw turned off does not say which config.toml it describes.
   const switched = [...configs.values()].filter((f) => readStrict(f)?.text.includes(OFF_MARK));
   for (const [at, f] of configs) {
     // One file per path, however its record spells it (a Windows node mixes separators).
@@ -583,8 +583,8 @@ export function planRetire(env) {
     const cleaned = shared(f, (raw) => {
       if (raw.includes(MARKER_ID)) {
         known = true;
-        if (!manifestOk) throw new Refuse(3, 'mhw cannot read its record of the MCP servers it wrote');
-        if (switched.length > 1 && switched.includes(f)) throw new Refuse(3, 'more than one config.toml holds servers mhw turned off, and its record does not say which it describes');
+        if (!manifestOk) throw new Refuse(3, 'phw cannot read its record of the MCP servers it wrote');
+        if (switched.length > 1 && switched.includes(f)) throw new Refuse(3, 'more than one config.toml holds servers phw turned off, and its record does not say which it describes');
       } else if (!Object.hasOwn(set, key)) return { text: raw, what: [] };
       return codexConfig(raw, { active: active('codex'), managed: managed('codex'), pins: set[key] });
     });
@@ -593,7 +593,7 @@ export function planRetire(env) {
   }
   if (manifestOk && !known && (managed('codex').length || truthy(active('codex')))) {
     codexDone = false;
-    plan.left.push({ file: mfile, why: 'it records MCP servers for a Codex directory mhw cannot find; run install with CODEX_HOME set to it, or delete this record' });
+    plan.left.push({ file: mfile, why: 'it records MCP servers for a Codex directory phw cannot find; run install with CODEX_HOME set to it, or delete this record' });
   }
   for (const f of Object.keys(set).filter((k) => isDict(set[k]) && set[k].harness === 'kiro-cli')) {
     if (!path.resolve(f).startsWith(roots[0])) {
@@ -616,11 +616,11 @@ export function planRetire(env) {
 
   const owned = readOwned(env);
   const kfile = ownedPath(env);
-  if (owned === null && lstat(kfile)) plan.left.push({ file: kfile, why: 'mhw cannot read its record of Kiro deny rules, so they stay' });
+  if (owned === null && lstat(kfile)) plan.left.push({ file: kfile, why: 'phw cannot read its record of Kiro deny rules, so they stay' });
   if (owned !== null) {
     const done = shared(permissionsPath(env), (raw) => {
       const r = kiroRules(raw, owned);
-      return { ...r, empty: owned.created && r.empty, notes: r.his ? [r.his + ' deny rule(s) mhw added were changed since; kept as yours'] : [] };
+      return { ...r, empty: owned.created && r.empty, notes: r.his ? [r.his + ' deny rule(s) phw added were changed since; kept as yours'] : [] };
     }, true);
     if (done) planRecord(plan, kfile, null);
   }
@@ -645,7 +645,7 @@ export function planRetire(env) {
 
 /** @param {Plan} plan @param {string} file @param {string | null} text */
 function planRecord(plan, file, text) {
-  if (lstat(file)?.isFile()) plan.records.push({ file, text, base: digest(file), what: 'mhw\'s own record' });
+  if (lstat(file)?.isFile()) plan.records.push({ file, text, base: digest(file), what: 'phw\'s own record' });
 }
 
 /**
@@ -676,9 +676,9 @@ function applyPlan(plan, env, copies) {
     }
   };
   [...plan.shared, ...plan.own].forEach(one);
-  // The records say what is mhw's: they stay while a file they describe could not be cleaned.
+  // The records say what is phw's: they stay while a file they describe could not be cleaned.
   if (!failed.length) plan.records.forEach(one);
-  // A harness directory that is empty now held only mhw's files. One the owner named in CODEX_HOME stays.
+  // A harness directory that is empty now held only phw's files. One the owner named in CODEX_HOME stays.
   for (const d of [w.home + '/.codex', w.agents, w.kiro]) {
     if (!done.some((c) => c.file.startsWith(d + '/'))) continue;
     try {
@@ -706,7 +706,7 @@ const leftWords = (left) => left.map((l) => l.file + ' (' + l.why + ')').join(',
 /** The check line; 1 when install would clean something. @param {Retire} plan @param {Env} env @param {Say} say */
 function sayCheck(plan, env, say) {
   const files = plan.own.length + plan.shared.length + (plan.own.length + plan.shared.length ? 0 : plan.records.length);
-  const cmd = (env.MHW_CMD || './mhw') + ' install';
+  const cmd = (env.PHW_CMD || './phw') + ' install';
   const left = plan.left.length ? plan.left.length + ' file(s) left for you: ' + leftWords(plan.left) : '';
   if (files) {
     say('STALE   ' + USER_LEFT + files + ' file(s) still hold what an earlier release installed; ' + cmd + ' clears them'
@@ -732,9 +732,9 @@ function sayChanges(plan, done, say) {
   for (const c of own) say('REMOVED ' + c.file);
   for (const c of edits) say(RETIRED + c.file + ': ' + c.what + (c.text === null ? '; nothing else was in it, so the file is gone' : '; the rest is as it was'));
   const unsure = own.filter((c) => c.unsure);
-  if (own.length) say(RETIRED + own.length + ' file(s) mhw had installed for Codex and Kiro removed (briefs, deny and allow rules, hooks, skills, agents)');
+  if (own.length) say(RETIRED + own.length + ' file(s) phw had installed for Codex and Kiro removed (briefs, deny and allow rules, hooks, skills, agents)');
   if (unsure.length) {
-    say(RETIRED + 'no record says what mhw wrote in ' + unsure.length + ' of them, so an edit of yours there cannot be told; look in the copy: '
+    say(RETIRED + 'no record says what phw wrote in ' + unsure.length + ' of them, so an edit of yours there cannot be told; look in the copy: '
       + unsure.map((c) => c.file).join(', '));
   }
 }

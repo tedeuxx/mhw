@@ -33,7 +33,7 @@ test('versioning states the standard', () => {
     "**Whoever merged checks that the tip's run finished its deploy**, and re-runs it when it was cancelled or failed.", 'If the tip has no such run, stop and tell the owner.',
     '**An automatic dependency update cannot set the version.** An agent adds the label and the version commit to that pull request before the review. This is not tested yet',
     '**The delivery gates Action applies the rule in every project**: gate `version` is the required check, and gate `version-tag` makes the tag after the merge.',
-    '**The version commit in another project is made by hand**', "Do not copy mhw's script into a project: the copy ages."]) {
+    '**The version commit in another project is made by hand**', "Do not copy phw's script into a project: the copy ages."]) {
     assert.ok(live.includes(clause), clause);
   }
 });
@@ -42,7 +42,7 @@ test('github-actions wires the same standard and sends the rules to versioning',
   const live = flatten(section(ACTIONS, 'The version gate and the release') + section(ACTIONS, 'Tool section'));
   for (const clause of ['the version travels in the pull request, and nothing is pushed to the trunk after the merge',
     '**The version gate is a required check on every pull request into the trunk.**', 'on the merge commit and never on the trunk\'s tip',
-    '`tedeuxx/mhw/actions/delivery-gates` with `gate: version`, pinned to a full commit SHA', 'it holds no token, so the job pushes the tag and publishes the release itself',
+    '`tedeuxx/phw/actions/delivery-gates` with `gate: version`, pinned to a full commit SHA', 'it holds no token, so the job pushes the tag and publishes the release itself',
     'pushes one tag and publishes the release. It needs its own job token with contents write, and no stored credential.',
     '**Deploy and apply jobs come after the release job in the same run**, and check out the same merge commit.',
     '**Releases run one at a time, with the concurrency group on the job, never on the workflow**', '**The group queues every waiting run and cancels none in progress.**', '**a cancelled or failed release is re-run**',
@@ -79,10 +79,10 @@ test('github-actions follows the rules for skills: no history, no citation, unde
   for (const re of [/~~/, /#\d/, /\bADR-\d/, /\b20\d\d-\d\d-\d\d\b/]) assert.doesNotMatch(RELEASE, re);
 });
 
-test("the example configuration runs mhw's script through a release, and a wrong version is refused", { skip: process.platform === 'win32' }, () => {
+test("the example configuration runs phw's script through a release, and a wrong version is refused", { skip: process.platform === 'win32' }, () => {
   const config = /```toml\n([\s\S]*?)```/.exec(RELEASE)?.[1];
   assert.ok(config);
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-release-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'phw-release-'));
   /** @param {string[]} args */
   const git = (...args) => {
     const r = spawnSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...args], { encoding: 'utf8' });

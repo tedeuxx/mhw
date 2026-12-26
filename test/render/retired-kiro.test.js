@@ -95,7 +95,7 @@ test('reader: splitlines and the implicit-type check follow Python', () => {
 
 /** A throwaway HOME with a permissions.yaml, unless bare. @param {import('node:test').TestContext} t @param {boolean} [bare] */
 function fresh(t, bare = false) {
-  const home = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-kiro-')));
+  const home = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'phw-kiro-')));
   t.after(() => fs.rmSync(home, { recursive: true, force: true }));
   const env = { HOME: home, USERPROFILE: home };
   const file = permissionsPath(env);

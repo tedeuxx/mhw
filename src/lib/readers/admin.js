@@ -1,6 +1,6 @@
 // The admin layer as status reads it (#493, S22 of #470), moved from global/workstation.py: where our
 // Claude Code drop-in, our admin directory and the Codex requirements file live, whether one is present,
-// and what the admin installer's --check said about it (`mhw install-admin`; global/install-managed.sh until #496). mhw check, install, update and uninstall use the
+// and what the admin installer's --check said about it (`phw install-admin`; global/install-managed.sh until #496). phw check, install, update and uninstall use the
 // same readers since #494 and #495 (S23, S24), when workstation.py's own copy went. node: modules only.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -86,10 +86,10 @@ export function adminPresent(env) {
   return protectionsPresent(env) || retiredAdminPresent(env);
 }
 
-/** Whether mhw's own admin layer is there, a Codex or Kiro file left for the owner aside. @param {Env} env */
+/** Whether phw's own admin layer is there, a Codex or Kiro file left for the owner aside. @param {Env} env */
 export const protectionsPresent = (env) => exists(adminDropin(env)) || adminBaseUsed(env) || managedBriefOurs(env);
 
-/** Whether the managed brief is one mhw wrote: an earlier release's uninstall leaves it behind. @param {Env} env */
+/** Whether the managed brief is one phw wrote: an earlier release's uninstall leaves it behind. @param {Env} env */
 function managedBriefOurs(env) {
   const text = readText(targets(managedRoot(env)).brief);
   return text !== null && isManaged(text);
@@ -100,7 +100,7 @@ export function kiroManaged(env) {
   return pathOf(managedRoot(env) + (darwin() ? '/Library/Application Support/Kiro' : '/etc/kiro') + '/managed-settings.json');
 }
 
-/** Whether an admin file mhw installed for Codex or Kiro, no longer supported, is still there. @param {Env} env */
+/** Whether an admin file phw installed for Codex or Kiro, no longer supported, is still there. @param {Env} env */
 export function retiredAdminPresent(env) {
   const req = codexRequirements(env);
   // A requirements file that is there and cannot be read may be ours: it counts as present, so the admin
@@ -133,11 +133,11 @@ export function permissionsSource(root) {
   return JSON.parse(fs.readFileSync(path.join(root, 'global', 'permissions.json'), 'utf8'));
 }
 
-/** A brief mhw wrote, without its marker line and the blank line after it. @param {string} text */
+/** A brief phw wrote, without its marker line and the blank line after it. @param {string} text */
 const briefBody = (text) => text.split('\n').slice(2).join('\n');
 
 /**
- * Whether the admin layer already carries exactly this baseline: mhw's file, whatever its stamp. Only then may the
+ * Whether the admin layer already carries exactly this baseline: phw's file, whatever its stamp. Only then may the
  * user brief leave the baseline out; a file of someone else, or another release's text, keeps it in both.
  * @param {string} file the managed CLAUDE.md (targets(root).brief) @param {string} baseline global/AGENTS.md
  */
@@ -164,7 +164,7 @@ export function denyRules(src) {
 }
 
 /**
- * The CONNECTOR ACTS line of mhw check: how many of the source's rules the installed Claude Code drop-in
+ * The CONNECTOR ACTS line of phw check: how many of the source's rules the installed Claude Code drop-in
  * carries. A report, never a status change: the admin --check fails on a drop-in that drifted, and no user-layer
  * copy exists, so without the admin layer nothing covers them.
  * @param {string} root the package or checkout root @param {Env} env @param {string} next the way to install it
@@ -196,7 +196,7 @@ export function connectorActsLine(root, env, next) {
 }
 
 // Files an earlier release's admin layer installed for controls this release removed, by the name of the
-// control (ADR-0028; ADR-0013, 2026-10-05). mhw install-admin --check reports them as STALE.
+// control (ADR-0028; ADR-0013, 2026-10-05). phw install-admin --check reports them as STALE.
 export const REMOVED_CONTROLS = /** @type {const} */ ([
   ['restart_guard.py', 'restart guard'],
   ['hitl-escalation-guard.sh', 'picker guard'],
@@ -246,7 +246,7 @@ export function entryOf(line) {
 }
 
 /**
- * -> [{kind: [file name]}, [removed control]] from mhw install-admin --check output.
+ * -> [{kind: [file name]}, [removed control]] from phw install-admin --check output.
  * @param {string[]} lines
  * @returns {[Record<string, string[]>, string[]]}
  */

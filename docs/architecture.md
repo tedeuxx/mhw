@@ -1,11 +1,11 @@
-# How mhw is built, and why
+# How phw is built, and why
 
-This page says what each piece of mhw is for, where it is installed, and why it stands there. It also says how the
+This page says what each piece of phw is for, where it is installed, and why it stands there. It also says how the
 same design maps to a company. What each control has been proven to do is in [Current state](../README.md#current-state).
 
-## What mhw is
+## What phw is
 
-**mhw is a governance reference for working with AI agents.** It proves, on one developer's daily work, a model
+**phw is a governance reference for working with AI agents.** It proves, on one developer's daily work, a model
 that a company could adopt: one versioned baseline that sets how agents work, what they may do alone and what
 stops them.
 
@@ -26,12 +26,12 @@ Two questions place every piece:
 2. **Who should be able to change it?** What protects others belongs to the administrator. What is taste belongs to
    the person who works on the machine.
 
-mhw runs no program of its own beside Claude Code. It writes files in the places that Claude Code already reads, so an
-improvement by the vendor arrives with no work here, and removing mhw leaves nothing running.
+phw runs no program of its own beside Claude Code. It writes files in the places that Claude Code already reads, so an
+improvement by the vendor arrives with no work here, and removing phw leaves nothing running.
 
 ## Two layers: what is common and what is yours
 
-mhw writes in two of Claude Code's layers. One question decides where a rule goes: **should another developer follow it
+phw writes in two of Claude Code's layers. One question decides where a rule goes: **should another developer follow it
 too?**
 
 | | Managed layer | User layer |
@@ -53,11 +53,11 @@ Two developers, You and Ana, install the same release:
 | What I owe to my employer and clients, as an instruction | your rules | her rules | user |
 | The same, as rules for auto mode's check | your rules, in `auto-mode.json` | hers, or none | managed: install adds them after the baseline's |
 
-Ana gets the first three from mhw and writes the others herself. She never sees yours.
+Ana gets the first three from phw and writes the others herself. She never sees yours.
 [Install with your own profile](new-workstation.md) has the steps.
 
 Claude Code loads the managed brief first and the user's after it. On a machine with no managed layer, the user brief
-carries both, so nothing is lost. A profile with no third-party rules is allowed, and install says so: mhw does not know
+carries both, so nothing is lost. A profile with no third-party rules is allowed, and install says so: phw does not know
 what a developer owes to others.
 
 ## The six pieces
@@ -96,7 +96,7 @@ block-beta
 *Read bottom-up. Grey dashed: the vendor changes it. Orange: only an administrator. Blue: the machine's user. Green:
 the project's contributors.*
 
-**The managed layer**, which mhw's commands call the admin layer, is on the machine's own disk, outside the user's home. There is no server and no console.
+**The managed layer**, which phw's commands call the admin layer, is on the machine's own disk, outside the user's home. There is no server and no console.
 
 | | macOS | Linux and cloud sessions |
 | --- | --- | --- |
@@ -104,7 +104,7 @@ the project's contributors.*
 | Permission rules and hook registration | `/Library/Application Support/ClaudeCode/managed-settings.d/` | `/etc/claude-code/managed-settings.d/` |
 | The filter's script and settings | `/Library/Application Support/personal-multi-harness-workstation-configuration/` | `/etc/personal-multi-harness-workstation-configuration/` |
 
-Writing there takes the administrator's password, which is why `mhw install` asks for it once. An agent runs as the
+Writing there takes the administrator's password, which is why `phw install` asks for it once. An agent runs as the
 user and is denied `sudo`, so it cannot loosen its own limits. In a cloud session the agent runs as root, and file
 ownership does not hold it back.
 
@@ -119,23 +119,23 @@ The managed layer uses Claude Code's managed files, the mechanism that an organi
 What changes is who delivers it: on one machine, the owner takes the part of the IT team by typing the password.
 Claude Code [ranks the ways to deliver a policy](https://code.claude.com/docs/en/managed-settings#how-claude-code-combines-managed-sources):
 
-| Order | Delivery | Who runs it | In mhw |
+| Order | Delivery | Who runs it | In phw |
 | --- | --- | --- | --- |
 | 1 | The claude.ai console (Team and Enterprise plans), or a Claude apps gateway | The organization's administrators | Not covered |
 | 2 | Device management (macOS preferences, Windows registry) | The IT team | Not covered |
-| 3 | Managed files on the machine | `mhw install`, or any tool that copies files | This is what mhw does |
+| 3 | Managed files on the machine | `phw install`, or any tool that copies files | This is what phw does |
 
 - **What a company could take:** the common brief and the permission rules fit all three. The filter also needs its script on each machine.
 - **What stays with each person:** the profile.
 - **The trap:** by default Claude Code uses the first source that has a policy and ignores the others without a
-  warning. With a company account whose console carries a policy, mhw's permission rules and filter stop applying.
+  warning. With a company account whose console carries a policy, phw's permission rules and filter stop applying.
   `/status` names the source in use, and `managedSourcesBehavior: "merge"` applies all of them. This comes from the
-  vendor's documentation; mhw has not tested it.
+  vendor's documentation; phw has not tested it.
 
 ## What this design does not do
 
-- **It does not protect a claude.ai project thread.** mhw installs there, but its brief, permission rules and hooks
-  did not apply when measured ([#798](https://github.com/tedeuxx/mhw/issues/798)). A regular cloud session loaded the
+- **It does not protect a claude.ai project thread.** phw installs there, but its brief, permission rules and hooks
+  did not apply when measured ([#798](https://github.com/tedeuxx/phw/issues/798)). A regular cloud session loaded the
   brief and refused `sudo`.
 - **A session reading the managed brief is not proven.** The file is written and tested in throwaway directories. The
   check on a Mac and in a cloud session is still to be done.

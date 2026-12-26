@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { renamed } from '../helpers/golden.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (/** @type {string} */ rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
@@ -26,7 +27,8 @@ function adrRows() {
   const section = ADR.slice(start, next < 0 ? undefined : next);
   const table = section.indexOf('\n### Cut policy');
   assert.ok(table >= 0, 'the amendment carries a "Cut policy" table');
-  return [...section.slice(table).matchAll(/^\| \*\*(major|minor|patch)\*\* \| (.+?) \|$/gm)].map((m) => [m[1], m[2]]);
+  // The ADR is a record: it keeps the name phw had when it was accepted.
+  return [...renamed(section.slice(table)).matchAll(/^\| \*\*(major|minor|patch)\*\* \| (.+?) \|$/gm)].map((m) => [m[1], m[2]]);
 }
 
 /** The guidance lines the workflow prints, as [part, text] pairs. */

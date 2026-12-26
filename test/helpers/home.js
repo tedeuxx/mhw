@@ -15,7 +15,7 @@ import path from 'node:path';
  * @returns {Home}
  */
 export function throwawayHome(label = 'home', extra = {}) {
-  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-test-' + label + '-')));
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'phw-test-' + label + '-')));
   const home = path.join(dir, 'home');
   const root = path.join(dir, 'root');
   const tmp = path.join(dir, 'tmp');

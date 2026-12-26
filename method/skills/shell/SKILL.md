@@ -39,7 +39,7 @@ And in general:
 
 ## Which form reads GitHub
 
-**In a local session, read an Issue or a pull request with the local form: the allow list that mhw installs lets it run without asking. In a cloud
+**In a local session, read an Issue or a pull request with the local form: the allow list that phw installs lets it run without asking. In a cloud
 session those forms, all but `gh pr diff`, are refused with HTTP 403: use `gh api`.** This holds too where another skill writes only the `gh api` form.
 
 | Read | Local session | Cloud session, after `gh api repos/<owner>/<repo>/` |

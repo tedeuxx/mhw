@@ -76,7 +76,7 @@ test('the method writes the REST form: a cloud session refuses gh issue and gh p
     assert.deepEqual(alone(shell.replaceAll(new RegExp(rest.source, 'g'), '')), [c]);
     assert.deepEqual(alone('Run `' + c + ' 3`.'), [c]);
   }
-  assert.ok(flat(shell).includes('**In a local session, read an Issue or a pull request with the local form: the allow list that mhw installs lets it run without asking.'));
+  assert.ok(flat(shell).includes('**In a local session, read an Issue or a pull request with the local form: the allow list that phw installs lets it run without asking.'));
   assert.ok(flat(shell).includes('Only the 403 of a cloud session sends you to `gh api`.'));
 });
 

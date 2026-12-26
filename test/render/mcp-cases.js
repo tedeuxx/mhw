@@ -65,7 +65,7 @@ export function renderedBefore(w) {
 }
 
 const LAUNCHER = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'src', 'commands', 'mcp-launch.js');
-/** The definition's servers as the user configures them himself, one with secrets through the launcher (mhw renders none, #759). @param {string} definition @param {string[]} files */
+/** The definition's servers as the user configures them himself, one with secrets through the launcher (phw renders none, #759). @param {string} definition @param {string[]} files */
 export function configureByHand(definition, files) {
   /** @type {Array<[string, any]>} */
   const servers = Object.entries(JSON.parse(fs.readFileSync(definition, 'utf8')).servers);

@@ -21,7 +21,7 @@ after(() => cleanups.forEach((c) => c()));
 const SCHEMA = /** @type {any} */ (readJson(fs.readFileSync(path.join(ROOT, 'global', 'profile', 'profile.schema.json'), 'utf8'), false));
 
 function base() {
-  const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-s08u-')));
+  const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'phw-s08u-')));
   cleanups.push(() => fs.rmSync(dir, { recursive: true, force: true }));
   return dir;
 }
@@ -335,12 +335,12 @@ test('pyEq is Python ==: numbers across int, float and bool; deep containers wit
 });
 
 test('the help is argparse\'s: required option unbracketed, choices as the metavar, unhelped actions unpadded', () => {
-  // Under the spelling the S08 transcripts were recorded with (`mhw profile`, until #596), so the wrap widths
+  // Under the spelling the S08 transcripts were recorded with (`phw profile`, until #596), so the wrap widths
   // are the recorded ones; SPEC itself names the script (SCRIPT_PROG).
-  const h = helpText(specFor('mhw profile'), 80);
-  assert.ok(h.startsWith('usage: mhw profile [-h] --source SOURCE [--output OUTPUT]\n                   {validate,plan,render,check}\n\nValidate'));
+  const h = helpText(specFor('phw profile'), 80);
+  assert.ok(h.startsWith('usage: phw profile [-h] --source SOURCE [--output OUTPUT]\n                   {validate,plan,render,check}\n\nValidate'));
   assert.ok(h.includes('\npositional arguments:\n  {validate,plan,render,check}\n\noptions:\n  -h, --help            show this help message and exit\n  --source SOURCE\n  --output OUTPUT\n'));
-  assert.equal(usageText(specFor('mhw profile'), 200), 'usage: mhw profile [-h] --source SOURCE [--output OUTPUT] {validate,plan,render,check}\n');
+  assert.equal(usageText(specFor('phw profile'), 200), 'usage: phw profile [-h] --source SOURCE [--output OUTPUT] {validate,plan,render,check}\n');
   assert.equal(usageText(SPEC, 200), 'usage: node src/commands/profile.js [-h] --source SOURCE [--output OUTPUT] {validate,plan,render,check}\n');
   assert.deepEqual(parse(SPEC, ['bogus', '-h']), { kind: 'error', message: "argument command: invalid choice: 'bogus' (choose from validate, plan, render, check)" });
   assert.deepEqual(parse(SPEC, ['-h', 'bogus']), { kind: 'help' });
@@ -348,41 +348,41 @@ test('the help is argparse\'s: required option unbracketed, choices as the metav
   assert.deepEqual(parse(SPEC, []), { kind: 'error', message: 'the following arguments are required: command, --source' });
 });
 
-test('the compiler is no mhw subcommand since #596; it runs as a script and mhw refuses the word', () => {
+test('the compiler is no phw subcommand since #596; it runs as a script and phw refuses the word', () => {
   const dir = workdir();
   const viaScript = spawnSync(process.execPath, [path.join(ROOT, 'src', 'commands', 'profile.js'), 'validate', '--source', 'profile.json'], { cwd: dir, encoding: 'utf8' });
   assert.equal(viaScript.status, 0, viaScript.stderr);
   assert.equal(viaScript.stdout, 'OK: valid preference profile; no installation or permission grant\n');
-  const viaBin = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), 'profile', 'validate', '--source', 'profile.json'], { cwd: dir, encoding: 'utf8' });
+  const viaBin = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'phw.js'), 'profile', 'validate', '--source', 'profile.json'], { cwd: dir, encoding: 'utf8' });
   assert.equal(viaBin.status, 2);
-  assert.match(viaBin.stderr, /^mhw: profile runs inside `mhw install` \(#596\)/);
+  assert.match(viaBin.stderr, /^phw: profile runs inside `phw install` \(#596\)/);
   assert.equal(viaBin.stdout, '');
 });
 
-test('the script\'s own --help names the script, never the refused `mhw profile` (#596)', () => {
+test('the script\'s own --help names the script, never the refused `phw profile` (#596)', () => {
   const dir = workdir();
   const p = spawnSync(process.execPath, [path.join(ROOT, 'src', 'commands', 'profile.js'), '--help'], { cwd: dir, encoding: 'utf8', env: { ...process.env, COLUMNS: '120' } });
   assert.equal(p.status, 0, p.stderr);
   assert.ok(p.stdout.startsWith('usage: ' + SCRIPT_PROG + ' '), p.stdout.slice(0, 120));
   for (const c of ['validate', 'plan', 'render', 'check']) assert.ok(p.stdout.includes('    ' + SCRIPT_PROG + ' ' + c + ' --source '), c);
-  assert.doesNotMatch(p.stdout, /mhw profile/);
+  assert.doesNotMatch(p.stdout, /phw profile/);
   assert.equal(SCRIPT_PROG, 'node src/commands/profile.js');
 });
 
-// Until #596 the installer ran `mhw profile check` as a child of MHW_NODE or node on PATH, and refused a profile
+// Until #596 the installer ran `phw profile check` as a child of PHW_NODE or node on PATH, and refused a profile
 // overlay when neither was found. It runs the step in process now, so no node lookup gates it.
-test('install-user checks the profile in process, whatever node MHW_NODE or PATH names (#596)', { skip: !POSIX && 'install-user is POSIX here' }, () => {
+test('install-user checks the profile in process, whatever node PHW_NODE or PATH names (#596)', { skip: !POSIX && 'install-user is POSIX here' }, () => {
   const bin = base();
   const fake = path.join(bin, 'fake-node');
   fs.writeFileSync(fake, '#!/bin/sh\necho "fake node: $*" >&2\nexit 1\n', { mode: 0o755 });
-  for (const MHW_NODE of [undefined, 'relative/node', fake]) {
+  for (const PHW_NODE of [undefined, 'relative/node', fake]) {
     const home = base();
     /** @type {Record<string, string>} */
     const env = { HOME: home, PATH: '/usr/bin:/bin' };
-    if (MHW_NODE) env.MHW_NODE = MHW_NODE;
-    const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), 'install-user', '--dry-run'], { env, encoding: 'utf8' });
-    assert.ok(p.stdout.startsWith('OK: generated overlay is current\n'), String(MHW_NODE) + ': ' + p.stdout.slice(0, 200));
-    assert.doesNotMatch(p.stderr, /profile (check|render)|profile overlay requires node/, String(MHW_NODE));
+    if (PHW_NODE) env.PHW_NODE = PHW_NODE;
+    const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'phw.js'), 'install-user', '--dry-run'], { env, encoding: 'utf8' });
+    assert.ok(p.stdout.startsWith('OK: generated overlay is current\n'), String(PHW_NODE) + ': ' + p.stdout.slice(0, 200));
+    assert.doesNotMatch(p.stderr, /profile (check|render)|profile overlay requires node/, String(PHW_NODE));
     assert.deepEqual(fs.readdirSync(home), [], 'a dry run writes nothing');
   }
 });

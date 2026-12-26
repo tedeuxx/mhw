@@ -1,6 +1,6 @@
 // A loopback stand-in for SonarCloud, HCP Terraform and GitHub's /zen (#494, S23 of #470), moved from the
 // Handler of global/prerequisites_test.py, and a stand-in HTTP proxy. Run as its own process, because the
-// parity cases run mhw check with spawnSync and an in-process server would never answer:
+// parity cases run phw check with spawnSync and an in-process server would never answer:
 //
 //   node test/check/fake-service.js PORTFILE LOGFILE [proxy]
 //

@@ -535,5 +535,12 @@
     "pattern": "^\\.claude/CLAUDE\\.md$",
     "whenBaseLacks": "src/lib/third-party.js",
     "why": "ADR-0077: the baseline text changed and the personal rules moved to the profile, so the user brief's content differs from the base's. It is compared by kind and mode only while the base does not have the split yet; test/install/admin.test.js and test/profile/own-rules.test.js hold the content."
+   },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "^\\.(claude|local/share)/",
+    "whenBaseLacks": "bin/phw.js",
+    "why": "ADR-0078: the rename changes the name in every text install writes, the brief, the skills and the settings, so the content of each differs from the base's. Each file is compared by path, kind and mode only, while the base has the former entry alone."
   }
 ]

@@ -105,10 +105,10 @@ listed, and the owner reads the scan. Measure each image with
 freed only when no image uses them, so the sum is what the class frees at most.
 
 **Old backups.** A harness-config backup is a regular file whose name ends in `.pmhwc-backup`,
-`.pmhwc-backup.N` or `.pmhwc-<word>-backup`: the copies `mhw install` keeps beside a file it replaces.
+`.pmhwc-backup.N` or `.pmhwc-<word>-backup`: the copies `phw install` keeps beside a file it replaces.
 STATE is `$XDG_STATE_HOME` when it is an absolute path, otherwise `~/.local/state` (the install
 journal's own rule: a relative value is ignored), and JOURNAL is
-`STATE/personal-multi-harness-workstation-configuration/journal`, where `mhw install` opens one file
+`STATE/personal-multi-harness-workstation-configuration/journal`, where `phw install` opens one file
 per run. List the old ones in each root with
 `find -H ROOT -maxdepth DEPTH -type f '(' -name '*.pmhwc-backup' -o -name '*.pmhwc-backup.[0-9]*' -o -name '*.pmhwc-*-backup' ')' ! -name '.claude.json.pmhwc-backup' ! -name '.claude.json.pmhwc-mcp-policy-backup' ! -name 'config.toml.pmhwc-backup' ! -name 'config.toml.pmhwc-mcp-policy-backup' ! -name 'mcp.json.pmhwc-backup' ! -name 'mcp.json.pmhwc-mcp-policy-backup' ! -cnewer JOURNAL -print0`,
 splitting its output on NUL characters. The roots are HOME with DEPTH 1 (the shell start-up files) and

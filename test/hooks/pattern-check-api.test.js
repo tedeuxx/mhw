@@ -13,7 +13,7 @@ import { actionsOf, createsByApi, apiFiles, loadConfig, preToolCheck } from '../
 // Built at run time, synthetic: no credential or address stands in this file.
 const TOKEN = J('gh', 'p_', 'A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8');
 const EMAIL = J('synthetic.person', '@', 'fixture-mail.dev');
-const BASE = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-680-')));
+const BASE = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'phw-680-')));
 after(() => fs.rmSync(BASE, { recursive: true, force: true }));
 const GIT = which('git');
 const skip = !GIT && 'needs git';
