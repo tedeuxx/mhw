@@ -14,7 +14,8 @@
     "README.md",
     ".gitignore",
     ".gitattributes",
-    ".bumpversion.toml"
+    ".bumpversion.toml",
+    ".sonarcloud.properties"
   ],
   "artifacts": [
     {
@@ -118,6 +119,12 @@
       "layer": "user",
       "paths": ["method/", "global/method/"],
       "gap": "Every install renders it. While the tadeumendonca-skills plugin is also enabled the method sits in two layers: phw does not turn the plugin off, and phw status reports DUPLICATE."
+    },
+    {
+      "id": "account-plugin",
+      "layer": "user",
+      "paths": ["src/plugin/", "plugins/phw/", ".claude-plugin/"],
+      "gap": "Loaded from the owner's claude.ai account, never by phw install. Generated from global/, method/ and src/hooks/ by src/plugin/build.js, without the cleanup skill. Hooks refuse the deny list, ask before connector acts and check prompts and pushes; the rules are an instruction and can arrive after a session's first action. Measured on Claude Code 2.1.358 with a stand-in model, and in one project thread (ADR-0079, proposed)."
     },
     {
       "id": "workspace-session-contract",

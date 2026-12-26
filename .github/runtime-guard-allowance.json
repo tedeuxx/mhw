@@ -4,6 +4,14 @@
     {
       "path": "test/helpers/pty-run.py",
       "reason": "A test-only pseudo-terminal driver added by #590 after this check was written: the lifecycle suite runs `phw install` on a real terminal through it (test/lifecycle/lifecycle.test.js, the RETURN-prompt arm), using CPython's standard pty module because Node has no built-in pty and #590 removed node-pty with the paste wrapper. It is never shipped (package.json files) and no phw command runs it; the arm skips where python3 is absent. Declared rather than ported by #502 on 2026-12-05: replacing it (for example with script(1), whose flags differ between macOS and Linux) is unmeasured on the Linux runner, and is named in ADR-0050 as open."
+    },
+    {
+      "path": "src/plugin/run.sh",
+      "reason": "The launcher of the phw plugin's hooks. A hook runs where the owner's session runs, and Node may be missing from its PATH there, so something other than Node has to find it, and to refuse sudo, rm -rf, a forced push and .env files when there is none. It holds no other logic: the checks are Node (src/plugin/guard.js)."
+    },
+    {
+      "path": "plugins/phw/scripts/run.sh",
+      "reason": "The generated copy of src/plugin/run.sh inside the plugin (src/plugin/build.js); test/plugin/build.test.js keeps the two equal."
     }
   ],
   "workflow_lines": []
