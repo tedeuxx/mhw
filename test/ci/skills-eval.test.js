@@ -337,14 +337,25 @@ fs.writeFileSync(a[a.indexOf('--json') + 1], JSON.stringify({ costUsd: 1, cases:
   test('a pull request that changes no skill or agent is the same, also when its base moved', { skip: !git }, () => {
     const r = repository('repo-same', false);
     const first = compare({ ...r, work: path.join(work, 'same-1'), version: '1.2.3' });
-    assert.equal(first.same, true);
+    assert.deepEqual([first.same, first.pair], [true, '']);
     const g = (/** @type {string[]} */ ...a) => spawnSync(/** @type {string} */ (git), ['-C', r.repo, '-c', 'user.name=t', '-c', 'user.email=t@localhost', '-c', 'commit.gpgsign=false', ...a], { encoding: 'utf8' });
     g('checkout', '-q', '--detach', r.base);
     fs.writeFileSync(path.join(r.repo, 'method/skills/x/SKILL.md'), skillText('three'));
     assert.equal(g('commit', '-qam', 'the base moves').status, 0);
     const moved = g('rev-parse', 'HEAD').stdout.trim();
     const second = compare({ ...r, base: moved, work: path.join(work, 'same-2'), version: '1.2.3' });
-    assert.deepEqual([second.same, second.pair], [true, first.pair]);
+    assert.equal(second.same, true);
+  });
+
+  test('what main does not admit yet stops the pull request that brings it, never a later one that leaves it alone', { skip: !git }, () => {
+    const r = repository('repo-later', false, (put) => { put('method/skills/x/run.sh', 'env\n'); put('method/skills/z/SKILL.md', skillText('z', 'newkey: x\n')); });
+    const at = (/** @type {string} */ name, /** @type {string} */ base, /** @type {string} */ head) => compare({ ...r, base, head, work: path.join(work, name), version: '1' });
+    assert.throws(() => at('later-1', r.base, r.head), /^Error: head: /);
+    fs.writeFileSync(path.join(r.repo, 'README.md'), 'docs\n');
+    const g = (/** @type {string[]} */ ...a) => spawnSync(/** @type {string} */ (git), ['-C', r.repo, '-c', 'user.name=t', '-c', 'user.email=t@localhost', '-c', 'commit.gpgsign=false', ...a], { encoding: 'utf8' });
+    g('add', '-A');
+    assert.equal(g('commit', '-qm', 'docs only').status, 0);
+    assert.equal(at('later-2', r.head, g('rev-parse', 'HEAD').stdout.trim()).same, true);
   });
 
   test('the key of a pair changes with a text, a case and the version, and with nothing else', { skip: !git }, () => {
@@ -355,7 +366,7 @@ fs.writeFileSync(a[a.indexOf('--json') + 1], JSON.stringify({ costUsd: 1, cases:
     assert.match(one, /^[0-9a-f]{16}$/);
     assert.equal(key(), one);
     assert.notEqual(key({ version: '1.2.4' }), one);
-    assert.notEqual(key({ head: r.base }), one);
+    assert.equal(key({ head: r.base }), '');
     fs.writeFileSync(path.join(r.root, CASES, 'a', 'prompt.md'), 'ANOTHER\n');
     assert.notEqual(key(), one);
   });

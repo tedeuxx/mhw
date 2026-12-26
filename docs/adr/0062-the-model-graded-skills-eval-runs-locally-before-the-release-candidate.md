@@ -226,7 +226,8 @@ and about 3 in 1,000 with six.
 | never | always |
 
 **Limits.** The table reads each run as passed or failed; real scores have parts. The scores behind it came from the model that was the default that day, which was not
-recorded, so they are to be measured again on the named one. A comparison is estimated at about USD 11 at list price, twice the measured cost of three runs. **A small loss passes.** The rules of the
+recorded, so they are to be measured again on the named one. A comparison is estimated at about USD 11 at list price, twice the measured cost of three runs. **A small loss passes.** Any edit of a skill or an agent, and taking in a base that changed one, makes a new pair and a new draw,
+so a red can be left by a change that repairs nothing: the reviewers see the earlier red on the pull request's commits, and nothing else holds it. The rules of the
 brief (`global/AGENTS.md`) are not a skill or an agent, so a change of the brief starts nothing. A force-push that drops the commit with the result drops the result. Any workflow of this repository can post a status, as with
 `review/*`. The status is not required yet: that is a change of the ruleset, for after the new version has run from `main`.
 

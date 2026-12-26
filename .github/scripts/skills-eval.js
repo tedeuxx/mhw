@@ -187,17 +187,26 @@ function mergeBase(git, repo, base, head) {
   return p.stdout.trim();
 }
 
+/** Whether two commits hold the same skills and agents, as git compares them. @param {string} git @param {string} repo @param {string} a @param {string} b */
+function sameMethod(git, repo, a, b) {
+  const p = spawnSync(git, ['-C', repo, 'diff', '--quiet', '--no-ext-diff', a, b, '--', TREE + 'skills', TREE + 'agents']);
+  if (p.status !== 0 && p.status !== 1) throw new Error('the two versions could not be compared');
+  return p.status === 0;
+}
+
 /**
  * Stage both versions and name their pair: the two texts, the cases and everything that the result depends on.
  * @param {{ root: string, repo?: string, work: string, head: string, base: string, version: string }} input
  *   root holds the cases and repo the commits: the same checkout, except in the suite
- * @returns {Plan}
+ * @returns {Plan} with no pair, and nothing staged, when neither a skill nor an agent changed
  */
 export function compare({ root, repo = root, work, head, base, version }) {
   const git = onPath('git', process.env);
   if (!git) throw new Error('git is needed');
   const from = mergeBase(git, repo, base, head);
   fs.mkdirSync(work, { recursive: true });
+  // Before staging: what main does not admit yet, already merged into the base, is no fault of a pull request that leaves it alone.
+  if (sameMethod(git, repo, from, head)) return { version, cases: [], same: true, pair: '' };
   for (const [name, sha] of /** @type {const} */ ([['head', head], ['base', from]])) {
     try {
       stagePlugin(methodOf(git, repo, sha), root, path.join(work, name));
