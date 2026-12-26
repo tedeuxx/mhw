@@ -1,4 +1,4 @@
-// agent-review (ADR-0079): the workflow that must stay silent without the owner's token, never show it to a pull request, and
+// agent-review (ADR-0081): the workflow that must stay silent without the owner's token, never show it to a pull request, and
 // never clear a merge. Claude Code is a stand-in here; no test calls a model. The trial of the installed version runs in the workflow.
 import '../helpers/isolate.js';
 import { test, describe, after } from 'node:test';

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// agent-review (ADR-0079): the method's reviewers, quality-assurance and harness-engineer, as jobs on GitHub Actions that the owner can watch.
+// agent-review (ADR-0081): the method's reviewers, quality-assurance and harness-engineer, as jobs on GitHub Actions that the owner can watch.
 // The workflow .github/workflows/agent-review.yml runs these steps, always from the default branch's copy:
 //
 //   lookup    may this run review, and with which agents? It posts `running` on the head. No model, no Claude token.

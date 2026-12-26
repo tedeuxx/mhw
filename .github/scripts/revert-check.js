@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// revert-check (ADR-0079): do this pull request's own tests notice when its change is taken back?
+// revert-check (ADR-0081): do this pull request's own tests notice when its change is taken back?
 //
 // For each file that the pull request changes, outside test/ and docs/, it puts back that one file as the base has it, runs the test
 // files that the pull request changes, and restores it. `noticed` means that at least one of them went red. `NOT NOTICED` means that

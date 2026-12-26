@@ -1,4 +1,4 @@
-// revert-check (ADR-0079): it must tell a change that a test asserts from one that none does, and leave the checkout as it found it.
+// revert-check (ADR-0081): it must tell a change that a test asserts from one that none does, and leave the checkout as it found it.
 import '../helpers/isolate.js';
 import { test, describe, after } from 'node:test';
 import assert from 'node:assert/strict';
