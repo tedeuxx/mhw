@@ -317,9 +317,9 @@ docker (`CONTAINER_RUNTIME`).
    its head. *An instruction; nothing reads it.*
 
    **On this repository, ask him for the comment, not for the merge.** `APPROVE-PENDING-HUMAN` leaves
-   `review/quality-assurance` red, the `main` ruleset requires it, and no bypass is declared
+   `review/quality-assurance` red, the `main` ruleset requires it, and that ruleset has no bypass
    ([the owner's decision](https://github.com/tedeuxx/phw/issues/607#issuecomment-8102662565)). So
-   once the live ruleset matches the declaration, GitHub refuses his own merge at that verdict. His comment
+   GitHub refuses his own merge at that verdict. His comment
    works: the re-verdict turns the status green. *Read from the rules; no such refusal has been seen.*
 3. `version-main` tags the merge commit with the version it carries and creates the published GitHub Release
    in the same CI job, with `src/commands/release-bump.js tag`. It pushes that tag and never a branch, with
@@ -327,12 +327,11 @@ docker (`CONTAINER_RUNTIME`).
    bumped by the label, or when that tag is at another commit. Both workflows read the label the PR carries
    when they run. A label edited after the merge therefore never changes the version: it makes a run refuse
    until the label is put back. Tag-triggered downstream workflows are not
-   assumed: the Actions token normally does not trigger them. The `main` ruleset is declared with no
+   assumed: the Actions token normally does not trigger them. The `main` ruleset has no
    bypass ([the owner's decision](https://github.com/tedeuxx/phw/issues/607#issuecomment-8102662565),
-   2026-12-26), and the release needs none. A direct push to `main`, and a merge with a required check
-   missing, `gh pr merge --admin` included, are then refused to everyone, the owner's admin account that
-   agents share included (neither refusal has been seen yet). **The live ruleset is the owner's to edit**: until he
-   does, it still lets the repository admin role merge a pull request past the checks. Read which holds with
+   removed from the live ruleset on 2026-12-26), and the release needs none. A direct push to `main`, and a merge with a required check
+   missing, `gh pr merge --admin` included, are refused to everyone, the owner's admin account that
+   agents share included (neither refusal has been seen yet). Read the live state with
    `gh api repos/tedeuxx/phw/rulesets/30509611 --jq .bypass_actors`; `[]` means no bypass. **If a required
    check can never report**, for example because `review-status.yml` is broken on `main`, only the owner can
    unblock the merge, by editing the ruleset.

@@ -154,7 +154,7 @@ merge, with its version workflow green).
   touches `.github/`, a harness path, so it needs the lens: that is review, not a mechanism.
 - **By bypass.** ~~On `main` the repository admin role bypasses the ruleset, and the owner's account,
   which every agent uses, is that role: `gh pr merge --admin` would merge past it. Not doing so is an
-  instruction. `rc/next` has no bypass.~~ Neither ruleset is declared with one *(2026-12-26; see the
+  instruction. `rc/next` has no bypass.~~ Neither ruleset has one *(2026-12-26; see the
   amendment of that date)*. The same account can still edit a ruleset; not doing so is an instruction.
 
 So the rulesets hold against an honest mistake and a skipped step, not against an actor with write
@@ -319,8 +319,9 @@ run; the statuses are then wrong only if a run that saw the change posts before 
 remove it now, over removing it after one more release and over keeping it.
 
 **Decision.** The `delivery: main` ruleset is declared with `bypass_actors: []`, like `rc/next`, and the schema
-refuses any bypass actor on either. The live ruleset changes only when the owner edits it. Until this record's
-declaration matched, applying the file again would have brought the bypass back.
+refuses any bypass actor on either. The owner removed it from the live ruleset (30509611) on the same day; read through the
+API after it, `bypass_actors` is empty and the four rules are unchanged. Applying the old file again would have brought
+the bypass back.
 
 **Why.** The bypass served the job that pushed the version bump, and since 2026-12-23 no job does. v12.1.0
 was released [without using it](https://github.com/tedeuxx/phw/issues/607#issuecomment-8077849149). What it still did
