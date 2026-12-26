@@ -6,18 +6,21 @@ interview, not an assessment of his expertise or a new permission policy.
 
 ## Start from the existing experience
 
-The skills repository's README separates **solution**, **customization** and **runtime**. Its opening
-sections describe the site as a consumer, the plugin as reusable agent configuration, and Claude Code
-as the runtime. That is the foundation here; the workstation repository adds the personal policy
-and configuration source that applies across projects and runtimes.
+As read on 2026-10-02, the skills repository's README separated **solution**, **customization** and
+**runtime**: the site as a consumer, the plugin as reusable agent configuration, and Claude Code as the
+runtime. That separation is the foundation here. The working method has since moved into this repository:
+its agents and skills, the owner's commands included, are edited only in [`method/`](../method/README.md)
+([ADR-0032](adr/0032-this-repository-is-the-single-source-of-the-working-method.md)), beside the personal
+policy and configuration that apply across projects.
 
 | Term | Meaning in this setup | Concrete example |
 | --- | --- | --- |
 | Model | The inference engine used by a session | A selected provider model and its reasoning-effort setting |
 | Harness | The software around the model that manages sessions, context, tool execution and permissions | Claude Code CLI; desktop agent surfaces must be checked by mode |
 | Harness customization | Instructions and configuration that shape how that runtime works | Briefs, skills, commands, personas, hook registrations, MCP definitions, permissions and defaults |
-| Plugin | A distribution package for related customizations | `tadeumendonca-skills` |
-| Project | The actual work and its local constraints | `tadeumendonca-io`, a consumer of the plugin |
+| Working method | The agents, skills and delivery workflow that projects share | [`method/`](../method/README.md) in this repository, its single source ([ADR-0032](adr/0032-this-repository-is-the-single-source-of-the-working-method.md)) |
+| Plugin | A distribution package for related customizations | A package of skills, agents and hooks added to Claude Code; it carries customizations and need not be their source |
+| Project | The actual work and its local constraints | `tadeumendonca-io`, the owner's site |
 | Workstation profile | Personal preferences, protections and defaults intended to follow the owner between projects | This repository's global policy and owner overlay |
 | Session | One effective combination of runtime, model, loaded instructions, tools and permissions | A fresh session used to verify the installed configuration |
 
@@ -29,9 +32,9 @@ Changing the model does not migrate the surrounding tools, permissions or workfl
 - **Briefs and steering** supply instructions and context. Loading them does not prove obedience.
 - **Skills** package reusable knowledge or procedures. Discovery, invocation and successful execution
   are separate events.
-- **Commands** give the human a repeatable entry point into a procedure. The skills repository has
-  command files for autonomy, blueprint and sprint activities; native invocation syntax and transport
-  still depend on the destination harness.
+- **Commands** give the human a repeatable entry point into a procedure. Here a command is a skill in
+  `method/skills/` that declares `user-invocable: true`, such as `/autonomy` and `/blueprint`; native
+  invocation syntax and transport still depend on the destination harness.
 - **Personas/subagents** separate responsibilities and context. A role description does not itself
   establish a tool permission or enforce reviewer independence.
 - **MCPs** expose integration capabilities. A connected server does not authorize every operation.
@@ -44,16 +47,16 @@ Changing the model does not migrate the surrounding tools, permissions or workfl
 
 | Repository | Responsibility | What should not be copied into it automatically |
 | --- | --- | --- |
-| This workstation repository | Personal policy, conversation preferences, integration source, authorization intent, session defaults and installers | A project's whole delivery process or account credentials |
-| `tadeumendonca-skills` | Reusable engineering knowledge, commands, roles and delivery workflow | Personal account state or a weaker personal protection floor |
+| This workstation repository | Personal policy, conversation preferences, integration source, authorization intent, session defaults and installers; and the working method in `method/`: reusable engineering knowledge, commands, roles and delivery workflow ([ADR-0032](adr/0032-this-repository-is-the-single-source-of-the-working-method.md)) | Rules that belong to one project, or account credentials |
+| `tadeumendonca-skills` | A mirror of the method in plugin form that nobody installs; it is not a source, and the method is not edited there | Personal account state or a weaker personal protection floor |
 | `tadeumendonca-io` | Product requirements, project instructions, validation and deployment constraints | A second independently maintained copy of the personal profile |
 
 These are configuration responsibilities, not a claim about native precedence. Actual precedence,
 hook execution and protection against project overrides must be established per harness.
 
 Borrow the references' patterns: explicit responsibility, one owner decision at a time, reusable
-procedures, review distinct from CI, and truthful evidence levels. Do not automatically import their
-engineering workflow into every personal task. This repository's current privacy and protection
+procedures, review distinct from CI, and truthful evidence levels. Do not automatically apply an
+engineering workflow to every personal task. This repository's current privacy and protection
 rules remain authoritative when a reference uses a different policy.
 
 ## What alignment means
