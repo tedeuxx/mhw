@@ -201,9 +201,12 @@ All of it is *written and tested*:
   [cloud environment runbook](docs/runbooks/cloud-environment.md) with its canary (#581), installs
   Node.js 26 and links `node` and `mhw` onto the session PATH, then runs the one install line. The install
   line ran in the `Code` environment on v11.1.0, v11.2.0 and v11.4.0 (installed, recorded from fresh
-  sessions on [#680](https://github.com/tedeuxx/mhw/issues/680) and #711). The block as written here is
+  sessions on [#680](https://github.com/tedeuxx/mhw/issues/680) and #711). ~~The block as written here is
   not in the environment yet; it ran once in a throwaway Ubuntu container and once in a cloud VM, with
-  throwaway directories.
+  throwaway directories.~~ *(Amended 2026-12-26:)* The `Default` environment has held the runbook's block since
+  2026-12-26, and it installed v12.1.0 in a fresh project thread there
+  ([record](https://github.com/tedeuxx/mhw/issues/581#issuecomment-8094924195)). What it protects depends on the
+  kind of session ([#798](https://github.com/tedeuxx/mhw/issues/798)).
 
 The per-control record, per agent harness, operating system and evidence level, is
 [Current state](#current-state) below.
