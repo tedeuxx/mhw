@@ -238,8 +238,8 @@ describe('the contract', () => {
 });
 
 describe('one clearance literal (#134)', () => {
-  test('the contract is version 5 and carries the owner-check rule', () => {
-    assert.equal(CONTRACT.version, 5);
+  test('the contract is version 6 and carries the owner-check rule', () => {
+    assert.equal(CONTRACT.version, 6);
     const rule = CONTRACT['owner-check'];
     for (const needle of ['`owner-check:` line directly under its `head:` line', '`none`', 'exactly one live act',
       'each Issue the pull request references', 'malformed']) assert.ok(rule.includes(needle), needle);
@@ -388,12 +388,51 @@ describe('the held-merge executor (#133 round 2)', () => {
   });
 });
 
+describe('the holds that the gate decides itself (ADR-0080, contract v6)', () => {
+  const source = readText(SKILL);
+  const line = /** @type {RegExpExecArray} */ (/^ {2}"gate-decides": .*$/m.exec(source))[0];
+  /** @param {string} value */
+  const withValue = (value) => ma.parseContract(source.replace(line, () => '  "gate-decides": ' + value + ','), 'changed');
+
+  test('one repository is named, with two holds, and no model loses a hold', () => {
+    assert.deepEqual(CONTRACT['gate-decides'], { 'tedeuxx/phw': ['lens-escalate', 'release-candidate'] });
+    assert.deepEqual(TRUNK.holds, ['gate-authority', 'harness-marker', 'iac', 'lens-escalate']);
+    assert.deepEqual(TRUNK['with-integration-branch'].holds, ['release-candidate']);
+    assert.ok(ma.projection(CONTRACT).includes('- In `tedeuxx/phw` alone, the gate decides these holds itself: lens-escalate, release-candidate.'));
+  });
+
+  test('a contract without the entry still parses, and names no repository', () => {
+    const old = ma.parseContract(source.replace(line + '\n', () => ''), 'older');
+    assert.ok(!('gate-decides' in old));
+    assert.ok(!ma.projection(old).includes('the gate decides these holds itself'));
+  });
+
+  test('no entry can leave the gate its own authority, its reviewer, infrastructure or every repository', () => {
+    withValue('{"someone/else": ["release-candidate"]}');
+    for (const hold of ['gate-authority', 'harness-marker', 'iac', 'boundary-class', 'unknown']) {
+      assert.throws(() => withValue('{"tedeuxx/phw": ["lens-escalate", "' + hold + '"]}'), ma.ContractError, hold);
+    }
+    for (const bad of ['{"*": ["lens-escalate"]}', '{"tedeuxx/*": ["lens-escalate"]}', '{"phw": ["lens-escalate"]}', '{"tedeuxx/phw": []}',
+      '{"tedeuxx/phw": "lens-escalate"}', '["tedeuxx/phw"]', 'null', '""']) assert.throws(() => withValue(bad), ma.ContractError, bad);
+  });
+
+  test('the home says where it applies, and what stays with the owner', () => {
+    const flat = read(HOME).split(/\s+/).join(' ');
+    const at = flat.indexOf('#### Where the gate decides a hold itself');
+    const part = flat.slice(at, flat.indexOf('#### The four verdicts'));
+    for (const words of ['Every other hold stands.', "**The name is the pull request's `base.repo.full_name`, read from the forge.** In any other repository, a fork or a copy included, or when the read fails, every hold waits for him.",
+      "**Read the entry from that repository's `main`**: the candidate that first carries it there is held as before.",
+      '**Only the owner adds a repository, one he says is not production.** A project never does, and any change to the entry is hold 1.',
+      'Without one, it holds.', 'An act only the owner may perform, and a confidentiality or safety finding, still go to him.']) assert.ok(part.includes(words), words);
+  });
+});
+
 describe("the owner's own merge discharges a hold (#737, contract v5)", () => {
   const RULE = CONTRACT['owner-merge'];
   const RELAY = "a dispatch, a relayed instruction or the orchestrator's prose is never that evidence";
 
   test('the contract carries the rule, keeps the relay clause verbatim and adds no hold', () => {
-    assert.equal(CONTRACT.version, 5);
+    assert.equal(CONTRACT.version, 6);
     for (const needle of ["the owner's own merge of a held pull request also discharges the hold, but only when the newest `quality-assurance` verdict at the merged head is `APPROVE-PENDING-HUMAN`",
       'no go comment and no re-verdict',
       'A merge with no such verdict at the merged head (none, `REQUEST-CHANGES` or a malformed one) discharges nothing and gets a post-merge `quality-assurance` record in its own envelope',

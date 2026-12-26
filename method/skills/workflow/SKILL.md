@@ -206,7 +206,7 @@ meeting, or put any question, decision or action to the owner.**
 
 **An act that only the owner may perform, a lens `ESCALATE`, and a confidentiality or safety finding always reach him**,
 whatever else happens, and whether or not that skill loads. A confidentiality or safety finding never goes in a tracker
-comment.
+comment. The one exception is an `ESCALATE` that the gate decides (`github`, *Where the gate decides a hold itself*).
 
 ## Session-start and end-of-turn checks
 

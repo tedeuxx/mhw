@@ -34,6 +34,10 @@ const PRECEDENCE = pyI(String.raw`\bthis file wins\b`, 'u');
 const MERGE_AUTHORITY = pyI('merge[- ]authority', 'u');
 const VERDICT_EDGE = (/** @type {string} */ v) => new RegExp('(?<![A-Z-])' + v.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`) + '(?![A-Z-])', 'u');
 
+/** The only holds that `gate-decides` may leave to the gate: never its own authority, its reviewer or infrastructure. */
+const GATE_DECIDABLE = ['lens-escalate', 'release-candidate'];
+const FULL_NAME = /^[A-Za-z0-9][A-Za-z0-9-]*\/[A-Za-z0-9._-]+$/;
+
 export class ContractError extends Error {}
 
 /** @typedef {Record<string, any>} Contract */
@@ -154,6 +158,22 @@ function checkOptional(c, where) {
   }
 }
 
+/**
+ * `gate-decides` (contract v6), optional: a repository's full name, and the holds that the gate decides there.
+ * @param {Contract} c @param {string} where
+ */
+function checkGateDecides(c, where) {
+  if (!Object.hasOwn(c, 'gate-decides')) return;
+  const named = c['gate-decides'];
+  if (!isDict(named)) throw new ContractError(where + ': gate-decides must map a repository to its holds');
+  for (const [repo, holds] of Object.entries(named)) {
+    if (!FULL_NAME.test(repo)) throw new ContractError(where + ': gate-decides names no single repository: ' + repo);
+    if (!Array.isArray(holds) || !holds.length || !holds.every((h) => GATE_DECIDABLE.includes(h) && pyIn(h, c.holds))) {
+      throw new ContractError(where + ': gate-decides may leave the gate only ' + GATE_DECIDABLE.join(' and ') + ', in ' + repo);
+    }
+  }
+}
+
 /** One model's keys, verdict mappings and holds, its integration-branch variant included. @param {string} name @param {any} m @param {Contract} c @param {string} where */
 function checkModel(name, m, c, where) {
   for (const key of ['executor', 'safe', 'boundary', 'holds', 'on-hold', 'hold-executor', 'executor-blocked', 'changes']) {
@@ -186,6 +206,7 @@ function checkModel(name, m, c, where) {
 export function parseContract(text, where = 'the contract') {
   const c = load(text, where);
   checkOptional(c, where);
+  checkGateDecides(c, where);
   for (const [name, m] of Object.entries(c.models)) checkModel(name, m, c, where);
   return c;
 }
@@ -240,6 +261,9 @@ function modelLine(name, m, c) {
 export function projection(c, skill = SKILL) {
   const out = [PROJECTION_BEGIN + ' v' + pyD(c.version) + ': generated from the ' + skill + ' skill; do not edit by hand -->'];
   for (const name of Object.keys(c.models)) out.push(modelLine(name, c.models[name], c));
+  for (const [repo, holds] of Object.entries(c['gate-decides'] || {})) {
+    out.push('- In `' + repo + '` alone, the gate decides these holds itself: ' + holds.join(', ') + '.');
+  }
   if (c['owner-evidence']) out.push('- Owner-dependent criteria: ' + pyStr(c['owner-evidence']) + '.');
   if (c['owner-check']) out.push('- Owner check: ' + pyStr(c['owner-check']) + '.');
   if (c['owner-merge']) out.push('- Owner merge: ' + pyStr(c['owner-merge']) + '.');

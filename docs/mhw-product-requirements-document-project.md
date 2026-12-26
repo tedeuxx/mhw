@@ -76,7 +76,7 @@ loosens. The owner's words (translated) and where each was decided:
 | 3 | That covers slices into `rc/next` and the release candidate into `main` | «QA mergeia tudo» | same |
 | 4 | The criteria are written in the Definition of Ready, the Definition of Done and the Issue | "the criteria must be clear in DoR, DoD, Issue" | [#682](https://github.com/tedeuxx/mhw/issues/682#issuecomment-7869157352) |
 | 5 | The CI regression stack is required for every merge, with no bypass | "the CI regression stack must always be required" | same |
-| 6 | A release candidate merges on its own when low risk; a high-risk one waits for his go (ADR-0015) | «Regra de risco» | [#682](https://github.com/tedeuxx/mhw/issues/682#issuecomment-7869154185) |
+| 6 | A release candidate merges on its own when low risk; ~~a high-risk one waits for his go (ADR-0015)~~ *(2026-12-26, [ADR-0080](adr/0080-the-gate-decides-releases-and-lens-escalations-in-this-repository.md): in this repository the gate decides a high-risk one too)* | «Regra de risco» | [#682](https://github.com/tedeuxx/mhw/issues/682#issuecomment-7869154185) |
 | 7 | High risk: `semver:major`, or a change to the deny floor, the hooks, the global brief, the admin installer or the merge route itself | «Major ou proteção» | this interview |
 | 8 | Each agent and profile acts only inside its mandate | "the agents/profiles have clear mandates" | [#682](https://github.com/tedeuxx/mhw/issues/682#issuecomment-7869162358) |
 | 9 | A project may override the method rules, never loosen the firewall | «Só método» | [#682](https://github.com/tedeuxx/mhw/issues/682#issuecomment-7869178333) |
@@ -741,7 +741,7 @@ as subagents.
 | 2. Requirements document | The agreed target behaviour and why, versioned as `<repo>-product-requirements-document-<subject>.md`. | `/new-prd` (~~`/new-idea`~~, writes it) | tech-lead | documentation-standard |
 | 3. Issues | The document is cut into vertical slices with acceptance criteria and blocking order; each slice must clear the definition of ready. | `/prd-to-issues` (~~`/idea-to-issues`~~) | agents-lead, tech-lead, product-lead | definition-of-ready |
 | 4. Build and gate | The loop takes ready Issues one at a time; a builder implements with tests and checks itself; one gate verifies against the definition of done and the quality thresholds. | `/autonomy on` · `off` · `status` | scrum-master (orders), developer or agents-lead (builds), content-writer and content-reviewer (published text), quality-assurance (gate) | agents-configuration, shell, definition-of-done, quality-gates, published-voice |
-| 5. Release | Slices accumulate on `rc/next`. `quality-assurance` also merges the release-candidate pull request to `main`; only a high-risk one waits for the owner. Its merge cuts a numeric SemVer release through CI, and the session reports the release link only once it is verified. | none (automatic) | quality-assurance; the owner when the risk is high | scm, ci |
+| 5. Release | Slices accumulate on `rc/next`. `quality-assurance` also merges the release-candidate pull request to `main`; ~~only a high-risk one waits for the owner~~ a high-risk one too ([ADR-0080](adr/0080-the-gate-decides-releases-and-lens-escalations-in-this-repository.md)). Its merge cuts a numeric SemVer release through CI, and the session reports the release link only once it is verified. | none (automatic) | quality-assurance; the owner when the risk is high | scm, ci |
 
 ### Delivery route: slices into `rc/next`, only the release candidate into `main`
 
@@ -913,7 +913,7 @@ barrier of the proposed managed workstation."
 | Picker behaviour | Instruction in the owner overlay only: one question per message, a stem of at most 280 characters, reasoning in a linked artifact; a decision gets three options (one extreme, the opposite extreme, the middle ground); no hook | Decided 2026-10-05 (#60) |
 | Language | Portuguese with the owner; English for everything published | Decided 2026-10-05 (#60) |
 | Session-type intake | ~~Workspace brief instruction only; `workspace/session-policy.json` is the single source; the global brief keeps one generic sentence~~ Removed entirely: no hook, no command, no brief copy | Decided 2026-10-05 (#60) |
-| Merge authority | Agents merge slices into `rc/next` after the review gate; only the release-candidate PR to `main` waits for the owner, and since 2026-12-19 only a high-risk one | Decided 2026-10-05 (#60), amended 2026-12-19 (#699) |
+| Merge authority | Agents merge slices into `rc/next` after the review gate; only the release-candidate PR to `main` waits for the owner, and since 2026-12-19 only a high-risk one; since 2026-12-26 the gate decides that one too ([ADR-0080](adr/0080-the-gate-decides-releases-and-lens-escalations-in-this-repository.md)) | Decided 2026-10-05 (#60), amended 2026-12-19 (#699) and 2026-12-26 |
 | MCP definition renderer | Not part of the main line; it returns as a standard if use asks for it | Agreed |
 
 ## 5a. Documentation standards (user layer, every repository)

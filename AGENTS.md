@@ -134,14 +134,15 @@ between the two is a defect.
 ### Delivery contract
 
 - There is **no session-type intake**. A session starts on the owner's first prompt, with no picker and no startup hook.
-- **`quality-assurance` merges slices into `rc/next` and the release candidate into `main`; only a high-risk release
-  candidate waits for the owner.** A slice PR into `rc/next` merges, with a real merge commit, once its checks, the review gate
-  and any lens the change requires pass at its current head, on the written criteria only (DoR, DoD, the Issue). A release
-  candidate is high risk on `semver:major` or a change to the deny floor, the hooks, the global brief, the admin installer or
-  the merge route, per the `github` skill and `node .github/scripts/release-risk.js`; what it cannot compute is high. A
-  high-risk one merges only once the verdict cites the URL of his own comment giving the go,
-  or he merges it himself while the newest verdict is `APPROVE-PENDING-HUMAN` (the fallback is in `github`). Ask here
-  for the comment: the `main` ruleset has no bypass, so its rules refuse his merge at that verdict (not yet seen). An unmet criterion
+- **`quality-assurance` merges slices into `rc/next` and the release candidate into `main`, a high-risk one included; a
+  change that gives the gate more authority waits for the owner.** This repository is not a production environment, so the
+  contract's `gate-decides` leaves the release candidate and a lens's escalation to the gate (`github`, *Where the gate
+  decides a hold itself*). It counts as it stands on `main`: until a release carries it there, a high-risk candidate waits
+  for his comment. The other holds stand. A slice PR into `rc/next` merges, with a real merge commit, once its checks, the
+  review gate and any lens the change requires pass at its current head, on the written criteria only (DoR, DoD, the
+  Issue). The gate still classifies the candidate with `node .github/scripts/release-risk.js` and pastes the output. On a
+  hold that is the owner's, ask here for his comment, whose URL the verdict cites: neither ruleset has a bypass, so
+  GitHub's rules refuse his own merge while the verdict is `APPROVE-PENDING-HUMAN` (not yet seen). An unmet criterion
   is rework of the same Issue on the same PR, and every owner act is asked with its full URL. The install and canary after a
   release are his. A pause for questions publishes nothing.
 - Follow `workspace/README.md` and `workspace/session-policy.json`. The route is GitHub's own protection plus the `github`
@@ -153,7 +154,7 @@ between the two is a defect.
   `workspace/README.md`); a PR into `main` from any branch but `rc/next` is refused.
 - The executor merges with `gh pr merge N --merge --match-head-commit SHA`, or, where a cloud session refuses that,
   `gh api repos/O/R/pulls/N/merge -X PUT -f merge_method=merge -f sha=SHA`. The rulesets are active on
-  this repository. They do not hold the high-risk rule: it is an instruction nothing enforces.
+  this repository. They do not check who decides a hold: that is an instruction nothing enforces.
 - Never announce a release complete before the `post-merge` skill's proof holds (a successful version workflow, a newer published
   SemVer release containing the merge, and `delivery-ci` green on the merged head); report a blocker instead of calling local
   commits a delivery.

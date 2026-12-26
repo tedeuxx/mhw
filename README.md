@@ -260,9 +260,9 @@ that file. A project skill with the same name as a phw skill is ignored. What wo
 
 ```mermaid
 flowchart LR
-  W1["Idea"] --> W2["Requirements document"] --> W3["Issues"] --> W4["Build, gate, merge into rc/next"] --> W5{"Release candidate risk"}
-  W5 -- low --> W7["quality-assurance merges into main"]
-  W5 -- high --> W8["The owner's go: a cited comment, or his merge"] --> W7
+  W1["Idea"] --> W2["Requirements document"] --> W3["Issues"] --> W4["Build, gate, merge into rc/next"] --> W5{"Release candidate"}
+  W5 -- "low or high" --> W7["quality-assurance merges into main"]
+  W5 -- "more authority for the gate" --> W8["The owner's go: a cited comment"] --> W7
   W7 --> W6["Install and canary"]
   classDef owner fill:#CFE3F2,stroke:#0072B2,stroke-width:2px,color:#1d2228
   classDef agents fill:#CDEDE2,stroke:#009E73,stroke-width:2px,color:#1d2228
@@ -270,7 +270,7 @@ flowchart LR
   class W4,W5,W7 agents
 ```
 
-*Read left to right. Blue: the owner decides or acts. Green: the agents build, gate and merge each slice into `rc/next`, and `quality-assurance` merges the release candidate `rc/next` → `main` too (#699, PRD revision 5, decisions 2, 3 and 6). ~~The release candidate waits for the owner's explicit go~~ Only a high-risk candidate (`semver:major`, or a change to the deny floor, the hooks, the global brief, the admin installer or the merge route, computed by `node .github/scripts/release-risk.js`) waits for his go: ~~cited by URL~~ his own comment, cited by URL, or, since #737, his own merge while the gate's newest verdict at its head is `APPROVE-PENDING-HUMAN`, with no comment and no re-verdict; with no bypass on `main`, the rules refuse that merge in this repository (not yet seen), so here the go is the comment. The install and canary after a release are his.*
+*Read left to right. Blue: the owner decides or acts. Green: the agents build, gate and merge each slice into `rc/next`, and `quality-assurance` merges the release candidate `rc/next` → `main` too (#699, PRD revision 5, decisions 2, 3 and 6). ~~The release candidate waits for the owner's explicit go~~ Until a release carries [the owner's decision of 2026-12-26](docs/adr/0080-the-gate-decides-releases-and-lens-escalations-in-this-repository.md) to `main`, only a high-risk candidate (`semver:major`, or a change to the deny floor, the hooks, the global brief, the admin installer or the merge route, computed by `node .github/scripts/release-risk.js`) waits for his go: ~~cited by URL~~ his own comment, cited by URL, or, since #737, his own merge while the gate's newest verdict at its head is `APPROVE-PENDING-HUMAN`, with no comment and no re-verdict; with no bypass on `main`, the rules refuse that merge in this repository (not yet seen), so here the go is the comment. From then on the gate decides a high-risk one too, and a change that gives the gate more authority still waits for his cited comment. The install and canary after a release are his.*
 
 ## Current state
 
@@ -645,7 +645,8 @@ Every installation on the owner's machine is his act, in a fresh session.
   A record becomes `accepted` only when the owner ratifies it. The [index](docs/adr/README.md) lists
   each record's status and the owner asks still pending.
 - Slices merge into the integration branch `rc/next`, by an agent, after the review gate. An agent also
-  merges the release-candidate pull request `rc/next` → `main`; only a high-risk one waits for the owner. Every merge to `main` cuts a
+  merges the release-candidate pull request `rc/next` → `main`; ~~only a high-risk one waits for the owner~~ a high-risk one
+  too (ADR-0080). Every merge to `main` cuts a
   numeric SemVer tag and a GitHub Release through CI; that pull request carries exactly one
   `semver:major`, `semver:minor` or `semver:patch` label
   ([ADR-0002](docs/adr/0002-automatic-semver-cut-policy.md), [ADR-0021](docs/adr/0021-workspace-session-intake-and-ci-publication.md)).

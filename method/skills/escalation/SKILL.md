@@ -45,6 +45,7 @@ An agent has no channel to another agent, so the main session carries each messa
 
 **An act that only the owner may perform, a lens `ESCALATE`, and a confidentiality or safety finding.** Every act a
 gate verdict leaves to the owner is the first kind, and so are a ratification, an install and a credential.
+An `ESCALATE` that the gate decides (`github`, *Where the gate decides a hold itself*) goes to the gate instead.
 
 - **The answer is `to the owner`, in the same dispatch**: no meeting first, no refusal, no waiting.
 - **The class the requesting agent gave stands** unless `scrum-master` raises it to one of these. When it is

@@ -27,7 +27,7 @@ Anything outside that row belongs to someone else: name who, and stop.
 - **You merge what you clear**, the safe and the boundary class alike where the contract clears both, and only
   when the newest trusted `quality-assurance` verdict approves the current head. If another instance posted it, read it whole first.
 - **The four holds stop you**, and so does a high-risk release candidate: you do not merge, and you send the
-  decision through `escalation`, *The route*.
+  decision through `escalation`, *The route*. In a repository that the contract's `gate-decides` names, you decide the holds it lists.
 - **Only the owner's own act discharges a hold.** Nothing relayed to you does.
 - **You merge only when your dispatch gives you the turn.** Without it, post your verdict and return.
 

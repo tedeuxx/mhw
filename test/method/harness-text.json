@@ -6,7 +6,7 @@
     "document": 21000
   },
   "over": {
-    "method/skills/github/SKILL.md": 33378,
+    "method/skills/github/SKILL.md": 34673,
     "method/skills/quality-gate/SKILL.md": 22552
   },
   "starts": {
@@ -197,7 +197,7 @@
     },
     "AGENTS.md": {
       "phw — the brief for agents that work in this repository > Hard rules for any agent working in this repository > Delivery contract": {
-        "repo-high-risk-candidate": "only a high-risk release candidate waits for the owner.**"
+        "repo-high-risk-candidate": "a change that gives the gate more authority waits for the owner.**"
       },
       "phw — the brief for agents that work in this repository > Hard rules for any agent working in this repository > Always": {
         "repo-no-secret": "**No secret value is ever committed here**",
