@@ -3,6 +3,7 @@
 // package, off the hook path: test/deps-graph.test.js). install-admin.js re-exports every name here.
 // node: modules only.
 import os from 'node:os';
+import path from 'node:path';
 import { NAME } from './marker.js';
 
 export const DROPIN = '50-' + NAME + '.json';
@@ -33,6 +34,8 @@ export function targets(root) {
     switches: base + '/breaking-glass',
     claudeDir,
     claude: claudeDir + '/' + DROPIN,
+    // The baseline every developer gets, as Claude Code's managed CLAUDE.md: a session loads it before any other brief.
+    brief: path.posix.dirname(claudeDir) + '/CLAUDE.md',
     codex: root + '/etc/codex/requirements.toml',
     kiro: root + (darwin ? '/Library/Application Support/Kiro/managed-settings.json' : '/etc/kiro/managed-settings.json'),
   };

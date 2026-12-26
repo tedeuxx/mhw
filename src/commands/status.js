@@ -18,7 +18,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { NAME, MARKER, inHome, managedRoot, isFile, runLines, resolvePath, homeOf,
   readJson, get } from '../lib/readers/common.js';
-import { adminState, adminInstalled, adminPresent, adminStamp, adminReport, issues, leadingWord } from '../lib/readers/admin.js';
+import { adminState, adminInstalled, adminPresent, adminStamp, adminReport, carriesBaseline, issues, leadingWord } from '../lib/readers/admin.js';
+import { targets as adminTargets } from '../lib/admin-paths.js';
 import { readHooks, hooksText, hookNodeText, termListsState } from '../lib/readers/hooks.js';
 import { readSettings, enabledPlugins, methodState, permissionsText, adminModeText, unreadSources, PLUGIN_OFF, METHOD_PLUGIN } from '../lib/readers/settings.js';
 import { workspace } from '../lib/readers/workspace.js';
@@ -596,10 +597,10 @@ export function renderSummary(f, env) {
  */
 const slashed = (s) => s.replaceAll('\\', '/');
 
-/** Whether an installed brief carries the profile's own third-party rules. @param {string} file */
-function hasThirdParty(file) {
+/** Whether an installed brief was read and carries no third-party rules of its developer's. @param {string} file */
+function noThirdParty(file) {
   try {
-    return hasThirdPartyRules(fs.readFileSync(file, 'utf8'));
+    return !hasThirdPartyRules(fs.readFileSync(file, 'utf8'));
   } catch {
     return false;
   }
@@ -613,7 +614,9 @@ export function summariseProtections(lines, env) {
   let floor = 'not reported';
   for (const l of lines) if (l.startsWith('FLOOR   carried by: ')) floor = l.slice('FLOOR   carried by: '.length);
   // The baseline carries no rule on employers and clients: a brief with none is said, never left to be assumed.
-  const text = brief ? 'installed (an instruction)' + (Object.values(briefPaths(env)).some(hasThirdParty) ? '' : ', with NO third-party rules')
+  const inAdmin = carriesBaseline(adminTargets(managedRoot(env)).brief, fs.readFileSync(path.join(ROOT, 'global', 'AGENTS.md'), 'utf8'));
+  const where = inAdmin ? '; the baseline is in the admin layer, your profile in the user brief' : '';
+  const text = brief ? 'installed (an instruction)' + where + (Object.values(briefPaths(env)).some(noThirdParty) ? ', with NO third-party rules' : '')
     : 'NOT installed as this copy renders it';
   return { brief: text, floor, hooks: hooksText(readHooks(env)) };
 }

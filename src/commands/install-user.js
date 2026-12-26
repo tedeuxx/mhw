@@ -24,13 +24,14 @@ import { deriveStamp } from '../lib/user-layer.js';
 import { termLeftovers } from '../lib/term-leftovers.js';
 import { remote, WINDOWS_HOOKS_NOTE } from '../lib/environment.js';
 import { journaled } from '../lib/journal.js';
-import { adminInstalled, adminDropin, denyRules, permissionsSource } from '../lib/readers/admin.js';
+import { adminInstalled, adminDropin, carriesBaseline, denyRules, permissionsSource } from '../lib/readers/admin.js';
 import { adminFile, bypassOff, claudeComplete } from '../render/allow-list.js';
 // In process since #596 (ADR-0057): `mhw profile` and `mhw chrome-debugging` left the CLI.
 import { run as profileRun } from './profile.js';
 import { NO_THIRD_PARTY, hasThirdPartyRules } from '../lib/third-party.js';
 import { main as chromeMain } from '../render/chrome-debugging.js';
 import { homes } from '../render/method.js';
+import { targets as adminTargets } from '../lib/admin-paths.js';
 
 /** @typedef {Record<string, string | undefined>} Env */
 /** @typedef {{ out: (text: string | Buffer) => void, err: (text: string | Buffer) => void }} Io */
@@ -470,6 +471,10 @@ export function floorWords(floor) {
   return [...new Set(floor.filter((r) => r.startsWith('Bash(')).map((r) => r.slice(5, -1).split('*')[0].trim()))].filter(Boolean);
 }
 
+/** What the user brief says in place of the baseline. @param {string} managed */
+const profileOnly = (managed) => '# mhw profile brief\n\nThe baseline is the managed brief, `' + managed
+  + '`, which every session loads first. This file carries only\nwhat is the owner\'s own.\n\n';
+
 /**
  * The brief, the floor, the allow-list parse, the clipboard settings and the paste filter's command.
  * @param {Ctx} ctx @param {string} src @param {string} floorSrc @param {string} clipConfSrc
@@ -478,11 +483,16 @@ export function floorWords(floor) {
 function prepareTargets(ctx, src, floorSrc, clipConfSrc) {
   const { env, overlay } = ctx;
   const hasOverlayFile = (/** @type {string} */ f) => Boolean(overlay) && isFile(overlay + '/' + f);
-  // The brief: the generic source, then the overlay's fragment when there is one.
-  ctx.brief = Buffer.concat([fs.readFileSync(src), ...(hasOverlayFile('AGENTS.md') ? [fs.readFileSync(overlay + '/AGENTS.md')] : [])]);
+  // The brief: the baseline, then the overlay's fragment when there is one. The baseline stays out while the admin
+  // layer carries this same text, where no process running as the owner can change it and every session loads it.
+  const baseline = fs.readFileSync(src);
+  const managed = adminTargets(ctx.managedRoot).brief;
+  const inAdmin = process.platform !== 'win32' && carriesBaseline(managed, baseline.toString('utf8'));
+  ctx.brief = Buffer.concat([inAdmin ? Buffer.from(profileOnly(managed)) : baseline,
+    ...(hasOverlayFile('AGENTS.md') ? [fs.readFileSync(overlay + '/AGENTS.md')] : [])]);
   ctx.briefSha = sha256(ctx.brief);
   if (ctx.mode !== 'uninstall' && !hasThirdPartyRules(ctx.brief.toString('utf8'))) say(ctx, NO_THIRD_PARTY);
-  ctx.briefFrom = hasOverlayFile('AGENTS.md') ? 'global/AGENTS.md + overlay' : 'global/AGENTS.md';
+  ctx.briefFrom = [inAdmin ? 'the baseline in the admin layer' : 'global/AGENTS.md', ...(hasOverlayFile('AGENTS.md') ? ['overlay'] : [])].join(' + ');
   // The deny list: the whole of it for whoever compares or validates against it, and what this layer carries.
   let source;
   let floor;

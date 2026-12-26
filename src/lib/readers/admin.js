@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { NAME, MARKER, darwin, managedRoot, pathOf, exists, readJson, readText, baseName, isDict, unreadable } from './common.js';
+import { isManaged } from '../marker.js';
 import { isPyWs, loads } from '../py.js';
 import { readTextPy } from '../clean.js';
 
@@ -123,6 +124,19 @@ export function adminStamp(env) {
  */
 export function permissionsSource(root) {
   return JSON.parse(fs.readFileSync(path.join(root, 'global', 'permissions.json'), 'utf8'));
+}
+
+/** A brief mhw wrote, without its marker line and the blank line after it. @param {string} text */
+const briefBody = (text) => text.split('\n').slice(2).join('\n');
+
+/**
+ * Whether the admin layer already carries exactly this baseline: mhw's file, whatever its stamp. Only then may the
+ * user brief leave the baseline out; a file of someone else, or another release's text, keeps it in both.
+ * @param {string} file the managed CLAUDE.md (targets(root).brief) @param {string} baseline global/AGENTS.md
+ */
+export function carriesBaseline(file, baseline) {
+  const text = readText(file);
+  return text !== null && isManaged(text) && briefBody(text) === baseline;
 }
 
 // "Read(path)" or "Bash(command)": the two tools the list names. A rule of another shape is one Claude Code
