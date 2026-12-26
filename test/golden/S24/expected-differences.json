@@ -952,7 +952,7 @@
     ],
     "head": "(?<=^|\\n)(?:  \\| | {4})?NOTE    no third-party rules in the brief: phw does not know what you owe to employers and clients; write them in third-party\\.md, beside your profile\\.json\\n",
     "replace": "",
-    "why": "ADR-0077 (PR #799): a profile without third-party rules is said on every install, so the recorded output has one line fewer. test/install/install-user.test.js (9b4) holds the line and when it is printed; here only that exact line is allowed."
+    "why": "ADR-0077 (PR #799): a profile without third-party rules is said when install renders the brief, so the recorded output has one line fewer. test/install/install-user.test.js (9b4) holds the line and when it is printed; here only that exact line is allowed."
   },
   {
     "case": [

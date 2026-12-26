@@ -616,7 +616,6 @@
       "stamp-from-another-source",
       "stale-hooks-and-legacy-dropin",
       "package-layout",
-      "harnesses-settings-and-plugins",
       "method-duplicate",
       "models-policy"
     ],
