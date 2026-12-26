@@ -30,8 +30,8 @@ input=$(cat)
 if [ -n "$node" ]; then
   printf '%s' "$input" | "$node" "$@"
   code=$?
-  # A check ends with 0 or 2, also on an error of its own. With 1, this Node.js could not run it.
-  [ "$code" = 1 ] || exit "$code"
+  # A check ends with 0 or 2, also on an error of its own. Any other code means that this Node.js could not run it.
+  case $code in 0|2) exit "$code" ;; esac
 fi
 [ "$check" = guard ] || exit 0
 
@@ -41,6 +41,6 @@ if printf '%s' "$input" | sed 's/\\[nrt]/ /g' | grep -Eq -e "${start}sudo([^[:al
   -e "${start}rm( +-[^ ]+)* +(-[A-Za-z]*[rR]|--recursive)" \
   -e "${start}git [^|;&]*push[^|;&]* (-[A-Za-z]*f|--force|--mirror|[+])" \
   -e '(^|[^[:alnum:]_.])[.]env([^[:alnum:]_-]|$)'; then
-  echo '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Blocked by phw (reduced check, without Node.js): this call names a command or a file on the deny list. It was NOT run. Tell the owner what you needed."}}'
+  echo '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Blocked by phw (reduced check, without a working Node.js): this call names a command or a file on the deny list. It was NOT run. Tell the owner what you needed."}}'
 fi
 exit 0

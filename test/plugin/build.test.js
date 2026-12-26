@@ -111,13 +111,15 @@ test('without Node.js the worst calls are still refused, and the session start s
 test('a Node.js that cannot run the checks gives the rough reading, not a pass', { skip: !POSIX && 'POSIX' }, (t) => {
   const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'phw-oldnode-'));
   t.after(() => fs.rmSync(bin, { recursive: true, force: true }));
-  fs.writeFileSync(path.join(bin, 'node'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
   const run = (/** @type {string} */ check, /** @type {object} */ payload) => spawnSync('/bin/sh', [path.join(PLUGIN, 'scripts/run.sh'), check],
     { input: JSON.stringify(payload), encoding: 'utf8', env: { PATH: bin + ':/usr/bin:/bin', HOME: bin } });
   const call = (/** @type {string} */ command) => ({ tool_name: 'Bash', tool_input: { command } });
-  assert.equal(JSON.parse(run('guard', call('sudo id')).stdout).hookSpecificOutput.permissionDecision, 'deny');
-  for (const check of ['guard', 'push']) assert.deepEqual([run(check, call('ls')).status, run(check, call('ls')).stdout], [0, ''], check);
-  assert.match(run('where', { cwd: '/no/dir' }).stdout, /reduced: /);
+  for (const code of [1, 127]) {
+    fs.writeFileSync(path.join(bin, 'node'), '#!/bin/sh\nexit ' + code + '\n', { mode: 0o755 });
+    assert.equal(JSON.parse(run('guard', call('sudo id')).stdout).hookSpecificOutput.permissionDecision, 'deny');
+    for (const check of ['guard', 'push']) assert.deepEqual([run(check, call('ls')).status, run(check, call('ls')).stdout], [0, ''], check);
+    assert.match(run('where', { cwd: '/no/dir' }).stdout, /reduced: /);
+  }
 });
 
 test('the plugin has every skill and agent of the method but the ones left out, with their text and no unresolved token', () => {

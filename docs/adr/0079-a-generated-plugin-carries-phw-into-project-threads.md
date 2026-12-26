@@ -67,7 +67,7 @@ Option 1.
   with the native rules.
 - Bad: the rules can arrive after a session's first action, so a short text in the project's instructions is still useful.
 - Bad: where the hooks cannot read the checkout, a push is checked by its command text only, not by the commits it sends.
-- Measured in one project thread on 2026-12-26, with this plugin uploaded to the account: the rules were there before the first
+- Measured in one project thread on 2026-12-26, with this plugin, built with a profile, uploaded to the account: the rules and the profile were there before the first
   tool call, the 35 skills and 6 agents were listed, reading `.env`, `rm -rf` and a forced push were refused, and ordinary
   commands ran. claude.ai refused the first upload, because a description held `<` and `>`: a test now holds that.
 - Not measured: where a thread runs its hooks (the agent does not run in the machine that holds the checkout), the `ask` answer
