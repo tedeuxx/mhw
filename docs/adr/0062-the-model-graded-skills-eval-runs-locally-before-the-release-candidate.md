@@ -1,6 +1,6 @@
 # ADR-0062: The model-graded skills eval runs locally before the release candidate, and only informs
 
-- **Status:** ~~proposed~~ accepted; amended 2026-12-24: CI runs it, and a worse skill is red. ([#758](https://github.com/tedeuxx/mhw/issues/758); ratified by the owner on 2026-12-19, [«Roda no cloud»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870230847), with one change: `quality-assurance` runs the eval in a Claude Code cloud session before each release candidate and posts the result on its pull request, still informing only; whether it fits in the cloud VM is to measure, in [#699](https://github.com/tedeuxx/mhw/issues/699)). The rule is the owner's decision D1
+- **Status:** ~~proposed~~ accepted; amended 2026-12-24: CI runs it, and a worse skill is red; amended 2026-12-26: only when a skill or an agent changes, on a fixed sample, once for each pair of texts. ([#758](https://github.com/tedeuxx/mhw/issues/758); ratified by the owner on 2026-12-19, [«Roda no cloud»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870230847), with one change: `quality-assurance` runs the eval in a Claude Code cloud session before each release candidate and posts the result on its pull request, still informing only; whether it fits in the cloud VM is to measure, in [#699](https://github.com/tedeuxx/mhw/issues/699)). The rule is the owner's decision D1
   ([#531, 2026-11-20](https://github.com/tedeuxx/mhw/issues/531#issuecomment-7050884946)); ~~this record of it
   waits for his ratification.~~
 - **Deciders:** the owner, answering D1 on #531 with *"Local antes do RC"* ("Local, before the release
@@ -196,6 +196,39 @@ The one figure measured stays the bare case above, USD 0.02. The ceiling of USD 
 administer the repository, reaches the token. The text under test still steers the model, with no tool but Skill. A change to the workflow, the script, the renderer or a case acts only
 once it is on `main`, so a pull request that adds a front matter field is *not judged* until then. The check is in neither the rulesets nor `delivery-ci`: GitHub counts a skipped check as passed, so making it
 required waits for the token. The skills without a case are not evaluated.
+
+## Amendment 2026-12-26: only when a skill or an agent changes, on a fixed sample, and a result is final
+
+Two choices are the owner's, made on 2026-12-26 in the project's chat: the evals run **only when a rule or a skill changes**, and a case that gets
+worse **blocks at once**, rather than being repeated first or only reported. He left the sample and the limit to the builder. This amendment
+takes effect when the owner or the gate merges the pull request that carries it, and acts once it is on `main`.
+
+- **No change of a skill or an agent, no model.** The pull request's method is compared with that of its merge base, not with the tip of its
+  base branch, so what others merged since is not counted as its change. Equal texts are a success at once. Before this, 10 of the 15 finished runs counted on
+  2026-12-26 compared nothing and still cost about USD 2.85 each.
+- **Six runs of each case on each version, and worse is a loss of more than a third of the score.** Both numbers are fixed in the script before a
+  run is seen. It was three runs, with the same limit.
+- **A result is final for its pair of texts.** The status carries a key made from both texts, the cases, the versions and the numbers above. A pair that has a result on
+  any commit of the pull request keeps it, on a new push, after taking in the base and on a re-run. To pass after a red, change the text. Only
+  *not judged* runs again, and it is posted as an error of its own, never as a worse case.
+- **Both models are named**, so that a rollout is not read as a change of the text.
+
+**Why these numbers.** In 25 runs of 2026-12-26 (36 scores for each case), seven of the nine cases scored 1.00 every time. Two vary with no change of text:
+`quality-gate-prescribe-not-apply` (mean 0.90, from 0.56 to 1.00) and `quality-gate-private-material` (mean 0.94, from 0.83 to 1.00). One pull request had
+0.56 -> 1.00 and then 1.00 -> 0.56 on the same two texts. Drawing at random from those scores, a comparison with no real change is red about 5 times in 100 with three runs,
+and about 3 in 1,000 with six.
+
+| A rule that was always followed is now followed | red, simulated with six runs |
+| --- | --- |
+| 7 times in 10 | about 1 in 4 |
+| 5 times in 10 | about 2 in 3 |
+| 3 times in 10 | about 9 in 10 |
+| never | always |
+
+**Limits.** The table reads each run as passed or failed; real scores have parts. The scores behind it came from the model that was the default that day, which was not
+recorded, so they are to be measured again on the named one. A comparison is estimated at about USD 11 at list price, twice the measured cost of three runs. **A small loss passes.** The rules of the
+brief (`global/AGENTS.md`) are not a skill or an agent, so a change of the brief starts nothing. A force-push that drops the commit with the result drops the result. Any workflow of this repository can post a status, as with
+`review/*`. The status is not required yet: that is a change of the ruleset, for after the new version has run from `main`.
 
 ## Links
 
