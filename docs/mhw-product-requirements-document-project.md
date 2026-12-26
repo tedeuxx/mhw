@@ -432,7 +432,8 @@ His words are translated from Portuguese. Where the words are the option he pick
    not read it. The options are Claude Code on the machine, cloud sessions (a setup script to paste), Cowork (a plugin)
    and Chat (a text to paste). It is built with Cowork.
    Cowork alone must need no terminal, repository or administrator password. So its plugin is a base package (the common
-   rules, the hooks that Cowork accepts and the preferences), with the developer skills kept apart. Proposed, not
+   rules, the hooks that Cowork accepts, the preferences and the person's list of integrations from decision 77), with
+   the developer skills kept apart. Proposed, not
    settled by the owner: this version proves adoption by another developer, and adoption by someone who does not
    program comes in the next one.
 8. **A claude.ai project thread gets none of the protections** when measured
