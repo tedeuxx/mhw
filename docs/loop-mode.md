@@ -8,26 +8,29 @@ loop-mode-enum: scrum kanban
 loop-mode-repos: tedeuxx/phw
 ~~wip: 1~~
 
-This repository is a **consumer** of the `tadeumendonca-skills` plugin's loop: the ~~five~~ four
-declaration lines above follow that plugin's `docs/loop-mode.md` parsing contract (column 0), of which
-`skills/autonomy/SKILL.md` reads `loop-mode:` ~~and `wip:`~~; the other three are carried for parity with
-the plugin's record and `skills/autonomy/SKILL.md` reads none of them. **The `wip:` line is retired
-(2026-10-19, #216, the owner's decision):** it is struck at column 0, so a `^wip: ` read finds nothing,
-and no method file reads it any more. Development runs one issue per git worktree with no count; reviews
-run in parallel and merges one at a time (the method's `workflow` skill, *The loop-mode contract*, rules 5 to 7). The plugin's `<!-- loop-mode-contract -->` block in its own
-`CLAUDE.md` governs what a mode may vary — this file declares a value and decides nothing. ~~Under
-`kanban` the pool is open issues labelled `loop` (or `product`) **and** `ready`, ordered FIFO within
-that partition; no milestone is consulted and none of the rites runs.~~ This repository's drain is
-**intended** to be independent of the owner's other two repositories, and `loop-mode-repos` names this
-repository alone ~~— but nothing in the plugin reads that field: `skills/autonomy/SKILL.md` tells the session
-to read the record in BOTH repositories and stop on a disagreement, and the sibling records say
-`scrum`. A drain that follows the command literally will halt on that mismatch; treating this
-repository as independent depends on the session scoping that instruction to this repository, and
-nothing checks it~~. *Amended 2026-11-20 (#522): the method's `autonomy` command and `sprint-planning`
-skill now read `loop-mode-repos` and scope their loop-mode read and their pool to the repositories it
-names, so a drain or a planning run here reads this record alone. That is an instruction those files
-carry; nothing mechanical checks it.* ~~`wip: 1` means one slice in development at a time, and nothing mechanical enforces
-it.~~ Nothing mechanical enforces the worktree rule or the turn to merge either.
+This file records which loop mode is in force here, and decides nothing else. The working method lives in this
+repository, under `method/`: its agents in `method/agents/` and its skills in `method/skills/`
+([ADR-0032](adr/0032-this-repository-is-the-single-source-of-the-working-method.md)). The
+[`workflow`](../method/skills/workflow/SKILL.md) skill, *The loop-mode contract*, says what a mode may vary, and the
+[`autonomy`](../method/skills/autonomy/SKILL.md) skill runs the loop in that mode. A declaration line counts only at
+column 0 (`grep -m1 '^loop-mode: '`), so a struck line is history. The skills that name the line they read:
+
+- `loop-mode:` is read by `autonomy`, `backlog-grooming`, `github-milestones`, `new-issue` and `sprint-planning`.
+- `loop-mode-repos:` is read by the same five and by `sprint-retrospective`. It names the repositories that a drain or
+  a planning run covers, and here that is this repository alone.
+- `loop-mode-since:` is read by none. `sprint-planning` sets its date when a planning changes the mode.
+- `loop-mode-enum:` is read by none. It lists the values the mode can take.
+
+`workflow` and `sprint-coordination` send the reader to this file for the mode, and name no line.
+
+The `wip:` line is retired (2026-10-19, #216, the owner's decision), and no skill reads it. Development runs one Issue
+per git worktree with no count; reviews run in parallel and merges one at a time (the same contract, rules 5 to 7).
+Nothing mechanical enforces the worktree rule or the turn to merge.
+
+**Correction, 2026-12-26 (#803):** the dated section below is kept as written, and its last paragraph says that nothing
+mechanical reads this record. That is no longer true. The status block of `autonomy` and the admission block of
+`github-milestones` are commands that parse it, and `test/render/method-commands.test.js` checks three of its lines. No
+hook and no CI workflow file reads it, and nothing makes a session follow the mode.
 
 ## 2026-11-20: switched to `scrum` (#522)
 
