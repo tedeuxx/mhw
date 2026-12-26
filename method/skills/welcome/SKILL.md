@@ -1,28 +1,81 @@
 ---
 name: "welcome"
-description: "Show the first-run tour: one short card per owner command (what it is for and a one-line example), ending with the glossary of loop terms in English and the owner's language. The tour is generated from the command sources and the glossary. Use when a first-time user, or the owner, asks what the commands are or how to start. Prints only; writes nothing."
+description: "Explain what mhw does for this person and finish their setup, for the package they have: base (anyone, Cowork included) or dev. It explains first, then asks a few questions, proposes the connectors, plugins and MCP servers, points to each one that still needs a sign-in, and says what is on and what is missing; the dev package ends with a tour of the owner commands and the glossary. Use when a first-time user, or the owner, asks how to start, what mhw does, what is left to connect, or what the commands are. Changes no file and no setting."
 user-invocable: true
-purpose: "a first-time user learns every owner command and the loop's terms from one generated tour, so the policy set can be picked up by someone who did not build it"
+purpose: "a first-time user learns what mhw does for them, connects what they use and, in the dev package, learns the owner commands, so the setup can be picked up by someone who did not build it"
 example: "/welcome"
 ---
 
-Show the first-run tour below to the user, then stop.
+Guide the user through the four steps below, in their language and in plain words. `/welcome tour` goes straight to
+step 4, and `/welcome status` to step 3.
 
-## How to show it
+## Which package this is
+
+Look at the skills this session lists, and do not ask. With `workflow` and `new-issue` from mhw there, it is the
+**dev** package. Without them it is the **base** package: use none of the dev rows or words below, and name no
+Issue, pull request, terminal or repository.
+
+## 1. Explain, then let them choose
+
+Say what mhw does for them, one line each:
+
+| What it does | Base | Dev adds |
+| --- | --- | --- |
+| Looks after their data | Tells Claude not to pass on passwords, documents and health data, and to say when it removed something | Checks what a push or a pull request is about to send |
+| Asks before acting for them | Sending, inviting, sharing and deleting wait for their yes | Refuses listed commands, such as a forced push |
+| Talks their way | Their language, plain words, one question at a time | The same |
+| Respects their limits | What they say Claude must never do holds in every conversation | The same, with rules on employers and clients |
+| Helps connect what they use | One sign-in at a time | The dev tools too |
+| Tells the truth about its work | What it checked and what it could not | The same |
+| Gives a working method | - | Agents and skills, from an idea to a release |
+
+Then what it does not do: it does not enter their accounts without them, it keeps no password, and it cannot promise that
+Claude never errs. In the base package these are instructions that Claude follows, not locks: say so in one line.
+
+Close with one question: set up now, or stop here. The dev package has a third choice, the tour. If they stop, stop.
+
+## 2. Set up, one question at a time
+
+1. **How they want to talk:** language, short or detailed answers, and what Claude must never do without asking.
+2. **What they use:** mail and calendar (Microsoft or Google), Office, PDF, browser. For the dev package also: cloud provider,
+   infrastructure as code, design and API tools.
+3. **The list.** Show only what matches their answers, already marked, with one line on what each is for. They take off what
+   they do not want. Prefer the vendor's own connector or plugin; name one that is not official as such.
+
+| Need | Base | Dev |
+| --- | --- | --- |
+| Mail, calendar, files | The Microsoft 365 connector, or Gmail, Google Calendar and Google Drive | The same |
+| Office files | Claude's own Word, Excel and PowerPoint skills: nothing to connect. Claude's add-ins inside the Office apps, from Microsoft's store | The same |
+| PDF | Claude's own PDF skill first. The Adobe connector for more, which sends the file to Adobe: never a sensitive document unless they ask | The same |
+| Browser | Claude in Chrome, which uses their signed-in Chrome | `chrome-devtools` in Claude Code, where Claude in Chrome is blocked |
+| Cloud and infrastructure | - | The provider's own plugins, such as AWS and Terraform |
+
+4. **Connect, one item at a time.** Where the session has a tool that shows a connect card, use it for that item. Otherwise
+   say where to click: Customize, then Connectors or Plugins. The person signs in; never ask for a password or a code.
+   Wait for each one before the next, and let them skip any.
+5. **Their preferences.** Show the text of their answers and where it goes. In the base package they paste it in the
+   preferences of their Claude account. In the dev package it goes in their profile: `profile.json` for language and
+   tone, `principles.md` and `third-party.md` for limits, then `mhw install`.
+
+## 3. Say what is on and what is missing
+
+A short table: item, **on**, **missing** or **not checked**, and the next click. Mark an item **on** only when the session
+shows its tools or its connected state. When the session cannot show that, ask them, and write **not checked** until they
+answer. Say that `/welcome status` shows this table again.
+
+## 4. The tour, in the dev package only
 
 - Print everything under **The tour**, from the first card to the last row of the glossary, as it
   is written: every card, in order, then the glossary. Do not shorten, reorder or add cards.
-- Language: where the user's brief carries an owner overlay that sets a language for owner-facing
-  text, present the cards in that language, keeping every command name, every example and every
+- Present the cards in the language of the owner overlay, when it sets one, keeping every command name, every example and every
   glossary term verbatim. With no overlay language, print the tour as generated.
-- Before the tour, one line at most: that this is the tour of the owner commands, generated from their
-  sources.
 - After the tour, nothing more. Do not offer to run a command, and do not start one.
 
 ## What this command never does
 
 - It writes no file, edits nothing and changes no setting.
-- It runs no tool: no shell command, no search, no read of the tracker. Everything it shows is below.
+- It uses no tool but those that list or offer connectors and plugins: no shell command, no search, no read of the tracker,
+  and no call to a connector to test it.
 - It posts nothing: no Issue, comment, label or pull request.
 - It never merges, publishes or releases anything, and it never installs anything or adds a hook.
 
@@ -95,7 +148,7 @@ test suite fail while the block is stale.
 
 ### `/welcome`
 
-**What it is for:** a first-time user learns every owner command and the loop's terms from one generated tour, so the policy set can be picked up by someone who did not build it.
+**What it is for:** a first-time user learns what mhw does for them, connects what they use and, in the dev package, learns the owner commands, so the setup can be picked up by someone who did not build it.
 
 **Example:** `/welcome`
 

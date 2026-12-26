@@ -37,7 +37,8 @@ const REQUIRED = {
   'backlog-grooming': [...SHARED, '## When to use', '## The shape: unattended, then ONE confirmation, then the writes', '## Steps',
     '### 6 · ONE owner activation, before any write', '### 8 · Hand off to sprint-planning', '## What nothing enforces'],
   // #432: the first-run tour; the generated block is the last section.
-  welcome: [...SHARED, '## How to show it', '## Where the tour comes from', '## The tour'],
+  welcome: [...SHARED, '## Which package this is', '## 1. Explain, then let them choose', '## 2. Set up, one question at a time',
+    '## 3. Say what is on and what is missing', '## 4. The tour, in the dev package only', '## Where the tour comes from', '## The tour'],
 };
 // The four rites moved from the plugin at #130 and became skills on 2026-10-26 ("para mim sao skills").
 /** @type {Record<string, string[]>} */
@@ -75,10 +76,11 @@ const PHRASES = {
     "grep -F -- '<line>'", '/blob/<commit SHA>/', '`quality-assurance` dispatches, the median', '`loop-mode-repos`',
     '**This command creates no milestone and admits nothing to one**', 'run sprint planning for `<iteration title>`', '`/sprint-planning` is not a name he types', '-F body=@<path>'],
   // #432: it writes nothing, and the tour reaches every carrier with its glossary.
-  welcome: ['It writes no file, edits nothing and changes no setting.', 'It runs no tool', 'It posts nothing',
+  welcome: ['It writes no file, edits nothing and changes no setting.', 'It uses no tool but those that list or offer connectors and plugins', 'never ask for a password or a code',
+    'name no\nIssue, pull request, terminal or repository', 'these are instructions that Claude follows, not locks', 'write **not checked** until they\nanswer', 'It posts nothing',
     '<!-- welcome:tour:begin', '#### Loop terms', '| canary |', '**Example:** `/what-else`',
     // The main session's decision on PR #633, from the overlay's language rule: cards in the owner's language.
-    'present the cards in that language, keeping every command name, every example and every\n  glossary term verbatim',
+    'Present the cards in the language of the owner overlay, when it sets one, keeping every command name, every example and every\n  glossary term verbatim',
     'With no overlay language, print the tour as generated.'],
 };
 

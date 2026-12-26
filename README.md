@@ -179,7 +179,7 @@ All of it is *written and tested*:
   the owner lists by hand in `MHW_BLOCK_TERMS`), and the
   paste wrapper, `mhw hook prompt` and `mhw scan` removed ([#590](https://github.com/tedeuxx/mhw/issues/590),
   [#600](https://github.com/tedeuxx/mhw/issues/600)).
-- **Commands of the working method**: `/welcome`, the first-run tour, [#432](https://github.com/tedeuxx/mhw/issues/432); `/cleanup`, merged worktrees and branches, [#435](https://github.com/tedeuxx/mhw/issues/435), and since [#436](https://github.com/tedeuxx/mhw/issues/436) regenerable tool caches, unused container images and old backups, the backups held rather than deleted.
+- **Commands of the working method**: `/welcome`, what mhw does, the guided setup of connectors and plugins, and the first-run tour, [#432](https://github.com/tedeuxx/mhw/issues/432); `/cleanup`, merged worktrees and branches, [#435](https://github.com/tedeuxx/mhw/issues/435), and since [#436](https://github.com/tedeuxx/mhw/issues/436) regenerable tool caches, unused container images and old backups, the backups held rather than deleted.
 - **Delivery moves to the forge**: the merge route on GitHub rulesets and a skill
   ([#591](https://github.com/tedeuxx/mhw/issues/591)), and the delivery gates as a reusable GitHub
   Action a project references ([#592](https://github.com/tedeuxx/mhw/issues/592)).
