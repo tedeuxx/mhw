@@ -1,7 +1,7 @@
-# The method's reviewers as jobs that the owner can watch (ADR-0081), ONCE HE HAS MADE THE ENVIRONMENT AND STORED THE TOKEN.
+# quality-assurance as jobs that the owner can watch, on the pull requests into main (ADR-0081), ONCE HE HAS MADE THE ENVIRONMENT AND STORED THE TOKEN.
 # Until then the first job says that nothing was reviewed, and the others are SKIPPED, which is grey and not green.
 #
-# It informs and clears no merge: its statuses, `agent-review/<agent>`, are in no ruleset, and review-status.yml does not read its comments.
+# It informs and clears no merge: its status, `agent-review/quality-assurance`, is in no ruleset, and review-status.yml does not read its comment.
 #
 # Which copy runs is the point of the trigger, as in review-status.yml and skills-eval.yml, and it is never the pull request's:
 # `workflow_run` runs the workflow, the script, the agents and the skills of the DEFAULT branch (main), after the `tests` run of a
@@ -41,8 +41,6 @@ jobs:
       pull-requests: read
       statuses: write
     outputs:
-      agents: ${{ steps.look.outputs.agents }}
-      base: ${{ steps.look.outputs.base }}
       number: ${{ steps.look.outputs.number }}
     steps:
       # actions/checkout v6.1.0 and actions/setup-node v7.1.0, the pins of tests.yml. The default branch, never the pull request's.
@@ -54,7 +52,7 @@ jobs:
         with:
           node-version: 26.13.1
       - id: look
-        name: say whether this pull request is reviewed, and by whom
+        name: say whether this pull request is reviewed
         env:
           GH_TOKEN: ${{ github.token }}
           # Whether it exists, never its value. This job names no environment, so it sees only a secret that every branch sees.
@@ -88,7 +86,6 @@ jobs:
       - name: gather what the reviewer reads, and try the ways out (no Claude token here)
         env:
           GH_TOKEN: ${{ github.token }}
-          AGENT: quality-assurance
           PASS: ask
           NUMBER: ${{ needs.lookup.outputs.number }}
           HEAD: ${{ github.event.workflow_run.head_sha }}
@@ -97,7 +94,6 @@ jobs:
         name: read the change and ask
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          AGENT: quality-assurance
           PASS: ask
         run: node .github/scripts/agent-review.js run
 
@@ -121,23 +117,18 @@ jobs:
         with:
           node-version: 26.13.1
       - id: prove
-        name: revert-check, then each request, each in its own container
+        name: run each request in its own container
         env:
           NUMBER: ${{ needs.lookup.outputs.number }}
-          BASE: ${{ needs.lookup.outputs.base }}
           HEAD: ${{ github.event.workflow_run.head_sha }}
           REQUESTS: ${{ needs.ask.outputs.requests }}
         run: node .github/scripts/agent-review.js prove
 
   # It runs even when the proof is not whole, and then it cannot approve.
   review:
-    name: review by ${{ matrix.agent }}
+    name: quality-assurance decides
     needs: [lookup, ask, prove]
     if: ${{ !cancelled() && needs.lookup.outputs.number != '' }}
-    strategy:
-      fail-fast: false
-      matrix:
-        agent: ${{ fromJSON(needs.lookup.outputs.agents) }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     environment: agent-review
@@ -149,8 +140,7 @@ jobs:
       pull-requests: read
       statuses: read
     outputs:
-      quality-assurance: ${{ steps.run.outputs.quality-assurance }}
-      harness-engineer: ${{ steps.run.outputs.harness-engineer }}
+      review: ${{ steps.run.outputs.review }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -162,7 +152,6 @@ jobs:
       - name: gather what the reviewer reads, and try the ways out (no Claude token here)
         env:
           GH_TOKEN: ${{ github.token }}
-          AGENT: ${{ matrix.agent }}
           PASS: review
           NUMBER: ${{ needs.lookup.outputs.number }}
           HEAD: ${{ github.event.workflow_run.head_sha }}
@@ -172,12 +161,11 @@ jobs:
         name: review
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          AGENT: ${{ matrix.agent }}
           PASS: review
         run: node .github/scripts/agent-review.js run
 
   publish:
-    name: post the reviews on the pull request
+    name: post the review on the pull request
     needs: [lookup, review]
     if: always() && needs.lookup.outputs.number != ''
     runs-on: ubuntu-latest
@@ -193,12 +181,10 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: 26.13.1
-      - name: agent-review/<agent>, and one comment for each reviewer
+      - name: agent-review/quality-assurance, and one comment
         env:
           GH_TOKEN: ${{ github.token }}
-          AGENTS: ${{ needs.lookup.outputs.agents }}
           NUMBER: ${{ needs.lookup.outputs.number }}
           HEAD: ${{ github.event.workflow_run.head_sha }}
-          QUALITY_ASSURANCE: ${{ needs.review.outputs.quality-assurance }}
-          HARNESS_ENGINEER: ${{ needs.review.outputs.harness-engineer }}
+          REVIEW: ${{ needs.review.outputs.review }}
         run: node .github/scripts/agent-review.js publish
