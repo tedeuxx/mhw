@@ -20,7 +20,7 @@ import tty from 'node:tty';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { managedRoot, splitlines } from './readers/common.js';
-import { NO_THIRD_PARTY } from './third-party.js';
+import { NO_THIRD_PARTY, PROFILE_NOTE } from './third-party.js';
 import { leadingWord } from './readers/admin.js';
 import { runAbsolute } from './run.js';
 import { isRoot, WINDOWS_HOOKS_NOTE } from './environment.js';
@@ -89,7 +89,7 @@ export function show(lines, verbose, io, also = []) {
     // A step that could not append to the write journal (#550) says so whatever --verbose, and so does the
     // declared hook gap on Windows outside WSL (#606, lens B1 on PR #650), and the files the cleanup leaves to
     // Claude Code because of a link (#756).
-    if (verbose || leadingWord(line, [...PROBLEM, ...RETIREMENT, ...also]) || line.startsWith('CHANGED ') || line.startsWith(JOURNAL_NOTE) || line.startsWith('NOTE    ' + LINKED) || line === WINDOWS_HOOKS_NOTE || line === NO_THIRD_PARTY) io.out('    ' + line + '\n');
+    if (verbose || leadingWord(line, [...PROBLEM, ...RETIREMENT, ...also]) || line.startsWith('CHANGED ') || line.startsWith(JOURNAL_NOTE) || line.startsWith('NOTE    ' + LINKED) || line === WINDOWS_HOOKS_NOTE || line === NO_THIRD_PARTY || line.startsWith(PROFILE_NOTE)) io.out('    ' + line + '\n');
   }
 }
 

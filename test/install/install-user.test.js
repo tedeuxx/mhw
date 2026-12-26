@@ -646,11 +646,18 @@ test('9b2. a release that changes the baseline still installs on a profile compi
   const h = dir('home-older-baseline');
   const r = inst(h, ['--overlay=' + pd]);
   assert.equal(r.code, 0, r.out);
-  assert.match(r.out, /^NOTE    .*desktop-instructions\.md is older than this release; in that folder, run /m);
+  assert.match(r.out, /^NOTE    your profile: .*desktop-instructions\.md is older than this release; in that folder, run /m);
   assert.ok(read(h + '/.claude/CLAUDE.md'));
   // Control: a file that install does read still refuses.
   fs.appendFileSync(pd + '/AGENTS.md', 'an edit by hand\n');
   assert.equal(inst(dir('home-older-baseline-2'), ['--overlay=' + pd]).code, 1);
+});
+
+test('9b3. without the admin layer, install says that auto-mode.json is not installed; with no such file it says nothing', { skip }, () => {
+  const pd = dir('profile-auto-mode');
+  assert.doesNotMatch(inst(dir('home-auto-mode-none'), ['--overlay=' + pd]).out, /auto-mode\.json/);
+  fs.writeFileSync(pd + '/auto-mode.json', '{"hard_deny": ["Mine: never."]}');
+  assert.match(inst(dir('home-auto-mode'), ['--overlay=' + pd]).out, /^NOTE {4}your profile: auto-mode\.json is not installed here: only the system-wide protections carry it$/m);
 });
 
 test('9c. no route writes the overlay: install, check, dry run, mhw check and the admin stage (#596, ADR-0018)', { skip }, () => {

@@ -409,9 +409,9 @@ His words are translated from Portuguese. Where the words are the option he pick
 
 | | Managed layer | User layer |
 |---|---|---|
-| Holds | The baseline: the common brief, the permission rules, the data filter | The profile: language, tone, principles, third-party rules. Also the method and the session defaults |
+| Holds | The baseline: the common brief, the permission rules, the data filter. Also the rules that a profile adds to auto mode | The profile: language, tone, principles, third-party rules. Also the method and the session defaults |
 | File Claude Code reads as the brief | `CLAUDE.md` in the managed folder | `~/.claude/CLAUDE.md` |
-| Same for every developer | yes | no |
+| Same for every developer | yes, apart from those added rules | no |
 | Changed by | an administrator password, with a release of mhw | the developer, by editing the profile and installing again |
 
 ### What is required and not done

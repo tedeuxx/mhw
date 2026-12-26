@@ -6,3 +6,5 @@ export const hasThirdPartyRules = (text) => ('\n' + text.replaceAll('\r\n', '\n'
 /** What install says of a brief without them. */
 export const NO_THIRD_PARTY = 'NOTE    no third-party rules in the brief: mhw does not know what you owe to employers and clients;'
   + ' write them in third-party.md, beside your profile.json';
+/** Opens a NOTE about the profile's own files; install shows these without --verbose. */
+export const PROFILE_NOTE = 'NOTE    your profile: ';

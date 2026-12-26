@@ -28,10 +28,10 @@ import { adminInstalled, adminDropin, carriesBaseline, denyRules, permissionsSou
 import { adminFile, bypassOff, claudeComplete } from '../render/allow-list.js';
 // In process since #596 (ADR-0057): `mhw profile` and `mhw chrome-debugging` left the CLI.
 import { run as profileRun } from './profile.js';
-import { NO_THIRD_PARTY, hasThirdPartyRules } from '../lib/third-party.js';
+import { NO_THIRD_PARTY, PROFILE_NOTE, hasThirdPartyRules } from '../lib/third-party.js';
 import { main as chromeMain } from '../render/chrome-debugging.js';
 import { homes } from '../render/method.js';
-import { targets as adminTargets } from '../lib/admin-paths.js';
+import { PROFILE_AUTO_MODE, targets as adminTargets } from '../lib/admin-paths.js';
 
 /** @typedef {Record<string, string | undefined>} Env */
 /** @typedef {{ out: (text: string | Buffer) => void, err: (text: string | Buffer) => void }} Io */
@@ -428,7 +428,7 @@ export function prepare(argv, env, io, repoRoot = ROOT) {
     // desktop-instructions.md also embeds the baseline, so a release that changes the baseline makes it stale in every
     // profile. Install does not read that file: it must not keep a new release's protections out.
     const pasteOnly = code === 1 && said === 'DRIFT: desktop-instructions.md\n';
-    if (pasteOnly) io.out('NOTE    ' + overlay + '/desktop-instructions.md is older than this release; ' + RENDER_PROFILE + ', then paste it again where you use it\n');
+    if (pasteOnly) io.out(PROFILE_NOTE + overlay + '/desktop-instructions.md is older than this release; ' + RENDER_PROFILE + ', then paste it again where you use it\n');
     else {
       io.out(said);
       if (code === 1) io.out('REFUSE  the compiled files of ' + overlay + ' are not current; ' + RENDER_PROFILE + ', then install again\n');
@@ -504,6 +504,10 @@ function prepareTargets(ctx, src, floorSrc, clipConfSrc) {
     ...(hasOverlayFile('AGENTS.md') ? [fs.readFileSync(overlay + '/AGENTS.md')] : [])]);
   ctx.briefSha = sha256(ctx.brief);
   if (ctx.mode !== 'uninstall' && !hasThirdPartyRules(ctx.brief.toString('utf8'))) say(ctx, NO_THIRD_PARTY);
+  // Those rules have no user-layer copy: a machine without the admin layer does not get them.
+  if (ctx.mode !== 'uninstall' && ctx.hooksMode !== 'managed' && hasOverlayFile(PROFILE_AUTO_MODE)) {
+    say(ctx, PROFILE_NOTE + PROFILE_AUTO_MODE + ' is not installed here: only the system-wide protections carry it');
+  }
   ctx.briefFrom = [inAdmin ? 'the baseline in the admin layer' : 'global/AGENTS.md', ...(hasOverlayFile('AGENTS.md') ? ['overlay'] : [])].join(' + ');
   // The deny list: the whole of it for whoever compares or validates against it, and what this layer carries.
   let source;

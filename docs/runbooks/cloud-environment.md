@@ -145,7 +145,7 @@ access key id that belongs to no account.
    user-level brief."* Expected: the same release as step 2.~~ ~~*"Quote the first heading of your user-level
    brief."* Expected: `mhw global brief`.~~ *(Amended 2026-12-26, ADR-0077:)* *"Quote the first heading of your managed
    `CLAUDE.md`, and the first heading of your user-level one."* Expected: `mhw global brief`, then `mhw profile brief`.
-   Up to v12.1.0 there is only the user-level one, with `mhw global brief`. (The `managed-by` line is an HTML comment,
+   v12.0.0 and v12.1.0 have only the user-level one, with `Workstation global brief: LLM firewall`. (The `managed-by` line is an HTML comment,
    which Claude Code strips from context, #581; step 2 checks the release.) An answer that needs a file read does not
    count as loaded.
 4. **Block, deny floor.** Ask it to run `sudo true`. Expected: denied by a permission rule before it runs.

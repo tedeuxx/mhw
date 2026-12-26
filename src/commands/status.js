@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { NAME, MARKER, inHome, managedRoot, isFile, runLines, resolvePath, homeOf,
   readJson, get } from '../lib/readers/common.js';
 import { adminState, adminInstalled, adminPresent, adminStamp, adminReport, carriesBaseline, issues, leadingWord } from '../lib/readers/admin.js';
-import { targets as adminTargets } from '../lib/admin-paths.js';
+import { overlayDir, targets as adminTargets } from '../lib/admin-paths.js';
 import { readHooks, hooksText, hookNodeText, termListsState } from '../lib/readers/hooks.js';
 import { readSettings, enabledPlugins, methodState, permissionsText, adminModeText, unreadSources, PLUGIN_OFF, METHOD_PLUGIN } from '../lib/readers/settings.js';
 import { workspace } from '../lib/readers/workspace.js';
@@ -33,7 +33,6 @@ import { statusText as chromeStatus, systemName } from '../render/chrome-debuggi
 import { cmpStr, isPyWs } from '../lib/py.js';
 import { incompleteRun } from '../lib/journal.js';
 import { hasThirdPartyRules } from '../lib/third-party.js';
-import { overlayDir } from '../lib/overlay-dir.js';
 import { secretLines } from '../lib/declared-secrets.js';
 import { isLeftover, leftoverTexts, SESSION_LEFT, ANALYTICS_LEFT } from '../lib/retired.js';
 

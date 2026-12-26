@@ -31,11 +31,10 @@ import { parse as jqParse, stringify as jqStringify, get as jqGet, JqNumber } fr
 import { parseToml } from '../lib/toml.js';
 import { tomlLines } from '../lib/toml-lines.js';
 import { nodeOwnership } from '../lib/readers/hooks.js';
-import { autoModeWith, denyRules, permissionsSource } from '../lib/readers/admin.js';
-import { overlayDir } from '../lib/overlay-dir.js';
+import { denyRules, permissionsSource } from '../lib/readers/admin.js';
 import { nodeLookup, pasteWrap, toolWrap } from './install-user.js';
 import { ADMIN_LEFT } from '../lib/retired.js';
-import { DROPIN, HOOK_FILES, FILES, LEGACY, targets } from '../lib/admin-paths.js';
+import { DROPIN, HOOK_FILES, FILES, LEGACY, autoModeWith, overlayDir, targets } from '../lib/admin-paths.js';
 
 export { HOOK_FILES, FILES, LEGACY, targets };
 

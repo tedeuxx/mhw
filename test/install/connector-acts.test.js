@@ -11,7 +11,8 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { validate } from '../../src/commands/install-admin.js';
-import { autoModeWith, connectorActsLine } from '../../src/lib/readers/admin.js';
+import { connectorActsLine } from '../../src/lib/readers/admin.js';
+import { autoModeWith } from '../../src/lib/admin-paths.js';
 import { targetsOf } from './admin-cases.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -185,6 +186,12 @@ test('a profile adds its own prose after the baseline\'s, and takes nothing out'
     write(bad);
     assert.throws(() => autoModeWith(base2, dir), /^Error: auto-mode\.json of the profile /, bad);
   }
+});
+
+test('a broken link in the place of auto-mode.json is refused, never read as no file', { skip: !POSIX && 'symbolic links' }, () => {
+  const dir = fs.mkdtempSync(path.join(base, 'link-'));
+  fs.symlinkSync(path.join(dir, 'gone.json'), path.join(dir, 'auto-mode.json'));
+  assert.throws(() => autoModeWith({ hard_deny: ['$defaults', 'h'] }, dir), /is not readable JSON/);
 });
 
 test('install-admin stages the profile\'s prose, refuses one it cannot use, and stages none without a profile', { skip: SKIP }, () => {

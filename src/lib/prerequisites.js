@@ -33,7 +33,7 @@
 // absolute path. node: modules only.
 import fs from 'node:fs';
 import path from 'node:path';
-import { overlayDir as overlayIn } from './overlay-dir.js';
+import { overlayDir as overlayIn } from './admin-paths.js';
 import { fileURLToPath } from 'node:url';
 import { onPath } from './onpath.js';
 import { runAbsolute } from './run.js';

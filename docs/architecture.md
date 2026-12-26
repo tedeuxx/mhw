@@ -36,7 +36,7 @@ too?**
 
 | | Managed layer | User layer |
 | --- | --- | --- |
-| Holds | **The baseline**: what is the same for everyone | **The profile**: what is yours, with the method and the session defaults |
+| Holds | **The baseline**: what is the same for everyone. One exception: the rules a profile adds to auto mode | **The profile**: what is yours, with the method and the session defaults |
 | Brief that Claude Code reads | `CLAUDE.md` in the managed folder | `~/.claude/CLAUDE.md` |
 | Source in this repository | `global/` | `overlay/`, or the directory you name |
 | Who changes it | An administrator, with a password | You, by editing the profile and installing again |
@@ -67,7 +67,7 @@ what a developer owes to others.
 | **Permission rules** | Deny commands and file reads by pattern; ask before a listed connector tool reaches other people | `global/permissions.json` | Claude Code still refuses or asks |
 | **Data filter** | Blocks a prompt, a push or a pull request that carries a credential or personal data | `src/hooks/pattern-check.js` | The hook still blocks |
 | **Common brief** | Says when to ask, how to state evidence and what never leaves in a prompt | `global/AGENTS.md` | Nothing stops it |
-| **Profile** | Says how this developer wants to work: language, principles, what they owe to others | `overlay/` | Nothing stops it |
+| **Profile** | Says how this developer wants to work: language, principles, what they owe to others | `overlay/` | Nothing stops the brief; its auto mode rules are judged on each action, by a model |
 | **Working method** | Agents and skills, loaded when a task needs them | `method/` | Nothing on the machine stops it; a repository's own rulesets and CI can |
 | **Session defaults** | Model, effort, commands allowed without a question, the browser server | `overlay/` and `global/mcp/` | Not an instruction: Claude Code reads them as settings |
 

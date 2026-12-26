@@ -3,8 +3,8 @@
 This guide is for a developer who installs mhw on a new machine, or who takes over a machine that carries another
 person's profile. At the end you have the common baseline and **your** profile, and nobody else's.
 
-mhw writes in two layers. The **managed layer** holds the baseline, the same for everyone. The **user layer** holds your
-profile. [How mhw is built, and why](architecture.md#two-layers-what-is-common-and-what-is-yours) shows the difference
+mhw writes in two layers. The **managed layer** holds the baseline, the same for everyone, and the rules that your profile
+adds to auto mode, if any. The **user layer** holds the rest of your profile. [How mhw is built, and why](architecture.md#two-layers-what-is-common-and-what-is-yours) shows the difference
 with an example.
 
 > **Read this first.** If you do not name a profile, `mhw install` applies the one in this repository's `overlay/`, which
@@ -78,7 +78,8 @@ rules to it. They go in the managed layer, after the baseline's, and cannot take
 ```
 
 The keys are `environment` (facts about your setup), `soft_deny` (refused unless you ask for that act) and `hard_deny`
-(refused even then). Mind the wording: the example also stops a push to your employer's own repository.
+(refused even then). A model judges these texts, so they lower a risk and are not a lock. With `--no-admin` they are not
+installed, and install says so. Mind the wording: the example also stops a push to your employer's own repository.
 
 **`model-defaults.json`**, if you want one:
 

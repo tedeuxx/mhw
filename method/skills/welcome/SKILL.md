@@ -60,7 +60,7 @@ Close with one question: set up now, or stop here. The dev package has a third c
    `WORKSTATION_OVERLAY` names: `profile.json` for language and tone, `principles.md` and `third-party.md` for limits. They
    compile it there, `node "$(npm root -g)/mhw/src/commands/profile.js" render --source profile.json --output .`, then run
    `mhw install`. With `WORKSTATION_OVERLAY` not set, install applies the profile of mhw's own owner: they create a
-   profile first, with mhw's guide `docs/new-workstation.md`.
+   profile first, with the guide at https://github.com/tedeuxx/mhw/blob/main/docs/new-workstation.md.
 
 ## 3. Say what is on and what is missing
 

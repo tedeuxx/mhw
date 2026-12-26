@@ -26,8 +26,8 @@ send a colleague's personal data to a model, or run a command you cannot undo. A
 starts that configuration again.
 
 mhw installs **one baseline** into Claude Code, from one versioned source, using its own native
-configuration, in two layers: the **managed layer** holds what is the same for everyone, and the **user layer** holds
-your profile.
+configuration, in two layers: the **managed layer** holds what is the same for everyone, plus the rules that
+your profile adds to auto mode, and the **user layer** holds the rest of your profile.
 
 - **One set of rules and protections**: a deny floor for irreversible commands, a prompt check for
   credentials and personal data, and one set of instructions. Windows means WSL, which is Linux, or Git
