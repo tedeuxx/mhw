@@ -1,6 +1,6 @@
 {
   "name": "phw",
-  "version": "12.1.0",
+  "version": "13.0.0",
   "private": true,
   "type": "module",
   "description": "personal harness workstation: managed configuration for Claude Code",

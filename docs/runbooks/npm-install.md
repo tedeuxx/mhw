@@ -7,8 +7,7 @@ harness workstation); ~~`workstation` is a deprecated alias until the next major
 the deprecated `workstation` alias was removed in v7 ([#206](https://github.com/tedeuxx/phw/issues/206)).
 Every installation on the owner's machine is his act, in a fresh session afterwards.
 
-The install line uses the repository's new name, `tedeuxx/phw`. It works once the repository is renamed and v13.0.0 is
-released.
+The install line uses the repository's new name, `tedeuxx/phw`. It needs v13.0.0 or later.
 
 ## Needs
 

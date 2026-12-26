@@ -83,6 +83,10 @@ run `npm uninstall -g mhw` and then the two lines above.
 **Without a profile of your own, `phw install` applies the one of this repository's owner.** Write yours first
 ([Install phw with your own profile](docs/new-workstation.md)), or run `WORKSTATION_OVERLAY=none phw install` for the baseline alone.
 
+**For claude.ai project threads, add phw's plugin to your account instead** (from v13.0.0): of an install, only
+the skills reach them, not the rules or the protections.
+The steps are in [Where phw cannot be installed](docs/architecture.md#where-phw-cannot-be-installed-the-plugin).
+
 Replace `vX.Y.Z` with a [release](https://github.com/tedeuxx/phw/releases). Add `--no-admin` to install your user settings only, with no password. On macOS and
 Linux, and on Windows under WSL or Git Bash, remove with `phw uninstall` **before** `npm uninstall -g phw`.
 
@@ -490,7 +494,7 @@ only with the option `--method`. The first install lists it.
   npm 11.13.0, from a tarball); both then stay installed, and `phw status` names the one to remove.
 - ~~`workstation` is a deprecated alias of `mhw` until the next major; it prints one notice.~~ *Removed in v7
   ([#206](https://github.com/tedeuxx/phw/issues/206)):* type `phw` (`./phw` in a checkout).
-- The install line uses the repository's new name. It works once the repository is renamed and v13.0.0 is released.
+- The install line uses the repository's new name. It needs v13.0.0 or later.
 
 The first installable tag is the first release that carries `package.json`; older tags fail in npm.
 `phw` takes the same subcommands as `./phw` below. **The public commands are six** (#596,
