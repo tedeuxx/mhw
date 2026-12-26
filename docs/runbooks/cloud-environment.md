@@ -25,7 +25,7 @@ are released, and the block's last line asks for v12.1.0 or later. The `Default`
 *installed, measured once in a cloud VM*. What it protects depends on the kind of session ([record](https://github.com/tedeuxx/mhw/issues/581#issuecomment-8094924195)): in a regular
 claude.ai/code session the brief was loaded and the `sudo` deny rule enforced, measured once; in a claude.ai **project thread
 neither held** ([#798](https://github.com/tedeuxx/mhw/issues/798)).
-This block is the repository's copy. Before that, with a v11 floor, it was *run once in a throwaway Ubuntu container and
+This block is the repository's copy. Before the v12.1.0 run, with a v11 floor, it was *run once in a throwaway Ubuntu container and
 once in a cloud VM with throwaway directories* (container: [#752](https://github.com/tedeuxx/mhw/pull/752);
 cloud VM: #711). It reaches the environment only when the owner
 puts it there.
