@@ -50,9 +50,10 @@ Two developers, You and Ana, install the same release:
 | A prompt with a credential is blocked | yes | yes | managed |
 | Talk to me in | Portuguese | English | user |
 | My principles | Stoic ethics | her own, or none | user |
-| What I owe to my employer and clients | your rules | her rules | user |
+| What I owe to my employer and clients, as an instruction | your rules | her rules | user |
+| The same, as rules for auto mode's check | your rules, in `auto-mode.json` | hers, or none | managed: install adds them after the baseline's |
 
-Ana gets the first three from mhw and writes the last three herself. She never sees yours.
+Ana gets the first three from mhw and writes the others herself. She never sees yours.
 [Install with your own profile](new-workstation.md) has the steps.
 
 Claude Code loads the managed brief first and the user's after it. On a machine with no managed layer, the user brief

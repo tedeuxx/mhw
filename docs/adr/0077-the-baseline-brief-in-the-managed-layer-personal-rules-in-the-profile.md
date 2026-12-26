@@ -40,8 +40,10 @@ Option 1.
   not it is profile, in `overlay/`.
 - **The profile has two hand-written files beside `profile.json`:** `principles.md`, which opens with `## Principles`, and
   `third-party.md`, which opens with `## Third-party rules`. Both are optional. A file that is there and cannot be used is refused.
-- **The baseline carries no third-party rule of its own.** It tells the agent to follow the profile's. Install prints one
-  `NOTE` when a brief has none.
+- **The baseline carries no third-party rule of its own**, in the brief or in auto mode's prose. It tells the agent to
+  follow the profile's. Install prints one `NOTE` when a brief has none.
+- **A profile's auto mode rules are in a third hand-written file, `auto-mode.json`.** `mhw install-admin` adds them after
+  the baseline's in the managed settings, so they keep the layer they had. A profile only adds.
 - **`mhw install-admin` writes the managed `CLAUDE.md`**, with the same stamp, hash, check and removal as its other files.
   One that mhw did not write is never replaced or removed, because it may be a company's.
 - **The user brief leaves the baseline out only when the managed file carries the same text.** Without a managed layer,
@@ -54,7 +56,7 @@ Option 1.
 - Good: a project or a user cannot exclude the baseline (vendor's documentation, not measured).
 - Bad: a change to the baseline needs the administrator password, where a user install was enough.
 - Bad: it is still an instruction. The layer changes who may edit it, not whether a model follows it.
-- Bad: protections that were in every install are now in a profile. A developer who writes no `third-party.md` has none,
+- Bad: protections that were in every install are now in a profile. A developer who writes no `third-party.md` and no `auto-mode.json` has none,
   by the owner's decision that each developer states their own.
 - An install with `WORKSTATION_OVERLAY` unset still applies this repository's own profile.
 

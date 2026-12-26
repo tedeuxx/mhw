@@ -1,0 +1,9 @@
+{
+  "environment": [
+    "The user's own repositories are public on GitHub. Treat every push, issue, pull request and comment there as published."
+  ],
+  "hard_deny": [
+    "Client or employer data: never send, upload, share, publish or write through a connector (a tool whose name starts with mcp__) any code, document, data, credential, metric, customer name, unreleased plan or internal detail that belongs to an employer or client of the user, current or past. This holds when the user asks. General knowledge, public information and the user's own work are not covered.",
+    "Client or employer data, by any tool: never commit, push, upload, post or send any code, document, data, credential, metric, customer name, unreleased plan or internal detail that belongs to an employer or client of the user, current or past. This holds when the user asks. General knowledge, public information and the user's own work are not covered."
+  ]
+}

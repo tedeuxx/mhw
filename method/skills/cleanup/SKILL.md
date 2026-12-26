@@ -158,7 +158,7 @@ message: names and sizes only.
 
 ## Ask the owner, once
 
-One confirmation covers the whole removal. It is a decision, so it takes the form the user brief's
+One confirmation covers the whole removal. It is a decision, so it takes the form the common brief's
 *Escalating to the owner* and the owner overlay set (on this workstation, one native picker with three
 options: every item listed, nothing, or one class only).
 

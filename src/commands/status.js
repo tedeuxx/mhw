@@ -33,6 +33,7 @@ import { statusText as chromeStatus, systemName } from '../render/chrome-debuggi
 import { cmpStr, isPyWs } from '../lib/py.js';
 import { incompleteRun } from '../lib/journal.js';
 import { hasThirdPartyRules } from '../lib/third-party.js';
+import { overlayDir } from '../lib/overlay-dir.js';
 import { secretLines } from '../lib/declared-secrets.js';
 import { isLeftover, leftoverTexts, SESSION_LEFT, ANALYTICS_LEFT } from '../lib/retired.js';
 
@@ -615,7 +616,7 @@ export function summariseProtections(lines, env) {
   for (const l of lines) if (l.startsWith('FLOOR   carried by: ')) floor = l.slice('FLOOR   carried by: '.length);
   // The baseline carries no rule on employers and clients: a brief with none is said, never left to be assumed.
   const inAdmin = carriesBaseline(adminTargets(managedRoot(env)).brief, fs.readFileSync(path.join(ROOT, 'global', 'AGENTS.md'), 'utf8'));
-  const where = inAdmin ? '; the baseline is in the admin layer, your profile in the user layer' : '';
+  const where = inAdmin ? '; the baseline is in the admin layer' + (overlayDir(env, ROOT) === null ? ', and no profile is chosen' : ', your profile in the user layer') : '';
   const noRules = Object.values(briefPaths(env)).some(noThirdParty) ? ', with NO third-party rules' : '';
   const text = brief ? 'installed (an instruction)' + where + noRules : 'NOT installed as this copy renders it';
   return { brief: text, floor, hooks: hooksText(readHooks(env)) };

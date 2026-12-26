@@ -6,6 +6,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { NAME, MARKER, darwin, managedRoot, pathOf, exists, readJson, readText, baseName, isDict, unreadable } from './common.js';
 import { isManaged } from '../marker.js';
+import { targets } from '../admin-paths.js';
+import { overlayDir } from '../overlay-dir.js';
 import { isPyWs, loads } from '../py.js';
 import { readTextPy } from '../clean.js';
 
@@ -86,7 +88,13 @@ export function adminPresent(env) {
 }
 
 /** Whether mhw's own admin layer is there, a Codex or Kiro file left for the owner aside. @param {Env} env */
-export const protectionsPresent = (env) => exists(adminDropin(env)) || adminBaseUsed(env);
+export const protectionsPresent = (env) => exists(adminDropin(env)) || adminBaseUsed(env) || managedBriefOurs(env);
+
+/** Whether the managed brief is one mhw wrote: an earlier release's uninstall leaves it behind. @param {Env} env */
+function managedBriefOurs(env) {
+  const text = readText(targets(managedRoot(env)).brief);
+  return text !== null && isManaged(text);
+}
 
 /** Kiro's administration file. @param {Env} env */
 export function kiroManaged(env) {
@@ -124,6 +132,38 @@ export function adminStamp(env) {
  */
 export function permissionsSource(root) {
   return JSON.parse(fs.readFileSync(path.join(root, 'global', 'permissions.json'), 'utf8'));
+}
+
+/** The profile's own auto mode rules, written by hand beside its profile.json. */
+export const PROFILE_AUTO_MODE = 'auto-mode.json';
+
+/**
+ * The auto mode prose the admin layer carries: the baseline's, then the profile's own (what its developer owes to
+ * others is theirs to state). A profile only adds: it cannot take a rule of the baseline out. Throws on a file that is
+ * there and cannot be used, so a rule its developer counts on is never dropped in silence.
+ * @param {Record<string, string[]>} baseline autoMode of global/permissions.json @param {string} profile its directory, or ''
+ * @returns {Record<string, string[]>}
+ */
+export function autoModeWith(baseline, profile) {
+  const file = profile && path.join(profile, PROFILE_AUTO_MODE);
+  if (!file || !exists(file)) return baseline;
+  const bad = (/** @type {string} */ why) => new Error(PROFILE_AUTO_MODE + ' of the profile ' + why);
+  let own;
+  try {
+    own = JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch {
+    throw bad('is not readable JSON');
+  }
+  if (!isDict(own)) throw bad('is not a JSON object');
+  const rules = Object.entries(/** @type {Record<string, unknown>} */ (own));
+  for (const [list, texts] of rules) {
+    if (!Object.hasOwn(baseline, list)) throw bad('has a key that is not one of ' + Object.keys(baseline).join(', '));
+    if (!Array.isArray(texts) || !texts.every((t) => typeof t === 'string' && t.trim() && t !== '$defaults')) {
+      throw bad('needs a list of texts, without "$defaults", in ' + list);
+    }
+  }
+  const added = Object.fromEntries(rules);
+  return Object.fromEntries(Object.entries(baseline).map(([list, texts]) => [list, [...texts, .../** @type {string[]} */ (added[list] ?? [])]]));
 }
 
 /** A brief mhw wrote, without its marker line and the blank line after it. @param {string} text */
@@ -173,7 +213,13 @@ export function connectorActsLine(root, env, next) {
   const carried = (have, want) => want.filter((r) => Array.isArray(have) && have.includes(r)).length;
   const n = [carried(doc.permissions?.ask, src.ask), 0];
   const want = [src.ask.length, 0];
-  for (const [list, rules] of Object.entries(src.autoMode)) {
+  let autoMode;
+  try {
+    autoMode = autoModeWith(src.autoMode, overlayDir(env, root) ?? '');
+  } catch (e) {
+    return head + 'not compared: ' + (e instanceof Error ? e.message : String(e));
+  }
+  for (const [list, rules] of Object.entries(autoMode)) {
     const prose = rules.filter((r) => r !== '$defaults');
     n[1] += carried(doc.autoMode?.[list], prose);
     want[1] += prose.length;

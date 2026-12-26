@@ -623,6 +623,7 @@ test('9b. a structured profile changed without regeneration is refused before wr
   const r = inst(h, ['--overlay=' + pd]);
   assert.equal(r.code, 1, r.out);
   assert.ok(r.out.startsWith('DRIFT: '), r.out);
+  assert.match(r.out, /^REFUSE  the compiled files of .* are not current; in that folder, run `node ".*profile\.js" render --source profile\.json --output \.`, then install again$/m);
   assert.deepEqual(files(h), []);
   assert.equal(read(pd + '/AGENTS.md'), before, 'install never writes the overlay (ADR-0018)');
   // The owner regenerates with the compiler's script (`mhw profile render` until #596).
@@ -634,6 +635,22 @@ test('9b. a structured profile changed without regeneration is refused before wr
   const hn = dir('home-profile-no-node');
   const n = inst(hn, ['--dry-run', '--overlay=' + pd], { PATH: '/usr/bin:/bin', MHW_NODE: undefined });
   assert.ok(n.out.startsWith('OK: generated overlay is current\n'), n.out.slice(0, 200));
+});
+
+test('9b2. a release that changes the baseline still installs on a profile compiled before it, and says what to render', { skip }, () => {
+  // The baseline is embedded in desktop-instructions.md alone, a file that install does not read.
+  const pd = dir('profile-older-baseline');
+  for (const f of ['profile.json', 'AGENTS.md', 'clipboard.conf', 'desktop-instructions.md', 'profile-plan.json']) fs.copyFileSync(path.join(REPO_OVERLAY, f), pd + '/' + f);
+  for (const f of ['principles.md', 'third-party.md']) fs.copyFileSync(path.join(REPO_OVERLAY, f), pd + '/' + f);
+  fs.appendFileSync(pd + '/desktop-instructions.md', 'a line of an older baseline\n');
+  const h = dir('home-older-baseline');
+  const r = inst(h, ['--overlay=' + pd]);
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /^NOTE    .*desktop-instructions\.md is older than this release; in that folder, run /m);
+  assert.ok(read(h + '/.claude/CLAUDE.md'));
+  // Control: a file that install does read still refuses.
+  fs.appendFileSync(pd + '/AGENTS.md', 'an edit by hand\n');
+  assert.equal(inst(dir('home-older-baseline-2'), ['--overlay=' + pd]).code, 1);
 });
 
 test('9c. no route writes the overlay: install, check, dry run, mhw check and the admin stage (#596, ADR-0018)', { skip }, () => {
@@ -657,7 +674,7 @@ test('9c. no route writes the overlay: install, check, dry run, mhw check and th
   // The admin layer's stage runs install-user in install mode on a throwaway HOME: it refuses too.
   const a = spawnSync(process.execPath, [MHW, 'install-admin', '--check', '--root=' + root], { env: { ...env, WORKSTATION_OVERLAY: pd }, encoding: 'utf8', timeout: 120000 });
   assert.equal(a.status, 2, a.stdout + a.stderr);
-  assert.match(a.stdout + a.stderr, /REFUSE  mhw install-user could not render the hook files/, 'the stage was reached');
+  assert.match(a.stdout + a.stderr, /REFUSE  mhw install-user could not render the hook files .*: the compiled files of .* are not current/, 'the stage was reached, and the cause is named');
   assert.deepEqual(only(), ['profile.json'], 'install-admin --check: ' + a.stdout + a.stderr);
 });
 

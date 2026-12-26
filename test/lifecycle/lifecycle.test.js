@@ -167,6 +167,20 @@ test('a failed admin-layer removal still removes the user layer, and the uninsta
   assert.ok(!s.text.includes('Uninstall complete.'), s.text);
 });
 
+test('a managed brief of mhw\'s left alone on disk is still an admin layer to remove; someone else\'s is not', { skip: !POSIX && 'the admin layer is macOS and Linux only' }, () => {
+  // An earlier release's uninstall does not know the file, so it stays behind after a rollback.
+  const b = box('brief-left');
+  const brief = b.root + (process.platform === 'darwin' ? '/Library/Application Support/ClaudeCode' : '/etc/claude-code') + '/CLAUDE.md';
+  fs.mkdirSync(path.dirname(brief), { recursive: true });
+  fs.writeFileSync(brief, '# A company\'s own brief\n');
+  assert.equal(adminPresent(b.env), false);
+  fs.writeFileSync(brief, '<!-- managed-by: personal-multi-harness-workstation-configuration; source: global/AGENTS.md; release: v1.0.0; commit: abc; do not edit, re-run the installer -->\n\n# mhw global brief\n');
+  assert.equal(adminPresent(b.env), true);
+  const s = sink();
+  assert.equal(uninstall({ yes: true }, b.env, s.io, { asking: false, access: () => false }), 1, s.text);
+  assert.ok(!s.text.includes('Uninstall complete.'), s.text);
+});
+
 test('an uninstall that leaves the admin layer is partly removed, and names no npm uninstall (PR #114 lens)', { skip: (!POSIX || !JQ) && 'POSIX sh and jq' }, () => {
   const b = box('partial-un');
   const s = sink();

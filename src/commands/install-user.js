@@ -423,8 +423,17 @@ export function prepare(argv, env, io, repoRoot = ROOT) {
   // #596 (ADR-0057; a child `mhw profile check` until then); the owner regenerates with
   // `node src/commands/profile.js render`.
   if (a.mode !== 'uninstall' && overlay && isFile(overlay + '/profile.json')) {
-    const code = profileRun(['check', '--source', 'profile.json', '--output', '.'], { cwd: overlay, env, out: (s) => io.out(s), err: (s) => io.err(s) });
-    if (code !== 0) return code;
+    let said = '';
+    const code = profileRun(['check', '--source', 'profile.json', '--output', '.'], { cwd: overlay, env, out: (s) => { said += s; }, err: (s) => io.err(s) });
+    // desktop-instructions.md also embeds the baseline, so a release that changes the baseline makes it stale in every
+    // profile. Install does not read that file: it must not keep a new release's protections out.
+    const pasteOnly = code === 1 && said === 'DRIFT: desktop-instructions.md\n';
+    if (pasteOnly) io.out('NOTE    ' + overlay + '/desktop-instructions.md is older than this release; ' + RENDER_PROFILE + ', then paste it again where you use it\n');
+    else {
+      io.out(said);
+      if (code === 1) io.out('REFUSE  the compiled files of ' + overlay + ' are not current; ' + RENDER_PROFILE + ', then install again\n');
+      if (code !== 0) return code;
+    }
   }
   const paths = pathsOf(home, env);
   const version = readVersion(repoRoot);
@@ -470,6 +479,9 @@ export function userFloor(ctx, floor, extra) {
 export function floorWords(floor) {
   return [...new Set(floor.filter((r) => r.startsWith('Bash(')).map((r) => r.slice(5, -1).split('*')[0].trim()))].filter(Boolean);
 }
+
+/** How a developer compiles their profile. */
+const RENDER_PROFILE = 'in that folder, run `node "' + path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'profile.js') + '" render --source profile.json --output .`';
 
 /** What the user brief says in place of the baseline. @param {string} managed */
 const profileOnly = (managed) => '# mhw profile brief\n\nThe baseline is in the managed layer, `' + managed

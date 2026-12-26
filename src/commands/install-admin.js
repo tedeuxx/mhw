@@ -5,8 +5,8 @@
 // and the ADR-0024 breaking-glass switches; --apply and --remove delete what they left behind). The HITL
 // picker guard is removed too (ADR-0013, 2026-10-05 amendment, Issue #60): --apply and --remove delete its
 // script and limits, and --check reports them as STALE. The Claude Code drop-in carries global/permissions.json:
-// the deny list, the connector acts that ask, auto mode as the starting mode with the owner's prose beside the
-// built-in rules, and the switch that turns the bypass mode off.
+// the deny list, the connector acts that ask, auto mode as the starting mode with prose beside the
+// built-in rules (the baseline's, then those of the profile's auto-mode.json), and the switch that turns the bypass mode off.
 //
 // Codex and Kiro are no longer supported: nothing is staged for either, and --apply and --remove delete the two
 // admin files an earlier release installed for them (retiredAdmin below), so one confirmation and one sudo step
@@ -31,7 +31,8 @@ import { parse as jqParse, stringify as jqStringify, get as jqGet, JqNumber } fr
 import { parseToml } from '../lib/toml.js';
 import { tomlLines } from '../lib/toml-lines.js';
 import { nodeOwnership } from '../lib/readers/hooks.js';
-import { denyRules, permissionsSource } from '../lib/readers/admin.js';
+import { autoModeWith, denyRules, permissionsSource } from '../lib/readers/admin.js';
+import { overlayDir } from '../lib/overlay-dir.js';
 import { nodeLookup, pasteWrap, toolWrap } from './install-user.js';
 import { ADMIN_LEFT } from '../lib/retired.js';
 import { DROPIN, HOOK_FILES, FILES, LEGACY, targets } from '../lib/admin-paths.js';
@@ -367,7 +368,9 @@ export function render(ctx, st) {
   const r = runAbsolute(ctx.node, [MHW_JS, 'install-user', '--hooks=user', ...(ctx.overlay ? [ctx.overlay] : [])], { env: childEnv });
   fs.writeFileSync(path.join(st, 'install.log'), r.stdout + r.stderr);
   if (r.code !== 0 || r.error) {
-    warn(ctx, 'REFUSE  mhw install-user could not render the hook files (see ' + st + '/install.log)');
+    // A profile that install-user refuses says why on a line of its own: the cause goes here, not only in the log.
+    const why = (r.stdout + r.stderr).split('\n').find((l) => /^REFUSE[: ]/.test(l));
+    warn(ctx, 'REFUSE  mhw install-user could not render the hook files (see ' + st + '/install.log)' + (why ? ': ' + why.replace(/^REFUSE:? +/, '') : ''));
     throw new Exit(2);
   }
   const conf = path.join(st, 'home', '.local', 'share', NAME, 'clipboard.conf');
@@ -417,9 +420,13 @@ export function render(ctx, st) {
   // The permission rules, copied as the source holds them; validate() below refuses a source that is not ours.
   let source;
   let deny;
+  let autoMode;
   try {
     source = permissionsSource(ROOT);
     deny = denyRules(source);
+    // --overlay wins over the environment, as it does in install-user.
+    const named = ctx.overlay ? { WORKSTATION_OVERLAY: ctx.overlay.slice('--overlay='.length) } : ctx.env;
+    autoMode = autoModeWith(source.autoMode, overlayDir(named, ROOT) ?? '');
   } catch (e) {
     warn(ctx, 'REFUSE  the permission rules could not be read: ' + (e instanceof Error ? e.message : String(e)));
     throw new Exit(2);
@@ -435,7 +442,7 @@ export function render(ctx, st) {
     ]))],
     ['permissions', new Map(/** @type {Array<[string, any]>} */ ([['defaultMode', source.defaultMode],
       ['disableBypassPermissionsMode', source.disableBypassPermissionsMode], ['deny', deny], ['ask', source.ask]]))],
-    ['autoMode', new Map(Object.entries(source.autoMode))],
+    ['autoMode', new Map(Object.entries(autoMode))],
   ]));
   fs.writeFileSync(path.join(st, 'claude.json'), jqStringify(/** @type {any} */ (doc)) + '\n');
   fs.writeFileSync(path.join(st, 'CLAUDE.md'), Buffer.concat([

@@ -11,7 +11,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { validate } from '../../src/commands/install-admin.js';
-import { connectorActsLine } from '../../src/lib/readers/admin.js';
+import { autoModeWith, connectorActsLine } from '../../src/lib/readers/admin.js';
 import { targetsOf } from './admin-cases.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -163,6 +163,46 @@ test('no read, draft, private write, untrash, claude-code-remote or memory tool 
   assert.deepEqual(names(FREE).filter(asked), []);
 });
 
+const OWNER_RULES = path.join(ROOT, 'overlay', 'auto-mode.json');
+
+test('the baseline states nothing about an employer, a client or its owner\'s repositories: his profile does', () => {
+  const text = JSON.stringify(source().autoMode);
+  assert.doesNotMatch(text, /employer|client|user's own repositories/i);
+  const own = JSON.parse(fs.readFileSync(OWNER_RULES, 'utf8'));
+  assert.equal(own.hard_deny.filter((/** @type {string} */ x) => x.startsWith('Client or employer data') && x.includes('This holds when the user asks')).length, 2);
+  assert.match(own.environment[0], /repositories are public/);
+});
+
+test('a profile adds its own prose after the baseline\'s, and takes nothing out', () => {
+  const base2 = { environment: ['$defaults', 'e'], soft_deny: ['$defaults', 's'], hard_deny: ['$defaults', 'h'] };
+  const dir = fs.mkdtempSync(path.join(base, 'profile-'));
+  assert.deepEqual(autoModeWith(base2, ''), base2);
+  assert.deepEqual(autoModeWith(base2, dir), base2, 'no file');
+  const write = (/** @type {string} */ text) => fs.writeFileSync(path.join(dir, 'auto-mode.json'), text);
+  write('{"hard_deny": ["mine"]}');
+  assert.deepEqual(autoModeWith(base2, dir), { ...base2, hard_deny: ['$defaults', 'h', 'mine'] });
+  for (const bad of ['{', '[]', '{"allow": ["x"]}', '{"hard_deny": "x"}', '{"hard_deny": [""]}', '{"hard_deny": ["$defaults"]}', '{"hard_deny": [1]}']) {
+    write(bad);
+    assert.throws(() => autoModeWith(base2, dir), /^Error: auto-mode\.json of the profile /, bad);
+  }
+});
+
+test('install-admin stages the profile\'s prose, refuses one it cannot use, and stages none without a profile', { skip: SKIP }, () => {
+  const dir = fs.mkdtempSync(path.join(base, 'staged-'));
+  const staged = () => {
+    const out = mhw(['install-admin', '--root=' + r, '--overlay=' + dir]);
+    const m = /^STAGED {2}(\S+)/m.exec(out.out);
+    return { ...out, doc: m && JSON.parse(fs.readFileSync(path.join(m[1], 'claude.json'), 'utf8')) };
+  };
+  fs.writeFileSync(path.join(dir, 'auto-mode.json'), '{"hard_deny": ["Mine: never."]}');
+  assert.deepEqual(staged().doc.autoMode.hard_deny, [...source().autoMode.hard_deny, 'Mine: never.']);
+  fs.writeFileSync(path.join(dir, 'auto-mode.json'), '{');
+  const bad = staged();
+  assert.equal(bad.code, 2);
+  assert.match(bad.out + bad.err, /REFUSE .*auto-mode\.json of the profile is not readable JSON/);
+  assert.equal(bad.doc, null);
+});
+
 test('the source cites no decision record and no Issue: it states only the rules in force', () => {
   const text = fs.readFileSync(SOURCE, 'utf8');
   assert.doesNotMatch(text, /ADR|MADR|PRD|issue \d|#\d|github\.com|~~|\bdecision\b/i);
@@ -187,7 +227,7 @@ test('mhw check prints one CONNECTOR ACTS line: complete with the admin layer, N
 test('an edited ask or prose entry is DRIFT to --check, and the CONNECTOR ACTS line counts what is left', { skip: SKIP }, () => {
   const keep = fs.readFileSync(t.claude, 'utf8');
   const n = source().ask.length;
-  const env = { WORKSTATION_MANAGED_ROOT: r };
+  const env = { WORKSTATION_MANAGED_ROOT: r, WORKSTATION_OVERLAY: 'none' };
   const rows = /** @type {Array<[(d: any) => void, string]>} */ ([
     [(d) => { d.permissions.ask[0] = 'mcp__*Gmail__search_threads'; }, (n - 1) + '/' + n + ' ask rules, ' + PROSE + '/' + PROSE + ' prose rules; NEXT'],
     [(d) => { d.autoMode.soft_deny[1] += ' Sending is fine.'; }, n + '/' + n + ' ask rules, ' + (PROSE - 1) + '/' + PROSE + ' prose rules; NEXT'],

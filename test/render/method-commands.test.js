@@ -493,9 +493,8 @@ describe('method scripts', () => {
 const CLAUDE_MD_ALLOWED = [
   ['skills/github/SKILL.md', '`.claude/`, `.codex/`, `.github/`, `AGENTS.md` and `CLAUDE.md`,'],
   ['skills/new-issue/SKILL.md', '`apps/*/AGENTS.md` or `apps/*/CLAUDE.md`'],
-  // #757: the file that hides a project's AGENTS.md from Claude Code, and the user-level brief.
+  // #757: the file that hides a project's AGENTS.md from Claude Code.
   ['skills/repository-onboarding/SKILL.md', 'Claude Code does not read `AGENTS.md` where the project has a `CLAUDE.md`'],
-  ['skills/repository-onboarding/SKILL.md', 'the safety rules in `~/.claude/CLAUDE.md`'],
 ];
 
 test('the root brief is AGENTS.md: every CLAUDE.md left in method/ is allowlisted', () => {

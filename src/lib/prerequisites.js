@@ -33,6 +33,7 @@
 // absolute path. node: modules only.
 import fs from 'node:fs';
 import path from 'node:path';
+import { overlayDir as overlayIn } from './overlay-dir.js';
 import { fileURLToPath } from 'node:url';
 import { onPath } from './onpath.js';
 import { runAbsolute } from './run.js';
@@ -201,11 +202,7 @@ export function loadDeclaration(p) {
 }
 
 /** The overlay directory, or null for none. @param {Env} env */
-export function overlayDir(env) {
-  const value = env.WORKSTATION_OVERLAY;
-  if (value === 'none' || value === '') return null;
-  return value ?? path.join(ROOT, 'overlay');
-}
+export const overlayDir = (env) => overlayIn(env, ROOT);
 
 /** pathlib's is_file(). @param {string} p */
 function isFile(p) {

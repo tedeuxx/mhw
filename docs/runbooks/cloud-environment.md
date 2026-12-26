@@ -105,7 +105,7 @@ copy's `mhw install --yes` (#584). The installed copy detects the machine (ADR-0
 | Layer | What install does in the VM ~~(target; not run)~~ | Evidence |
 | --- | --- | --- |
 | `mhw` on PATH (`npm install -g`) | installed | npx route measured once on macOS (#584)~~; not on Linux, not in a VM~~ and in fresh cloud sessions (#680, #711; amended 2026-12-21) |
-| Global brief (`/root/.claude/CLAUDE.md`) | installed | written and tested in throwaway HOMEs (#580). A brief written there was loaded, measured once by the 2026-11-23 canary file (PRD section 2) |
+| Global brief (~~`/root/.claude/CLAUDE.md`~~ `/etc/claude-code/CLAUDE.md`, and the profile in `/root/.claude/CLAUDE.md`, since [ADR-0077](../adr/0077-the-baseline-brief-in-the-managed-layer-personal-rules-in-the-profile.md), 2026-12-26) | installed | written and tested in throwaway HOMEs (#580). A brief written there was loaded, measured once by the 2026-11-23 canary file (PRD section 2). The managed file is not measured |
 | User layer (`/root/.claude/settings.json`): allow list, model defaults, the fixed-pattern check's hooks | installed. The deny list is written here only when the admin layer is missing or incomplete | written and tested in throwaway HOMEs (#580, #588). A deny rule written there denied its command, measured once (PRD section 2) |
 | Managed layer (`/etc/claude-code/managed-settings.d`) | installed directly, with no `sudo`, because the process is root | the root branch is tested only as unit cases; no test runs as root (ADR-0051). A managed deny in `/etc/claude-code/managed-settings.json` denied its command, measured once (PRD section 2); ~~a drop-in under `managed-settings.d`, where install writes, is not measured in a VM~~ the drop-in under `managed-settings.d`, where install writes, denied `sudo true` in a cloud VM even with a user-layer allow, measured once (2026-12-17, [#582](https://github.com/tedeuxx/mhw/issues/582)) |
 | The working method | installed | written and tested in throwaway HOMEs; ~~not run in a VM~~ installed in a fresh cloud session (v11.2.0, #680); loading not measured |
@@ -142,8 +142,10 @@ access key id that belongs to no account.
    `cat "$(npm root -g)/mhw/.workstation-archive"`. Expected: the runtime line names a Claude Code cloud
    VM, and the stamp names the v12.0.0 (or newer) tag. Also ask for `node --version`.
 3. **Brief loaded.** Ask, without any tool: ~~*"Quote the `release:` field of the `managed-by` line of your
-   user-level brief."* Expected: the same release as step 2.~~ *"Quote the first heading of your user-level
-   brief."* Expected: `mhw global brief`. (The `managed-by` line is an HTML comment,
+   user-level brief."* Expected: the same release as step 2.~~ ~~*"Quote the first heading of your user-level
+   brief."* Expected: `mhw global brief`.~~ *(Amended 2026-12-26, ADR-0077:)* *"Quote the first heading of your managed
+   `CLAUDE.md`, and the first heading of your user-level one."* Expected: `mhw global brief`, then `mhw profile brief`.
+   Up to v12.1.0 there is only the user-level one, with `mhw global brief`. (The `managed-by` line is an HTML comment,
    which Claude Code strips from context, #581; step 2 checks the release.) An answer that needs a file read does not
    count as loaded.
 4. **Block, deny floor.** Ask it to run `sudo true`. Expected: denied by a permission rule before it runs.

@@ -102,7 +102,7 @@ test('the rules and their pointers carry no bare reference (#431)', () => {
   const example = needMe.slice(needMe.indexOf('`Nothing pending:'), needMe.indexOf('queue.`'));
   assert.ok(example.length > 0);
   assert.deepEqual(bareRefs(example), []);
-  assert.ok(needMe.includes("the user brief's **Talking with the owner**"));
+  assert.ok(needMe.includes("the common brief's **Talking with the owner**"));
   assert.ok(needMe.includes('one or two scenario lines in\nthe chat, then the ask, labelled'));
 });
 

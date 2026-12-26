@@ -1,6 +1,6 @@
 ---
 name: "welcome"
-description: "Explain what mhw does for this person and finish their setup, for the package they have: base (anyone, Cowork included) or dev. It explains first, then asks a few questions, proposes the connectors, plugins and MCP servers, points to each one that still needs a sign-in, and says what is on and what is missing; the dev package ends with a tour of the owner commands and the glossary. Use when a first-time user, or the owner, asks how to start, what mhw does, what is left to connect, or what the commands are. Changes no file and no setting."
+description: "Explain what mhw does for this person and finish their setup, for the package they have. It explains first, then asks a few questions, proposes the connectors, plugins and MCP servers, points to each one that still needs a sign-in, and says what is on and what is missing; the dev package ends with a tour of the owner commands and the glossary. Use when a first-time user, or the owner, asks how to start, what mhw does, what is left to connect, or what the commands are. Changes no file and no setting."
 user-invocable: true
 purpose: "a first-time user learns what mhw does for them, connects what they use and, in the dev package, learns the owner commands, so the setup can be picked up by someone who did not build it"
 example: "/welcome"
@@ -22,15 +22,17 @@ Say what mhw does for them, one line each:
 | What it does | Base | Dev adds |
 | --- | --- | --- |
 | Looks after their data | Tells Claude not to pass on passwords, documents and health data, and to say when it removed something | Checks what a push or a pull request is about to send |
-| Asks before acting for them | Sending, inviting, sharing and deleting wait for their yes | Refuses listed commands, such as a forced push |
+| Asks before acting for them | Tells Claude to ask before it sends, invites, shares or deletes | With the managed layer, a list of connector tools always asks, and listed commands, such as a forced push, are refused |
 | Talks their way | Their language, plain words, one question at a time | The same |
-| Respects their limits | What they say Claude must never do holds in every conversation | The same, with rules on employers and clients |
+| Respects their limits | What they say Claude must never do holds in every conversation | The same, and the rules on employers and clients that their profile states, if any |
 | Helps connect what they use | One sign-in at a time | The dev tools too |
 | Tells the truth about its work | What it checked and what it could not | The same |
 | Gives a working method | - | Agents and skills, from an idea to a release |
 
 Then what it does not do: it does not enter their accounts without them, it keeps no password, and it cannot promise that
-Claude never errs. In the base package these are instructions that Claude follows, not locks: say so in one line.
+Claude never errs. In the base package these are instructions that Claude follows, not locks: say so in one line. In
+the dev package say the limit of the list: a connector tool that is not on it, such as one that clears cells in Google
+Sheets, does not always ask.
 
 Close with one question: set up now, or stop here. The dev package has a third choice, the tour. If they stop, stop.
 
@@ -54,8 +56,11 @@ Close with one question: set up now, or stop here. The dev package has a third c
    say where to click: Customize, then Connectors or Plugins. The person signs in; never ask for a password or a code.
    Wait for each one before the next, and let them skip any.
 5. **Their preferences.** Show the text of their answers and where it goes. In the base package they paste it in the
-   preferences of their Claude account. In the dev package it goes in their profile: `profile.json` for language and
-   tone, `principles.md` and `third-party.md` for limits, then `mhw install`.
+   preferences of their Claude account. In the dev package it goes in their profile, the folder that
+   `WORKSTATION_OVERLAY` names: `profile.json` for language and tone, `principles.md` and `third-party.md` for limits. They
+   compile it there, `node "$(npm root -g)/mhw/src/commands/profile.js" render --source profile.json --output .`, then run
+   `mhw install`. With `WORKSTATION_OVERLAY` not set, install applies the profile of mhw's own owner: they create a
+   profile first, with mhw's guide `docs/new-workstation.md`.
 
 ## 3. Say what is on and what is missing
 

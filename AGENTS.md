@@ -110,7 +110,7 @@ the **way of working**, in `method/`: agents, the delivery loop and skills. The 
 the floor. `mhw install` carries it to the workstation. The `tadeumendonca-skills` plugin is a mirror generated from
 `method/` that nobody installs.
 
-The common brief is in the managed layer, so a project cannot exclude it, and it is still an instruction. The first
+The common brief is in the managed layer, which a project cannot exclude (the vendor's documentation, not measured), and it is still an instruction. The first
 mechanical control is the deny list in Claude Code's admin layer (`global/permissions.json`). It matches command
 text, so it is not a wall.
 

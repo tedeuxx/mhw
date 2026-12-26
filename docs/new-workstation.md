@@ -1,7 +1,7 @@
 # Install mhw with your own profile
 
 This guide is for a developer who installs mhw on a new machine, or who takes over a machine that carries another
-person's profile. At the end you have the common baseline and **your** rules, and nobody else's.
+person's profile. At the end you have the common baseline and **your** profile, and nobody else's.
 
 mhw writes in two layers. The **managed layer** holds the baseline, the same for everyone. The **user layer** holds your
 profile. [How mhw is built, and why](architecture.md#two-layers-what-is-common-and-what-is-yours) shows the difference
@@ -38,13 +38,14 @@ MHW="$(npm root -g)/mhw"
 cp "$MHW/global/profile/profile.example.json" profile.json
 ```
 
-The folder holds up to four files that you write:
+The folder holds up to five files that you write:
 
 | File | What it says | Needed? |
 | --- | --- | --- |
 | `profile.json` | Your language, tone, how you want to be asked | yes |
 | `principles.md` | Your own principles. The first line must be `## Principles` | no |
 | `third-party.md` | What you owe to employers, clients and others. The first line must be `## Third-party rules` | no, but see below |
+| `auto-mode.json` | Your own rules for auto mode, the mode a session starts in with the managed layer | no |
 | `model-defaults.json` | The model and effort a session starts with | no: without it, Claude Code's own default applies |
 
 **`profile.json`** takes only these values:
@@ -59,8 +60,8 @@ The folder holds up to four files that you write:
 
 The optional fields are in the [profile reference](../global/profile/README.md).
 
-**`third-party.md`** is yours to decide. mhw does not know your contracts, so the baseline has no rule about them. With
-no such file, install says that your brief has no third-party rules. A starting point:
+**`third-party.md`** is yours to decide. mhw does not know your contracts, so the baseline has no rule about employers
+or clients. With no such file, install says that your brief has no third-party rules. A starting point:
 
 ```markdown
 ## Third-party rules
@@ -68,6 +69,16 @@ no such file, install says that your brief has no third-party rules. A starting 
 - Never put my employer's or a client's code, documents, data or names into a prompt, a commit or a publication.
 - When you are not sure whose something is, treat it as not mine and ask.
 ```
+
+That text is an instruction to the agent. Auto mode has a separate check on each action, and **`auto-mode.json`** adds your
+rules to it. They go in the managed layer, after the baseline's, and cannot take one of those out:
+
+```json
+{ "hard_deny": ["Employer data: never commit, push, upload or send code, documents or data that belong to my employer."] }
+```
+
+The keys are `environment` (facts about your setup), `soft_deny` (refused unless you ask for that act) and `hard_deny`
+(refused even then). Mind the wording: the example also stops a push to your employer's own repository.
 
 **`model-defaults.json`**, if you want one:
 
@@ -87,10 +98,10 @@ node "$MHW/src/commands/profile.js" render --source profile.json --output .
 
 ## 3. Tell mhw to use it
 
-Name the folder in your shell's start-up file, so that every later install and update uses it too. For zsh:
+Name the folder in your shell's start-up file, so that every later install and update uses it too:
 
 ```sh
-echo 'export WORKSTATION_OVERLAY="$HOME/my-mhw-profile"' >> ~/.zshrc
+echo 'export WORKSTATION_OVERLAY="$HOME/my-mhw-profile"' >> ~/.zshrc    # bash: ~/.bashrc
 ```
 
 Open a new terminal and confirm it:
@@ -140,7 +151,8 @@ node "$(npm root -g)/mhw/src/commands/profile.js" render --source profile.json -
 mhw install
 ```
 
-Install stops with `DRIFT` when you changed a file and did not run `render`. Open a new session afterwards.
+Without `render`, install changes nothing, says that the compiled files of your folder are not current, and prints the
+command to run. `auto-mode.json` and `model-defaults.json` need no `render`. Open a new session afterwards.
 
 ## Take over a machine with another person's profile
 
@@ -157,7 +169,9 @@ Until it is, `WORKSTATION_OVERLAY=none` in front of the last line's `npx` instal
 
 ## Update and remove
 
-- `mhw update` installs a newer release of the same major, with the same `WORKSTATION_OVERLAY`.
+- `mhw update` installs a newer release of the same major, with the same `WORKSTATION_OVERLAY`. If it says that the
+  compiled files of your folder are not current, the release changed how a profile is compiled: run `render` as above,
+  then `mhw install`.
 - `mhw uninstall`, then `npm uninstall -g mhw`, in that order. It removes what mhw wrote and restores the values it
   replaced. Your profile folder is not touched.
 

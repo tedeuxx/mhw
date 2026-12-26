@@ -7,7 +7,7 @@ The decision records are in `docs/adr/`.
 
 The compiler is `src/commands/profile.js`: Node, `node:` modules only, at the version that `package.json` names. It is a script, not an `mhw`
 command. CI runs the overlay check on macOS, Ubuntu and Windows. `mhw install` runs its `check` before it writes any target and refuses a stale or
-uncompiled profile. Nothing in mhw writes the overlay.
+uncompiled profile. A stale `desktop-instructions.md` alone is a `NOTE`: it embeds the baseline, and install does not read it. Nothing in mhw writes the overlay.
 
 ## Source and generated files
 
@@ -19,11 +19,13 @@ uncompiled profile. Nothing in mhw writes the overlay.
 - `AGENTS.md`, `clipboard.conf`, `desktop-instructions.md` and `profile-plan.json` in the
   output directory are generated. Edit the JSON and regenerate; do not edit the output by hand.
 
-Two more files in the output directory are written by hand, and both are optional: `principles.md`
-(the ethical base that a developer works by) and `third-party.md` (the rules on other people's
-property). The user brief carries them with the profile. A profile without them has no such rules:
+Three more files in the output directory are written by hand, and all are optional: `principles.md`
+(the ethical base that a developer works by), `third-party.md` (the rules on other people's
+property) and `auto-mode.json` (rules for auto mode: `environment`, `soft_deny` and `hard_deny`, each a list of
+texts). The user brief carries the first two with the profile. The admin layer carries the third, after the baseline's
+own rules, and install refuses one it cannot read. A profile without them has no such rules:
 the common brief in the managed layer holds the mechanisms, not these choices. The reference owner's
-two files are his own and are not a default for an adopter.
+three files are his own and are not a default for an adopter.
 
 The generated notice file adds localization; it does not remove detection categories. The selected
 question-length limit is rendered into the brief as an instruction. English and Brazilian
