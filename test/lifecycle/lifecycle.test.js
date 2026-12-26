@@ -16,6 +16,7 @@ import { uninstall } from '../../src/commands/uninstall.js';
 import { latestRelease, updateLines, npmBinary, update } from '../../src/commands/update.js';
 import { main, parse } from '../../src/commands/lifecycle.js';
 import { adminPresent } from '../../src/lib/readers/admin.js';
+import { NO_THIRD_PARTY, PROFILE_NOTE } from '../../src/lib/third-party.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const POSIX = process.platform !== 'win32';
@@ -53,6 +54,12 @@ test('install lines: an owner value is a pending write; CHANGED, RETIRED and LEF
     'RETIRED /h/.codex/AGENTS.md: removed', 'LEFT    /h/.kiro/settings/mcp.json: a symbolic link; nothing changed'], false, s.io);
   assert.deepEqual(s.text.split('\n').filter(Boolean), ['    CHANGED /h/.zshrc: paste-wrapper start-up block present -> absent (previous file kept as /h/.zshrc.pmhwc-backup)',
     '    RETIRED /h/.codex/AGENTS.md: removed', '    LEFT    /h/.kiro/settings/mcp.json: a symbolic link; nothing changed']);
+});
+
+test('install shows the notes on the profile without --verbose, and no other NOTE', () => {
+  const s = sink();
+  show([NO_THIRD_PARTY, PROFILE_NOTE + 'x', 'NOTE    other'], false, s.io);
+  assert.deepEqual(s.text.split('\n').filter(Boolean), ['    ' + NO_THIRD_PARTY, '    ' + PROFILE_NOTE + 'x']);
 });
 
 test('sudo never runs without a terminal, and is one call that asks for the password itself (Issue #113)', () => {

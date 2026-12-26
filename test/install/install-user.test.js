@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { which } from '../helpers/home.js';
 import { patternCmd } from '../../src/commands/install-user.js';
 import { adminDropin } from '../../src/lib/readers/admin.js';
+import { NO_THIRD_PARTY, THIRD_PARTY_HEADING } from '../../src/lib/third-party.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const MHW = path.join(ROOT, 'bin', 'mhw.js');
@@ -651,6 +652,15 @@ test('9b2. a release that changes the baseline still installs on a profile compi
   // Control: a file that install does read still refuses.
   fs.appendFileSync(pd + '/AGENTS.md', 'an edit by hand\n');
   assert.equal(inst(dir('home-older-baseline-2'), ['--overlay=' + pd]).code, 1);
+});
+
+test('9b4. install names a brief with no third-party rules, and only that one', { skip }, () => {
+  const pd = dir('profile-third-party');
+  const note = (/** @type {string} */ home) => inst(dir(home), ['--overlay=' + pd]).out.split('\n').filter((l) => l === NO_THIRD_PARTY).length;
+  fs.writeFileSync(pd + '/AGENTS.md', '# Mine\n');
+  assert.equal(note('home-third-party-none'), 1);
+  fs.writeFileSync(pd + '/AGENTS.md', '# Mine\n\n' + THIRD_PARTY_HEADING + '\n\n- Mine.\n');
+  assert.equal(note('home-third-party'), 0);
 });
 
 test('9b3. without the admin layer, install says that auto-mode.json is not installed; with no such file it says nothing', { skip }, () => {

@@ -354,6 +354,6 @@
     "stream": "stdout",
     "pattern": "^NOTE    no third-party rules in the brief: [^\\n]*\\n",
     "replace": "",
-    "why": "ADR-0077: the rules on what a developer owes to employers and clients left the baseline for the profile, and install names a brief that has none. The scenarios install fixture profiles that have none, recorded before the line existed. test/profile/own-rules.test.js holds the line and when it is printed."
+    "why": "ADR-0077: the rules on what a developer owes to employers and clients left the baseline for the profile, and install names a brief that has none. The scenarios install fixture profiles that have none, recorded before the line existed. test/install/install-user.test.js (9b4) holds the line and when it is printed, and test/lifecycle/lifecycle.test.js that install shows it."
   }
 ]

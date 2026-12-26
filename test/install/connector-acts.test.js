@@ -210,6 +210,24 @@ test('install-admin stages the profile\'s prose, refuses one it cannot use, and 
   assert.equal(bad.doc, null);
 });
 
+test('the CONNECTOR ACTS line counts the profile\'s prose too, and says when it cannot read it', { skip: SKIP }, () => {
+  const dir = fs.mkdtempSync(path.join(base, 'counted-'));
+  const line = () => connectorActsLine(ROOT, { WORKSTATION_MANAGED_ROOT: r, WORKSTATION_OVERLAY: dir }, 'NEXT');
+  const keep = fs.readFileSync(t.claude, 'utf8');
+  try {
+    fs.writeFileSync(path.join(dir, 'auto-mode.json'), '{"hard_deny": ["Mine: never."]}');
+    assert.ok(line().endsWith(', ' + PROSE + '/' + (PROSE + 1) + ' prose rules; NEXT'), line());
+    const d = JSON.parse(keep);
+    d.autoMode.hard_deny.push('Mine: never.');
+    fs.writeFileSync(t.claude, JSON.stringify(d));
+    assert.ok(line().endsWith(', ' + (PROSE + 1) + '/' + (PROSE + 1) + ' prose rules'), line());
+    fs.writeFileSync(path.join(dir, 'auto-mode.json'), '{');
+    assert.match(line(), /not compared: auto-mode\.json of the profile is not readable JSON$/);
+  } finally {
+    fs.writeFileSync(t.claude, keep);
+  }
+});
+
 test('the source cites no decision record and no Issue: it states only the rules in force', () => {
   const text = fs.readFileSync(SOURCE, 'utf8');
   assert.doesNotMatch(text, /ADR|MADR|PRD|issue \d|#\d|github\.com|~~|\bdecision\b/i);

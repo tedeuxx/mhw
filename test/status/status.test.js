@@ -919,6 +919,21 @@ describe('the brief across path separators (#606)', () => {
   });
 });
 
+test('the protections line says when the installed brief has no third-party rules, and only then', () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'no-third-party-'));
+  try {
+    const brief = home + '/.claude/CLAUDE.md';
+    fs.mkdirSync(path.dirname(brief), { recursive: true });
+    const said = () => st.summariseProtections(['OK      ' + brief + ' (release: v1.0.0; commit: abc)'], { HOME: home, WORKSTATION_MANAGED_ROOT: home }).brief;
+    fs.writeFileSync(brief, '# Mine\n');
+    assert.equal(said(), 'installed (an instruction), with NO third-party rules');
+    fs.writeFileSync(brief, '# Mine\n\n## Third-party rules\n\n- Mine.\n');
+    assert.equal(said(), 'installed (an instruction)');
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
 test('the protections line says that no profile is chosen, never "your profile", when there is none', { skip: process.platform === 'win32' && 'no admin layer on Windows' }, () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'no-profile-'));
   try {
