@@ -356,7 +356,8 @@ is not `rc/next`, and on any PR from another repository.
 (`git revert -m 1 <merge commit>` for a merged slice), and release it by the steps above, with its reviews and checks. Never move or delete a tag, and never
 push to `main`. The plugin has no `version` of its own, so every commit on `main` is a new version of it, and the revert reaches an installed
 copy as any release does. The `plugin-install` job runs that way back on every pull request, in Claude Code's command line. If the bad release also stops the session that
-must undo it, turn the plugin off first (`claude plugin disable phw@phw` in Claude Code, its switch under Customize > Plugins on claude.ai) and open a new session. **Not measured:** how
+must undo it, turn the plugin off first (`claude plugin disable phw@phw` in Claude Code, its switch under Customize > Plugins on claude.ai) and open a new session, which has none of
+its protections. The release with the revert does not turn it on again: do it by hand (`claude plugin enable phw@phw`, or the switch). **Not measured:** how
 fast a claude.ai account takes a release in, or whether it does so by itself.
 
 ## Boundaries and recovery
