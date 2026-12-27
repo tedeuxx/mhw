@@ -772,7 +772,11 @@ export function overlayOf(env, cwd, root = ROOT) {
   if (valid === null) return { err: 'phw: ' + OVERLAY_ENV + " takes 'none', 'repository' or an existing directory" };
   const installed = installedProfile(env, root);
   const profile = valid === undefined ? installed : resolveProfile({ ...env, [OVERLAY_ENV]: valid }, root);
-  return { env: { [OVERLAY_ENV]: profile.value ?? 'none' }, profile, installed };
+  // A recorded profile that cannot be used never reaches a child as a folder: only uninstall goes on with one, and it
+  // needs none. A profile that is not known is not given: each child finds it so, and install refuses after its
+  // roll-back offer.
+  if (profile.problem) return { env: { [OVERLAY_ENV]: 'none' }, profile, installed };
+  return { env: profile.value === null ? {} : { [OVERLAY_ENV]: profile.value }, profile, installed };
 }
 
 /**
@@ -781,7 +785,7 @@ export function overlayOf(env, cwd, root = ROOT) {
  * @param {{ profile: import('../lib/admin-paths.js').Profile, installed: import('../lib/admin-paths.js').Profile }} o
  */
 export function profileNote({ profile, installed }) {
-  if (profile.from === 'unknown') return 'not known: phw was installed here and its brief is gone; compared with none. Name one with ' + OVERLAY_ENV;
+  if (profile.from === 'unknown') return 'not known: phw finds an install here and no record of its profile; compared with none. Name one with ' + OVERLAY_ENV;
   if (profile.from !== 'variable' || installed.from === 'new' || installed.from === 'unknown') return '';
   if (installed.value === profile.value) return '';
   return OVERLAY_ENV + ' names ' + profileName(profile.value) + '; installed: ' + (installed.value === null ? 'one that cannot be read' : profileName(installed.value));

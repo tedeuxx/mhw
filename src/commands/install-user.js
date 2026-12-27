@@ -630,7 +630,7 @@ export function render(ctx, kind) {
     return Buffer.concat([Buffer.from(head, 'utf8'), ctx.brief]);
   }
   if (kind === 'clipconf') {
-    return Buffer.concat([Buffer.from('# ' + MARKER_ID + '; source: global/clipboard.conf + overlay; ' + stamp + '; do not edit, re-run the installer\n', 'utf8'), ctx.clipConf]);
+    return Buffer.concat([Buffer.from('# ' + MARKER_ID + '; source: global/clipboard.conf + overlay; profile: ' + encodeProfile(ctx.profile) + '; ' + stamp + '; do not edit, re-run the installer\n', 'utf8'), ctx.clipConf]);
   }
   if (kind === 'patpkg') {
     // The module type for the script's import; the marker in a key of ours (JSON has no comment).

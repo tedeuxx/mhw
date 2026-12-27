@@ -34,7 +34,7 @@ import {
 import { wordsOf } from './status.js';
 import { ROOT, packageVersion, packageName, npxCopy } from '../lib/package.js';
 import { npmBinary } from './update.js';
-import { targets as adminTargets, FILES as ADMIN_FILES, LEGACY as ADMIN_LEGACY, resolveProfile, REPOSITORY } from '../lib/admin-paths.js';
+import { targets as adminTargets, FILES as ADMIN_FILES, LEGACY as ADMIN_LEGACY, resolveProfile, REPOSITORY, PROFILE_UNKNOWN } from '../lib/admin-paths.js';
 import { USER_LEFT, SESSION_LEFT, ANALYTICS_LEFT } from '../lib/retired.js';
 import { KEPT } from '../render/method.js';
 import { JOURNAL_ENV, openRun, closeRun, journaled, incompleteRun } from '../lib/journal.js';
@@ -190,6 +190,11 @@ export function install(o, env, io, t = {}) {
     const rolled = offerRollback(stopped, cmd, asking, yes, env, io, t.ask || askYes);
     if (typeof rolled === 'number') return rolled;
     if (rolled === 'declined') declined = stopped.file;
+  }
+  // After the roll-back offer, which a run stopped between the two layers must reach; before anything is planned.
+  if (resolveProfile(env, ROOT).value === null) {
+    io.err('phw: ' + PROFILE_UNKNOWN + '\n');
+    return 2;
   }
   const plan = installPlan(!noAdmin, !adminOnly, env, run);
   const changes = planLines(plan, !managedRoot(env) && isRoot());

@@ -95,7 +95,8 @@ export function npmBinary(env, node = process.execPath) {
 
 /**
  * The environment the install of the release now on disk gets. A release without the brief's `profile:` field reads
- * only a folder or none: the word repository is not passed, since its own default is that overlay.
+ * only a folder or none, and keeps neither: a later run there with the variable unset takes its own default, so both
+ * get a note. The word repository is not passed, since that default is this overlay.
  * @param {string} root @param {Env} env @param {Io} io
  */
 export function envForRelease(root, env, io) {
@@ -109,7 +110,7 @@ export function envForRelease(root, env, io) {
   const out = { ...env };
   const value = env[OVERLAY_ENV];
   if (value === REPOSITORY) delete out[OVERLAY_ENV];
-  else if (value && value !== 'none') {
+  else if (value) {
     io.out('NOTE    this older release does not remember the profile: keep ' + OVERLAY_ENV + '=' + value + ' exported for its later runs\n');
   }
   return out;

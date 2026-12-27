@@ -196,8 +196,8 @@ describe('the profile an unset WORKSTATION_OVERLAY means', { skip: SKIP }, () =>
     assert.ok(m.brief().includes('CHARLIE brief rule'));
   });
 
-  test('update to a release with no profile field passes none or the folder, and nothing for repository', () => {
-    for (const [recorded, passed, note] of /** @type {Array<[string | null, string, boolean]>} */ ([[null, 'unset', false], ['none', 'none', false], ['DIR', 'DIR', true]])) {
+  test('update to a release with no profile field passes none or the folder, with a note, and nothing for repository', () => {
+    for (const [recorded, passed, note] of /** @type {Array<[string | null, string, boolean]>} */ ([[null, 'unset', false], ['none', 'none', true], ['DIR', 'DIR', true]])) {
       // The stand-in npm makes the copy an older release: a marker.js with no field, and an entry that prints what it got.
       const c = npmCopy('printf "// no field\\n" > "$TREE/src/lib/marker.js"; printf "console.log(\'GOT \' + (process.env.WORKSTATION_OVERLAY ?? \'unset\'));\\n" > "$TREE/bin/phw.js"');
       const m = machine(c.entry);
@@ -252,12 +252,19 @@ describe('the profile an unset WORKSTATION_OVERLAY means', { skip: SKIP }, () =>
     assert.ok(!fs.existsSync(m.p(BRIEF)) && !fs.existsSync(m.t.claude), r.out);
   });
 
-  test('another trace of an install and no brief: the profile is not known', () => {
+  /** The marker line of a file of phw's without its profile field, as an earlier release wrote it. @param {string} f */
+  const asEarlier = (f) => fs.writeFileSync(f, read(f).replace(/; profile: [^;\n]*/, ''));
+  const userConf = (/** @type {ReturnType<typeof machine>} */ m) => m.p(DATA + '/clipboard.conf');
+  const adminConf = (/** @type {ReturnType<typeof machine>} */ m) => m.t.bin + '/clipboard.conf';
+  const dropData = (/** @type {ReturnType<typeof machine>} */ m) => fs.rmSync(m.p(DATA), { recursive: true, force: true });
+
+  test('no brief and no record that can be trusted: the profile is not known', () => {
     /** @type {Array<[string, (m: ReturnType<typeof machine>) => void]>} */
     const traces = [
-      ['both', () => {}],
-      ['clipboard.conf alone', (m) => { fs.rmSync(m.root, { recursive: true, force: true }); fs.mkdirSync(m.root); }],
-      ['the admin layer alone', (m) => fs.rmSync(m.p(DATA), { recursive: true, force: true })],
+      ['a clipboard.conf of an earlier release', (m) => asEarlier(userConf(m))],
+      ['a clipboard.conf of an earlier release alone', (m) => { asEarlier(userConf(m)); fs.rmSync(m.root, { recursive: true, force: true }); fs.mkdirSync(m.root); }],
+      ['the admin layer alone, recording a folder', dropData],
+      ['the admin layer of an earlier release alone', (m) => { dropData(m); asEarlier(adminConf(m)); }],
     ];
     for (const [label, leave] of traces) {
       const m = machine();
@@ -268,7 +275,7 @@ describe('the profile an unset WORKSTATION_OVERLAY means', { skip: SKIP }, () =>
       for (const args of [['install'], ['install', '--yes'], ['update', '--yes'], ['install-user'], ['install-admin']]) {
         const r = args[0].startsWith('install-') ? m.internal(args) : m.phw(args);
         assert.equal(r.code, 2, label + ' ' + args.join(' ') + '\n' + r.out);
-        assert.ok(r.out.includes('is not known') && r.out.includes('WORKSTATION_OVERLAY=DIR'), r.out);
+        assert.ok(r.out.includes('phw finds an install on this machine and no record of the profile it was made with') && r.out.includes('WORKSTATION_OVERLAY=DIR'), r.out);
         assert.equal(m.snapshot(), before, label + ': ' + args.join(' ') + ' wrote');
       }
       const c = m.phw(['check']);
@@ -278,6 +285,106 @@ describe('the profile an unset WORKSTATION_OVERLAY means', { skip: SKIP }, () =>
       assert.equal(s.code, 0, s.out);
       assert.ok(s.out.includes('  profile          not known'), s.out);
       assert.ok(m.phw(['status', '--summary']).out.includes(' · PROFILE not known'));
+    }
+  });
+
+  test('with no brief, the record of the user layer is read, and the admin layer\'s when it says none', () => {
+    const dir = profile('KILO');
+    const m = machine();
+    installed(m, [], { WORKSTATION_OVERLAY: dir });
+    fs.rmSync(m.p(BRIEF));
+    installed(m);
+    assert.equal(decodeProfile(String(m.field())), dir);
+    assert.ok(m.brief().includes('KILO brief rule'));
+    const none = machine();
+    installed(none, [], { WORKSTATION_OVERLAY: 'none' });
+    fs.rmSync(none.p(BRIEF));
+    dropData(none);
+    installed(none);
+    assert.equal(none.field(), 'none');
+  });
+
+  for (const layers of [[], ['--no-admin']]) {
+    test('a first install that left the user\'s own CLAUDE.md alone is repeated once it is moved ' + (layers[0] ?? '(both layers)'), () => {
+      for (const [named, field] of /** @type {Array<[Record<string, string>, string]>} */ ([[{}, 'none'], [{ WORKSTATION_OVERLAY: profile('LIMA') }, 'LIMA']])) {
+        const m = machine();
+        put(m.p(BRIEF), '# mine\n');
+        const first = m.phw(['install', '--yes', ...layers], named);
+        assert.equal(first.code, 1, first.out);
+        assert.equal(m.brief(), '# mine\n');
+        fs.renameSync(m.p(BRIEF), m.p('mine.md'));
+        const again = installed(m, layers);
+        assert.ok(String(m.field()).endsWith(field), again.out);
+      }
+    });
+  }
+
+  test('install --admin on a new machine, then install: none goes on, and a folder is asked for', () => {
+    const m = machine();
+    installed(m, ['--admin']);
+    installed(m, ['--admin']);
+    installed(m);
+    assert.equal(m.field(), 'none');
+    const other = machine();
+    installed(other, ['--admin'], { WORKSTATION_OVERLAY: profile('MIKE') });
+    const r = other.phw(['install', '--yes']);
+    assert.equal(r.code, 2, r.out);
+    assert.ok(r.out.includes('no record of the profile'), r.out);
+  });
+
+  test('a run stopped between the two layers reaches the roll-back offer, then goes on with none or asks', () => {
+    for (const named of /** @type {Array<Record<string, string>>} */ ([{}, { WORKSTATION_OVERLAY: profile('NOVEMBER') }])) {
+      const m = machine();
+      installed(m, ['--admin'], named);
+      // As a stopped run leaves its journal: no end event.
+      const journals = m.p('.local/state/' + NAME + '/journal');
+      for (const f of fs.readdirSync(journals)) {
+        const file = path.join(journals, f);
+        fs.writeFileSync(file, read(file).split('\n').filter((l) => !l.includes('"event":"end"')).join('\n'));
+      }
+      assert.ok(m.phw(['status']).out.includes('stopped part-way'), 'control: status names the run');
+      const r = m.phw(['install', '--yes']);
+      const offer = r.out.indexOf('An earlier install stopped part-way');
+      assert.ok(offer >= 0, r.out);
+      if (named.WORKSTATION_OVERLAY === undefined) {
+        assert.equal(r.code, 0, r.out);
+        assert.equal(m.field(), 'none');
+      } else {
+        assert.equal(r.code, 2, r.out);
+        assert.ok(r.out.indexOf('no record of the profile') > offer, r.out);
+        assert.ok(!fs.existsSync(m.p(BRIEF)));
+      }
+    }
+  });
+
+  test('uninstall with a recorded folder that is gone, or is a file, removes everything', () => {
+    for (const spoil of [(/** @type {string} */ _d) => {}, (/** @type {string} */ d) => fs.writeFileSync(d, 'a file')]) {
+      const m = machine();
+      const dir = profile('OSCAR');
+      installed(m, [], { WORKSTATION_OVERLAY: dir });
+      fs.renameSync(dir, dir + '.away');
+      spoil(dir);
+      const r = m.phw(['uninstall', '--yes']);
+      assert.equal(r.code, 0, r.out);
+      for (const f of [m.p(BRIEF), m.t.claude, m.t.brief, userConf(m), adminConf(m)]) assert.ok(!fs.existsSync(f), f + '\n' + r.out);
+      for (const d of ['.claude/agents', '.claude/skills']) {
+        assert.deepEqual(fs.existsSync(m.p(d)) ? fs.readdirSync(m.p(d)) : [], [], d + '\n' + r.out);
+      }
+      assert.ok(!read(m.p('.claude/settings.json')).includes('pattern-check'), r.out);
+    }
+  });
+
+  test('the fixed-pattern check still reads clipboard.conf, with the profile field on its marker line', () => {
+    const dir = profile('PAPA');
+    put(path.join(dir, 'clipboard.conf'), 'notice_blocked=PAPA blocked {categories}\n');
+    const m = machine();
+    installed(m, [], { WORKSTATION_OVERLAY: dir });
+    for (const [script, conf] of [[m.p(DATA + '/pattern-check/src/hooks/pattern-check.js'), userConf(m)], [m.t.bin + '/hook/src/hooks/pattern-check.js', adminConf(m)]]) {
+      if (!fs.existsSync(script)) installed(m, ['--no-admin']);
+      assert.equal(profileField(read(conf).split('\n')[0]), encodeProfile(dir), conf);
+      const token = ['gh', 'p_', 'Ab'.repeat(18)].join('');
+      const r = spawnSync(process.execPath, [script, 'prompt', '--harness', 'claude', '--config', conf], { input: JSON.stringify({ prompt: 'x ' + token }), env: m.env, encoding: 'utf8' });
+      assert.ok(r.stdout.includes('PAPA blocked'), script + ': ' + r.stdout + r.stderr);
     }
   });
 
