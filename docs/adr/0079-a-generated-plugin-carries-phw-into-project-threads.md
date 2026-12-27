@@ -73,7 +73,8 @@ Option 1.
 - Measured the same day in a second thread, with the plugin of this record's pull request and an environment that installs only Node.js: each
   skill was listed once, `phw:scrum-master` started with the rules, and the refusals held.
 - Measured on 2026-12-27, installed in the account from this repository's marketplace: v13.0.0 loaded in a new thread, and a read of `.env` was
-  refused. No agent was started, and nothing else of the deny list was tried.
+  refused. No agent was started, and nothing else of the deny list was tried. It also loaded in a second
+  project, where `/phw:need-me` ran; no refusal was tried there.
 - Not measured: where a thread runs its hooks (the agent does not run in the machine that holds the checkout), the `ask` answer
   there, a regular cloud session with the plugin and no install, and Cowork.
 

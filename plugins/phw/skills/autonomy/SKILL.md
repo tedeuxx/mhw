@@ -36,7 +36,7 @@ Resolve `$ARGUMENTS` to exactly one row. **The first token is the mode. Nothing 
 | *(no argument)* | prints this table and stops | nothing |
 
 - **A `[repo]` may follow the mode**, and defaults to the current one. `/autonomy <some-repo>` is an unrecognised mode.
-- **Bare `/autonomy`** does not say whether autonomy is on: nothing records that.
+- **Bare `/autonomy`** does not say whether it is on: nothing records that.
 - **An unrecognised first token is refused by name.** Print the table and stop. Never guess a mode.
 
 # Mode: `on`
@@ -64,7 +64,7 @@ repository has no such labels, say so and stop.
 intake; do not build it.
 
 **3. Take the snapshot.** Run the pool query **once, at entry**, after the preflight passes, and hold the Issue **numbers**, not a count, in this
-session. That set is what this drain works. A second `/autonomy on` takes a fresh one.
+session. The drain works that set. A second `/autonomy on` takes a fresh one.
 
 **An Issue that arrives later is outside the snapshot: it blocks nothing and escalates nothing.** The next entry's preflight meets it. Its
 admission is asked only with the owner present, at filing, at session start or in the preflight, never in the middle of a drain.

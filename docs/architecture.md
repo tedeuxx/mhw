@@ -165,7 +165,7 @@ number, so its commit serves as the version
 ([vendor](https://code.claude.com/docs/en/plugins/loading)). The vendor's page does not say which branch a personal account
 reads; the default branch, `main`, is assumed. Installing from GitHub was tested with Claude Code's command line on 2026-12-26, from
 `rc/next`. ~~Installing through an account, a new version reaching it, and the plugin in a second project are not tested.~~ *(Amended 2026-12-27.)* The
-plugin loaded in a second project the same day, where `/phw:need-me` ran; its refusals were not tried there. A new version reaching the
+plugin loaded in a second project on 2026-12-27, where `/phw:need-me` ran; its refusals were not tried there. A new version reaching the
 account by itself is not tested.
 
 **To try a change, or to carry your profile inside the plugin,** build a copy with `--mine`, zip the `phw` folder that it names,

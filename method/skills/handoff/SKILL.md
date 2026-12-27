@@ -90,7 +90,7 @@ Code's own command instead of reaching it as a message. Do not put a slash comma
 
 ## Native resume or a fresh launch
 
-**A handoff is a fresh launch: the block below starts a new session with the prompt inline.** Claude Code
+**A handoff is a fresh launch: a new session starts with the prompt.** Claude Code
 also has a native resume, which reopens an earlier conversation **with its whole
 context**. That is the opposite of what a handoff is for, so use it only when the owner asks to reopen
 this same conversation (a closed terminal, say) and the context is not the reason for the handoff.
@@ -113,7 +113,7 @@ The forms below come from Claude Code's own `--help`; none was run to check it.
 - **Each single quote in the prompt becomes the four characters `'\''`**: close the quote, an escaped
   quote, reopen. Nothing else in the prompt is escaped, and nothing is removed.
 - **The checkout is quoted the same way**, whatever it holds.
-- The block is one line of shell (the prompt's own newlines stay inside its quotes):
+- The command is one line of shell (the prompt's own newlines stay inside its quotes):
   `cd '<checkout>' && claude '<prompt>'`.
 - **Fence it with one more backtick than the longest run of backticks in the line**, three at least, so
   a backtick run in the prompt cannot close the fence.
