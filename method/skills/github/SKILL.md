@@ -258,8 +258,8 @@ merge stays the gate's, under the holds above.
   where you read on the forge that the deployment itself waits for his approval.
 - **A project declares it** in its root `AGENTS.md`, on one line: ``**Production:** a merge into `main` publishes.`` Read that line on the
   base branch: a pull request that removes or changes it is held too.
-- **With no such line for that branch, read what a push to it starts**: the workflows on it, and its newest deployments
-  (`gh api 'repos/<owner>/<repo>/deployments?per_page=20' --jq '.[] | [.ref, .environment, .created_at] | @tsv'`), which a connected hosting service may not list. If that publishes, or you cannot
+- **With no such line for that branch, read what a push to it starts**: the workflows on it, and its newest deployments (tool section),
+  which a connected hosting service may not list. If that publishes, or you cannot
   tell, the hold applies. No text of a project takes it off.
 - **A repository that `gate-decides` names is not production.**
 - **Ask with a summary he can read on a phone**, on the pull request and in the message: what changes for a user, what was
@@ -455,6 +455,9 @@ Read page 1, 2 and so on until a page says fewer than 100; the newest is the las
 comment whole.
 
 **A post on an Issue** (`owner-check:`, an install-time act): `shell`, *A body goes from a file*.
+
+**The newest deployments**, for a merge that may publish:
+`gh api 'repos/<owner>/<repo>/deployments?per_page=20' --jq '.[] | [.ref, .environment, .created_at] | @tsv'`.
 
 **A release candidate's labels**, for the risk rule:
 `gh api repos/<owner>/<repo>/issues/<n>/labels --jq '.[].name'`. A failed read is high risk.
