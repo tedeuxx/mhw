@@ -154,9 +154,9 @@ teste PROD"* ("besides the current definitions of done there would be this one, 
 chose that it is required on every pull request, each slice and the release candidate.
 
 *(2026-12-26: [ADR-0080](0080-the-gate-decides-releases-and-lens-escalations-in-this-repository.md) changes the status line above for this
-repository: a release on `main` is not a PROD deployment.)*
+repository, once a release carries it to `main`: a release on `main` is not a PROD deployment.)*
 
-*(2026-12-26: [ADR-0082](0082-a-merge-that-publishes-to-production-waits-for-the-owner.md) replaces the refusal of option 2 above for a merge
+*(2026-12-26: [ADR-0082](0082-a-merge-that-publishes-to-production-waits-for-the-owner.md) replaces the refusal of option 2 above, once a release carries it to `main`, for a merge
 that is itself the deployment: it waits for the owner, a low-risk one included.)*
 
 - **mhw's PROD is the owner's install.** mhw is a command-line tool with no STG or PROD environment.
