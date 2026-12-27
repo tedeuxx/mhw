@@ -327,6 +327,6 @@ Each is raised one at a time, when a slice reaches it.
 | [0077](0077-the-baseline-brief-in-the-managed-layer-personal-rules-in-the-profile.md) | The baseline brief goes to the managed layer, and personal rules go to the profile | accepted |
 | [0078](0078-mhw-is-renamed-phw-with-one-major-of-alias.md) | mhw is renamed phw, with `mhw` kept as an alias for one major | accepted |
 | [0079](0079-a-generated-plugin-carries-phw-into-project-threads.md) | A generated plugin carries phw into claude.ai project threads | accepted |
-| [0080](0080-the-gate-decides-releases-and-lens-escalations-in-this-repository.md) | The gate decides releases and lens escalations in this repository | proposed |
-| [0082](0082-a-merge-that-publishes-to-production-waits-for-the-owner.md) | A merge that publishes to production waits for the owner | proposed |
+| [0080](0080-the-gate-decides-releases-and-lens-escalations-in-this-repository.md) | The gate decides releases and lens escalations in this repository | accepted |
+| [0082](0082-a-merge-that-publishes-to-production-waits-for-the-owner.md) | A merge that publishes to production waits for the owner | accepted |
 <!-- adr-index:end -->
