@@ -21,6 +21,18 @@ test('it holds a skill and its files, and nothing that runs', () => {
   assert.equal(manifest.name, 'phw-basic');
 });
 
+test('the skill runs nothing when it loads: no shell line, and no other key in the frontmatter', () => {
+  const [, front] = read('SKILL.md').split(/^---$/m);
+  assert.deepEqual([...front.matchAll(/^(\S[^:]*):/gm)].map((m) => m[1]), ['name', 'description', 'user-invocable']);
+  for (const f of ['SKILL.md', 'steps.md', 'example/job.md']) assert.doesNotMatch(read(f), /(?:^|[^`!])!`|^[ \t>]*(?:`{3,}|~{3,})[ \t]*!/m, f);
+});
+
+test('the marketplace does not list it before the owner has seen it, and the lesson keeps its limits', () => {
+  const listed = JSON.parse(fs.readFileSync(path.join(ROOT, '.claude-plugin/marketplace.json'), 'utf8')).plugins.map((/** @type {any} */ p) => p.name);
+  assert.deepEqual(listed, ['phw']);
+  for (const limit of ['Send nothing.', 'Stay out of their mail.', 'Delete nothing of theirs.', 'Install and connect nothing for them.']) assert.ok(read('SKILL.md').includes('**' + limit + '**'), limit);
+});
+
 test('the description has no angle bracket: claude.ai refuses the upload', () => {
   const description = /^description: "(.*)"$/m.exec(read('SKILL.md'))?.[1] ?? '';
   assert.ok(description.length > 0 && description.length <= 1024);

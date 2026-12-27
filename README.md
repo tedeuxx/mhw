@@ -63,7 +63,7 @@ shows it) or *enforced* (it refused or cleaned a real input).
   method only). Windows means WSL, which is Linux, or Git Bash, with the user layer and no
   fixed-pattern prompt check ([#606](https://github.com/tedeuxx/phw/issues/606)). Most of this page is written for you.
 - **Next, required and not published: the basic package, for Claude Cowork**, on your machine and remote, for people who do not write software. Its
-  [first lesson](plugins/phw-basic/README.md) is written, and nobody can add it yet. Until then,
+  [first lesson](plugins/phw-basic/README.md) is written, and the marketplace does not list it yet. Until then,
   [the basic prompt](#basic-the-prompt) sets up Claude itself. [What works in each app](docs/apps.md)
   says what is known today.
 

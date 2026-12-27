@@ -1,8 +1,9 @@
 # ADR-0083: The basic package is a plugin of its own, and its welcome is a lesson
 
-- **Status:** accepted
-- **Deciders:** the owner, on the two packages, the audience and what the lesson teaches (decisions 79 to 81 of the
-  [project PRD](../mhw-product-requirements-document-project.md)); Claude, on the form below
+- **Status:** proposed; it waits for the owner's word, after he sees the lesson
+- **Deciders:** the owner, on the two packages (decisions 79 to 81 of the
+  [project PRD](../mhw-product-requirements-document-project.md)) and on the goals of the lesson
+  ([#839](https://github.com/tedeuxx/phw/issues/839)); Claude, on the form below
 - **Date:** 2026-12-27
 
 ## Context and problem
@@ -29,6 +30,10 @@ requests. None of that means anything to this person.
   files, because a drawing needs no translation.
 - **It guides by what a button does.** The vendor is changing the app's menus, so a lesson tied to one layout would be wrong for part of
   the people.
+- **This replaces decision 81 for the basic package.** Its `welcome` is a lesson in its own plugin, and it writes no profile. The
+  `welcome` of phw keeps the setup and the tour. Its "base" column goes when this plugin is published.
+- **Its full name is `/phw-basic:welcome`.** With both plugins in an account, plain `/welcome` opened the one that loaded first,
+  with no warning, on Claude Code 2.1.358 with a stand-in for the model.
 - **The marketplace lists it only after the owner has seen it.** Until then it is in the repository and nobody can add it from the marketplace.
 
 ## Consequences

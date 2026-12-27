@@ -20,6 +20,7 @@ that Claude follows, not locks.
 
 ## What it needs
 
+- **On an account that also has phw, type `/phw-basic:welcome`.** Plain `/welcome` may open phw's own setup.
 - The lesson is written for the Claude app, in Cowork and in the newer layout where chat and Cowork are one. Cowork needs a paid plan.
 - The step with a folder of the computer needs the desktop app. Without it, the lesson uses files in the conversation.
 - It speaks the person's language: the files are in English, and Claude translates the example.
