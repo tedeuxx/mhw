@@ -219,7 +219,7 @@ test('a floor file renamed out of its directory is high: the documented read tur
 test('the contract holds only a high-risk release candidate, in github', () => {
   const github = text('method/skills/github/SKILL.md');
   const contract = JSON.parse(/** @type {RegExpExecArray} */ (/^```merge-authority-contract\n([\s\S]*?)\n```$/m.exec(github))[1]);
-  assert.equal(contract.version, 5);
+  assert.equal(contract.version, 6);
   assert.ok(contract.holds['release-candidate'].startsWith('a high-risk release candidate under the risk rule in `github`'));
 });
 
@@ -252,7 +252,9 @@ test("the owner's own merge after a verdict discharges a hold, in every surface 
       'If he merges with no such verdict at the merged head (none, `REQUEST-CHANGES` or a malformed one), the merge discharges nothing', '**`merged_by` does not attribute**',
       '`delivery-ci` succeeded on the merged head, whoever merged', '`<!-- post-merge-record: quality-assurance -->`'],
     // Condensed to fit the carriers test's 30,000-byte bound with CRLF (Windows checkout); github carries the detail.
-    'AGENTS.md': ['or he merges it himself while the newest verdict is `APPROVE-PENDING-HUMAN` (the fallback is in `github`).',
+    // ADR-0080: the gate decides a high-risk candidate here once `main` carries the entry; a hold that is his is asked for as a comment.
+    'AGENTS.md': ['until a release carries it there, a high-risk candidate waits for his comment. The other holds stand.',
+      'GitHub\'s rules refuse his own merge while the verdict is `APPROVE-PENDING-HUMAN` (not yet seen).',
       'and `delivery-ci` green on the merged head);'],
     'method/skills/workflow/SKILL.md': ['**Never unless the newest verdict at that head is `APPROVE-PENDING-HUMAN`**, where the decision is his, **or `APPROVE-EXECUTOR-BLOCKED`**, where only the act is.'],
     'method/skills/definition-of-done/SKILL.md': ['| **`delivery-ci` on the merged head** | **required after every merge, whoever merged**'],

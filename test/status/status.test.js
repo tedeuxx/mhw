@@ -62,6 +62,18 @@ function row(out, label) {
 }
 
 describe('the status view', () => {
+  test('in a project thread both views say that what is installed is not applied, and elsewhere neither changes (#798)', () => {
+    const plain = st.renderStatus(facts());
+    const there = st.renderStatus(facts({ thread: true }));
+    assert.match(there[1], /^ {2}NOT APPLIED {6}of an install, a claude\.ai project thread loads only the skills, not the brief, deny list, hooks or agents/);
+    assert.deepEqual(there.filter((_, i) => i !== 1), plain);
+    const summary = st.renderSummary(facts({ thread: true }), ENV);
+    assert.match(row(summary, 'protections'), /^NOT APPLIED HERE: .*phw's plugin.* · brief /);
+    assert.equal(summary.length, st.renderSummary(facts(), ENV).length);
+    assert.deepEqual(st.renderStatus(facts({ thread: false })), plain);
+    assert.ok(![...plain, ...st.renderSummary(facts(), ENV)].join('\n').includes('NOT APPLIED'));
+  });
+
   test('short view', () => {
     const out = st.renderStatus(facts());
     assert.ok(out.length <= 17); // 16 since the hook node and 17 since the term lists (#488)
@@ -709,6 +721,21 @@ describe('inputs on which workstation.py stopped with a traceback read as unread
 });
 
 describe('the command', () => {
+  test('the real command reads the session: the note shows with a project thread\'s variables and not without them (#798)', { skip: !POSIX && 'POSIX only' }, () => {
+    const dir = tmp('thread');
+    try {
+      const env = { PATH: process.env.PATH || '', HOME: dir, WORKSTATION_MANAGED_ROOT: path.join(dir, 'admin'), CLAUDE_CODE_REMOTE: 'true' };
+      const bin = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'bin', 'phw.js');
+      /** @param {Record<string, string>} more */
+      const run = (more) => spawnSync(process.execPath, [bin, 'status'], { env: { ...env, ...more }, cwd: dir, encoding: 'utf8' }).stdout;
+      assert.match(run({ CLAUDE_CODE_PROJECTS_SESSION: '1' }), /^Workstation status\n {2}NOT APPLIED /m);
+      const regular = run({});
+      assert.match(regular, /^Workstation status$/m);
+      assert.ok(!regular.includes('NOT APPLIED'));
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
   test('WORKSTATION_OVERLAY takes none or an existing directory, and refuses before anything runs', () => {
     const dir = tmp('overlay');
     try {

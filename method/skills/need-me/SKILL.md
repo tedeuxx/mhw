@@ -52,7 +52,16 @@ Then filter: drop what is yours to decide (above), and drop what is already answ
 An answer given only in this conversation counts as an answer, and you record it (below) before you
 go on. A decision that work on an Issue raised and `scrum-master` has not assessed goes through it before you
 put it to him, where the `escalation` skill is installed (*The route*); an act that only he may
-perform, a lens `ESCALATE`, and a confidentiality or safety finding are put to him either way.
+perform, a lens `ESCALATE`, and a confidentiality or safety finding are put to him either way. Drop an `ESCALATE` that the
+gate decides (`github`, *Where the gate decides a hold itself*).
+
+### In a claude.ai project
+
+- **In a thread, "this session" is the thread.** In the project chat it is every open thread: read each one's state, and name the thread
+  that an item belongs to, with its link.
+- **The picker is the thread's decision card.** If a card is already open there, link to it and ask nothing new.
+- **There is no `phw status`**: read the owner-action queue with the calls above. A thread can reach only the repositories it was
+  given, so a refused read is a queue that was **not read**.
 
 ## When nothing is pending
 

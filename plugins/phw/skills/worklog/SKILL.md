@@ -61,6 +61,9 @@ find "$HOME/.claude/projects" \( -name "${CLAUDE_CODE_SESSION_ID:-none}.jsonl" -
       credits: null }'
 ```
 
+**In a claude.ai project thread the log is not where the shell runs**, so the block prints an `unavailable` record. Post the event with it, and say
+in `evidence` that the usage was not measured. The thread is the orchestrating session of its Issue. Never copy a number from the app's screen.
+
 If `CLAUDE_CODE_SESSION_ID` is empty in your shell, it prints an `unavailable` record. Never take the newest log on the machine instead: it may
 be another session's.
 

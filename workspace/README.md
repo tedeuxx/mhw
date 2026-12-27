@@ -7,7 +7,7 @@ Do not write prompts, answers or transcripts to a session ledger.
 
 ## Who merges what
 
-The owner's rule (2026-10-05, Issue #60): *"os agentes mergeiam no rc/next, só o RC espera mim"*.
+The owner's first rule (2026-10-05, Issue #60): *"os agentes mergeiam no rc/next, só o RC espera mim"*. What changed since is below.
 
 - **A slice** is a pull request into the integration branch `rc/next`. Agents merge it on their own
   once the review gate passes: every required check green, the independent lens the change needs
@@ -15,7 +15,10 @@ The owner's rule (2026-10-05, Issue #60): *"os agentes mergeiam no rc/next, só 
   this.
 - **The release candidate** is the pull request `rc/next` → `main`. ~~It waits for the owner: no agent
   merges it without his explicit go.~~ *(Struck 2026-12-19, #699: PRD revision 5, decisions 2, 3, 6 and
-  7.)* `quality-assurance` merges it too. **A low-risk candidate merges on its own**, under the same
+  7.)* `quality-assurance` merges it too. **It decides a high-risk one too** (the owner's decision of 2026-12-26,
+  [ADR-0080](../docs/adr/0080-the-gate-decides-releases-and-lens-escalations-in-this-repository.md)):
+  this repository is not a production environment. That holds once a release carries the contract's `gate-decides` to `main`; **a candidate that gives the gate more
+  authority, with no cited go on its slice, waits for him, whatever its risk.** Until that release, the older rule applies: **a low-risk candidate merges on its own**, under the same
   written criteria as a slice; **a high-risk one waits for the owner's go**: his own comment
   authorizing the merge, whose URL the gate's verdict at the same head cites before `quality-assurance`
   executes it (#133), **or his own merge of it** while the gate's newest verdict at its head is
@@ -90,7 +93,7 @@ pending; a pause for questions publishes nothing.
    `semver-label` (on both bases since #591), Sonar and three review statuses, plus a pull request,
    merge commits only and an up-to-date head (a stale or conflicting head is refused). The skill's
    steps hold the rest: no other check pending or failed (`gh pr checks`), a clean merge state read and
-   named, and the owner's go on a high-risk release candidate (his cited comment, or his own merge while
+   named, and the owner's go on a hold that is still his (his cited comment, or his own merge while
    the newest verdict at that head is `APPROVE-PENDING-HUMAN`, #737; without a bypass on `main`, GitHub refuses
    the second, see *Releasing the candidate*, step 2). Then one command, a real merge commit
    pinned to the head that was reviewed:
@@ -245,7 +248,7 @@ evidence. Run it locally the same way: `node .github/scripts/prod-canary.js pack
 against a throwaway work directory, or `node .github/scripts/prod-canary.js container` with podman or
 docker (`CONTAINER_RUNTIME`).
 
-## Releasing the candidate (`quality-assurance`; the owner's go only when high risk)
+## Releasing the candidate (`quality-assurance`)
 
 0. **Put the version in the candidate first, as one slice, the last one before the release** (#607). The
    version number reaches `main` inside the release candidate; nothing pushes to `main` after the merge.
@@ -286,13 +289,16 @@ docker (`CONTAINER_RUNTIME`).
    last amendment, #758; the full step is in this file's git history):* CI runs the behaviour evals on a pull request that changes a skill or an agent once its tests pass, in the default branch's
    `skills-eval` workflow, and posts `evals/method`, red when a case is worse than the version in force. **Until the owner makes the environment
    `skills-eval` and stores the token `CLAUDE_CODE_OAUTH_TOKEN` in it, nothing is evaluated**: `skills-eval` is skipped, and the verdict
-   says that this layer did not run. It is not a required check. `--trust-plugin` is for that job, over this repository's
+   says that this layer did not run. *(Both exist since 2026-12-26: [the first comparison of a release
+   candidate](https://github.com/tedeuxx/phw/actions/runs/52024971117).)* It is not a required check. `--trust-plugin` is for that job, over this repository's
    own suite: `quality-assurance` does not pass the flag in a session. What CI runs without a token are the structural check
    `skills-structural-check` (#553), Claude Code's own validation, `native-validation` (#758, ADR-0075), and the
    text checks of `test/method/harness-text.test.js`: they prove structure and wording, not that a skill triggers or helps.
 2. ~~On the owner's go,~~ `quality-assurance` merges by the `github` skill (~~`./mhw delivery merge
    --pr NUMBER` from a checkout of `rc/next`~~, struck 2026-11-23, #591): **a low-risk candidate on its
-   verdict alone** (#699, decision 6), **a high-risk one on the owner's go**, his own comment on the PR
+   verdict alone** (#699, decision 6), **and a high-risk one too once `gate-decides` is on `main`**
+   ([ADR-0080](../docs/adr/0080-the-gate-decides-releases-and-lens-escalations-in-this-repository.md));
+   the verdict pastes the risk output and says why the gate cleared it. **Where a hold is still his, it merges on the owner's go**: his own comment on the PR
    authorizing the merge; `quality-assurance` then posts a verdict at the same head citing that
    comment's URL and runs the merge (#133, owner decision 2026-11-01). A go is asked as one line with the
    pull request's full URL (decision 31). The `main` ruleset requires
@@ -364,7 +370,7 @@ default branch's copy. That release must also carry the renamed evaluator (`revi
 the lens status under its old name would hold every slice at "expected". Where they are not applied, no status is required by anything and the
 `github` skill's conditions are the whole check; GitHub reported `main` unprotected when
 the removed command was written. The evaluator is tested against synthetic payloads, and it held
-and released one real pull request, #793. Nothing mechanical stops an agent from merging a high-risk release candidate
+and released one real pull request, #793. Nothing mechanical stops an agent from merging a held pull request
 without the owner's go, nor tells his own merge from an agent's (`merged_by` does not attribute, #737): that rule, and the risk classification it rests on, are instructions. No background watcher, detached agent or scheduler is
 installed.
 

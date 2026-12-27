@@ -31,7 +31,8 @@ gh api 'repos/OWNER/REPO/commits/HEAD_SHA/check-runs?check_name=delivery-ci' --j
 ```
 
 - **Still running**: wait and read again.
-- **Anything else**: the failure path, which is a revert of the merge or a forward fix in a new slice.
+- **Anything else**: the failure path, which is a revert of the merge or a forward fix in a new slice. Where the merge published to
+  production, `github`, *A merge that publishes to production*, says which one waits for the owner.
 - The proof cites the merge commit, not `merged_by`: agents act through the owner's account, so that field does not say
   who merged.
 

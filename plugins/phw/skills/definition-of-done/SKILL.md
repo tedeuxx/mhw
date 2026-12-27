@@ -144,7 +144,7 @@ return.**
 | Human review + branch protection | required |
 | Version | **required**: one `semver:` label, and the version it gives; the merge is then tagged and released; not in a project that has not moved to that standard (`versioning`) |
 | **The gatekeeper approves** | **required, every pull request**: `quality-assurance`, with both lenses in one pass |
-| **Merge asks a HUMAN** | **only for a hold**, not for the boundary class as such: `github`, *Merge authority* |
+| **Merge asks a HUMAN** | **only for a hold**, not for the boundary class as such; a merge that publishes to production is one: `github`, *Merge authority* |
 | **`delivery-ci` on the merged head** | **required after every merge, whoever merged**: a merge can land before the tests finish, so the after-merge proof in `post-merge` reads its conclusion on the merged head; `merged_by` does not attribute the merge |
 
 Under `trunk-single-env` there is no later tier, so **nothing is deferred**: a gate skipped on this pull

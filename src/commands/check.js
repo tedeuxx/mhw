@@ -20,6 +20,7 @@ import path from 'node:path';
 import { managedRoot, runLines } from '../lib/readers/common.js';
 import { adminInstalled, adminPresent, adminReport, connectorActsLine, issues } from '../lib/readers/admin.js';
 import { runAbsolute } from '../lib/run.js';
+import { projectThread, THREAD_NOTE } from '../lib/environment.js';
 import { ROOT, words, npmNotes, stampIn, briefPaths, overlayOf } from './status.js';
 import { isLeftover } from '../lib/retired.js';
 import * as prerequisites from '../lib/prerequisites.js';
@@ -94,6 +95,8 @@ export function check(env, out) {
   const [pcode, lines] = prerequisites.report(env);
   for (const l of lines) out(l);
   code = Math.max(code, pcode);
+  // #798: last, where it is read; the exit code stays that of what is installed.
+  if (projectThread(env)) out('THREAD  ' + THREAD_NOTE);
   return code;
 }
 

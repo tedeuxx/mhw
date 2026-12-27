@@ -19,6 +19,8 @@ you put anything to the owner or raise something for him**: the route, the form,
 `github` too before anything about a merge**; the criteria and the CI gates are in `definition-of-done`. A criterion not met goes back to
 `software-engineer`, on the same Issue and the same pull request. **Where this command and those skills ever differ, the skills win.**
 
+**In a claude.ai project the chat runs this command** (`workflow`, *In a claude.ai project*); a thread hands it over.
+
 **These rules are instructions: nothing starts, watches or records a drain.** Only the deny floor, the user-level rules and each agent's own
 tool list are mechanical, where the workstation installed them.
 
@@ -52,7 +54,7 @@ grep -m1 '^loop-mode: ' docs/loop-mode.md
 ```
 
 **Stop on a disagreement between them, and say which repository says what.** A missing, empty or unrecognised value on either line is refused by
-name: no default. Never infer the mode from the pool.
+name: no default.
 
 **2. Read the pool.** Open Issues labelled `product` or `loop`, **and `ready`**, in both modes; **in `scrum` only, also carrying the active
 iteration's milestone**. Derive that milestone as `github-milestones`, *The active sprint*, says, never from a date or a typed title. If the
@@ -62,7 +64,7 @@ repository has no such labels, say so and stop.
 intake; do not build it.
 
 **3. Take the snapshot.** Run the pool query **once, at entry**, after the preflight passes, and hold the Issue **numbers**, not a count, in this
-session. That set is what this drain works. A second `/autonomy on` takes a fresh one.
+session. The drain works that set. A second `/autonomy on` takes a fresh one.
 
 **An Issue that arrives later is outside the snapshot: it blocks nothing and escalates nothing.** The next entry's preflight meets it. Its
 admission is asked only with the owner present, at filing, at session start or in the preflight, never in the middle of a drain.
@@ -121,12 +123,12 @@ Follow `/workflow`. Nothing here relaxes it.
 
 - **Plan first** for anything non-trivial; the leads consolidate **one** demand before the build.
 - **A thin vertical slice, end to end, finished through merge.**
-- **One Issue, one git worktree, one branch, one pull request**, and any number of them at once. Remove the worktree after its merge.
+- **One Issue, one git worktree, one branch, one pull request**, and any number at once. Remove the worktree after its merge.
 - **Reviews run in parallel and merges one at a time**: you give the turn to merge (`workflow`, *The loop-mode contract*, rules 5 and 6).
 - **Every gate green, with real evidence.** A skipped job counts only when the repository's aggregate check accepts that skip for the pull request's
   base branch.
-- **`quality-assurance` on every pull request**; a green CI does not replace it. It merges the safe and the boundary class, and escalates only
-  the four holds in `github`, *Merge authority*. At the next natural break, say **what went live**.
+- **`quality-assurance` on every pull request**; green CI does not replace it. It merges the safe and the boundary class, and escalates only
+  the four holds in `github`, *Merge authority*, and a production merge, left open. At a break, say **what went live**.
 - **The copy review, before you dispatch `quality-assurance`:** load `copy-review` and, where it says one is owed, check that `product-lead`'s verdict
   is on the pull request.
 - **The worklog.** Each agent posts its own event on the Issue, as `worklog` says: the implementation start, which freezes the estimate; a checkpoint
@@ -177,7 +179,7 @@ the queue"*.
 - **Ready for him is a verdict**: `APPROVE-PENDING-HUMAN`, where the decision is his, or `APPROVE-EXECUTOR-BLOCKED`, where only the act is (`github`,
   *The four verdicts*). `REQUEST-CHANGES` goes to the builder, and `APPROVE-AND-MERGE` is the gate's own.
 - **Do not end a turn owing him that link** (`workflow`, end-of-turn check 7). **The ask goes first in the message.**
-- **One other case**: the ask is explicitly a decision he holds, such as a title, and the sentence states that decision.
+- **One other case**: the ask is a decision he holds, such as a title, and the sentence states that decision.
 - **Otherwise name an item without a link.**
 
 ### Report in delivery, not in Issues closed
@@ -201,8 +203,8 @@ an empty pool**.
 
 ## Stop after the slices in flight
 
-Finish every slice already in flight, through its Definition of Done and its merge, one merge at a time. **Pick up nothing new.** When each one has merged,
-or was closed as *When a slice hits an owner decision it did not expect* says, stop. With nothing in flight, go to the closing summary.
+Finish every slice already in flight, through its Definition of Done and its merge, one merge at a time. **Pick up nothing new.** Stop when each one has merged,
+or was closed as *When a slice hits an owner decision it did not expect* says.
 
 ## What this does NOT do
 

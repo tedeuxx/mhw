@@ -224,8 +224,9 @@ Each is raised one at a time, when a slice reaches it.
    Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)).
 50. ~~**Ratify the 2026-12-24 amendment of [ADR-0062](0062-the-model-graded-skills-eval-runs-locally-before-the-release-candidate.md),
    *CI runs it on every pull request, and a worse skill blocks***, `--trust-plugin` for this repository's own suite included~~
-   Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)). **Still his:** make the environment
-   `skills-eval`, limited to the branch `main`, and store the secret `CLAUDE_CODE_OAUTH_TOKEN` in it, never as a repository secret; the evals do not run before it.
+   Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)). ~~**Still his:** make the environment
+   `skills-eval`, limited to the branch `main`, and store the secret `CLAUDE_CODE_OAUTH_TOKEN` in it, never as a repository secret; the evals do not run before it.~~
+   Done 2026-12-26 ([the first comparison of a release candidate](https://github.com/tedeuxx/phw/actions/runs/52024971117)).
 51. ~~**Ratify the 2026-12-24 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md),
    *every install brings the method, and the project target is removed***~~
    Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)).
@@ -325,5 +326,7 @@ Each is raised one at a time, when a slice reaches it.
 | [0076](0076-local-container-sessions-are-removed-and-install-cleans-them.md) | Local container sessions are removed, and install cleans what earlier releases wrote | accepted |
 | [0077](0077-the-baseline-brief-in-the-managed-layer-personal-rules-in-the-profile.md) | The baseline brief goes to the managed layer, and personal rules go to the profile | accepted |
 | [0078](0078-mhw-is-renamed-phw-with-one-major-of-alias.md) | mhw is renamed phw, with `mhw` kept as an alias for one major | accepted |
-| [0079](0079-a-generated-plugin-carries-phw-into-project-threads.md) | A generated plugin carries phw into claude.ai project threads | proposed |
+| [0079](0079-a-generated-plugin-carries-phw-into-project-threads.md) | A generated plugin carries phw into claude.ai project threads | accepted |
+| [0080](0080-the-gate-decides-releases-and-lens-escalations-in-this-repository.md) | The gate decides releases and lens escalations in this repository | accepted |
+| [0082](0082-a-merge-that-publishes-to-production-waits-for-the-owner.md) | A merge that publishes to production waits for the owner | accepted |
 <!-- adr-index:end -->

@@ -14,7 +14,8 @@ Today it covers Claude Code, for one developer at a time. Company-wide rollout i
 | You want to | Read |
 | --- | --- |
 | Understand the design, and why each piece is where it is | [How phw is built, and why](docs/architecture.md) |
-| Install it with your own rules | [Install phw with your own profile](docs/new-workstation.md) |
+| Choose a package and start from the Claude app, on a computer or a phone | [Install from the Claude app](#install-from-the-claude-app-with-a-prompt) |
+| Install it on your machine with your own rules | [Install phw with your own profile](docs/new-workstation.md) |
 | Know what works in each app, and set the cloud, the model and the effort | [What works in each app](docs/apps.md) |
 
 ## The problem
@@ -60,13 +61,116 @@ shows it) or *enforced* (it refused or cleaned a real input).
 
 - **Today: a developer who works with agentic command-line tools**: Claude Code, on macOS or Linux, and on Windows with fewer controls (the user-level brief, deny floor, model pins, allow list and
   method only). Windows means WSL, which is Linux, or Git Bash, with the user layer and no
-  fixed-pattern prompt check ([#606](https://github.com/tedeuxx/phw/issues/606)). This page is written for you.
-- **Next, required and not built: Claude Cowork**, on your machine and remote. [What works in each app](docs/apps.md)
+  fixed-pattern prompt check ([#606](https://github.com/tedeuxx/phw/issues/606)). Most of this page is written for you.
+- **Next, required and not built: the basic package, for Claude Cowork**, on your machine and remote, for people who do not write software. Until then,
+  [the basic prompt](#basic-the-prompt) sets up Claude itself. [What works in each app](docs/apps.md)
   says what is known today.
+
+## Install from the Claude app, with a prompt
+
+Choose a package below. Two of the three need no terminal: copy the prompt and paste it in a new chat in the Claude app. Claude then
+guides you, one step at a time and in your language. It cannot click for you: a plugin is added to your account only by your own hand.
+
+### Which package is for you
+
+| | **Dev, in your account** | **Dev, on your machine** | **Basic** |
+| --- | --- | --- | --- |
+| **Choose it if** | you write software with Claude in the cloud, in project threads or from your phone | you write software with Claude Code on your own computer | you work with e-mail, calendar, documents and spreadsheets, and do not write software |
+| **What you get** | the working method (agents and skills), and hooks that refuse listed commands, such as a forced push. They are written to ask before a listed connector tool sends, shares or deletes: that part is not measured in a thread | the same method, with stronger protections: Claude Code's own rules, in a layer that an agent cannot change on macOS and Linux | today, Claude set up for your work: your mail and files connected, and your preferences written |
+| **What it costs you** | a few clicks, then a text to paste in your settings | a terminal, Node.js 26, git and your administrator password. `--no-admin` needs no password and protects less | a few clicks, then a text to paste in your settings |
+| **What it does not do** | a chat ignores hooks and agents, except in the new unified Claude, which the vendor is releasing in stages ([vendor](https://claude.com/docs/plugins/platform-support); phw has not tested it). The rules can arrive after Claude's first action | it does not reach project threads in the cloud | **nothing of phw is installed**: the basic package is not built yet. What you paste is instructions that Claude follows, not locks |
+| **How** | [the dev prompt](#dev-the-prompt) | [Install](#install), below | [the basic prompt](#basic-the-prompt) |
+
+**Still in doubt?** If you do not know what a pull request is, choose basic. If you use Claude Code both on your computer and in
+the cloud, use both dev columns, and on the computer
+[turn the account's copy off](docs/architecture.md#where-phw-cannot-be-installed-the-plugin), or every skill is listed twice.
+
+**Desktop or phone.** Both prompts are for either app. The vendor documents adding a plugin on claude.ai and in the
+desktop app, not in the phone app ([vendor](https://claude.com/docs/plugins/overview)), so on a phone the prompt sends you to
+claude.ai in the browser. The plugin belongs to your account: add it once, and your project threads have it in either app.
+
+**Before you add it:** a plugin runs code in your sessions, and Anthropic does not review one that you add from a repository. Read
+[what it holds](plugins/phw/README.md) first. This repository has no licence yet: ask its owner before you use it.
+
+### Dev: the prompt
+
+```text
+Help me add the phw plugin to my Claude account. Its source is https://github.com/tedeuxx/phw
+
+How to work with me:
+- First ask which language I want, and whether I am on a computer or on a phone. Then use that language.
+- Give me one step at a time, with the exact names on the screen, and wait until I say it is done.
+- You cannot install it for me and you cannot see my screen. Never say that a step worked: ask me what I see.
+- If my screen does not match a step, ask me what it shows. Do not guess a menu.
+- Never ask me for a password, a key or a code.
+
+The steps:
+1. Open Plugins in the side menu of the desktop app or of claude.ai (in an older layout, Customize > Plugins), or go to
+   https://claude.ai/customize/plugins. On a phone, open that address in the browser. If the page does not let me add a marketplace there, tell me to do this step on a computer. If a computer does not let
+   me either and my plan is Team or Enterprise, an Owner of my organization may have to allow it: tell me to ask them.
+2. If phw is already in my list because I uploaded a file before, I remove that copy first.
+3. Choose Add > Add marketplace, and type: tedeuxx/phw
+   This only lists phw. It does not install it yet.
+4. Open phw in the list and click Add. This is the step that installs it. Then turn on "Sync automatically".
+5. My profile. The plugin has nobody's preferences. Ask me, one question at a time: the language and tone I want; what
+   Claude must never do without asking me; and what I owe to employers, clients or others, in general words, with no client's
+   name. Then write one short text with my answers. Put the last answer under the heading "## Third-party rules", or leave
+   that heading out if I have none. I paste it in Settings > Your Claude > Instructions (in an older layout,
+   Settings > Account), below what is already there.
+6. The check. I open a new thread in a project, or a NEW cloud session in the Code tab, not a plain chat, and ask:
+   "Is the phw plugin loaded here, and are its protections full or reduced?" I tell you the answer.
+   Full: it works. Reduced: no working Node.js was found there, so only the usual forms of the refused commands are
+   stopped, prompts and pushes are not checked, and connectors do not ask first. I can use it knowing that. Node.js 26 in
+   the cloud environment may help.
+   If it does not know phw: go back to step 4.
+7. If it works, tell me to type /phw:welcome in that session, to learn the commands.
+
+Start now with your first question.
+```
+
+### Basic: the prompt
+
+```text
+Help me set up Claude for my daily work. I do not write software, so use plain words and explain any new word in one line.
+
+How to work with me:
+- First ask which language I want, and whether I am on a computer or on a phone. Then use that language.
+- Ask one question at a time. Give me one step at a time, with the exact names on the screen, and wait until I say it is done.
+- You cannot see my screen. Never say that a step worked: ask me what I see. If my screen is different, do not guess a menu.
+- Never ask me for a password or a code. I sign in by myself, on the service's own page.
+
+The steps:
+1. Ask what I do at work and which tasks take most of my time.
+2. Ask which e-mail and calendar I use: Microsoft, Google or another, such as a company's own address. If I do not know, help
+   me find out.
+3. Connect what I use, one at a time, in Plugins, in the side menu (in an older layout, Customize > Connectors). If I
+   cannot find that menu, or I am on a phone, I open https://claude.ai/customize/connectors in the browser. Microsoft: "Microsoft 365". Google: "Gmail", "Google Calendar"
+   and "Google Drive". For another e-mail, say that there may be no official connector, and go on without it. If the
+   account belongs to a company, it needs the company's agreement first, and for Microsoft its administrator has to approve
+   the connector: help me write that request, and go on without it. I can skip any of them.
+   For each one that I connect, have me open its "Tool permissions" and choose "Needs approval" for sending, sharing and
+   deleting, if the screen offers it.
+4. Word, Excel, PowerPoint and PDF files need no connector: tell me that I can attach one to a chat and ask for what I need.
+5. Ask how I like answers, short or detailed, and what you must never do without asking me. Then write one short text with my
+   answers and these rules: ask me before sending, inviting, sharing or deleting anything; do not pass on passwords, identity
+   documents or health data, and tell me when you leave something out; say what you checked and what you could not check.
+   I paste it in Settings > Your Claude > Instructions (in an older layout, Settings > Account), below what is
+   already there.
+6. Suggest one small, real task from step 1, with a file that holds nothing private. Write the exact message for me to paste in
+   a new chat, and tell me to come back here and say how it went.
+7. Finish with a short list: what is connected, what I skipped, and what I told you works. Say that those rules are
+   instructions you follow, not locks, so I still read a message before it goes out.
+
+Start now with your first question.
+```
+
+**How far this is proven.** The dev steps are the ones that put v13.0.0 in an account on 2026-12-27: it loaded in a new project
+thread and refused a read of `.env`. Not tested: adding the plugin from a phone, the plugin in a regular cloud session of the Code tab,
+and either prompt followed by a new person from start to finish.
 
 ## Install
 
-You need Node.js 26 or later and git (`engines` in `package.json`, since v11.0.0), on
+This is the install on your own machine, for a developer. You need Node.js 26 or later and git (`engines` in `package.json`, since v11.0.0), on
 Windows a WSL or Git Bash shell to run them in ([#606](https://github.com/tedeuxx/phw/issues/606)), and
 nothing else: no Python, PowerShell or `jq` since [#502](https://github.com/tedeuxx/phw/issues/502)
 ([ADR-0050](docs/adr/0050-one-node-runtime.md), accepted).
@@ -83,9 +187,9 @@ run `npm uninstall -g mhw` and then the two lines above.
 **Without a profile of your own, `phw install` applies the one of this repository's owner.** Write yours first
 ([Install phw with your own profile](docs/new-workstation.md)), or run `WORKSTATION_OVERLAY=none phw install` for the baseline alone.
 
-**For claude.ai project threads, add phw's plugin to your account instead** (from v13.0.0): of an install, only
-the skills reach them, not the rules or the protections.
-The steps are in [Where phw cannot be installed](docs/architecture.md#where-phw-cannot-be-installed-the-plugin).
+**For claude.ai project threads, add phw's plugin to your account instead** (from v13.0.0). An install on
+your machine does not reach threads in the cloud, and of one made by the cloud environment only the skills do, not the rules or the protections.
+[The dev prompt](#dev-the-prompt) guides you, and the steps are in [Where phw cannot be installed](docs/architecture.md#where-phw-cannot-be-installed-the-plugin).
 
 Replace `vX.Y.Z` with a [release](https://github.com/tedeuxx/phw/releases). Add `--no-admin` to install your user settings only, with no password. On macOS and
 Linux, and on Windows under WSL or Git Bash, remove with `phw uninstall` **before** `npm uninstall -g phw`.
@@ -275,9 +379,9 @@ that file. A project skill with the same name as a phw skill is ignored. What wo
 
 ```mermaid
 flowchart LR
-  W1["Idea"] --> W2["Requirements document"] --> W3["Issues"] --> W4["Build, gate, merge into rc/next"] --> W5{"Release candidate risk"}
-  W5 -- low --> W7["quality-assurance merges into main"]
-  W5 -- high --> W8["The owner's go: a cited comment, or his merge"] --> W7
+  W1["Idea"] --> W2["Requirements document"] --> W3["Issues"] --> W4["Build, gate, merge into rc/next"] --> W5{"Release candidate"}
+  W5 -- "low or high" --> W7["quality-assurance merges into main"]
+  W5 -- "more authority for the gate, no go on its slice" --> W8["The owner's go: a cited comment"] --> W7
   W7 --> W6["Install and canary"]
   classDef owner fill:#CFE3F2,stroke:#0072B2,stroke-width:2px,color:#1d2228
   classDef agents fill:#CDEDE2,stroke:#009E73,stroke-width:2px,color:#1d2228
@@ -285,7 +389,7 @@ flowchart LR
   class W4,W5,W7 agents
 ```
 
-*Read left to right. Blue: the owner decides or acts. Green: the agents build, gate and merge each slice into `rc/next`, and `quality-assurance` merges the release candidate `rc/next` → `main` too (#699, PRD revision 5, decisions 2, 3 and 6). ~~The release candidate waits for the owner's explicit go~~ Only a high-risk candidate (`semver:major`, or a change to the deny floor, the hooks, the global brief, the admin installer or the merge route, computed by `node .github/scripts/release-risk.js`) waits for his go: ~~cited by URL~~ his own comment, cited by URL, or, since #737, his own merge while the gate's newest verdict at its head is `APPROVE-PENDING-HUMAN`, with no comment and no re-verdict; with no bypass on `main`, the rules refuse that merge in this repository (not yet seen), so here the go is the comment. The install and canary after a release are his.*
+*Read left to right. Blue: the owner decides or acts. Green: the agents build, gate and merge each slice into `rc/next`, and `quality-assurance` merges the release candidate `rc/next` → `main` too (#699, PRD revision 5, decisions 2, 3 and 6). ~~The release candidate waits for the owner's explicit go~~ Until a release carries [the owner's decision of 2026-12-26](docs/adr/0080-the-gate-decides-releases-and-lens-escalations-in-this-repository.md) to `main`, only a high-risk candidate (`semver:major`, or a change to the deny floor, the hooks, the global brief, the admin installer or the merge route, computed by `node .github/scripts/release-risk.js`) waits for his go: ~~cited by URL~~ his own comment, cited by URL, or, since #737, his own merge while the gate's newest verdict at its head is `APPROVE-PENDING-HUMAN`, with no comment and no re-verdict; with no bypass on `main`, the rules refuse that merge in this repository (not yet seen), so here the go is the comment. From then on the gate decides a high-risk one too, and a change that gives the gate more authority still waits for his cited comment. The install and canary after a release are his.*
 
 ## Current state
 
@@ -330,14 +434,14 @@ A row that names an older date was not measured again.
 | Working method: 6 agents, 36 skills, 11 of them typed by the owner ([ADR-0032](docs/adr/0032-this-repository-is-the-single-source-of-the-working-method.md)) | written; loaded, probed (2.1.289), each agent's tool list applied | Claude Code tab documented; otherwise none | macOS, Linux; Windows under Git Bash, not tested by CI | not installed: the plugin is still the running copy until #130 removes it (#63). ~~Since #130, install also retires the plugin at user scope (settings, install records and marketplace), with a 0600 backup that uninstall restores from; project scopes are reported, not touched. Written and tested in throwaway homes; not run on the reference machine;~~ *Removed in v7 ([#206](https://github.com/tedeuxx/phw/issues/206)):* install no longer edits the plugin, and uninstall no longer restores one; a plugin still enabled is named by `phw status` and disabled with the agent harness's own command. The owner's steps are in the [cutover runbook](docs/runbooks/method-cutover.md) |
 | Session-start model, by the alias `opus[1m]`, and effort ([ADR-0035](docs/adr/0035-workstation-blueprint-reconciliation.md) slice B, [ADR-0007](docs/adr/0007-session-start-model-and-effort-defaults.md)) | written: `model`, `effortLevel` in the user settings; not checked in a new session. A workspace or environment value wins | the Claude Code tab shares the user settings (documented); otherwise none | macOS, Linux | not installed. Since [#145](https://github.com/tedeuxx/phw/issues/145) install writes the policy's value over any other, reports old -> new, and uninstall restores the value it replaced: written and tested in throwaway homes |
 | A Claude Code cloud session: the same `phw install --yes`, run by the environment's setup script as root ([runbook](docs/runbooks/cloud-environment.md), [#680](https://github.com/tedeuxx/phw/issues/680)) | one level per control in [the next table](#the-claude-code-cloud-session) | none | the cloud VM (Ubuntu, root) | does not apply: each session is a fresh machine |
-| A claude.ai project thread: phw's plugin, installed in the account ([ADR-0079](docs/adr/0079-a-generated-plugin-carries-phw-into-project-threads.md), proposed; [#798](https://github.com/tedeuxx/phw/issues/798)) | not this one: [what the plugin carries](docs/architecture.md#where-phw-cannot-be-installed-the-plugin). Measured once in a thread, from an uploaded copy (2026-12-26): the rules arrived, and `.env`, `rm -rf` and a forced push were refused | none | the thread's cloud VM | does not apply: the plugin is in the account |
+| A claude.ai project thread: phw's plugin, installed in the account ([ADR-0079](docs/adr/0079-a-generated-plugin-carries-phw-into-project-threads.md), accepted; [#798](https://github.com/tedeuxx/phw/issues/798)) | not this one: [what the plugin carries](docs/architecture.md#where-phw-cannot-be-installed-the-plugin). Measured in two threads, from uploaded copies (2026-12-26): the rules arrived, and `.env`, `rm -rf` and a forced push were refused. Installed from the marketplace (2026-12-27), v13.0.0 loaded in a new thread and refused a read of `.env` | none | claude.ai; where a thread runs the hooks is not measured | does not apply: the plugin is in the account |
 | Browser MCP server `chrome-devtools`, ~~bounded by origin~~ with no origin bound since D8 ([ADR-0038](docs/adr/0038-chrome-devtools-mcp-at-user-scope-bounded-by-origin.md), [#174](https://github.com/tedeuxx/phw/issues/174)) | written: since [#224](https://github.com/tedeuxx/phw/issues/224) (written and tested, not installed) it always attaches to the owner's running Chrome (`--autoConnect`; since [#759](https://github.com/tedeuxx/phw/issues/759), on Linux with no display, a cloud session, it starts its own headless Chrome with a temporary profile and no login instead), so it drives a browser holding his logins and Chrome asks him to allow the connection in any project whose agent calls it (measured in a [live probe](https://github.com/tedeuxx/phw/issues/224#issuecomment-6427884355) of the package on 2026-10-26: attach, one approval prompt, the allowed origin opens and a disallowed one is refused; the `Local State` write and whether the prompt repeats per connection are not measured); ~~with no declared origin it is bound to the discard port and reaches nothing useful~~. **Since [decision D8](https://github.com/tedeuxx/phw/issues/224#issuecomment-6511323788) (2026-10-29; written and tested, not installed) there is no origin bound:** the launch passes no `--allowedUrlPattern` and reads no variable, so the agent may navigate any site in his Chrome; the owner accepted the prompt-injection risk of browsing with his logins. D8 supersedes the bound and D7. Separately, `phw install` turns on Chrome's remote-debugging toggle (the one Local State key `devtools.remote_debugging.user-enabled`, only while Chrome is closed), and `phw status` reports that key in a `chrome debugging` line. `phw install` writes it into the user configuration (`~/.claude.json`) from `global/mcp/policy-servers.json`, prints old -> new, keeps `~/.claude.json.pmhwc-mcp-policy-backup` (0600); uninstall removes it. `chrome-devtools-mcp@1.8.0` through `npx --ignore-scripts`; ~~its shell reads `HARNESS_SWEEP_ORIGIN` when the server starts, else (unset, empty or not `http(s)://`) the discard port `http://127.0.0.1:9/*`. Since [#220](https://github.com/tedeuxx/mhw/issues/220#issuecomment-6509761287) (decision D7, written and tested, not installed) the value is a list of origins separated by single spaces, each passed as its own `--allowedUrlPattern`; one failing or empty element sends the whole list to the discard port. Measured on 2.1.296 in throwaway homes: a project's settings `env` reaches the server's environment but not a `${VAR}` in its arguments, so the launch-time read is what carries it.~~ (struck by D8). ~~Not loaded, not enforced: that needs a fresh session and the canary in ADR-0038~~ Canary on 2026-10-15 ([#174](https://github.com/tedeuxx/phw/issues/174#issuecomment-6202067041), 2.1.301 in tadeumendonca-io): loaded, because the tools are listed and the server process carries the bound; enforced for the origin bound, because `product-lead` reached the declared origin and example.com was refused. The error text does not name the flag, so attributing the refusal to `--allowedUrlPattern` is inference. That canary measured the bound D8 removed; the unbounded launch is not installed and not loaded anywhere. Not measured: the persona's tool exclusions, and which of the host's servers the session owns | ~~none~~ Claude desktop: written and tested, the same way; not measured. ChatGPT desktop: none | macOS, Linux | ~~not installed. Written and tested in throwaway homes~~ installed on the reference machine (workstation v5.7.0, per the canary); written and tested in throwaway homes |
 | Outbound scan, ~~`mhw scan`~~ (removed by [#600](https://github.com/tedeuxx/phw/issues/600) with brief rule 8; in an agent harness the fixed-pattern check's `PreToolUse` hook, row above, carries the outbound check) and the `outbound-scan` CI check, which runs the engine from `.github/scripts/outbound-scan.js` ([ADR-0035](docs/adr/0035-workstation-blueprint-reconciliation.md) decision 7, 2026-11-23 amendment) | not an agent harness control | | any (CI) | not installed. *Since #600 every clause below about `phw scan` describes the script, run from a checkout or by the workflow; no installed command carries it, and `content-publishing` step 10 no longer runs it on a post.* Written and tested; ~~since [#487](https://github.com/tedeuxx/mhw/issues/487) its Keychain salt read lives in `src/lib/salt.js`, shared with the paste wrapper, with no change in what it reads or prints~~ (no salt and no `src/lib/salt.js` since [#589](https://github.com/tedeuxx/phw/issues/589), no paste wrapper since #590); the CI job runs on every pull request; findings never block; employer and client terms are not checked on the runner; no install-time component. Since [#34](https://github.com/tedeuxx/phw/issues/34): ~~`mhw scan --file=PATH`~~ the script's `--file=PATH` scans one text file whether or not git tracks it, inside a repository or outside one (a missing file exits 2)~~, and `content-publishing` step 10 runs it on each social post's text before posting, rewriting a finding toward the abstract, never leaving a marker~~ (step 10 no longer runs it since #600). Written and tested. Since [#36](https://github.com/tedeuxx/phw/issues/36) it also reports `phone`, `postal-address`, `contract-value`, `health` and `colleague-name`, by category and length only, ~~with a NOTE for each private term list (health, colleague names) it cannot read~~ (no term list and no NOTE since [#589](https://github.com/tedeuxx/phw/issues/589)); on the tracked text at `98b04f7e6632` each of the five found 0 (ADR-0035, 2026-11-01 amendment). Written and tested. Still out of reach: e-mail and other cloud connectors, text typed straight into a desktop or web app, and a post that differs from the file that was scanned |
 | Skills structural check: the `skills-structural-check` CI job, `node .github/scripts/skills-structural-check.js` ([#553](https://github.com/tedeuxx/phw/issues/553), the CI half of the owner's ruling D1 on [#531](https://github.com/tedeuxx/phw/issues/531#issuecomment-7050884946)) | not an agent harness control | | any (CI) | written and tested; the job runs on every pull request into `main` or `rc/next`, and a finding turns `delivery-ci` red. The rulesets of this repository (`global/github-repo-settings.json`) require `delivery-ci`, so a finding blocks a merge (active since 2026-12-25). Over the rendered method sources (`method/skills`, `method/agents`) it proves three things and no more: the front matter loads through the renderer's own parser, and every skill declares `user-invocable` once as `true` or `false`; every relative Markdown link outside code names a file in the checkout and every backticked `/name` names a method skill, unless declared with its reason in `.github/skills-structural-allowance.json` (a stale entry is red; no link and 6 names of harness built-ins, the site project and retired commands are declared); and the in-memory render carries every source into its carrier with its name, description and body unchanged, and the merge-authority contract parses in the `github` skill and has no second block or generated copy. A link target outside the repository is refused, never declared. Not proven besides: a link resolves in this checkout, not from an installed carrier; a target containing a parenthesis or a space is not read; a declared `/name` is exempt in every source. Each arm turns red under a mutation in `test/ci/skills-structural-check.test.js`. Deterministic: no model call, no secret, no network beyond the checkout. It does not prove that a skill triggers, helps or is followed: that is the behaviour evals' part, in a row of its own. A link resolves by existence, not by meaning |
 | Claude Code's own validation: the `native-validation` CI job, `node .github/scripts/native-validation.js` ([ADR-0075](docs/adr/0075-claude-codes-changelog-and-validator-are-followed-at-their-latest.md), ~~proposed~~ accepted; [#758](https://github.com/tedeuxx/phw/issues/758)) | not an agent harness control | | any (CI) | written and tested, and run on a GitHub runner (Linux). On every pull request it installs the latest Claude Code and runs `claude plugin validate --strict` over the method's skills and agents; `delivery-ci` needs it. It refuses broken YAML and a missing description. It does **not** refuse an unknown field, or a tool, model or preloaded skill that does not exist; each run prints both lists. When the latest version refuses what the recorded one accepts, the message says so |
-| The plugin installs: the `plugin-install` CI job, `node .github/scripts/plugin-install.js` ([ADR-0079](docs/adr/0079-a-generated-plugin-carries-phw-into-project-threads.md)) | not an agent harness control | | any (CI) | written and tested, and run in a cloud container on Claude Code 2.1.358; not yet on a GitHub runner. `delivery-ci` needs it. It installs the plugin of the commit from the marketplace `tedeuxx/phw`, with git sent to a throwaway copy, and requires it on, loaded with no error and equal to the committed files. Then it takes in a release with broken hooks, which must be reported, and its revert, which must bring the first files back. It does **not** show that claude.ai reads the marketplace, or that an update arrives by itself |
+| The plugin installs: the `plugin-install` CI job, `node .github/scripts/plugin-install.js` ([ADR-0079](docs/adr/0079-a-generated-plugin-carries-phw-into-project-threads.md)) | not an agent harness control | | any (CI) | written and tested, and run on a GitHub runner (Linux). `delivery-ci` needs it. It installs the plugin of the commit from the marketplace `tedeuxx/phw`, with git sent to a throwaway copy, and requires it on, loaded with no error and equal to the committed files. Then it takes in a release with broken hooks, which must be reported, and its revert, which must bring the first files back. It does **not** show that claude.ai reads the marketplace, or that an update arrives by itself |
 | Harness text check: `test/method/harness-text.test.js`, in the `node` CI job ([#758](https://github.com/tedeuxx/phw/issues/758)) | not an agent harness control | | any (CI) | written and tested; each check must find faults planted in a copy of the tree. Over every Markdown file of `method/` and `global/` and the root brief it refuses history, a citation, a file over its ceiling, a pointer to nothing, a native name, and a sentence listed in `test/method/harness-text.json` that is lost, reworded, hidden or moved to another heading; what each agent never does is listed whole. It refuses the Markdown it does not read (a heading not written as `#` at the start of its line, HTML, an unlisted comment). A change that loosens that record is shown as a warning and needs the owner's go, which nothing enforces. **It catches drift, not somebody determined to get round it**: it reads sentences, so a rule contradicted by another one passes |
-| Behaviour evals: the `skills-eval` workflow, `node .github/scripts/skills-eval.js` ([ADR-0062](docs/adr/0062-the-model-graded-skills-eval-runs-locally-before-the-release-candidate.md), amended 2026-12-24; [#758](https://github.com/tedeuxx/phw/issues/758)) | not an agent harness control | | any (CI) | running since 2026-12-26 with the owner's token, in the environment `skills-eval` limited to `main`. `main`'s copy of the workflow runs nine cases, eight on `github` and `quality-gate` and one on the brief's rule that every reference carries a label ([#748](https://github.com/tedeuxx/phw/issues/748); the case quotes the rule, so it shows whether a model follows it, never whether an edit of the brief made it worse), after the tests of a pull request pass, on its text and on the version in force, and a worse case is red; not a required check. Written, and tested against a stand-in, acting once released to `main`: only a change of a skill or an agent calls the model, each case runs six times, and a pair of texts keeps its result |
+| Behaviour evals: the `skills-eval` workflow, `node .github/scripts/skills-eval.js` ([ADR-0062](docs/adr/0062-the-model-graded-skills-eval-runs-locally-before-the-release-candidate.md), amended 2026-12-24; [#758](https://github.com/tedeuxx/phw/issues/758)) | not an agent harness control | | any (CI) | written, tested against a stand-in, and running since 2026-12-26, when the owner made the environment `skills-eval`, limited to `main`, with the secret `CLAUDE_CODE_OAUTH_TOKEN`; without them the job is skipped and says so. `main`'s copy of the workflow runs nine cases, eight on `github` and `quality-gate` and one on the brief's rule that every reference carries a label ([#748](https://github.com/tedeuxx/phw/issues/748); the case quotes the rule, so it shows whether a model follows it, never whether an edit of the brief made it worse), after the tests of a pull request pass, on its text and on the version in force, and a worse case is red; not a required check. [The first comparison of a release candidate](https://github.com/tedeuxx/phw/actions/runs/52024971117) (2026-12-26, v13.0.0) found no case worse and cost USD 5.69 at list price, for both versions; that is one run, not an estimate. Written, and tested against a stand-in, acting once released to `main` ([#816](https://github.com/tedeuxx/phw/issues/816)): only a change of a skill or an agent calls the model, each case runs six times, and a pair of texts keeps its result |
 | Changelog review: the weekly `changelog-review` workflow, `node .github/scripts/changelog-review.js` ([ADR-0075](docs/adr/0075-claude-codes-changelog-and-validator-are-followed-at-their-latest.md), ~~proposed~~ accepted; [#758](https://github.com/tedeuxx/phw/issues/758)) | not an agent harness control | | any (CI) | written and tested against a stand-in for GitHub; never run on a schedule, which works only from the default branch. It lists, in one Issue, the changelog entries newer than the version in `.github/changelog-review.json` that name a configuration element, for a person to close as *adopt*, *migrate* or *nothing to do*. Versions before 2.1.355 were not reviewed |
 | Workspace `ANTHROPIC_BASE_URL` redirect check, in `phw status`, run from the workspace, and ~~`mhw scan`~~ the outbound scan script (#600) ([ADR-0003](docs/adr/0003-distribution-requirements-access-modes.md) h1, [#27](https://github.com/tedeuxx/phw/issues/27)) | written and tested: names an `env.ANTHROPIC_BASE_URL` in a workspace's `.claude/settings.json` or `.claude/settings.local.json` as `file:line` and the category `anthropic-base-url`, never the value; a check you run, not *enforced*: no exit code changes and nothing blocks a session | none | macOS, Linux (~~`mhw scan`~~ the outbound scan script and `phw status`; on Windows `phw status` is `install-windows --check`, which does not run it) | not installed |
 | Provenance stamp ([ADR-0029](docs/adr/0029-provenance-stamp-in-every-installed-file.md)) | written; stamped files loaded, probed | none | macOS, Linux; Windows under Git Bash, not tested by CI | not installed. A record, not a protection |
@@ -662,7 +766,8 @@ Every installation on the owner's machine is his act, in a fresh session.
   A record becomes `accepted` only when the owner ratifies it. The [index](docs/adr/README.md) lists
   each record's status and the owner asks still pending.
 - Slices merge into the integration branch `rc/next`, by an agent, after the review gate. An agent also
-  merges the release-candidate pull request `rc/next` → `main`; only a high-risk one waits for the owner. Every merge to `main` cuts a
+  merges the release-candidate pull request `rc/next` → `main`; ~~only a high-risk one waits for the owner~~ a high-risk one
+  too, once a release carries [ADR-0080](docs/adr/0080-the-gate-decides-releases-and-lens-escalations-in-this-repository.md) to `main`. Every merge to `main` cuts a
   numeric SemVer tag and a GitHub Release through CI; that pull request carries exactly one
   `semver:major`, `semver:minor` or `semver:patch` label
   ([ADR-0002](docs/adr/0002-automatic-semver-cut-policy.md), [ADR-0021](docs/adr/0021-workspace-session-intake-and-ci-publication.md)).

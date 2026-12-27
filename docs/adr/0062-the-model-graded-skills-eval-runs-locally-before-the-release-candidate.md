@@ -191,7 +191,7 @@ option 1 above, the 2026-12-19 step and its open question. The mechanism is the 
   The agent under test has the Skill tool only.
 - **Nothing is uploaded**, and the log carries case names, scores and the cost.
 
-**Limits.** No case has run against a model: whether each one tells a good text from a bad one, what a run costs and how long it takes are unknown.
+**Limits.** *(Dated 2026-12-24. Since 2026-12-26 the cases run: [the first comparison of a release candidate](https://github.com/tedeuxx/phw/actions/runs/52024971117).)* No case has run against a model: whether each one tells a good text from a bad one, what a run costs and how long it takes are unknown.
 The one figure measured stays the bare case above, USD 0.02. The ceiling of USD 10 for each version bounds a runaway; it estimates nothing. Whoever can push to `main`, or
 administer the repository, reaches the token. The text under test still steers the model, with no tool but Skill. A change to the workflow, the script, the renderer or a case acts only
 once it is on `main`, so a pull request that adds a front matter field is *not judged* until then. The check is in neither the rulesets nor `delivery-ci`: GitHub counts a skipped check as passed, so making it

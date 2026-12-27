@@ -125,7 +125,7 @@ text only, not by the commits it sends.
 ## Install
 
 - **On your claude.ai account**, for project threads and cloud sessions: Customize > Plugins > Add > Add marketplace, type
-  \`tedeuxx/phw\`, then install phw.
+  \`tedeuxx/phw\`, then open phw and click Add.
 - **In Claude Code alone:** \`/plugin install phw --marketplace tedeuxx/phw\`.
 
 **To go back**, wait for the next release: a bad one is undone by a new release that reverts it, never by moving an old tag. In

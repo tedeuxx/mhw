@@ -153,6 +153,12 @@ in the CI/CD, yes; with a container you can do it") and *"alem dos dods atuais t
 teste PROD"* ("besides the current definitions of done there would be this one, the PROD test"). He
 chose that it is required on every pull request, each slice and the release candidate.
 
+*(2026-12-26: [ADR-0080](0080-the-gate-decides-releases-and-lens-escalations-in-this-repository.md) changes the status line above for this
+repository, once a release carries it to `main`: a release on `main` is not a PROD deployment.)*
+
+*(2026-12-26: [ADR-0082](0082-a-merge-that-publishes-to-production-waits-for-the-owner.md) replaces the refusal of option 2 above, once a release carries it to `main`, for a merge
+that is itself the deployment: it waits for the owner, a low-risk one included.)*
+
 - **mhw's PROD is the owner's install.** mhw is a command-line tool with no STG or PROD environment.
   The place where a defect in it reaches him is `mhw install` on his workstation, after a release.
 - **Its regression evidence is the `tests` job `prod-canary-installed-not-enforced`.** It installs

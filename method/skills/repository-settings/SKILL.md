@@ -11,8 +11,8 @@ a phw skill are in `repository-onboarding`.
 
 ## What a project's brief says
 
-In plain text, in its root `AGENTS.md`: the branch slices target, when it is not `main`, and the paths or acts that are boundary
-in this project. It never says who merges, what a verdict does or what holds a merge, and it never claims to win over `github` on
+In plain text, in its root `AGENTS.md`: the branch slices target, when it is not `main`, the paths or acts that are boundary
+in this project, and, where a merge publishes to production, the line that `github`, *A merge that publishes to production*, gives. It never says who merges, what a verdict does or what holds a merge, and it never claims to win over `github` on
 them. No program reads it: a reviewer refuses a change that breaks this.
 
 ## Branch protection and the trunk
@@ -37,6 +37,14 @@ them. No program reads it: a reviewer refuses a change that breaks this.
     (read-only). `phw check` runs the same read against the standard and reports drift.
   - Apply: `gh repo edit OWNER/REPO --enable-merge-commit --enable-squash-merge=false
     --enable-rebase-merge=false` — **the owner's act**; then run the check again.
+
+## From a claude.ai project thread
+
+- **Read with `gh api`**: a form that uses GraphQL is refused there, and `phw check` is not installed. The *Apply* line above stays the owner's act.
+- **An act that is the owner's goes to him as one line with its page**: `https://github.com/OWNER/REPO/settings` for the merge
+  methods, `https://github.com/OWNER/REPO/settings/rules` for the rulesets, `https://github.com/apps/claude` for the app.
+  `/install-github-app` is typed in a terminal, never in a thread.
+- A read that is refused is **not read**, never a setting that is missing.
 
 ## The Claude Code GitHub App
 

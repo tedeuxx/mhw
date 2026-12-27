@@ -1,6 +1,6 @@
 # ADR-0079: A generated plugin carries phw into claude.ai project threads
 
-- **Status:** proposed
+- **Status:** accepted (the owner's [approval on PR 815](https://github.com/tedeuxx/phw/pull/815#issuecomment-8106708820), 2026-12-26, the exception below included)
 - **Deciders:** the owner, who set this as the priority on 2026-12-26 ("my workflow has to work in projects, threads and the
   cloud environment", translated); written by Claude
 - **Date:** 2026-12-26
@@ -72,6 +72,9 @@ Option 1.
   commands ran. claude.ai refused the first upload, because a description held `<` and `>`: a test now holds that.
 - Measured the same day in a second thread, with the plugin of this record's pull request and an environment that installs only Node.js: each
   skill was listed once, `phw:scrum-master` started with the rules, and the refusals held.
+- Measured on 2026-12-27, installed in the account from this repository's marketplace: v13.0.0 loaded in a new thread, and a read of `.env` was
+  refused. No agent was started, and nothing else of the deny list was tried. It also loaded in a second
+  project, where `/phw:need-me` ran; no refusal was tried there.
 - Not measured: where a thread runs its hooks (the agent does not run in the machine that holds the checkout), the `ask` answer
   there, a regular cloud session with the plugin and no install, and Cowork.
 
