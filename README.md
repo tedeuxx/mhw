@@ -222,7 +222,7 @@ Windows are in [Install in detail](#install-in-detail).
 
 ## What it puts on your machine
 
-This list describes v13.0.0. v12 put the common brief and your profile in one file, `~/.claude/CLAUDE.md`. v11.4.0 carried 16 skills and 12 commands instead of the 36 skills below, and
+This list describes v13. v12 put the common brief and your profile in one file, `~/.claude/CLAUDE.md`. v11.4.0 carried 16 skills and 12 commands instead of the 36 skills below, and
 installed them only with `--method`. Releases up to v11.4.0 also write to Codex and Kiro;
 [installing a later release removes those files](#codex-and-kiro-what-the-next-install-removes).
 
@@ -262,17 +262,20 @@ phw wrote and restores the values it replaced.
   rules. Whether a model follows them is not measured. Each method agent's tool list is native
   configuration: *loaded, probed* in Claude Code 2.1.289.
 
-**Since v13.1.0.** All of it is *written and tested*. No session has loaded it from an account's plugin yet:
+**Since v13.1.0.** All of it is *written and tested*, except the README's prompts. At its release, no session had loaded it from
+an account's plugin:
 
 - **The working method follows a claude.ai project**: its chat, its threads and its decision cards. In the cloud,
   `/handoff` prints the prompt alone.
-- **In a project thread, `phw status` and `phw check` say** that an install does not protect the session, and that the
-  plugin does.
-- **A merge that publishes to production waits for you**, in every repository. In `tedeuxx/phw` itself, which is not
-  production, the review gate decides releases, from the first one after this.
-- **The README helps you choose a package**, with a prompt for the Claude app.
-- **The behaviour evals run only when a skill or an agent changes**, and are set to run each case six times. No
-  evaluation has run that way yet.
+- **In a project thread, `phw status` and `phw check` say** that an install does not protect the session, and that
+  phw's plugin does, when your account has it.
+- **The method now asks for your go before a merge that publishes to production**, in every repository. A revert of that
+  merge while a check fails goes under the same go. In `tedeuxx/phw` itself, which is not production, the review gate
+  decides releases from the first one after v13.1.0, except a change that gives the gate more authority.
+- **The README helps you choose a package**, with a prompt for the Claude app. No new person has followed either prompt
+  from start to finish.
+- **The behaviour evals run only when a skill or an agent changes**, and are set to run each case six times. At this
+  release, no evaluation had run that way.
 
 **Since v13.0.0**, a major release. All of it is *written and tested*; what was measured in a real session is said
 where it applies:

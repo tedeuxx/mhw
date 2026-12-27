@@ -35,7 +35,7 @@ because it would make him a permanent bottleneck. This record replaces that choi
 
 ## Decision outcome
 
-Option 1, in version 6 of the contract, which no release carries yet.
+Option 1, in version 6 of the contract, ~~which no release carries yet~~ which v13.1.0 is the first release to carry *(2026-12-27)*.
 
 - **Both models gain `where-the-merge-publishes`**, with the hold `production`, so that a project does not leave it by naming the other model. The branch the change goes into decides, not the class or the size.
 - **The project declares it** in one line of its root `AGENTS.md`, read on the base branch. Without the line, the gate reads what a push to
