@@ -430,7 +430,8 @@ His words are translated from Portuguese. Where the words are the option he pick
    an installed one keeps the profile its brief records. Written and tested in throwaway homes, not installed.)*
 2. ~~**The repository has no licence.** Without one, nobody else has permission to use it. The choice is the owner's.~~
    *(Done 2026-12-27, [#843](https://github.com/tedeuxx/phw/issues/843): the owner chose the Apache License 2.0. It covers
-   the releases that carry the `LICENSE` file.)*
+   the releases that carry the `LICENSE` file.)* *(2026-12-27: it is not the MIT default because phw is meant for a
+   company to adopt, and this licence also grants patent rights.)*
 3. **The managed brief is written and installed in a throwaway root, not loaded.** That a session reads it, on the
    Mac and in the cloud, waits for the canary.
 4. **Cowork (76).** On the Mac, Cowork reads the managed settings by default; that mhw's rules hold there is not

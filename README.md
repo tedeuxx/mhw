@@ -811,5 +811,6 @@ Every installation on the owner's machine is his act, in a fresh session.
 
 ## Licence
 
-[Apache License 2.0](LICENSE). You may use, change and share phw, also at work, and you keep its copyright notice. The vendored
+[Apache License 2.0](LICENSE). You may use, change and share phw, also at work. When you share it, pass on this licence, keep its
+copyright notices and mark the files that you changed. The vendored
 TOML parser keeps [its own licence](src/vendor/smol-toml/LICENSE).
