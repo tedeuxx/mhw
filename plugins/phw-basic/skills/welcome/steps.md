@@ -19,7 +19,7 @@ sentences in quotes are examples: translate them, and invite the person to chang
 
 - First, they create an empty folder on the computer, for example "Claude lesson". Then, they give this conversation access to it,
   with the folder option next to the message box. Only the desktop app can open a folder of the computer. If the option is not in
-  this conversation, they open a new one with the folder, type `/welcome` there and choose to go on from step 2.
+  this conversation, they open a new one with the folder, type `/phw-basic:welcome` there and choose to go on from step 2.
 - Say it before they click: Claude reads and writes in the folders that they allow, so a folder for each job is
   safer than the whole Documents folder.
 - With the folder open, put the example there: the e-mail as a text file, `costs.xlsx`, `report-template.docx` and a folder
@@ -108,7 +108,7 @@ sentences in quotes are examples: translate them, and invite the person to chang
 - **Check:** the draft is in the drafts folder and nothing was sent. They delete it by hand.
 - **Personal Microsoft account** (Outlook.com, Hotmail): on a personal plan it connects, and they choose *Personal account* at the
   sign-in. A Team or Enterprise plan does not offer it. **Another mail service:** there may be no connector. When it does not connect,
-  the way that always works is to copy the text of a message here, with other people's data taken out.
+  the way that always works, after the lesson, is to copy the text of a message here, with other people's data taken out.
 - They can skip this step, and connect later with this same command.
 
 ## 9. Plugins, and where they come from
@@ -156,4 +156,4 @@ sentences in quotes are examples: translate them, and invite the person to chang
 - **Check:** they say whether the result is good enough to use, and what they checked.
 - List what the lesson left: the folder, the project, the skill and the connection to the mail. They choose what to keep, and
   remove the rest by hand.
-- Close with what they did today, in five lines at most, one idea for tomorrow, and how to come back: `/welcome`.
+- Close with what they did today, in five lines at most, one idea for tomorrow, and how to come back: `/welcome`, or `/phw-basic:welcome` when the account also has phw.
