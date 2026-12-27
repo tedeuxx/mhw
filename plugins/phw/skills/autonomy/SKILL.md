@@ -36,7 +36,7 @@ Resolve `$ARGUMENTS` to exactly one row. **The first token is the mode. Nothing 
 | *(no argument)* | prints this table and stops | nothing |
 
 - **A `[repo]` may follow the mode**, and defaults to the current one. `/autonomy <some-repo>` is an unrecognised mode.
-- **Bare `/autonomy`** does not say whether it is on: nothing records that.
+- **Bare `/autonomy`** does not say whether autonomy is on: nothing records that.
 - **An unrecognised first token is refused by name.** Print the table and stop. Never guess a mode.
 
 # Mode: `on`
@@ -123,7 +123,7 @@ Follow `/workflow`. Nothing here relaxes it.
 
 - **Plan first** for anything non-trivial; the leads consolidate **one** demand before the build.
 - **A thin vertical slice, end to end, finished through merge.**
-- **One Issue, one git worktree, one branch, one pull request**, and any number of them at once. Remove the worktree after its merge.
+- **One Issue, one git worktree, one branch, one pull request**, and any number at once. Remove the worktree after its merge.
 - **Reviews run in parallel and merges one at a time**: you give the turn to merge (`workflow`, *The loop-mode contract*, rules 5 and 6).
 - **Every gate green, with real evidence.** A skipped job counts only when the repository's aggregate check accepts that skip for the pull request's
   base branch.
