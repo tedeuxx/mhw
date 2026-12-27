@@ -14,7 +14,7 @@ Today it covers Claude Code, for one developer at a time. Company-wide rollout i
 | You want to | Read |
 | --- | --- |
 | Understand the design, and why each piece is where it is | [How phw is built, and why](docs/architecture.md) |
-| Choose a package and install it from the Claude app, on a computer or a phone | [Install from the Claude app](#install-from-the-claude-app-with-a-prompt) |
+| Choose a package and start from the Claude app, on a computer or a phone | [Install from the Claude app](#install-from-the-claude-app-with-a-prompt) |
 | Install it on your machine with your own rules | [Install phw with your own profile](docs/new-workstation.md) |
 | Know what works in each app, and set the cloud, the model and the effort | [What works in each app](docs/apps.md) |
 
@@ -68,17 +68,17 @@ shows it) or *enforced* (it refused or cleaned a real input).
 
 ## Install from the Claude app, with a prompt
 
-No terminal is needed. Choose a package, copy its prompt and paste it in a new chat in the Claude app. Claude then guides you, one
-step at a time and in your language. It cannot click for you: a plugin is added to your account only by your own hand.
+Choose a package below. Two of the three need no terminal: copy the prompt and paste it in a new chat in the Claude app. Claude then
+guides you, one step at a time and in your language. It cannot click for you: a plugin is added to your account only by your own hand.
 
 ### Which package is for you
 
 | | **Dev, in your account** | **Dev, on your machine** | **Basic** |
 | --- | --- | --- | --- |
 | **Choose it if** | you write software with Claude in the cloud, in project threads or from your phone | you write software with Claude Code on your own computer | you work with e-mail, calendar, documents and spreadsheets, and do not write software |
-| **What you get** | the working method (agents and skills), and hooks that refuse listed commands, such as a forced push, and ask before a connector sends, shares or deletes | the same method, with stronger protections: Claude Code's own rules, in a layer that an agent cannot change on macOS and Linux | today, Claude set up for your work: your mail and files connected, and your preferences written |
-| **What it costs you** | a few clicks, then a text to paste in your settings | a terminal, Node.js 26, git and your administrator password | a few clicks, then a text to paste in your settings |
-| **What it does not do** | hooks do not run in a plain chat, and the rules can arrive after Claude's first action | it does not reach project threads | **nothing of phw is installed**: the basic package is not built yet. What you paste is instructions that Claude follows, not locks |
+| **What you get** | the working method (agents and skills), and hooks that refuse listed commands, such as a forced push. They are written to ask before a listed connector tool sends, shares or deletes: that part is not measured in a thread | the same method, with stronger protections: Claude Code's own rules, in a layer that an agent cannot change on macOS and Linux | today, Claude set up for your work: your mail and files connected, and your preferences written |
+| **What it costs you** | a few clicks, then a text to paste in your settings | a terminal, Node.js 26, git and your administrator password. `--no-admin` needs no password and protects less | a few clicks, then a text to paste in your settings |
+| **What it does not do** | a chat ignores hooks and agents, except in the new unified Claude, which the vendor is releasing in stages ([vendor](https://claude.com/docs/plugins/platform-support); phw has not tested it). The rules can arrive after Claude's first action | in project threads only its skills load, not its protections | **nothing of phw is installed**: the basic package is not built yet. What you paste is instructions that Claude follows, not locks |
 | **How** | [the dev prompt](#dev-the-prompt) | [Install](#install), below | [the basic prompt](#basic-the-prompt) |
 
 **Still in doubt?** If you do not know what a pull request is, choose basic. If you use Claude Code both on your computer and in
@@ -105,8 +105,9 @@ How to work with me:
 - Never ask me for a password, a key or a code.
 
 The steps:
-1. Open Customize > Plugins, in the desktop app or at https://claude.ai/customize/plugins. On a phone, open that address in the
-   browser. If the page does not let me add a marketplace there, tell me to do this step on a computer.
+1. Open Plugins in the side menu of the desktop app or of claude.ai (in an older layout, Customize > Plugins), or go to
+   https://claude.ai/customize/plugins. On a phone, open that address in the browser. If the page does not let me add a marketplace there, tell me to do this step on a computer. If a computer does not let
+   me either and my plan is Team or Enterprise, an Owner of my organization may have to allow it: tell me to ask them.
 2. If phw is already in my list because I uploaded a file before, I remove that copy first.
 3. Choose Add > Add marketplace, and type: tedeuxx/phw
    This only lists phw. It does not install it yet.
@@ -114,10 +115,13 @@ The steps:
 5. My profile. The plugin has nobody's preferences. Ask me, one question at a time: the language and tone I want; what
    Claude must never do without asking me; and what I owe to employers, clients or others, in general words, with no client's
    name. Then write one short text with my answers. Put the last answer under the heading "## Third-party rules", or leave
-   that heading out if I have none. I paste it in Settings > Your Claude > Instructions, below what is already there.
-6. The check. I open a NEW session in the Code tab, in the cloud, or a new thread in a project, not a plain chat, and ask:
+   that heading out if I have none. I paste it in Settings > Your Claude > Instructions (in an older layout,
+   Settings > Account), below what is already there.
+6. The check. I open a new thread in a project, or a NEW cloud session in the Code tab, not a plain chat, and ask:
    "Is the phw plugin loaded here, and are its protections full or reduced?" I tell you the answer.
-   Full: it works. Reduced: some checks are missing there. If it does not know phw: go back to step 4.
+   Full: it works. Reduced: that place has no Node.js, so only the usual forms of the refused commands are stopped, and
+   prompts and pushes are not checked. I can use it knowing that, or add Node.js 26 to that cloud environment and check
+   again in a new session. If it does not know phw: go back to step 4.
 7. If it works, tell me to type /phw:welcome in that session, to learn the commands.
 
 Start now with your first question.
@@ -138,24 +142,30 @@ The steps:
 1. Ask what I do at work and which tasks take most of my time.
 2. Ask which e-mail and calendar I use: Microsoft, Google or another, such as a company's own address. If I do not know, help
    me find out.
-3. Connect what I use, one at a time, in Customize > Connectors. Microsoft: "Microsoft 365". Google: "Gmail", "Google Calendar"
+3. Connect what I use, one at a time, in Plugins, in the side menu (in an older layout, Customize > Connectors). If I
+   cannot find that menu, or I am on a phone, I open https://claude.ai/customize/connectors in the browser. Microsoft: "Microsoft 365". Google: "Gmail", "Google Calendar"
    and "Google Drive". For another e-mail, say that there may be no official connector, and go on without it. If the
-   account belongs to a company, tell me to ask the company first. I can skip any of them.
+   account belongs to a company, it needs the company's agreement first, and for Microsoft its administrator has to approve
+   the connector: help me write that request, and go on without it. I can skip any of them.
+   For each one that I connect, have me open its tool permissions and choose that sending, sharing and deleting need my
+   approval, if the screen offers it.
 4. Word, Excel, PowerPoint and PDF files need no connector: tell me that I can attach one to a chat and ask for what I need.
 5. Ask how I like answers, short or detailed, and what you must never do without asking me. Then write one short text with my
    answers and these rules: ask me before sending, inviting, sharing or deleting anything; do not pass on passwords, identity
    documents or health data, and tell me when you leave something out; say what you checked and what you could not check.
-   I paste it in Settings > Your Claude > Instructions, below what is already there.
-6. Suggest one small, real task from step 1, with a file that holds nothing private, and do it with me in a new chat.
+   I paste it in Settings > Your Claude > Instructions (in an older layout, Settings > Account), below what is
+   already there.
+6. Suggest one small, real task from step 1, with a file that holds nothing private. Write the exact message for me to paste in
+   a new chat, and tell me to come back here and say how it went.
 7. Finish with a short list: what is connected, what I skipped, and what I told you works. Say that those rules are
    instructions you follow, not locks, so I still read a message before it goes out.
 
 Start now with your first question.
 ```
 
-**How far this is proven.** The dev steps are the ones that put v13.0.0 in an account on 2026-12-27, from a computer; its
-protections were *full* in a new project thread. Not tested: adding the plugin from a phone, and either prompt followed by a
-new person from start to finish.
+**How far this is proven.** The dev steps are the ones that put v13.0.0 in an account on 2026-12-27: it loaded in a new project
+thread and refused a read of `.env`. Not tested: adding the plugin from a phone, the plugin in a regular cloud session of the Code tab,
+and either prompt followed by a new person from start to finish.
 
 ## Install
 
