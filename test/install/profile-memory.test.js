@@ -87,7 +87,7 @@ describe('the profile an unset WORKSTATION_OVERLAY means', { skip: SKIP }, () =>
     const settings = JSON.parse(read(m.p('.claude/settings.json')));
     assert.equal(settings.model, undefined);
     assert.equal(settings.effortLevel, undefined);
-    assert.ok(r.out.includes('Profile: none, so no profile is applied.') && r.out.includes('WORKSTATION_OVERLAY=DIR')
+    assert.ok(r.out.includes('Profile: none. No profile is applied;') && r.out.includes('WORKSTATION_OVERLAY=DIR')
       && r.out.includes('WORKSTATION_OVERLAY=repository'), r.out);
   });
 
