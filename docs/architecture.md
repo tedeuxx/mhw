@@ -196,7 +196,7 @@ Claude Code [ranks the ways to deliver a policy](https://code.claude.com/docs/en
 
 - **An install does not protect a claude.ai project thread.** Its brief, permission rules and hooks did not apply
   there when measured ([#798](https://github.com/tedeuxx/phw/issues/798));
-  [the plugin](#where-phw-cannot-be-installed-the-plugin) stands in for them, with the limits listed there. A regular cloud session loaded the
+  [the plugin](#where-phw-cannot-be-installed-the-plugin) stands in for them, with the limits listed there. After v13.0.0, `phw status` and `phw check` say so in a thread. A regular cloud session loaded the
   brief and refused `sudo`.
 - **A session reading the managed brief is not proven.** The file is written and tested in throwaway directories. The
   check on a Mac and in a cloud session is still to be done.

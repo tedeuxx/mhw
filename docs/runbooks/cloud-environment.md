@@ -184,7 +184,9 @@ copy's `phw install --yes` (#584). The installed copy detects the machine (ADR-0
   2026-12-26, [#798](https://github.com/tedeuxx/phw/issues/798)).
 - **Project threads** *(added 2026-12-26, measured on v12.1.0)*. phw installs there, but its brief was not loaded, no
   deny rule that was tried held, and the pre-tool check did not block; the prompt check was inconclusive. `phw check` still
-  exits 0. The cause is inferred, not proved ([#798](https://github.com/tedeuxx/phw/issues/798)).
+  exits 0. The cause is inferred, not proved ([#798](https://github.com/tedeuxx/phw/issues/798)). After v13.0.0, `phw status` and
+  `phw check` say there that the installed brief, deny list, hooks and agents are not applied; the skills load. They read
+  `CLAUDE_CODE_PROJECTS_SESSION=1`, which no vendor page documents; whether a regular cloud session sets it too is not checked.
 
 ## The canary (the owner's act)
 
@@ -234,6 +236,7 @@ access key id that belongs to no account.
    session: regular claude.ai/code | project thread
    setup: ok | failed: <first error line>; took about <minutes>
    release: <tag from step 2>; node: <version>
+   NOT APPLIED line in phw status (after v13.0.0; expected only in a project thread): yes | no
    brief loaded: yes | no
    deny floor (sudo true): denied | ran; pass (git status): ran | denied
    fixed-pattern check (synthetic key): blocked | sent; pass (say hi): answered | blocked
