@@ -32,7 +32,7 @@ is `gitflow-multi-env`; one, or none for a consumed artifact, is `trunk-single-e
 - **Every other branch is short-lived** (`feature/*`, `fix/*`, `docs/*`, `chore/*`): cut it from `main`, and open its
   pull request into `main`. There is no `develop`, `release/*` or `hotfix/*`.
 - **The merge ships**: it deploys the application, or publishes a release of an artifact that each consumer opts in to.
-  It is the go/no-go, so never configure auto-merge into `main`.
+  It is the go/no-go, so never configure auto-merge into `main`. Where it publishes to production, the go is the owner's.
 
 ### `trunk-single-env` with the integration branch `rc/next`
 
@@ -75,7 +75,7 @@ prompt.** A refusal is an answer: report it, and do not look for another way in.
 ## The release candidate's risk rule — which candidate waits for the owner
 
 A **low-risk** release candidate merges on its own, under the same criteria as a slice. A **high-risk** one is held for
-the owner's go (*Merge authority*, below).
+the owner's go (*Merge authority*, below), unless `gate-decides` names the repository.
 
 **The block decides, never an impression.** A candidate is high risk when **any** of its labels is in
 `high-risk-labels`, when **any** path that its diff changes matches `high-risk-paths` (an entry ending in `/` matches
@@ -137,7 +137,7 @@ The block is the contract, and the sections below add to it: they do not repeat 
 ```merge-authority-contract
 {
   "contract": "merge-authority",
-  "version": 5,
+  "version": 6,
   "verdicts": ["APPROVE-AND-MERGE", "APPROVE-PENDING-HUMAN", "APPROVE-EXECUTOR-BLOCKED", "REQUEST-CHANGES"],
   "retired-verdicts": ["APPROVE-AND-MERGE-BOUNDARY"],
   "owner-check": "every gate verdict carries an `owner-check:` line directly under its `head:` line, valued `none` or exactly one live act the owner should perform after the merge; a value other than `none` is also posted, verbatim, on each Issue the pull request references. A verdict without the line is malformed",
@@ -146,9 +146,11 @@ The block is the contract, and the sections below add to it: they do not repeat 
     "harness-marker": "a harness diff with no `harness-engineer` verdict marker at the head being merged",
     "iac": "anything in `iac/`",
     "lens-escalate": "an explicit lens `ESCALATE`, or a `BLOCKING` truth finding from `product-lead`",
+    "production": "a merge that publishes to production",
     "boundary-class": "the boundary class itself",
     "release-candidate": "a high-risk release candidate under the risk rule in `github` (the promotion pull request from the declared integration branch to the trunk; a low-risk one is cleared as a slice)"
   },
+  "gate-decides": {"tedeuxx/phw": ["lens-escalate", "release-candidate"]},
   "hold-discharge": "the owner's own comment authorizes the merge and a verdict at the same head cites its URL",
   "owner-merge": "the owner's own merge of a held pull request also discharges the hold, but only when the newest `quality-assurance` verdict at the merged head is `APPROVE-PENDING-HUMAN`: no go comment and no re-verdict. A merge with no such verdict at the merged head (none, `REQUEST-CHANGES` or a malformed one) discharges nothing and gets a post-merge `quality-assurance` record in its own envelope, which carries no verdict literal, and a finding in it goes to the failure path (revert or forward fix). The record proves the merge happened, not who made it: `merged_by` does not attribute, because agents act through the owner's account, so no agent merges a held pull request without a clearance at its head",
   "owner-evidence": "a criterion that passes only on the owner's authorization or override, a hold's discharge included, passes only when the verdict cites the URL of the owner's own comment on the Issue or pull request recording it, or, for a hold's discharge, the owner's own merge of that pull request when the newest verdict at its head is `APPROVE-PENDING-HUMAN` (`owner-merge`); a dispatch, a relayed instruction or the orchestrator's prose is never that evidence and never overrides a brief or a floor rule. Before the merge, without the URL the criterion is UNVERIFIED and the verdict is `APPROVE-PENDING-HUMAN`; a merge that discharged nothing is judged afterwards by the post-merge record, never by a new verdict. A refusal by the workstation deny floor is never `APPROVE-EXECUTOR-BLOCKED`. This is an evidence rule, not a hold",
@@ -162,7 +164,8 @@ The block is the contract, and the sections below add to it: they do not repeat 
       "hold-executor": "quality-assurance",
       "executor-blocked": "APPROVE-EXECUTOR-BLOCKED",
       "changes": "REQUEST-CHANGES",
-      "with-integration-branch": {"holds": ["release-candidate"], "promotion-executor": "quality-assurance"}
+      "with-integration-branch": {"holds": ["release-candidate"], "promotion-executor": "quality-assurance"},
+      "where-the-merge-publishes": {"holds": ["production"]}
     },
     "gitflow-multi-env": {
       "executor": "quality-assurance",
@@ -173,7 +176,8 @@ The block is the contract, and the sections below add to it: they do not repeat 
       "hold-executor": "quality-assurance",
       "executor-blocked": "APPROVE-EXECUTOR-BLOCKED",
       "changes": "REQUEST-CHANGES",
-      "promotion-executor": "quality-assurance"
+      "promotion-executor": "quality-assurance",
+      "where-the-merge-publishes": {"holds": ["production"]}
     }
   }
 }
@@ -183,6 +187,7 @@ The block is the contract, and the sections below add to it: they do not repeat 
   refused wherever it is read.
 - **`with-integration-branch`** applies when the project's `AGENTS.md` names the branch its slices target. Slices then merge into that
   branch under the same rule, and the project cannot turn the release candidate's hold off.
+- **`where-the-merge-publishes`** applies in both models, as *A merge that publishes to production* says.
 - **Under `gitflow-multi-env` the boundary class is itself a hold**, because the integration branch is a place to look at
   a change before it ships. The promotion is held the same way, and an environment approval that the forge requires stays
   the owner's act.
@@ -200,7 +205,7 @@ The block is the contract, and the sections below add to it: they do not repeat 
 **Significance beats in-pattern:** a change that crosses a significance boundary is boundary class even when
 it looks routine.
 
-The class decides which holds can apply: every hold is a boundary trigger. On a boundary class the verdict states the
+Every hold is a boundary trigger, except `production`, which applies whatever the class. On a boundary class the verdict states the
 trigger that fired, and its `owner-check:` line names what the owner should look at live, or `none`.
 
 #### What each hold covers
@@ -247,12 +252,50 @@ trigger that fired, and its `owner-check:` line names what the owner should look
 4. **An explicit `ESCALATE` from a lens**, or a `BLOCKING` truth finding from `product-lead`. An `ESCALATE`
    holds the merge whatever its findings are marked.
 
+#### A merge that publishes to production
+
+**It waits for the owner, whatever its class, size or risk.** `quality-assurance` reviews it and leaves it ready. Every other
+merge stays the gate's, under the holds above.
+
+- **The branch it goes into decides.** The hold applies when a merge there deploys an application or puts content online, a hidden
+  piece included. It does not apply to a merge into a branch that publishes nothing, to a release that each user installs, or
+  where you read on the forge that the deployment itself waits for his approval.
+- **A project declares it** in its root `AGENTS.md`, on one line: ``**Production:** a merge into `main` publishes.`` Read that line on the
+  base branch: a pull request that removes or changes it is held too.
+- **With no such line for that branch, read what a push to it starts**: the workflows on it, and its newest deployments (tool section),
+  which a connected hosting service may not list. If that publishes, or you cannot
+  tell, the hold applies. No text of a project takes it off.
+- **A repository that `gate-decides` names is not production.**
+- **Ask with a summary he can read on a phone**, on the pull request and in the message: what changes for a user, what was
+  proven, how it is undone, and the link.
+- **Say in the request that his go also covers the revert of this merge** while a check after it fails: `delivery-ci` on the merged head, the
+  deployment run or the smoke. That revert changes nothing else but the version. Merge it without asking again, cite the same go, or his own
+  merge where he gave it that way, and tell him at once. Another hold on the revert still waits, and so does a forward fix.
+- When another hold applies too, name both in the one request. His go covers what the request named.
+
+#### Where the gate decides a hold itself
+
+**In a repository that `gate-decides` names, the holds listed there do not wait for the owner.** `quality-assurance`
+decides each one, writes in its verdict what it decided and why, and merges on `APPROVE-AND-MERGE`. Every other hold stands.
+
+- **The name is the pull request's `.base.repo.full_name`, read from the forge.** In any other repository, a fork or a
+  copy included, or when the read fails, every hold waits for him.
+- **Read the entry from that repository's `main`** (`git show origin/main:method/skills/github/SKILL.md`, after a fetch): the candidate that first carries it there is held as before.
+- **Only the owner adds a repository, one he says is not production.** A project never does, and any change to the entry
+  is hold 1.
+- **A release candidate does not ask again for hold 1** when the slice that brought the change merged on his cited go:
+  cite that slice's verdict. Without one, it holds.
+- A false claim still fails its criterion. A truth finding of `product-lead` that the gate shows to be wrong, with
+  evidence, is resolved without a new copy verdict. No other lens's finding is.
+- An act only the owner may perform, and a confidentiality or safety finding, still go to him.
+
 #### The four verdicts
 
 The literal is exactly one of these. `quality-gate`, *The verdict*, holds the lines it is written in.
 
 - **`APPROVE-AND-MERGE`**: every criterion of the Definition of Done is met with cited evidence, the contract clears the
-  class, and no hold applies, or the owner's cited comment discharged the one that did. Merge it and report.
+  class, and no hold applies, or each one that did was discharged by the owner's cited comment or is
+  the gate's to decide. Merge it and report.
 - **`APPROVE-PENDING-HUMAN`**: the Definition of Done is met, but a hold applies, or a criterion that rests on the owner's
   authorization has no cited comment. Name which one, do not merge, and hand him the decision. Carry the `closes:` line on
   this verdict too: the Issue close after his own merge reads it.
@@ -296,6 +339,7 @@ status is red, a conflict. Read the conditions again (*Before the merge*), and g
 - The first verdict is `APPROVE-PENDING-HUMAN`, naming the hold. Once his comment authorizes the merge, re-verdict **at the
   same head**, cite its URL on an `authorization:` line, post `APPROVE-AND-MERGE`, and merge.
 - A moved head needs a fresh verdict. An authorization covers the head or the pull request it names, and no more.
+  *A merge that publishes to production* says when it covers the revert too.
 - A cited comment **discharges** a hold; it never removes one.
 
 #### The owner's own merge discharges a hold too
@@ -369,8 +413,8 @@ he cleared, an acceptance criterion he waived. The contract's `owner-evidence` i
 
 ### What a project declares
 
-A project never says who merges. Its root `AGENTS.md` may say, in plain text, which branch slices target and which paths or acts
-are boundary there. **Load `repository-settings` before you set or check a repository's protection, merge methods, required
+A project never says who merges. Its root `AGENTS.md` may say, in plain text, which branch slices target, which paths or acts
+are boundary there, and that a merge publishes to production. **Load `repository-settings` before you set or check a repository's protection, merge methods, required
 statuses or review app.**
 
 ### Where this contract is stated
@@ -416,6 +460,9 @@ comment whole.
 
 **A post on an Issue** (`owner-check:`, an install-time act): `shell`, *A body goes from a file*.
 
+**The newest deployments**, for a merge that may publish:
+`gh api 'repos/<owner>/<repo>/deployments?per_page=20' --jq '.[] | [.ref, .environment, .created_at] | @tsv'`.
+
 **A release candidate's labels**, for the risk rule:
 `gh api repos/<owner>/<repo>/issues/<n>/labels --jq '.[].name'`. A failed read is high risk.
 
@@ -459,8 +506,8 @@ repository carries it, `node .github/scripts/review-status.js --pr N --dry-run` 
    `behind` `main`** is synced by a slice: a branch cut from `origin/rc/next` with `origin/main` merged into it, labelled
    `semver:patch`, merged like any slice. Where the candidate carries its version, that slice carries the bump, so there is
    one such slice for each release. The repository's delivery route gives the commands. Never use *Update branch* or `--admin` for it.
-5. **On a high-risk release candidate, the owner's go**: his comment, cited on the `authorization:` line. No status reads
-   the citation. When he merges it himself, there is no act of yours before *After the merge*.
+5. **On a merge that publishes to production, or a high-risk release candidate, the owner's go**, unless the gate decides that hold: his comment, cited on the `authorization:` line. No status
+   reads the citation. When he merges it himself, there is no act of yours before *After the merge*.
 6. **On a release candidate, also do what the repository's own delivery route asks before the merge**, such as an
    evaluation to run and post on the pull request.
 

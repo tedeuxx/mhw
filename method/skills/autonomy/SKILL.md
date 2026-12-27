@@ -124,8 +124,8 @@ Follow `/workflow`. Nothing here relaxes it.
 - **Reviews run in parallel and merges one at a time**: you give the turn to merge (`workflow`, *The loop-mode contract*, rules 5 and 6).
 - **Every gate green, with real evidence.** A skipped job counts only when the repository's aggregate check accepts that skip for the pull request's
   base branch.
-- **`quality-assurance` on every pull request**; a green CI does not replace it. It merges the safe and the boundary class, and escalates only
-  the four holds in `github`, *Merge authority*. At the next natural break, say **what went live**.
+- **`quality-assurance` on every pull request**; green CI does not replace it. It merges the safe and the boundary class, and escalates only
+  the four holds in `github`, *Merge authority*, and a production merge, left open. At a break, say **what went live**.
 - **The copy review, before you dispatch `quality-assurance`:** load `copy-review` and, where it says one is owed, check that `product-lead`'s verdict
   is on the pull request.
 - **The worklog.** Each agent posts its own event on the Issue, as `worklog` says: the implementation start, which freezes the estimate; a checkpoint

@@ -192,7 +192,7 @@ test suite fail while the block is stale.
 | turn to merge | The permission to merge next, held by one pull request at a time. | vez de merge | A permissão para fazer o próximo merge, dada a um pull request por vez. |
 | pull request | The proposal to merge a branch, where review and checks happen. | pull request | A proposta de merge de um branch, onde acontecem a revisão e as verificações. |
 | rc/next | The integration branch; agents merge slices into it. | rc/next | O branch de integração; os agentes fazem merge das fatias nele. |
-| release candidate | The pull request from rc/next to main; quality-assurance merges it, and a high-risk one waits for the owner's go. | release candidate | O pull request de rc/next para main; o quality-assurance o mergeia, e um de alto risco espera o aval do dono. |
+| release candidate | The pull request from rc/next to main; quality-assurance merges it, and a high-risk one waits for the owner's go, unless the merge contract leaves it to the gate. | release candidate | O pull request de rc/next para main; o quality-assurance o mergeia, e um de alto risco espera o aval do dono, salvo onde o contrato de merge o deixa com o gate. |
 | gate | The quality-assurance review that approves or returns a pull request at its current head. | gate | A revisão de quality-assurance que aprova ou devolve um pull request no head atual. |
 | lens | An independent review of one aspect, posted before the gate. | lente | Uma revisão independente de um aspecto, publicada antes do gate. |
 | owner-check | The one live act the owner should do after a merge, or none. | owner-check | O único ato ao vivo que o dono deve fazer depois de um merge, ou nenhum. |
