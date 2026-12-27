@@ -201,7 +201,7 @@ Replace `vX.Y.Z` with a [release](https://github.com/tedeuxx/phw/releases). Add 
 Linux, and on Windows under WSL or Git Bash, remove with `phw uninstall` **before** `npm uninstall -g phw`.
 
 One command does both steps on macOS and Linux, `npx -y github:tedeuxx/phw#vX.Y.Z install` (X.Y.Z from
-v13.0.0; the bare form takes the newest release, a new major included)
+v13.2.0; the bare form takes the newest release, a new major included)
 ([#584](https://github.com/tedeuxx/phw/issues/584)); it is not atomic: a failure part way can leave a partial install, and the next `phw install`, in a terminal, offers to roll it back ([#551](https://github.com/tedeuxx/phw/issues/551)). Since
 [#550](https://github.com/tedeuxx/phw/issues/550) the install steps' file writes are recorded in a journal
 and `phw status` names a run that stopped part-way; the npx route's own `npm pack` and `npm install -g`
@@ -266,6 +266,18 @@ phw wrote and restores the values it replaced.
 - *Instructions, never enforced*: the global brief, the interaction rules and the working method's
   rules. Whether a model follows them is not measured. Each method agent's tool list is native
   configuration: *loaded, probed* in Claude Code 2.1.289.
+
+**Since v13.2.0.** All of it but the lesson is *written and tested* in throwaway homes. At its release, nobody had installed it on a machine:
+
+- **phw has a licence**, the [Apache License 2.0](LICENSE): you may use, change and share it on its terms. Earlier releases have none.
+- **A new machine or cloud environment with no profile named gets no profile**, and so none of its third-party rules. Up to and
+  including v13.1.0, it got the one of this repository's owner. Name yours with `WORKSTATION_OVERLAY=DIR`, or the owner's with
+  `WORKSTATION_OVERLAY=repository`.
+- **A machine that already has phw keeps its profile, which phw now records, with one exception.** If your profile is a
+  folder, keep `WORKSTATION_OVERLAY` set for the first install of v13.2.0: earlier releases did not record the folder, and
+  without the variable that install applies the owner's profile.
+- **A lesson for office work, `phw-basic`**, is in the source and not published: the marketplace does not list it, and no person
+  has taken it.
 
 **Since v13.1.0.** All of it is *written and tested*, except the README's prompts. At its release, no session had loaded it from
 an account's plugin:
@@ -678,7 +690,8 @@ stays beside the file and is overwritten by the next install or uninstall.
 ~~`WORKSTATION_OVERLAY=DIR|none` in the environment selects a profile other than the repository's `overlay/`:
 `WORKSTATION_OVERLAY=none phw install`.~~ *(2026-12-27:)* **The profile** is what `WORKSTATION_OVERLAY` names: a folder,
 `repository` (this copy's `overlay/`) or `none`, as an empty value. Unset, it is what the installed brief records; a brief
-from an earlier release that carried the `overlay/` of its copy stays on `overlay/`. A machine phw was never installed on
+from an earlier release that was made with any folder, its own `overlay/` or yours, is read as `overlay/`, so name your
+folder once. A machine phw was never installed on
 gets none. `clipboard.conf` records it too, so an install that did not write the brief is still known. `install` and
 `update` stop, and change nothing, when the recorded folder is gone, or when they find an install and no record of its
 profile; `uninstall` still runs. `phw install-user` (the
