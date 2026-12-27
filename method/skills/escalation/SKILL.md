@@ -141,7 +141,8 @@ govern form only where their act applies.
 **Every request for an owner act carries its full URL**: a merge he holds, a ratification, an install, a credential. Name
 the act and give the **full URL** of its object, the pull request, the Issue, the comment or the release. **Never a bare
 `#N`**, and never a number with only a label: he acts from the link, wherever he reads it. For example,
-`Go on the release candidate: https://github.com/<owner>/<repo>/pull/<n>`.
+`Go on the release candidate: https://github.com/<owner>/<repo>/pull/<n>`. **On a merge that publishes to production, the summary that
+`github` asks for goes with that line**: carry it whole.
 
 **Do not build an automatic control on the form of a question.** It would judge the spelling of the options, not the
 shape of the choice, and he would never see the question it suppressed.

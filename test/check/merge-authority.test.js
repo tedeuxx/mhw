@@ -431,16 +431,18 @@ describe('a merge that publishes to production waits for the owner (ADR-0082, co
   const source = readText(SKILL);
   const line = /** @type {RegExpExecArray} */ (/^ {6}"where-the-merge-publishes": .*$/m.exec(source))[0];
 
-  test('the trunk model adds the hold, and its own list stays as it was', () => {
+  test('both models add the hold, and their own lists stay as they were', () => {
+    assert.deepEqual(CONTRACT.models['gitflow-multi-env']['where-the-merge-publishes'], { holds: ['production'] });
+    assert.equal(CONTRACT.models['gitflow-multi-env'].holds.length, 5);
     assert.deepEqual(TRUNK['where-the-merge-publishes'], { holds: ['production'] });
     assert.equal(CONTRACT.holds.production, 'a merge that publishes to production');
     assert.equal(TRUNK.holds.length, 4);
     const text = ma.projection(CONTRACT);
-    assert.equal(text.split('Whatever the class, this hold is added where it applies: a merge that publishes to production -> `APPROVE-PENDING-HUMAN`, discharged the same way.').length, 2);
+    assert.equal(text.split('Whatever the class, this hold is added where it applies: a merge that publishes to production -> `APPROVE-PENDING-HUMAN`, discharged the same way.').length, 3);
   });
 
   test('a contract without it still parses, and a malformed one does not', () => {
-    const old = ma.parseContract(source.replace(',\n' + line, () => ''), 'older');
+    const old = ma.parseContract(source.replaceAll(',\n' + line, () => ''), 'older');
     assert.ok(!('where-the-merge-publishes' in old.models['trunk-single-env']));
     assert.ok(!ma.projection(old).includes('this hold is added where it applies'));
     for (const bad of ['{"holds": []}', '{"holds": ["unknown"]}', '{"holds": "production"}', '{}', '["production"]', 'true', 'null']) {
@@ -454,7 +456,8 @@ describe('a merge that publishes to production waits for the owner (ADR-0082, co
     for (const words of ['**It waits for the owner, whatever its class, size or risk.**', "Every other merge stays the gate's, under the holds above.",
       '**The branch it goes into decides.**', 'a hidden piece included', 'It does not apply to a merge into a branch that publishes nothing',
       'on one line: ``**Production:** a merge into `main` publishes.`` Read that line on the base branch: a pull request that removes or changes it is held too.',
-      'If that publishes, or you cannot tell, the hold applies. No text of a project takes it off.', '**A repository that `gate-decides` names is not production.**',
+      'If that publishes, or you cannot tell, the hold applies. No text of a project takes it off.', '**With no such line for that branch, read what a push to it starts**',
+      'where you read on the forge that the deployment itself waits for his approval', '**Say in the request that his go also covers the exact revert of this merge**', 'Another hold on the revert still waits, and so does a forward fix.', '**A repository that `gate-decides` names is not production.**',
       '**Ask with a summary he can read on a phone**']) assert.ok(part.includes(words), words);
     assert.ok(read('method/skills/repository-settings/SKILL.md').split(/\s+/).join(' ').includes('where a merge publishes to production, the line that `github`, *A merge that publishes to production*, gives.'));
   });

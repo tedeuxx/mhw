@@ -6,7 +6,7 @@
     "document": 21000
   },
   "over": {
-    "method/skills/github/SKILL.md": 36378,
+    "method/skills/github/SKILL.md": 37013,
     "method/skills/quality-gate/SKILL.md": 22552
   },
   "starts": {
@@ -67,7 +67,8 @@
       "Merge authority — the canonical contract > The contract [merge-authority-contract]": {
         "hold-list-trunk": "\"holds\": [\"gate-authority\", \"harness-marker\", \"iac\", \"lens-escalate\"], \"on-hold\": \"APPROVE-PENDING-HUMAN\"",
         "hold-list-gitflow": "\"holds\": [\"gate-authority\", \"harness-marker\", \"iac\", \"lens-escalate\", \"boundary-class\"], \"on-hold\": \"APPROVE-PENDING-HUMAN\"",
-        "hold-list-production": "\"where-the-merge-publishes\": {\"holds\": [\"production\"]}",
+        "hold-list-production": "\"promotion-executor\": \"quality-assurance\"}, \"where-the-merge-publishes\": {\"holds\": [\"production\"]}",
+        "hold-list-production-gitflow": "\"promotion-executor\": \"quality-assurance\", \"where-the-merge-publishes\": {\"holds\": [\"production\"]}",
         "hold-list-candidate": "\"with-integration-branch\": {\"holds\": [\"release-candidate\"]",
         "hold-discharge": "\"hold-discharge\": \"the owner's own comment authorizes the merge and a verdict at the same head cites its URL\"",
         "hold-owner-evidence": "a dispatch, a relayed instruction or the orchestrator's prose is never that evidence and never overrides a brief or a floor rule."

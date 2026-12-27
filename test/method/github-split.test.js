@@ -111,8 +111,8 @@ test('the README counts the skills and who types them, and the push to main is s
 
 test('github states only the rule in force, says each once, and does not grow back', () => {
   for (const re of [...HISTORY, /\bstruck\b/i, /\bdecision \d/, /permission-guard|wip-guard/]) assert.doesNotMatch(GITHUB, re);
-  // About 9,100 tokens at four characters each. The target is 5,000: what is left above it is rules, not prose.
-  assert.ok(GITHUB.length <= 36800, String(GITHUB.length));
+  // About 9,300 tokens at four characters each. The target is 5,000: what is left above it is rules, not prose.
+  assert.ok(GITHUB.length <= 37800, String(GITHUB.length));
   const contract = JSON.parse(/** @type {RegExpExecArray} */ (/^```merge-authority-contract\n([\s\S]*?)\n```$/m.exec(GITHUB))[1]);
   const prose = flatten(GITHUB.replace(/^```[\s\S]*?^```$/gm, ''));
   for (const key of ['owner-check', 'owner-merge', 'owner-evidence']) {
@@ -129,7 +129,7 @@ test('the steps before a merge that no status covers are all in github', () => {
     'a status that is not there yet is pending, never a pass',
     '**Where no review status can be posted**, because the repository has no `review-status` workflow on its default branch, check directly what each `review/` row says, or by the dry run. Merge only when each one holds.',
     '**`review/harness-engineer` does not apply to a release candidate.**', '3. **No other check on the head is failed or pending**', '4. **`mergeable_state` is `clean` or `has_hooks`.** On `unknown`, read again; on anything else, stop',
-    'Never use *Update branch* or `--admin` for it.', "5. **On a high-risk release candidate, the owner's go**", "6. **On a release candidate, also do what the repository's own delivery route asks"]) assert.ok(steps.includes(words), words);
+    'Never use *Update branch* or `--admin` for it.', "5. **On a merge that publishes to production, or a high-risk release candidate, the owner's go**", "6. **On a release candidate, also do what the repository's own delivery route asks"]) assert.ok(steps.includes(words), words);
   assert.ok(flatten(GITHUB).includes('**Merge commits only: never squash, never rebase.**'));
   assert.ok(flatten(GITHUB).includes('**Anything else, a failed fetch included: do not merge.** Say which. If the base moved, the author takes it in,'));
   // Both merge commands pin the head that was read.

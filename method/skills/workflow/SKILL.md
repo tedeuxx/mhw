@@ -196,7 +196,7 @@ re-dispatch it or report the failure.
 2. **Build one thin slice, end to end**, with its tests. Name debt that you find beside it; do not fix it there.
 3. **Check it locally**, with the real output, and then run `quality-gate`, *The author's pass*, before the pull request opens.
 4. **The review route, then the merge.** `post-merge` has the steps after it.
-5. **A merge that fails is reverted**, and the revert deploys. The fix is a new slice.
+5. **A merge that fails is reverted**, and the revert deploys. Where the merge published to production, `github` says when the revert waits for the owner. The fix is a new slice.
 
 ## Impediments and escalations
 

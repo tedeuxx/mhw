@@ -37,21 +37,23 @@ because it would make him a permanent bottleneck. This record replaces that choi
 
 Option 1, in version 6 of the contract, which no release carries yet.
 
-- **`trunk-single-env` gains `where-the-merge-publishes`**, with the hold `production`. The branch the change goes into decides, not the class or the size.
+- **Both models gain `where-the-merge-publishes`**, with the hold `production`, so that a project does not leave it by naming the other model. The branch the change goes into decides, not the class or the size.
 - **The project declares it** in one line of its root `AGENTS.md`, read on the base branch. Without the line, the gate reads what a push to
   that branch starts, and in doubt the hold applies. A project's text never takes it off.
 - **A merge into a branch that publishes nothing stays with the gate.** Slices that accumulate for a restructuring therefore reach him once, on
   the pull request into `main`.
+- **His go on a merge also covers its exact revert** while the proof after it fails, when the request said so. ADR-0015 already wants an automatic
+  return to the last good version. A forward fix waits, and so does a revert that another hold stops, such as one in `iac/`.
 - **A release that each user installs is not a deployment.** A repository that `gate-decides` names is not production, by the owner's word.
 - **He is asked with a summary**, the form that he chose for his phone. His comment on the pull request is the go, as for every hold.
-- **`gitflow-multi-env` does not change.** There the deployment already waits for his approval on the environment.
+- **Where the forge makes the deployment itself wait for his approval, the merge does not wait as well.** The gate reads that setting; it does not assume it.
 
-*(Agent's choices: the line's wording, what to do without it, and that a hidden article counts, because its text is already public.)*
+*(Agent's choices: the line's wording, what to do without it, the revert, and that a hidden article counts, because its text is already public.)*
 
 ## Consequences
 
-- Good: nothing reaches users of a production project without his go, and a project needs one line to say so.
-- Good: a forgotten declaration stops a merge. It does not publish one.
+- Good: the contract asks for his go before each merge that publishes, and a project needs one line to say so.
+- Good: a forgotten declaration does not remove the hold. The gate then judges from what a push starts, and it can read that wrongly.
 - Bad: one go per slice, where he merges slices one at a time.
 - Bad: a change that no user sees, such as a README, waits too when it goes into that branch.
 - Bad: under `gitflow-multi-env` a boundary change into `develop` still waits for him although it publishes nothing. It gives the gate more authority

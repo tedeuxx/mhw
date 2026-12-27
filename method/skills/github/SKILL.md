@@ -172,7 +172,8 @@ The block is the contract, and the sections below add to it: they do not repeat 
       "hold-executor": "quality-assurance",
       "executor-blocked": "APPROVE-EXECUTOR-BLOCKED",
       "changes": "REQUEST-CHANGES",
-      "promotion-executor": "quality-assurance"
+      "promotion-executor": "quality-assurance",
+      "where-the-merge-publishes": {"holds": ["production"]}
     }
   }
 }
@@ -182,7 +183,7 @@ The block is the contract, and the sections below add to it: they do not repeat 
   refused wherever it is read.
 - **`with-integration-branch`** applies when the project's `AGENTS.md` names the branch its slices target. Slices then merge into that
   branch under the same rule, and the project cannot turn the release candidate's hold off.
-- **`where-the-merge-publishes`** applies as *A merge that publishes to production* says, below.
+- **`where-the-merge-publishes`** applies in both models, as *A merge that publishes to production* says.
 - **Under `gitflow-multi-env` the boundary class is itself a hold**, because the integration branch is a place to look at
   a change before it ships. The promotion is held the same way, and an environment approval that the forge requires stays
   the owner's act.
@@ -200,7 +201,7 @@ The block is the contract, and the sections below add to it: they do not repeat 
 **Significance beats in-pattern:** a change that crosses a significance boundary is boundary class even when
 it looks routine.
 
-The class decides which holds can apply: every hold is a boundary trigger. On a boundary class the verdict states the
+Every hold is a boundary trigger, except `production`, which applies whatever the class. On a boundary class the verdict states the
 trigger that fired, and its `owner-check:` line names what the owner should look at live, or `none`.
 
 #### What each hold covers
@@ -253,15 +254,18 @@ trigger that fired, and its `owner-check:` line names what the owner should look
 merge stays the gate's, under the holds above.
 
 - **The branch it goes into decides.** The hold applies when a merge there deploys an application or puts content online, a hidden
-  piece included, with no later act of his. It does not apply to a merge into a branch that publishes nothing, or to a
-  release that each user installs.
+  piece included. It does not apply to a merge into a branch that publishes nothing, to a release that each user installs, or
+  where you read on the forge that the deployment itself waits for his approval.
 - **A project declares it** in its root `AGENTS.md`, on one line: ``**Production:** a merge into `main` publishes.`` Read that line on the
   base branch: a pull request that removes or changes it is held too.
-- **With no such line, read what a push to that branch starts**, a hosting service connected to it included. If that publishes, or you cannot
+- **With no such line for that branch, read what a push to it starts**: the workflows on it, and its newest deployments
+  (`gh api 'repos/<owner>/<repo>/deployments?per_page=20' --jq '.[] | [.ref, .environment, .created_at] | @tsv'`), which a connected hosting service may not list. If that publishes, or you cannot
   tell, the hold applies. No text of a project takes it off.
 - **A repository that `gate-decides` names is not production.**
 - **Ask with a summary he can read on a phone**, on the pull request and in the message: what changes for a user, what was
   proven, how it is undone, and the link.
+- **Say in the request that his go also covers the exact revert of this merge**, while the proof after it fails (`post-merge`). Then merge that
+  revert without asking again, cite the same go, and tell him at once. Another hold on the revert still waits, and so does a forward fix.
 - When another hold applies too, name both in the one request. His go covers what the request named.
 
 #### Where the gate decides a hold itself
@@ -493,7 +497,7 @@ repository carries it, `node .github/scripts/review-status.js --pr N --dry-run` 
    `behind` `main`** is synced by a slice: a branch cut from `origin/rc/next` with `origin/main` merged into it, labelled
    `semver:patch`, merged like any slice. Where the candidate carries its version, that slice carries the bump, so there is
    one such slice for each release. The repository's delivery route gives the commands. Never use *Update branch* or `--admin` for it.
-5. **On a high-risk release candidate, the owner's go**, unless the gate decides that hold: his comment, cited on the `authorization:` line. No status
+5. **On a merge that publishes to production, or a high-risk release candidate, the owner's go**, unless the gate decides that hold: his comment, cited on the `authorization:` line. No status
    reads the citation. When he merges it himself, there is no act of yours before *After the merge*.
 6. **On a release candidate, also do what the repository's own delivery route asks before the merge**, such as an
    evaluation to run and post on the pull request.
