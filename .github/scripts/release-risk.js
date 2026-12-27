@@ -4,7 +4,8 @@
 // a `release-risk-rule` block: high-risk labels, high-risk paths per class, and `load-closure-of`, the roots
 // whose import closure is high risk too. This script applies that block to a release candidate so the
 // closure is computed by a named script, never by hand, and it FAILS SAFE: whatever it cannot read or
-// compute makes the candidate high risk, which only means the merge waits for the owner's cited go.
+// compute makes the candidate high risk, which only means that the `release-candidate` hold applies: the merge
+// waits for the owner's cited go, or for the gate's own decision in a repository that `gate-decides` names.
 //
 //   node .github/scripts/release-risk.js --label=<name> [--label=<name> ...] [--base=REF] [--head=REF]
 //
