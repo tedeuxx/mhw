@@ -73,17 +73,17 @@ loosens. The owner's words (translated) and where each was decided:
 | 0′ | ~~The mission stays on top; the loop is the product, the firewall its non-loosenable core~~ Replaced by decision 66 (2026-12-26) | «Missão no topo» | this interview |
 | 1 | Claude Code cloud is the main runtime; a session knows when it is behind the latest release and proposes the environment's setup script | «Cloud principal» | [ADR-0071](adr/0071-a-cloud-session-proposes-its-own-setup-script-at-the-latest-release.md), [grooming record](backlog-grooming/2026-12-19.md) |
 | 2 | Merge readiness is judged objectively and `quality-assurance` executes the merge | "merge readiness must be objective, executed by QA" | [#682](https://github.com/tedeuxx/mhw/issues/682#issuecomment-7869154185) |
-| 3 | That covers slices into `rc/next` and the release candidate into `main` | «QA mergeia tudo» | same |
+| 3 | That covers slices into `rc/next` and the release candidate into `main` *(2026-12-26: a merge that publishes to production waits for the owner, once [ADR-0082](adr/0082-a-merge-that-publishes-to-production-waits-for-the-owner.md) is accepted and a release carries it)* | «QA mergeia tudo» | same |
 | 4 | The criteria are written in the Definition of Ready, the Definition of Done and the Issue | "the criteria must be clear in DoR, DoD, Issue" | [#682](https://github.com/tedeuxx/mhw/issues/682#issuecomment-7869157352) |
 | 5 | The CI regression stack is required for every merge, with no bypass | "the CI regression stack must always be required" | same |
-| 6 | A release candidate merges on its own when low risk; a high-risk one waits for his go (ADR-0015) | «Regra de risco» | [#682](https://github.com/tedeuxx/mhw/issues/682#issuecomment-7869154185) |
+| 6 | A release candidate merges on its own when low risk; ~~a high-risk one waits for his go (ADR-0015)~~ *(2026-12-26: in this repository the gate decides a high-risk one too, once a release carries [ADR-0080](adr/0080-the-gate-decides-releases-and-lens-escalations-in-this-repository.md) to `main`)* | «Regra de risco» | [#682](https://github.com/tedeuxx/mhw/issues/682#issuecomment-7869154185) |
 | 7 | High risk: `semver:major`, or a change to the deny floor, the hooks, the global brief, the admin installer or the merge route itself | «Major ou proteção» | this interview |
 | 8 | Each agent and profile acts only inside its mandate | "the agents/profiles have clear mandates" | [#682](https://github.com/tedeuxx/mhw/issues/682#issuecomment-7869162358) |
 | 9 | A project may override the method rules, never loosen the firewall | «Só método» | [#682](https://github.com/tedeuxx/mhw/issues/682#issuecomment-7869178333) |
 | 10 | The override is the harnesses' own hierarchy: a project-level agent ~~or skill~~ in `.claude/` ~~(or the Codex and Kiro equivalents)~~ replaces mhw's of the same name in that repository. A project skill of the same name does not: Claude Code loads mhw's copy ([measured, 2026-12-23](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8007210240)). A project adjusts a skill with one of its own, under another name, and a line in its `AGENTS.md` | "can't this be done with the hierarchy of agents and skills in the .claude folder or equivalents" | this interview |
 | 12 | mhw is where the work-autonomy rules of the agentic loops are programmed: who decides, who acts, when an agent acts alone and when it stops and asks | "I want to program in mhw the work-autonomy rules for the agentic loops" | this interview |
 | 13 | mhw is the environment layer that guarantees the whole setup his harness-session workflow needs is enabled on any workstation, across the supported harnesses and environments (local macOS, Linux and Windows, and the cloud) | "mhw is the environment layer that guarantees all the setup my harness-session workflow needs is enabled on any workstation, across the supported harnesses and environments" | this interview |
-| 11 | The owner leaves the routine flow: he ratifies, gives the go on a high-risk release candidate, and does the acts only he can do | (follows from 2 to 8) | — |
+| 11 | The owner leaves the routine flow: he ratifies, ~~gives the go on a high-risk release candidate~~ *(2026-12-26: here, gives the go on a change that gives the gate more authority, once a release carries [ADR-0080](adr/0080-the-gate-decides-releases-and-lens-escalations-in-this-repository.md) to `main`)*, and does the acts only he can do | (follows from 2 to 8) | — |
 
 ### The final configuration inventory (review of 2026-12-19, in progress)
 
@@ -128,9 +128,9 @@ complete.
 |---|---|---|
 | `developer` | builds the slice, with its tests | reviews or merges |
 | `agents-lead` | the lens on harness paths | merges |
-| `quality-assurance` | judges readiness on the written criteria and the CI, executes the merge (slice, low-risk release candidate, and a high-risk one once the owner's go is cited) | merges on a criterion that is not written |
+| `quality-assurance` | judges readiness on the written criteria and the CI, executes the merge (slice, low-risk release candidate, and a high-risk one ~~once the owner's go is cited~~ *(2026-12-26: here, on its own verdict, once a release carries [ADR-0080](adr/0080-the-gate-decides-releases-and-lens-escalations-in-this-repository.md) to `main`)*) | merges on a criterion that is not written |
 | main session | orchestrates, dispatches, records | builds, judges readiness, merges |
-| owner | ratifies, gives the go on a high-risk release candidate, does owner-only acts | the routine merge |
+| owner | ratifies, ~~gives the go on a high-risk release candidate~~ *(2026-12-26: here, gives the go on a change that gives the gate more authority, once a release carries [ADR-0080](adr/0080-the-gate-decides-releases-and-lens-escalations-in-this-repository.md) to `main`)*, does owner-only acts | the routine merge |
 
 ```mermaid
 flowchart LR
@@ -146,6 +146,8 @@ flowchart LR
   RC -- low --> M[quality-assurance merges into main]
   RC -- high --> O[owner's go, cited] --> M
 ```
+
+*(2026-12-26: in this repository the high branch goes to `quality-assurance` too, once a release carries [ADR-0080](adr/0080-the-gate-decides-releases-and-lens-escalations-in-this-repository.md) to `main`.)*
 
 ### What a project may override, and what it may not
 
@@ -167,7 +169,7 @@ flowchart LR
   of the same name would replace the whole gate or the whole lens: the main session checks for one before it dispatches
   either. This is an instruction: nothing refuses a project agent or skill that loosens a rule.
 - **May not loosen (firewall):** the deny floor, the hooks, the CI regression stack, and the owner's
-  approval of a high-risk PROD deployment (ADR-0015). The floor lives in the user and admin settings,
+  approval of a high-risk PROD deployment (ADR-0015) and, once ADR-0082 is in force, of a merge that publishes to production, whatever its risk. The floor lives in the user and admin settings,
   not in agents or skills, so a project folder cannot replace it ([ADR-0014](adr/0014-purpose-boundary-firewall-vs-plugin.md)).
 
 ### To verify before the build (facts, not decisions)
@@ -748,13 +750,13 @@ as subagents.
 | 2. Requirements document | The agreed target behaviour and why, versioned as `<repo>-product-requirements-document-<subject>.md`. | `/new-prd` (~~`/new-idea`~~, writes it) | tech-lead | documentation-standard |
 | 3. Issues | The document is cut into vertical slices with acceptance criteria and blocking order; each slice must clear the definition of ready. | `/prd-to-issues` (~~`/idea-to-issues`~~) | agents-lead, tech-lead, product-lead | definition-of-ready |
 | 4. Build and gate | The loop takes ready Issues one at a time; a builder implements with tests and checks itself; one gate verifies against the definition of done and the quality thresholds. | `/autonomy on` · `off` · `status` | scrum-master (orders), developer or agents-lead (builds), content-writer and content-reviewer (published text), quality-assurance (gate) | agents-configuration, shell, definition-of-done, quality-gates, published-voice |
-| 5. Release | Slices accumulate on `rc/next`. `quality-assurance` also merges the release-candidate pull request to `main`; only a high-risk one waits for the owner. Its merge cuts a numeric SemVer release through CI, and the session reports the release link only once it is verified. | none (automatic) | quality-assurance; the owner when the risk is high | scm, ci |
+| 5. Release | Slices accumulate on `rc/next`. `quality-assurance` also merges the release-candidate pull request to `main`; ~~only a high-risk one waits for the owner~~ a high-risk one too, once a release carries [ADR-0080](adr/0080-the-gate-decides-releases-and-lens-escalations-in-this-repository.md) to `main`. Its merge cuts a numeric SemVer release through CI, and the session reports the release link only once it is verified. | none (automatic) | quality-assurance; ~~the owner when the risk is high~~ | scm, ci |
 
 ### Delivery route: slices into `rc/next`, only the release candidate into `main`
 
 *Revision 5 (2026-12-19): replaced by section 0a. `quality-assurance` executes every merge on written
 criteria and a required CI; a low-risk release candidate merges without the owner, a high-risk one waits
-for his go. The text below is kept as history.*
+for his go (since 2026-12-26 not in this repository, once a release carries [ADR-0080](adr/0080-the-gate-decides-releases-and-lens-escalations-in-this-repository.md) to `main`). The text below is kept as history.*
 
 In the owner's words (translated, #52 and #60): "only make pull requests for release candidates" and
 "the agents merge into `rc/next`; only the RC waits for me".
@@ -920,7 +922,7 @@ barrier of the proposed managed workstation."
 | Picker behaviour | Instruction in the owner overlay only: one question per message, a stem of at most 280 characters, reasoning in a linked artifact; a decision gets three options (one extreme, the opposite extreme, the middle ground); no hook | Decided 2026-10-05 (#60) |
 | Language | Portuguese with the owner; English for everything published | Decided 2026-10-05 (#60) |
 | Session-type intake | ~~Workspace brief instruction only; `workspace/session-policy.json` is the single source; the global brief keeps one generic sentence~~ Removed entirely: no hook, no command, no brief copy | Decided 2026-10-05 (#60) |
-| Merge authority | Agents merge slices into `rc/next` after the review gate; only the release-candidate PR to `main` waits for the owner, and since 2026-12-19 only a high-risk one | Decided 2026-10-05 (#60), amended 2026-12-19 (#699) |
+| Merge authority | Agents merge slices into `rc/next` after the review gate; only the release-candidate PR to `main` waits for the owner, and since 2026-12-19 only a high-risk one; the gate decides that one too once a release carries [ADR-0080](adr/0080-the-gate-decides-releases-and-lens-escalations-in-this-repository.md) to `main` | Decided 2026-10-05 (#60), amended 2026-12-19 (#699) and 2026-12-26 |
 | MCP definition renderer | Not part of the main line; it returns as a standard if use asks for it | Agreed |
 
 ## 5a. Documentation standards (user layer, every repository)

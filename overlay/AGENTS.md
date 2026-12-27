@@ -55,7 +55,8 @@ with this evidence, for the exact revision:
   medium or higher finding, an unclassified one or inconclusive evidence blocks.
 - **Risk**: the project's ratified decision record defines its quality bar and what is low or high risk. A missing or
   invalid classification blocks before any approval. A high-risk PROD deployment needs the owner's explicit approval for
-  that revision and that deployment; a low-risk one may promote by itself after every gate passes.
+  that revision and that deployment; a low-risk one may promote by itself after every gate passes, unless the
+  merge is what deploys it: that merge waits for the owner.
 - **Recovery, prepared before exposure**: a critical validation failure in PROD stops further exposure and triggers
   automatic rollback to the previous known-good version. Only where no reliable automatic rollback exists, manual
   recovery, and only when the project's decision record sets its recovery-time objective, the runbook has been tested,

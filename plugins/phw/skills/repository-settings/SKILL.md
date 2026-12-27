@@ -13,8 +13,8 @@ a phw skill are in `repository-onboarding`.
 
 ## What a project's brief says
 
-In plain text, in its root `AGENTS.md`: the branch slices target, when it is not `main`, and the paths or acts that are boundary
-in this project. It never says who merges, what a verdict does or what holds a merge, and it never claims to win over `github` on
+In plain text, in its root `AGENTS.md`: the branch slices target, when it is not `main`, the paths or acts that are boundary
+in this project, and, where a merge publishes to production, the line that `github`, *A merge that publishes to production*, gives. It never says who merges, what a verdict does or what holds a merge, and it never claims to win over `github` on
 them. No program reads it: a reviewer refuses a change that breaks this.
 
 ## Branch protection and the trunk

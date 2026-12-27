@@ -35,7 +35,8 @@ test('no session-type intake is registered anywhere (Issue #60)', () => {
   assert.equal(policy.integration_branch, 'rc/next');
   // #133 (owner decision 2026-11-01): his comment is the go, the gate executes the release merge.
   // #699 (PRD revision 5, decision 6): a low-risk candidate merges on its own; only a high-risk one waits.
-  assert.equal(policy.release_merge, 'quality-assurance-low-risk-alone-high-risk-on-owner-comment');
+  // ADR-0080: the gate decides a high-risk one too, in this repository.
+  assert.equal(policy.release_merge, 'quality-assurance');
   for (const carrier of ['AGENTS.md', 'global/AGENTS.md', 'workspace/README.md',
     'overlay/AGENTS.md', 'overlay/desktop-instructions.md']) {
     for (const phrase of ['Melhoria de harness', 'Session type', 'improvement session']) {

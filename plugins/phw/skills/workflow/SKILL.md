@@ -200,7 +200,7 @@ re-dispatch it or report the failure.
 2. **Build one thin slice, end to end**, with its tests. Name debt that you find beside it; do not fix it there.
 3. **Check it locally**, with the real output, and then run `quality-gate`, *The author's pass*, before the pull request opens.
 4. **The review route, then the merge.** `post-merge` has the steps after it.
-5. **A merge that fails is reverted**, and the revert deploys. The fix is a new slice.
+5. **A merge that fails is reverted**, and the revert deploys. Where the merge published to production, `github` says when the revert waits for the owner. The fix is a new slice.
 
 ## Impediments and escalations
 
@@ -210,7 +210,7 @@ meeting, or put any question, decision or action to the owner.**
 
 **An act that only the owner may perform, a lens `ESCALATE`, and a confidentiality or safety finding always reach him**,
 whatever else happens, and whether or not that skill loads. A confidentiality or safety finding never goes in a tracker
-comment.
+comment. The one exception is an `ESCALATE` that the gate decides (`github`, *Where the gate decides a hold itself*).
 
 ## Session-start and end-of-turn checks
 

@@ -50,7 +50,8 @@ ADR-0015 holds the rule in full. In a pipeline it reads:
    has a bug Issue first.
 4. **Before PROD:** STG reports the commit it runs, it is the revision under test, and the tests for an installed
    environment passed there. When STG cannot say which commit it runs, block; do not infer it.
-5. **Risk class:** a change with no class blocks. A low-risk one may go on its own once every check passed. A high-risk
+5. **Risk class:** a change with no class blocks. A low-risk one may go on its own once every check passed, unless the merge is
+   what deploys it: that merge waits for the owner. A high-risk
    one waits for the owner's approval of that exact revision, in an environment with a required reviewer.
 6. **Recovery** is ready before the deployment ([recovery](recovery-reference.md)).
 
