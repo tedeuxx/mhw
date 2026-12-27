@@ -1,7 +1,7 @@
 # ADR-0077: The baseline brief goes to the managed layer, and personal rules go to the profile
 
 - **Status:** accepted; amended 2026-12-27: with no profile named a new machine gets none, and an installed one keeps the profile its brief records.
-  The 2026-12-27 amendment is proposed until the owner ratifies it. The record was accepted by the owner's
+  The owner accepted that amendment in [a comment on #842](https://github.com/tedeuxx/phw/issues/842#issuecomment-8130708831), 2026-12-27, and the record in his
   [approval on PR 799](https://github.com/tedeuxx/phw/pull/799#issuecomment-8098882076), 2026-12-26.
 - **Deciders:** the owner, in his project thread of 2026-12-26 ("you can split it", translated); written by Claude
 - **Date:** 2026-12-26
@@ -65,7 +65,7 @@ Option 1.
 
 ## Amendment of 2026-12-27: what an unset `WORKSTATION_OVERLAY` means
 
-**Proposed, until the owner ratifies it.** ([#842](https://github.com/tedeuxx/phw/issues/842))
+~~**Proposed, until the owner ratifies it.**~~ **Accepted 2026-12-27, on [the owner's comment](https://github.com/tedeuxx/phw/issues/842#issuecomment-8130708831).** ([#842](https://github.com/tedeuxx/phw/issues/842))
 
 **Problem.** An install with no profile named gave anyone the owner's language, principles and third-party rules. The
 same default replaced a profile that somebody had chosen, once the variable was unset.
