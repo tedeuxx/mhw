@@ -1,6 +1,6 @@
 # ADR-0079: A generated plugin carries phw into claude.ai project threads
 
-- **Status:** proposed
+- **Status:** accepted (the owner's [approval on PR 815](https://github.com/tedeuxx/phw/pull/815#issuecomment-8106708820), 2026-12-26, the exception below included)
 - **Deciders:** the owner, who set this as the priority on 2026-12-26 ("my workflow has to work in projects, threads and the
   cloud environment", translated); written by Claude
 - **Date:** 2026-12-26

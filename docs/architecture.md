@@ -145,7 +145,7 @@ third step and not the first: it carries less than an install does.
 
 **What the plugin does not cover:** the starting permission mode and the block on the bypass mode, a program whose name is built at run
 time, a script file, a path with a wildcard, and a credential file that a recursive search meets. Nobody but the account's
-owner is protected by it. It was measured once in a project thread, on 2026-12-26: the rules
+owner is protected by it. It was measured in two project threads, on 2026-12-26: the rules
 arrived, and `.env`, `rm -rf` and a forced push were refused. The question before a connector act, a regular cloud session without
 the install, and Cowork are not measured.
 
