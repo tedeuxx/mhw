@@ -78,7 +78,7 @@ guides you, one step at a time and in your language. It cannot click for you: a 
 | **Choose it if** | you write software with Claude in the cloud, in project threads or from your phone | you write software with Claude Code on your own computer | you work with e-mail, calendar, documents and spreadsheets, and do not write software |
 | **What you get** | the working method (agents and skills), and hooks that refuse listed commands, such as a forced push. They are written to ask before a listed connector tool sends, shares or deletes: that part is not measured in a thread | the same method, with stronger protections: Claude Code's own rules, in a layer that an agent cannot change on macOS and Linux | today, Claude set up for your work: your mail and files connected, and your preferences written |
 | **What it costs you** | a few clicks, then a text to paste in your settings | a terminal, Node.js 26, git and your administrator password. `--no-admin` needs no password and protects less | a few clicks, then a text to paste in your settings |
-| **What it does not do** | a chat ignores hooks and agents, except in the new unified Claude, which the vendor is releasing in stages ([vendor](https://claude.com/docs/plugins/platform-support); phw has not tested it). The rules can arrive after Claude's first action | in project threads only its skills load, not its protections | **nothing of phw is installed**: the basic package is not built yet. What you paste is instructions that Claude follows, not locks |
+| **What it does not do** | a chat ignores hooks and agents, except in the new unified Claude, which the vendor is releasing in stages ([vendor](https://claude.com/docs/plugins/platform-support); phw has not tested it). The rules can arrive after Claude's first action | it does not reach project threads in the cloud | **nothing of phw is installed**: the basic package is not built yet. What you paste is instructions that Claude follows, not locks |
 | **How** | [the dev prompt](#dev-the-prompt) | [Install](#install), below | [the basic prompt](#basic-the-prompt) |
 
 **Still in doubt?** If you do not know what a pull request is, choose basic. If you use Claude Code both on your computer and in
@@ -119,9 +119,10 @@ The steps:
    Settings > Account), below what is already there.
 6. The check. I open a new thread in a project, or a NEW cloud session in the Code tab, not a plain chat, and ask:
    "Is the phw plugin loaded here, and are its protections full or reduced?" I tell you the answer.
-   Full: it works. Reduced: that place has no Node.js, so only the usual forms of the refused commands are stopped, and
-   prompts and pushes are not checked. I can use it knowing that, or add Node.js 26 to that cloud environment and check
-   again in a new session. If it does not know phw: go back to step 4.
+   Full: it works. Reduced: no working Node.js was found there, so only the usual forms of the refused commands are
+   stopped, prompts and pushes are not checked, and connectors do not ask first. I can use it knowing that. Node.js 26 in
+   the cloud environment may help: https://github.com/tedeuxx/phw/blob/main/docs/runbooks/cloud-environment.md
+   If it does not know phw: go back to step 4.
 7. If it works, tell me to type /phw:welcome in that session, to learn the commands.
 
 Start now with your first question.
@@ -147,8 +148,8 @@ The steps:
    and "Google Drive". For another e-mail, say that there may be no official connector, and go on without it. If the
    account belongs to a company, it needs the company's agreement first, and for Microsoft its administrator has to approve
    the connector: help me write that request, and go on without it. I can skip any of them.
-   For each one that I connect, have me open its tool permissions and choose that sending, sharing and deleting need my
-   approval, if the screen offers it.
+   For each one that I connect, have me open its "Tool permissions" and choose "Needs approval" for sending, sharing and
+   deleting, if the screen offers it.
 4. Word, Excel, PowerPoint and PDF files need no connector: tell me that I can attach one to a chat and ask for what I need.
 5. Ask how I like answers, short or detailed, and what you must never do without asking me. Then write one short text with my
    answers and these rules: ask me before sending, inviting, sharing or deleting anything; do not pass on passwords, identity
@@ -186,8 +187,8 @@ run `npm uninstall -g mhw` and then the two lines above.
 **Without a profile of your own, `phw install` applies the one of this repository's owner.** Write yours first
 ([Install phw with your own profile](docs/new-workstation.md)), or run `WORKSTATION_OVERLAY=none phw install` for the baseline alone.
 
-**For claude.ai project threads, add phw's plugin to your account instead** (from v13.0.0): of an install, only
-the skills reach them, not the rules or the protections.
+**For claude.ai project threads, add phw's plugin to your account instead** (from v13.0.0). An install on
+your machine does not reach them, and of one made by the cloud environment only the skills do, not the rules or the protections.
 [The dev prompt](#dev-the-prompt) guides you, and the steps are in [Where phw cannot be installed](docs/architecture.md#where-phw-cannot-be-installed-the-plugin).
 
 Replace `vX.Y.Z` with a [release](https://github.com/tedeuxx/phw/releases). Add `--no-admin` to install your user settings only, with no password. On macOS and
