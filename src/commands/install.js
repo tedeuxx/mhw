@@ -34,10 +34,9 @@ import {
 import { wordsOf } from './status.js';
 import { ROOT, packageVersion, packageName, npxCopy } from '../lib/package.js';
 import { npmBinary } from './update.js';
-import { targets as adminTargets, FILES as ADMIN_FILES, LEGACY as ADMIN_LEGACY } from '../lib/admin-paths.js';
+import { targets as adminTargets, FILES as ADMIN_FILES, LEGACY as ADMIN_LEGACY, resolveProfile, REPOSITORY } from '../lib/admin-paths.js';
 import { USER_LEFT, SESSION_LEFT, ANALYTICS_LEFT } from '../lib/retired.js';
 import { KEPT } from '../render/method.js';
-import { OVERLAY_ENV } from '../lib/removed-options.js';
 import { JOURNAL_ENV, openRun, closeRun, journaled, incompleteRun } from '../lib/journal.js';
 import { planRollback, applyRollback, recordRollback, pidAlive, journalOwnerOk } from '../lib/rollback.js';
 
@@ -122,13 +121,16 @@ function retiredStep(env, noAdmin, cmd) {
 }
 
 /**
- * Which profile the run applies: nobody takes the repository owner's by default without being told (#700).
+ * Which profile the run applies, always said, so nobody takes a profile without being told (#700).
  * @param {Env} env the environment the installers get @param {string} cmd
  */
 export function profileLine(env, cmd) {
-  const at = env[OVERLAY_ENV];
-  if (at === 'none' || at === '') return 'Profile: none. WORKSTATION_OVERLAY chooses one';
-  return 'Profile: ' + (at === undefined ? 'overlay/ of this copy of phw, which is its owner\'s own' : at)
+  const { value } = resolveProfile(env, ROOT);
+  if (value === null || value === 'none') {
+    return 'Profile: none, so no profile is applied. To name one: `WORKSTATION_OVERLAY=DIR ' + cmd + ' install` for your '
+      + 'folder, or `WORKSTATION_OVERLAY=repository` for overlay/ of this copy of phw, which is its owner\'s own';
+  }
+  return 'Profile: ' + (value === REPOSITORY ? 'repository, which is overlay/ of this copy of phw, its owner\'s own' : value)
     + ' (instructions, model and rules, where it has them). For none: `WORKSTATION_OVERLAY=none ' + cmd + ' install`';
 }
 

@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { NAME } from './marker.js';
+import { NAME, isManaged, markerLine, profileField, decodeProfile } from './marker.js';
 
 export const DROPIN = '50-' + NAME + '.json';
 // The fixed-pattern check (#588) in Node: a root-owned copy of the hook's own JavaScript, so no process
@@ -44,14 +44,95 @@ export function targets(root) {
 
 // What the profile adds to the admin layer is here, beside the paths, so the release risk rule covers it.
 
+/** The word for the profile in this copy's own overlay/: a copy's path is never recorded for it. */
+export const REPOSITORY = 'repository';
+
 /**
- * The overlay directory, or null for none: WORKSTATION_OVERLAY, else this copy's own overlay/.
+ * value: 'none', 'repository' or a folder, as WORKSTATION_OVERLAY and the brief's field say it; null when it is not
+ * known. dir: the profile's folder, or null for none. from: what said it. problem: why a recorded profile cannot be
+ * used, in words.
+ * @typedef {{ value: string | null, dir: string | null, from: 'variable' | 'brief' | 'new' | 'unknown', problem?: string }} Profile
+ */
+
+/** @param {string} value @param {string} root @param {Profile['from']} from @returns {Profile} */
+function profileOf(value, root, from) {
+  if (value === 'none' || value === '') return { value: 'none', dir: null, from };
+  return { value, dir: value === REPOSITORY ? path.join(root, 'overlay') : value, from };
+}
+
+/** @param {string} p */
+function textOf(p) {
+  try {
+    return fs.readFileSync(p, 'utf8');
+  } catch {
+    return null;
+  }
+}
+
+/** Whether something other than the brief says phw was installed here: its clipboard.conf or its admin layer. */
+function otherTrace(/** @type {Record<string, string | undefined>} */ env) {
+  const data = (env.XDG_DATA_HOME || env.HOME + '/.local/share') + '/' + NAME;
+  const conf = env.HOME === undefined ? null : textOf(data + '/clipboard.conf');
+  if (conf !== null && isManaged(conf)) return true;
+  const t = targets(env.WORKSTATION_MANAGED_ROOT || '');
+  const brief = textOf(t.brief);
+  if (brief !== null && isManaged(brief)) return true;
+  if (fs.existsSync(t.claude)) return true;
+  try {
+    // The copies of the Codex and Kiro files an install removed are kept there, and are no install.
+    return fs.readdirSync(t.base).some((n) => n !== 'retired-harnesses');
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The profile this machine is installed with, the variable aside: the `profile:` field of the installed brief. A
+ * brief of an earlier release has no field, and took this copy's overlay/ when its source says so. With no brief of
+ * phw's, another trace of an install makes it not known; with no trace at all it is none.
+ * @param {Record<string, string | undefined>} env @param {string} root the package or checkout root @returns {Profile}
+ */
+export function installedProfile(env, root) {
+  const text = env.HOME === undefined ? null : textOf(env.HOME + '/.claude/CLAUDE.md');
+  if (text === null || !isManaged(text)) {
+    return otherTrace(env) ? { value: null, dir: null, from: 'unknown' } : profileOf('none', root, 'new');
+  }
+  const line = /** @type {string} */ (markerLine(text));
+  const field = profileField(line);
+  if (field === null) return profileOf(/; source: [^;]*\+ overlay;/.test(line) ? REPOSITORY : 'none', root, 'brief');
+  const value = decodeProfile(field);
+  if (value === null) return { value: null, dir: null, from: 'brief', problem: 'the profile field of ~/.claude/CLAUDE.md cannot be read: ' + JSON.stringify(field) };
+  const found = profileOf(value, root, 'brief');
+  if (found.dir !== null && !fs.statSync(found.dir, { throwIfNoEntry: false })?.isDirectory()) {
+    return { ...found, dir: null, problem: 'the profile this machine was installed with is not a folder here: ' + found.dir };
+  }
+  return found;
+}
+
+/**
+ * The profile to use: WORKSTATION_OVERLAY when it is set, else the installed one. Every command calls it once, at its
+ * entry, and gives its children the value in the variable: a child in a throwaway home sees no installed brief.
+ * @param {Record<string, string | undefined>} env @param {string} root @returns {Profile}
+ */
+export function resolveProfile(env, root) {
+  const value = env.WORKSTATION_OVERLAY;
+  return value === undefined ? installedProfile(env, root) : profileOf(value, root, 'variable');
+}
+
+/** What to do about a recorded profile that cannot be used. @param {string} problem */
+export const profileRefusal = (problem) => problem + '. Put it back, name another with WORKSTATION_OVERLAY=DIR or =repository, '
+  + 'or set WORKSTATION_OVERLAY=none for no profile. Nothing was changed';
+
+/** What install and update say when the profile is not known. */
+export const PROFILE_UNKNOWN = 'phw was installed here and its brief is gone, so the profile it was installed with is not known. '
+  + 'Name one: WORKSTATION_OVERLAY=DIR, =repository (overlay/ of this copy of phw, its owner\'s own) or =none. Nothing was changed';
+
+/**
+ * The overlay directory, or null for none: the folder of the resolved profile.
  * @param {Record<string, string | undefined>} env @param {string} root the package or checkout root
  */
 export function overlayDir(env, root) {
-  const value = env.WORKSTATION_OVERLAY;
-  if (value === 'none' || value === '') return null;
-  return value ?? path.join(root, 'overlay');
+  return resolveProfile(env, root).dir;
 }
 
 /** The profile's own auto mode rules, written by hand beside its profile.json. */

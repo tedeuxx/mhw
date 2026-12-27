@@ -34,7 +34,7 @@ import { nodeOwnership } from '../lib/readers/hooks.js';
 import { denyRules, permissionsSource } from '../lib/readers/admin.js';
 import { nodeLookup, pasteWrap, toolWrap } from './install-user.js';
 import { ADMIN_LEFT } from '../lib/retired.js';
-import { DROPIN, HOOK_FILES, FILES, LEGACY, autoModeWith, overlayDir, targets } from '../lib/admin-paths.js';
+import { DROPIN, HOOK_FILES, FILES, LEGACY, autoModeWith, overlayDir, targets, resolveProfile, profileRefusal, PROFILE_UNKNOWN } from '../lib/admin-paths.js';
 
 export { HOOK_FILES, FILES, LEGACY, targets };
 
@@ -61,7 +61,7 @@ baseline brief in Claude Code's native admin layer (ADR-0025, ADR-0016, ADR-0073
   phw install-admin --uninstall           print the sudo line that removes what --apply installed
   phw install-admin --apply=STAGE --sha256=HEX   (root) copy the stage, verify its hash, install it
   phw install-admin --remove              (root) remove every file --apply installed
-  --overlay=DIR|none                      passed to phw install-user, which renders the hook files
+  --overlay=DIR|repository|none           passed to phw install-user, which renders the hook files
   --root=DIR                              prefix every system path; for tests only, allows non-root
 
 Targets (macOS; Linux uses /etc/${NAME} and /etc/claude-code):
@@ -424,7 +424,7 @@ export function render(ctx, st) {
     source = permissionsSource(ROOT);
     deny = denyRules(source);
     // --overlay wins over the environment, as it does in install-user.
-    const named = ctx.overlay ? { WORKSTATION_OVERLAY: ctx.overlay.slice('--overlay='.length) } : ctx.env;
+    const named = ctx.overlay ? { ...ctx.env, WORKSTATION_OVERLAY: ctx.overlay.slice('--overlay='.length) } : ctx.env;
     autoMode = autoModeWith(source.autoMode, overlayDir(named, ROOT) ?? '');
   } catch (e) {
     warn(ctx, 'REFUSE  the permission rules could not be read: ' + (e instanceof Error ? e.message : String(e)));
@@ -793,6 +793,20 @@ export function main(argv, env, io = STDIO, opts = {}) {
       return 2;
     }
     ctx.node = found.node;
+    // The profile is resolved here, once: the stage is rendered in a throwaway home, where the installed brief is
+    // not visible, so install-user is told it.
+    if (!ctx.overlay) {
+      const profile = resolveProfile(root ? { ...env, WORKSTATION_MANAGED_ROOT: root } : env, ROOT);
+      if (profile.problem) {
+        io.err('REFUSE  ' + profileRefusal(profile.problem) + '\n');
+        return 2;
+      }
+      if (profile.from === 'unknown' && mode === 'render') {
+        io.err('REFUSE  ' + PROFILE_UNKNOWN + '\n');
+        return 2;
+      }
+      ctx.overlay = '--overlay=' + (profile.value ?? 'none');
+    }
   }
   if (QUOTED.test(ctx.t.bin)) {
     io.err('REFUSE  ' + ctx.t.bin + ' holds a quote, backslash, dollar sign or backtick\n');

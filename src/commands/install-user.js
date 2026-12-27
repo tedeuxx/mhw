@@ -16,7 +16,7 @@ import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { MARKER_ID, isManaged as managedText, unstamp, stampOfLine } from '../lib/marker.js';
+import { MARKER_ID, isManaged as managedText, unstamp, stampOfLine, encodeProfile } from '../lib/marker.js';
 import { privateCopy } from '../lib/private-copy.js';
 import { onPath } from '../lib/onpath.js';
 import { runAbsolute } from '../lib/run.js';
@@ -31,7 +31,7 @@ import { run as profileRun } from './profile.js';
 import { NO_THIRD_PARTY, PROFILE_NOTE, hasThirdPartyRules } from '../lib/third-party.js';
 import { main as chromeMain } from '../render/chrome-debugging.js';
 import { homes } from '../render/method.js';
-import { PROFILE_AUTO_MODE, targets as adminTargets } from '../lib/admin-paths.js';
+import { PROFILE_AUTO_MODE, targets as adminTargets, resolveProfile, profileRefusal, PROFILE_UNKNOWN, REPOSITORY } from '../lib/admin-paths.js';
 
 /** @typedef {Record<string, string | undefined>} Env */
 /** @typedef {{ out: (text: string | Buffer) => void, err: (text: string | Buffer) => void }} Io */
@@ -62,9 +62,10 @@ The owner runs it through phw install, update and uninstall; this is their inter
                                     its hook entries, deny-floor rules and stamp key from ~/.claude/settings.json
   phw install-user --check          exit non-zero if any target is missing, drifted, unmanaged, or carries a
                                     provenance stamp (release and commit) other than the source's
-  phw install-user --overlay=DIR    owner overlay directory (default: <repo>/overlay); --overlay=none for none.
-                                    WORKSTATION_OVERLAY=DIR|none in the environment sets the same default (empty: none);
-                                    an --overlay argument wins over it
+  phw install-user --overlay=DIR    the profile: a folder, repository (<repo>/overlay) or none.
+                                    WORKSTATION_OVERLAY=DIR|repository|none in the environment says the same (empty:
+                                    none); an --overlay argument wins over it. With neither, the profile the installed
+                                    brief names, and none on a machine phw was never installed on
   phw install-user --hooks=managed  the hooks run from the admin layer (phw install-admin, ADR-0025): remove
                                     this project's hook entries from the user settings instead of writing them
   phw install-user --hooks=user     the hooks are registered in the user layer
@@ -272,7 +273,7 @@ export const jsonBody = (s) => s.replaceAll('\\', '\\\\').replaceAll('"', '\\"')
 /**
  * @typedef {{
  *   env: Env, io: Io, home: string, mode: string, hooksMode: string, hooksSource: string, overlay: string,
- *   managedRoot: string, shellRc: string, scriptDir: string, repoRoot: string, dataDir: string, stamp: string,
+ *   profile: string, managedRoot: string, shellRc: string, scriptDir: string, repoRoot: string, dataDir: string, stamp: string,
  *   work: string, status: number, paths: Record<string, string>, brief: Buffer, briefSha: string, briefFrom: string,
  *   floorClaude: string, floorUser: string, floorWords: string,
  *   clipConf: Buffer, allowNode: string | null, allowWhy: string, settingsWhy: string, mergeRefused: boolean,
@@ -328,15 +329,16 @@ export function pathsOf(home, env) {
 }
 
 /**
- * The command line, as install.sh read it. A usage error is [2, message]; --help is [0, USAGE].
+ * The command line, as install.sh read it. A usage error is [2, message]; --help is [0, USAGE]. overlay is the
+ * profile's folder ('' for none) and profile the value the brief records: 'none', 'repository' or that folder.
  * @param {string[]} argv @param {Env} env @param {string} repoRoot
- * @returns {{ mode: string, hooksMode: string, hooksSource: string, overlay: string, managedRoot: string, shellRc: string } | [number, string]}
+ * @returns {{ mode: string, hooksMode: string, hooksSource: string, overlay: string, profile: string, managedRoot: string, shellRc: string } | [number, string]}
  */
 export function parseArgs(argv, env, repoRoot) {
   let mode = 'install';
   let hooksMode = ''; // '' until a --hooks= names it; hooksModeOf then derives it (#714)
-  let overlay = repoRoot + '/overlay';
-  if (env.WORKSTATION_OVERLAY !== undefined) overlay = env.WORKSTATION_OVERLAY === 'none' ? '' : env.WORKSTATION_OVERLAY;
+  /** @type {string | undefined} */
+  let named;
   let managedRoot = '';
   let shellRc = '';
   for (const arg of argv) {
@@ -346,16 +348,24 @@ export function parseArgs(argv, env, repoRoot) {
     else if (arg === '--uninstall') mode = 'uninstall';
     else if (arg === '--hooks=user') hooksMode = 'user';
     else if (arg === '--hooks=managed') hooksMode = 'managed';
-    else if (arg === '--overlay=none') overlay = '';
-    else if (arg.startsWith('--overlay=')) overlay = arg.slice('--overlay='.length);
+    else if (arg.startsWith('--overlay=')) named = arg.slice('--overlay='.length);
     else if (arg === '--shell-rc=none') shellRc = 'none';
     else if (arg.startsWith('--shell-rc=') && arg.length > '--shell-rc='.length) shellRc = arg.slice('--shell-rc='.length);
     else if (arg === '-h' || arg === '--help') return [0, USAGE];
     else return [2, 'unknown argument: ' + arg];
   }
   if (shellRc !== '' && shellRc !== 'none' && !shellRc.startsWith('/')) return [2, '--shell-rc needs an absolute path, got: ' + shellRc];
+  const found = resolveProfile({ ...env, ...(named === undefined ? {} : { WORKSTATION_OVERLAY: named }),
+    ...(managedRoot ? { WORKSTATION_MANAGED_ROOT: managedRoot } : {}) }, repoRoot);
+  // Uninstall removes what is there whatever the recorded profile says; the others never fall back to another one.
+  if (mode !== 'uninstall') {
+    if (found.problem) return [2, profileRefusal(found.problem)];
+    if (found.from === 'unknown' && mode !== 'check') return [2, PROFILE_UNKNOWN];
+  }
+  const overlay = found.dir ?? '';
+  const profile = found.dir === null ? 'none' : (found.value === REPOSITORY ? REPOSITORY : path.resolve(found.dir));
   const hooks = hooksModeOf(hooksMode, managedRoot, env);
-  return { mode, hooksMode: hooks.mode, hooksSource: hooks.source, overlay, managedRoot, shellRc };
+  return { mode, hooksMode: hooks.mode, hooksSource: hooks.source, overlay, profile, managedRoot, shellRc };
 }
 
 /**
@@ -616,7 +626,7 @@ function cleanup(ctx) {
 export function render(ctx, kind) {
   const { stamp } = ctx;
   if (kind === 'plain') {
-    const head = '<!-- ' + MARKER_ID + '; source: ' + ctx.briefFrom + '; ' + stamp + '; sha256: ' + ctx.briefSha + '; do not edit, re-run the installer -->\n\n';
+    const head = '<!-- ' + MARKER_ID + '; source: ' + ctx.briefFrom + '; profile: ' + encodeProfile(ctx.profile) + '; ' + stamp + '; sha256: ' + ctx.briefSha + '; do not edit, re-run the installer -->\n\n';
     return Buffer.concat([Buffer.from(head, 'utf8'), ctx.brief]);
   }
   if (kind === 'clipconf') {
