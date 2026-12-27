@@ -645,7 +645,7 @@ describe('/handoff', { skip: !POSIX && 'the launch line is POSIX shell; Windows 
   });
 
   test('the Claude command carries the argument hint', () => {
-    assert.ok(read(carriers(r.home.root, 'handoff').claude).split('\n---\n')[0].includes('argument-hint: "[objective, '));
+    assert.ok(read(carriers(r.home.root, 'handoff').claude).split('\n---\n')[0].includes('argument-hint: "[claude-code] [objective, '));
   });
 
   test('the old two-step rules are gone', () => {
@@ -657,6 +657,16 @@ describe('/handoff', { skip: !POSIX && 'the launch line is POSIX shell; Windows 
       }
       assert.ok(body.includes('The block is exactly one command: `cd` into the checkout'), where);
       assert.ok(body.includes('The prompt opens with the objective as plain text, never with `/goal`.'), where);
+    }
+  });
+
+  test('in the cloud the prompt is alone, and a named harness brings the command back without its cd', () => {
+    for (const [where, text] of Object.entries(handoffTexts())) {
+      const body = flatten(text);
+      assert.ok(body.includes('`CLAUDE_CODE_REMOTE` is `true` in the shell, or it is a claude.ai project thread | **the prompt alone**'), where);
+      assert.ok(body.includes('**In the cloud, with no target harness named, end your reply the same way**, with the prompt alone.'), where);
+      assert.ok(body.includes('With one named, print the command without its `cd`'), where);
+      assert.ok(body.includes('| on a machine | the command | the command |'), where);
     }
   });
 

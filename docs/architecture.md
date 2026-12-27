@@ -132,7 +132,7 @@ third step and not the first: it carries less than an install does.
 | Push check | the commits that a push sends | the commits, or the command's text alone where the hook cannot read the checkout |
 | Working rules | in the managed layer, read before the first message | sent at session start; they can arrive after the first action |
 | Your profile | the user layer | not in the published plugin: it goes in your account's preferences or the project's instructions. Or in a copy you build for yourself, from a checkout: `node src/plugin/build.js --mine`. Set `WORKSTATION_OVERLAY` to your profile's folder first: without it, the copy takes this repository's `overlay/`, which is its owner's |
-| Agents and skills | installed | all but `/cleanup`, which clears an installed machine; an agent answers to `phw:<name>`. The project chat plays the main session, with one thread for each Issue: `workflow`, *In a claude.ai project* |
+| Agents and skills | installed | all but `/cleanup`, which clears an installed machine; an agent answers to `phw:<name>`. The method asks the project chat to play the main session, with one thread for each Issue: `workflow`, *In a claude.ai project* |
 | Files that a skill runs | on the machine | in the plugin; whether a thread's shell can reach them is not measured |
 | Model and effort defaults | the user's settings | not in the plugin: each project has its own setting |
 
@@ -158,13 +158,15 @@ the install, and Cowork are not measured.
    open it, click Add, and turn on *Sync automatically*.
 4. Open a new thread. The plugin belongs to the account, so no project needs a setting of its own.
 
-Installed this way on 2026-12-27, v13.0.0 loaded in a new thread and refused a read of `.env`. An update that arrives by itself is not measured.
+Installed this way on 2026-12-27, v13.0.0 loaded in a new thread and refused a read of `.env`.
 
 The marketplace is this repository: `.claude-plugin/marketplace.json` at its root names `plugins/phw/`. The plugin has no version
 number, so its commit serves as the version
 ([vendor](https://code.claude.com/docs/en/plugins/loading)). The vendor's page does not say which branch a personal account
 reads; the default branch, `main`, is assumed. Installing from GitHub was tested with Claude Code's command line on 2026-12-26, from
-`rc/next`. Installing through an account, a new version reaching it, and the plugin in a second project are not tested.
+`rc/next`. ~~Installing through an account, a new version reaching it, and the plugin in a second project are not tested.~~ *(Amended 2026-12-27.)* The
+plugin loaded in a second project the same day, where `/phw:need-me` ran; its refusals were not tried there. A new version reaching the
+account by itself is not tested.
 
 **To try a change, or to carry your profile inside the plugin,** build a copy with `--mine`, zip the `phw` folder that it names,
 and upload the zip under Customize > Plugins > Add > Upload plugin. Use it in place of the marketplace's copy, not beside it.

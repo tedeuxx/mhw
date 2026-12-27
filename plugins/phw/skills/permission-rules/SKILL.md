@@ -71,8 +71,8 @@ Each layer holds one kind of act:
 
 - **No permission rule applies there**: neither the workstation's floor nor the project's committed settings file, nor the hooks in it. An entry
   added to either changes nothing in a thread.
-- **phw's plugin stands in for the floor**: its hook refuses the same deny list and asks before a connector act that reaches
-  someone, publishes or deletes. It has no allow list and no rule for one project alone.
+- **phw's plugin stands in for the floor**: its hook refuses the same deny list. It is written to ask before a connector act that
+  reaches someone, publishes or deletes; that question is not measured in a thread. It has no allow list and no rule for one project alone.
 - **Say which one refused**: the plugin's hook, auto mode, or the access the thread was given. Do not look for another way in any of the three.
 - A deny that only one project needs is an instruction in that project's `AGENTS.md`, or a rule on the forge or the cloud, which holds everywhere.
 

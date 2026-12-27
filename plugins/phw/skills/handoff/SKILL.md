@@ -1,21 +1,29 @@
 ---
 # managed-by: personal-multi-harness-workstation-configuration; source: method/skills/handoff/SKILL.md; plugin phw; do not edit, re-run the installer
 name: "handoff"
-description: "Print one block the owner pastes into a new terminal to open a fresh session continuing this one: one command that changes into the checkout and starts Claude Code with the continuation prompt inline (objective, anchored Issue, revision, state and next act re-derived from the tracker). Use when the context is heavy or the owner wants to resume in a clean session. Prints only; posts nothing. Not for asking what is left (see what-else)."
-argument-hint: "[objective, used only when none is anchored]"
+description: "Print one block that opens a fresh session continuing this one, with the objective, anchored Issue, revision, state and next act re-derived from the tracker: on a machine, one command to paste in a terminal, with the prompt inline; in a cloud session or a project thread, the prompt alone, unless the owner names the target harness. Use when the context is heavy or the owner wants to resume in a clean session. Prints only; posts nothing. Not for asking what is left (see what-else)."
+argument-hint: "[claude-code] [objective, used only when none is anchored]"
 user-invocable: true
 metadata:
   purpose: "a session can be continued in a fresh one without losing its anchor or publishing anything"
 ---
 
-Print one block that opens a fresh session continuing this one. The block is exactly one command: `cd`
-into the checkout the work stands in, then `claude` with the prompt inline as its argument. Pasted into
-any terminal, it starts the right session; nothing else is typed.
+Print one block that opens a fresh session continuing this one. Where the session runs decides what the block holds:
+
+| The session runs | `/handoff` | `/handoff claude-code` |
+|---|---|---|
+| on a machine | the command | the command |
+| in the cloud: `CLAUDE_CODE_REMOTE` is `true` in the shell, or it is a claude.ai project thread | **the prompt alone**, for a new session or for the project chat, which opens the thread | the command with no `cd`: the checkout here is not on the owner's machine |
+
+**The command.** The block is exactly one command: `cd` into the checkout the work stands in, then `claude` with the prompt inline as
+its argument. Pasted into a terminal, it starts the right session; nothing else is typed. A thread that runs on the owner's machine
+through Remote Control is on a machine.
 
 ## The arguments
 
 `$ARGUMENTS` is the objective, used only when none was anchored. When its first word is exactly
-`claude-code` or `claude`, that word is not part of the objective.
+`claude-code` or `claude`, that word is not part of the objective. It names the target harness, and in the cloud it
+asks for the command instead of the prompt alone.
 
 ## When to use
 
@@ -38,7 +46,9 @@ Re-derive every field from the tracker, not from memory of this conversation:
    and the branch name). `unknown` when there is none.
 4. **Checkout.** The top of the work tree the work stands in (`git -C <repo> rev-parse
    --show-toplevel`), a worktree included. It goes into the block's `cd`, never into the prompt. With
-   no repository at all there is nothing to change into: say so in one line and stop.
+   no repository at all there is nothing to change into: say so in one line and stop. In the cloud, skip this field and its
+   check, and take the revision from what is pushed: another session cannot see this one's files. If some work is not
+   pushed, say so in one line before the block.
 5. **Handoff state and next act.** The latest effective `handoff` or `checkpoint` worklog event's
    `handoff.state` and `next_act`, read as the worklog contract's *Resuming* section reads them. If no
    event carries one, compose both from the tracker: the open pull request, its head, its checks and the
@@ -137,20 +147,19 @@ those strings and passes, and the sanitising rule in *Build the prompt* is what 
    checkout from *Build the prompt*.
 2. End your reply with that block, and nothing after it. Do not print the prompt separately, do not
    refer to it from another line and add no instruction around the block: the prompt is inside it.
-   The output is the block alone.
+   The output is the block alone, but for the one line on unpushed work.
    **On Windows, end your reply instead with the filled prompt in one fenced block, and nothing after
    it.** The block is for a POSIX shell: PowerShell reads its `'\''` differently, so an apostrophe in
    the prompt would arrive corrupted. Check the prompt anyway, but do not print its output.
    Fence the prompt with more backticks than any run of backticks
    inside it. The owner opens a new session and pastes the prompt as its first message.
-   **In a claude.ai project thread, print the prompt alone too.** There is no terminal and no checkout to change into, so skip the
-   *Checkout* field and its check. Start the revision from what is pushed: another thread cannot see this one's files.
-   The owner pastes the prompt in the project chat, which opens the new thread.
+   **In the cloud, with no target harness named, end your reply the same way**, with the prompt alone. With one named, print the
+   command without its `cd`, for a POSIX shell: the owner runs it from his own checkout, at the branch that the prompt names.
 3. Then stop working in this session. Two sessions on one checkout overwrite each other's work.
 
 Nothing cleans a prompt passed as
-an argument, so the sanitising above is the clean-up. On Windows the block does not apply: step 2 prints
-the prompt instead.
+an argument, so the sanitising above is the clean-up. On Windows, and in the cloud with no target named, the command does not apply:
+step 2 prints the prompt instead.
 
 **What holds this, at its real level: an instruction.** Nothing runs the checks or the quoting for
 you, and nothing verifies that the block you print parses. The method's test suite checks the

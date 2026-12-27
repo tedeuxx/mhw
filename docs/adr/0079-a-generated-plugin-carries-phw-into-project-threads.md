@@ -72,6 +72,8 @@ Option 1.
   commands ran. claude.ai refused the first upload, because a description held `<` and `>`: a test now holds that.
 - Measured the same day in a second thread, with the plugin of this record's pull request and an environment that installs only Node.js: each
   skill was listed once, `phw:scrum-master` started with the rules, and the refusals held.
+- Measured on 2026-12-27, installed in the account from this repository's marketplace: v13.0.0 loaded in a new thread, and a read of `.env` was
+  refused. No agent was started, and nothing else of the deny list was tried.
 - Not measured: where a thread runs its hooks (the agent does not run in the machine that holds the checkout), the `ask` answer
   there, a regular cloud session with the plugin and no install, and Cowork.
 

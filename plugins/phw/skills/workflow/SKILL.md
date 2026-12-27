@@ -141,7 +141,8 @@ refused by name. Where a record and this contract disagree, this contract wins, 
 
 ## In a claude.ai project
 
-The loop is the same there. The project's chat and its threads take these parts:
+The loop is the same there. This section, and the passage on threads in other skills, is about a thread that runs in the cloud: one that runs on the
+owner's machine through Remote Control uses that machine's install. The project's chat and its threads take these parts:
 
 | In this method | In a project |
 |---|---|
@@ -152,12 +153,14 @@ The loop is the same there. The project's chat and its threads take these parts:
 
 - **The chat opens a thread with all that it needs**: the Issue's URL, the objective, the branch it targets, and what waits for it.
   A thread reads neither the chat nor another thread by itself.
-- **When a thread finishes, the chat reads the milestone again and opens the next one** by the parallelism plan, without being asked.
-- **The turn to merge covers every pull request to the integration branch**, also one from outside the sprint. A thread asks the chat for it once
+- **While a drain is on, when a thread finishes the chat reads the state again and opens the next Issue of the drain's snapshot** by the
+  parallelism plan, without being asked. With no drain, or after `/autonomy off`, it opens none by itself.
+- **The turn to merge covers every pull request to the branch that slices target**, also one from outside the sprint. A thread asks the chat for it once
   its lenses are posted and its checks are green.
-- **There, `quality-assurance` starts with the turn, on the current base.** `harness-engineer` and `product-lead` review before it, in parallel. A
-  verdict given earlier is lost each time another thread merges.
-- **When the milestone is empty, the chat opens one closing thread** for the rites (`sprint-coordination`, *The closing rites*). None starts by itself.
+- **There, `quality-assurance` starts with the turn, on the current base.** `harness-engineer` and `product-lead` review before it, in parallel.
+  With the turn, if the base moved, the thread takes it in, waits for CI and has the lens marker and the copy verdict renewed where they
+  are owed; then the gate starts. A gate that ran earlier is work lost each time another thread merges.
+- **In `scrum`, when the snapshot is exhausted, the chat opens one closing thread** for the rites (`sprint-coordination`, *The closing rites*). None starts by itself.
 - **Before a long step, the thread names it in the progress list**, and tells the chat when a step ends: a thread that waits for a
   reviewer shows nothing else.
 

@@ -50,7 +50,7 @@ Close with one question: set up now, or stop here. The dev package has a third c
 | Mail, calendar, files | The Microsoft 365 connector, or Gmail, Google Calendar and Google Drive | The same |
 | Office files | Claude's own Word, Excel and PowerPoint skills: nothing to connect. Claude's add-ins inside the Office apps, from Microsoft's store | The same |
 | PDF | Claude's own PDF skill first. The Adobe connector for more, which sends the file to Adobe: never a sensitive document unless they ask | The same |
-| Browser | Claude in Chrome, which uses their signed-in Chrome | `chrome-devtools` in Claude Code, where Claude in Chrome is blocked. A claude.ai project thread has neither: say so |
+| Browser | Claude in Chrome, which uses their signed-in Chrome | `chrome-devtools` in Claude Code, where `phw install` blocks Claude in Chrome. In a claude.ai project thread there is no `chrome-devtools`, and nothing of phw blocks Claude in Chrome: propose neither, and say so |
 | Cloud and infrastructure | - | The provider's own plugins, such as AWS and Terraform |
 
 4. **Connect, one item at a time.** Where the session has a tool that shows a connect card, use it for that item. Otherwise
@@ -60,9 +60,10 @@ Close with one question: set up now, or stop here. The dev package has a third c
    preferences of their Claude account. In the dev package it goes in their profile, the folder that
    `WORKSTATION_OVERLAY` names: `profile.json` for language and tone, `principles.md` and `third-party.md` for limits. They
    compile it there, `node "$(npm root -g)/phw/src/commands/profile.js" render --source profile.json --output .`, then run
-   `phw install`. **In a claude.ai project thread nothing is installed**: they paste
-   the text in the preferences of their Claude account, or in the project's instructions for that project alone. With `WORKSTATION_OVERLAY` not set, install applies the profile of phw's own owner: they create a
+   `phw install`. With `WORKSTATION_OVERLAY` not set, install applies the profile of phw's own owner: they create a
    profile first, with the guide at https://github.com/tedeuxx/phw/blob/main/docs/new-workstation.md.
+   **In a claude.ai project thread nothing is installed**: they paste the text in the preferences of their Claude account, or in the
+   project's instructions for that project alone.
 
 ## 3. Say what is on and what is missing
 
@@ -187,8 +188,8 @@ test suite fail while the block is stale.
 | slice | One thin, end-to-end change for one Issue, on its own branch. | fatia (slice) | Uma mudança fina e de ponta a ponta para um Issue, em seu próprio branch. |
 | worktree | A separate checkout of the repository; each slice is built in its own. | worktree | Uma cópia de trabalho separada do repositório; cada fatia é construída na sua. |
 | project chat | In a claude.ai project, the main conversation: it orders the work, opens the threads and gives the turn to merge. | chat do projeto | Num projeto do claude.ai, a conversa principal: ordena o trabalho, abre as threads e dá a vez de merge. |
-| thread | In a claude.ai project, the session that works one Issue, on its own branch. | thread | Num projeto do claude.ai, a sessão que trabalha um Issue, em seu próprio branch. |
-| turn to merge | The permission to merge next, held by one pull request at a time. | vez de merge | A permissão para fazer o próximo merge, com um pull request por vez. |
+| thread | In a claude.ai project, one session of its own; in the loop, it works one Issue, on its own branch. | thread | Num projeto do claude.ai, uma sessão própria; no loop, trabalha um Issue, em seu próprio branch. |
+| turn to merge | The permission to merge next, held by one pull request at a time. | vez de merge | A permissão para fazer o próximo merge, dada a um pull request por vez. |
 | pull request | The proposal to merge a branch, where review and checks happen. | pull request | A proposta de merge de um branch, onde acontecem a revisão e as verificações. |
 | rc/next | The integration branch; agents merge slices into it. | rc/next | O branch de integração; os agentes fazem merge das fatias nele. |
 | release candidate | The pull request from rc/next to main; quality-assurance merges it, and a high-risk one waits for the owner's go. | release candidate | O pull request de rc/next para main; o quality-assurance o mergeia, e um de alto risco espera o aval do dono. |

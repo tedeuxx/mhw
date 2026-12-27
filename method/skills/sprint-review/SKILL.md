@@ -55,8 +55,8 @@ allowed the connection: the first page then fails, and the sweep says `FAILED`.
   view, a full-page screenshot, the console messages and the requests that failed, in the session's scratch folder. Look only: no login, no form.
 - Give `product-lead` that folder in place of the process ids. It reads the images and the logs, and writes the same report, which says that it
   saw saved views and no element snapshot. `SWEEP-BROWSER-UNREADY` does not apply to it then.
-- If there is no Chromium, or the environment's network refuses the product's address, the sweep has `FAILED`: tell the owner which
-  address to allow.
+- If there is no Chromium, the sweep has `FAILED`: say so to the owner. If the environment's network refuses the product's address, it has
+  `FAILED` too: tell him which address to allow.
 
 ### 2. List the routes
 

@@ -86,7 +86,7 @@ project's instructions. Take the plugin's agents and skills from the session's o
 so neither replaces the other. Permission rules and hooks of the repository's settings file are **written**, not enforced, there. Copy no
 personal text from the preferences or the instructions: name the part and what it is for.
 
-It does not read a folder added to the session, a plugin or a command file: name in the document each of these that is in use.
+The script does not read a folder added to the session, a plugin or a command file: name in the document each of these that is in use.
 
 ## import
 

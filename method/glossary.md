@@ -43,8 +43,8 @@ Portuguese words reach every session through the owner overlay, which the profil
 | slice | One thin, end-to-end change for one Issue, on its own branch. | fatia (slice) | Uma mudança fina e de ponta a ponta para um Issue, em seu próprio branch. |
 | worktree | A separate checkout of the repository; each slice is built in its own. | worktree | Uma cópia de trabalho separada do repositório; cada fatia é construída na sua. |
 | project chat | In a claude.ai project, the main conversation: it orders the work, opens the threads and gives the turn to merge. | chat do projeto | Num projeto do claude.ai, a conversa principal: ordena o trabalho, abre as threads e dá a vez de merge. |
-| thread | In a claude.ai project, the session that works one Issue, on its own branch. | thread | Num projeto do claude.ai, a sessão que trabalha um Issue, em seu próprio branch. |
-| turn to merge | The permission to merge next, held by one pull request at a time. | vez de merge | A permissão para fazer o próximo merge, com um pull request por vez. |
+| thread | In a claude.ai project, one session of its own; in the loop, it works one Issue, on its own branch. | thread | Num projeto do claude.ai, uma sessão própria; no loop, trabalha um Issue, em seu próprio branch. |
+| turn to merge | The permission to merge next, held by one pull request at a time. | vez de merge | A permissão para fazer o próximo merge, dada a um pull request por vez. |
 | pull request | The proposal to merge a branch, where review and checks happen. | pull request | A proposta de merge de um branch, onde acontecem a revisão e as verificações. |
 | rc/next | The integration branch; agents merge slices into it. | rc/next | O branch de integração; os agentes fazem merge das fatias nele. |
 | release candidate | The pull request from rc/next to main; quality-assurance merges it, and a high-risk one waits for the owner's go. | release candidate | O pull request de rc/next para main; o quality-assurance o mergeia, e um de alto risco espera o aval do dono. |

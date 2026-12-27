@@ -40,7 +40,7 @@ them. No program reads it: a reviewer refuses a change that breaks this.
 
 ## From a claude.ai project thread
 
-- **Read with `gh api`**: a form that uses GraphQL, the *Apply* line above included, is refused there, and `phw check` is not installed.
+- **Read with `gh api`**: a form that uses GraphQL is refused there, and `phw check` is not installed. The *Apply* line above stays the owner's act.
 - **An act that is the owner's goes to him as one line with its page**: `https://github.com/OWNER/REPO/settings` for the merge
   methods, `https://github.com/OWNER/REPO/settings/rules` for the rulesets, `https://github.com/apps/claude` for the app.
   `/install-github-app` is typed in a terminal, never in a thread.
