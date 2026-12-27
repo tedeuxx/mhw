@@ -262,6 +262,18 @@ phw wrote and restores the values it replaced.
   rules. Whether a model follows them is not measured. Each method agent's tool list is native
   configuration: *loaded, probed* in Claude Code 2.1.289.
 
+**Since v13.1.0.** All of it is *written and tested*. No session has loaded it from an account's plugin yet:
+
+- **The working method follows a claude.ai project**: its chat, its threads and its decision cards. In the cloud,
+  `/handoff` prints the prompt alone.
+- **In a project thread, `phw status` and `phw check` say** that an install does not protect the session, and that the
+  plugin does.
+- **A merge that publishes to production waits for you**, in every repository. In `tedeuxx/phw` itself, which is not
+  production, the review gate decides releases, from the first one after this.
+- **The README helps you choose a package**, with a prompt for the Claude app.
+- **The behaviour evals run only when a skill or an agent changes**, and are set to run each case six times. No
+  evaluation has run that way yet.
+
 **Since v13.0.0**, a major release. All of it is *written and tested*; what was measured in a real session is said
 where it applies:
 
