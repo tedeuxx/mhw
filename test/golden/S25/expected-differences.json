@@ -355,5 +355,12 @@
     "pattern": "^NOTE    no third-party rules in the brief: [^\\n]*\\n",
     "replace": "",
     "why": "ADR-0077: the rules on what a developer owes to employers and clients left the baseline for the profile, and install names a brief that has none. The scenarios install fixture profiles that have none, recorded before the line existed. test/install/install-user.test.js (9b4) holds the line and when it is printed, and test/lifecycle/lifecycle.test.js that install shows it."
+  },
+  {
+      "name": "check with another profile than the installed one reports the brief, also when both render the same text",
+      "case": "workstation-overlay-env",
+      "stream": "stdout",
+      "pattern": null,
+      "why": "#842: the brief's marker line names the profile it was made with. A check that names an empty folder over a brief installed with none differs in that field, so it prints DRIFT for the brief and for clipboard.conf, which carry it, and exits 1, where install.sh printed OK and exited 0. The Node transcript was changed by hand in those three places."
   }
 ]

@@ -3,7 +3,7 @@
 // It was `phw verify` until #596 (ADR-0057): the owner folded it into check so the CLI keeps six public
 // commands. src/commands/check.js reads the arguments and calls verify() and render() below.
 //
-//   phw check --verify   (the overlay as for phw check: WORKSTATION_OVERLAY, else the repository's overlay/)
+//   phw check --verify   (the profile as for phw check: WORKSTATION_OVERLAY, else the installed one)
 //                  CHECK   <item>  <result> (evidence: none | installed | loaded)
 //                  MANUAL  <item>  <the one step a person takes in a fresh session>
 //

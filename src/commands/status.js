@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { NAME, MARKER, inHome, managedRoot, isFile, runLines, resolvePath, homeOf,
   readJson, get } from '../lib/readers/common.js';
 import { adminState, adminInstalled, adminPresent, adminStamp, adminReport, carriesBaseline, issues, leadingWord } from '../lib/readers/admin.js';
-import { overlayDir, targets as adminTargets } from '../lib/admin-paths.js';
+import { overlayDir, targets as adminTargets, installedProfile, resolveProfile, profileRefusal, REPOSITORY } from '../lib/admin-paths.js';
 import { readHooks, hooksText, hookNodeText, termListsState } from '../lib/readers/hooks.js';
 import { readSettings, enabledPlugins, methodState, permissionsText, adminModeText, unreadSources, PLUGIN_OFF, METHOD_PLUGIN } from '../lib/readers/settings.js';
 import { workspace } from '../lib/readers/workspace.js';
@@ -52,7 +52,8 @@ export { MARKER };
  *   unread?: import('../lib/readers/settings.js').Unread[],
  *   thread?: boolean, owner_actions?: string, hook_node?: string, terms?: [boolean, string], base_url?: string[],
  *   install_run?: ReturnType<typeof incompleteRun>, latest?: { text: string, fix: string },
- *   mcp_secrets?: { missing: number, unread: number, lines: string[] } }} Facts
+ *   mcp_secrets?: { missing: number, unread: number, lines: string[] }, profile?: string, profile_note?: string }} Facts
+ *   profile, profile_note: what status says about the profile, and the part worth the summary's line
  *   latest: #680, the latest published release beside the installed one, and the fix where this runs
  *   install_run: #550, the newest `phw install` run when its write journal says it stopped part-way
  *   hook_node, terms: #488 (the prompt hook's node); terms since #589: what an earlier install left of the term lists
@@ -493,6 +494,7 @@ function renderRest(f, verbose, lines) {
   else if (adminFix) check = fix + ' target(s) differ (admin layer: ' + adminFix + '); run ' + W.fix;
   else check = fix + ' target(s) differ; run ' + W.fix;
   lines.push('  check            ' + check);
+  if (f.profile) lines.push('  profile          ' + f.profile);
   const adminLines = f.admin_lines.filter((l) => !isLeftover(l));
   // The leftovers have their own line, so an admin layer that differs in nothing else is not reported again.
   const adminOther = adminLines.length === f.admin_lines.length || issues(adminLines) ? adminCode : 0;
@@ -580,7 +582,8 @@ export function renderSummary(f, env) {
   const secrets = left.length ? ' · MCP SECRETS ' + left.join(', ') + ' (' + W.cmd + ' status)' : '';
   // #798: rides on the protections item, first, so the summary keeps its ten-line limit.
   const thread = f.thread ? 'NOT APPLIED HERE: ' + THREAD_NOTE + ' · ' : '';
-  lines.push('  protections      ' + thread + 'brief ' + f.brief + ' · hooks ' + f.hooks + (drift ? ' · ' + drift : '') + terms + secrets +
+  const profile = f.profile_note ? ' · PROFILE ' + f.profile_note : '';
+  lines.push('  protections      ' + thread + 'brief ' + f.brief + ' · hooks ' + f.hooks + (drift ? ' · ' + drift : '') + terms + secrets + profile +
     ' · evidence: installed; loaded and enforced need a session canary');
   lines.push('  permission mode  ' + (f.admin_mode ? 'Claude Code: ' + f.admin_mode : settingsText(settings, MODE_KEYS, shown, f.unread)) + '; session flags: ' +
     shown.map((h) => h + ' ' + NATIVE_VIEW[h]).join(', '));
@@ -735,12 +738,12 @@ export function latestFacts(userStamps, env) {
 export { OVERLAY_ENV };
 
 /**
- * The WORKSTATION_OVERLAY value an installer may receive: 'none', or an existing directory as an absolute,
- * resolved path. Anything else is null, and status refuses before anything runs.
+ * The WORKSTATION_OVERLAY value an installer may receive: 'none', 'repository', or an existing directory as an
+ * absolute, resolved path. Anything else is null, and status refuses before anything runs.
  * @param {string} value @param {Env} env @param {string} cwd
  */
 export function validOverlay(value, env, cwd) {
-  if (value === 'none') return value;
+  if (value === 'none' || value === REPOSITORY) return value;
   if (!value || value.startsWith('-') || value.includes('\0')) return null;
   let p = value;
   if (p === '~' || p.startsWith('~/')) p = homeOf(env) + p.slice(1);
@@ -752,16 +755,40 @@ export function validOverlay(value, env, cwd) {
   }
 }
 
+/** A profile as it is named to the owner. @param {string | null} value */
+export const profileName = (value) => (value === null ? 'not known' : (value === REPOSITORY ? 'repository (overlay/ of this copy of phw)' : value));
+
 /**
- * The overlay the environment names, as the children get it: nothing when WORKSTATION_OVERLAY is not set. An empty value reaches
- * them as it is, and they read it as no profile.
- * @param {Env} env @param {string} cwd @returns {{ env: Env } | { err: string }}
+ * The profile as a command's entry resolves it, once, for itself and its children: the value goes in
+ * WORKSTATION_OVERLAY, so no child resolves again. refusal: why a recorded profile cannot be used. installed: the one
+ * the machine is installed with, when the variable names another. shown: what status says, or null on a machine with
+ * nothing installed.
+ * @param {Env} env @param {string} cwd @param {string} [root] the copy
+ * @returns {{ err: string } | { env: Env, profile: import('../lib/admin-paths.js').Profile, installed: import('../lib/admin-paths.js').Profile }}
  */
-export function overlayOf(env, cwd) {
-  const value = env[OVERLAY_ENV];
-  if (!value) return { env: {} };
-  const valid = validOverlay(value, env, cwd);
-  return valid === null ? { err: 'phw: ' + OVERLAY_ENV + " takes 'none' or an existing directory" } : { env: { [OVERLAY_ENV]: valid } };
+export function overlayOf(env, cwd, root = ROOT) {
+  const given = env[OVERLAY_ENV];
+  const valid = !given ? given : validOverlay(given, env, cwd);
+  if (valid === null) return { err: 'phw: ' + OVERLAY_ENV + " takes 'none', 'repository' or an existing directory" };
+  const installed = installedProfile(env, root);
+  const profile = valid === undefined ? installed : resolveProfile({ ...env, [OVERLAY_ENV]: valid }, root);
+  // A recorded profile that cannot be used never reaches a child as a folder: only uninstall goes on with one, and it
+  // needs none. A profile that is not known is not given: each child finds it so, and install refuses after its
+  // roll-back offer.
+  if (profile.problem) return { env: { [OVERLAY_ENV]: 'none' }, profile, installed };
+  return { env: profile.value === null ? {} : { [OVERLAY_ENV]: profile.value }, profile, installed };
+}
+
+/**
+ * What is worth saying about the profile, or ''. both: the variable names another than the installed one. unknown:
+ * the installed one is not known.
+ * @param {{ profile: import('../lib/admin-paths.js').Profile, installed: import('../lib/admin-paths.js').Profile }} o
+ */
+export function profileNote({ profile, installed }) {
+  if (profile.from === 'unknown') return 'not known: phw finds an install here and no record of its profile; compared with none. Name one with ' + OVERLAY_ENV;
+  if (profile.from !== 'variable' || installed.from === 'new' || installed.from === 'unknown') return '';
+  if (installed.value === profile.value) return '';
+  return OVERLAY_ENV + ' names ' + profileName(profile.value) + '; installed: ' + (installed.value === null ? 'one that cannot be read' : profileName(installed.value));
 }
 
 /**
@@ -792,8 +819,14 @@ export function main(argv, env, o = {}) {
     err(overlay.err);
     return 2;
   }
+  if (overlay.profile.problem) {
+    err('phw: ' + profileRefusal(overlay.profile.problem));
+    return 2;
+  }
   Object.assign(child, overlay.env);
   const facts = gather(child, cwd);
+  facts.profile_note = profileNote(overlay);
+  facts.profile = overlay.installed.from === 'new' ? '' : facts.profile_note || profileName(overlay.installed.value);
   for (const line of summary && !verbose ? renderSummary(facts, child) : renderStatus(facts, verbose)) out(line);
   return 0;
 }

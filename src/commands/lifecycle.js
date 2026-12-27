@@ -4,8 +4,9 @@
 // subcommand now. src/cli.js sends here every POSIX command that no other module answers.
 //
 // Every argument is read before any command runs, in workstation.py's order: a word the command does not
-// take is refused (exit 2), then WORKSTATION_OVERLAY is validated (exit 2 unless 'none' or an existing directory),
-// then the command runs. The installers read the validated value from WORKSTATION_OVERLAY; PHW_CMD (the command an instruction names: phw in an npm install, ./phw in a checkout) and
+// take is refused (exit 2), then WORKSTATION_OVERLAY is validated (exit 2 unless 'none', 'repository' or an existing
+// directory) and the profile resolved, once (src/lib/admin-paths.js; install and update exit 2 on one that cannot be
+// used, update on one that is not known, and install on that one after its roll-back offer), then the command runs. The installers read the profile from WORKSTATION_OVERLAY; PHW_CMD (the command an instruction names: phw in an npm install, ./phw in a checkout) and
 // PHW_NODE (the node running this file) go with it. node: modules only.
 import { STDIO } from '../lib/lifecycle.js';
 import { install } from './install.js';
@@ -13,6 +14,7 @@ import { update } from './update.js';
 import { uninstall } from './uninstall.js';
 import { ROOT } from '../lib/package.js';
 import { wordsOf, overlayOf } from './status.js';
+import { profileRefusal, PROFILE_UNKNOWN } from '../lib/admin-paths.js';
 import { removedOption, METHOD_OPTION, METHOD_LINE } from '../lib/removed-options.js';
 import { USAGE, DOC, PUBLIC_COMMANDS } from './usage.js';
 import { JOURNAL_ENV } from '../lib/journal.js';
@@ -77,6 +79,16 @@ export function main(argv, env, o = {}) {
     return 2;
   }
   Object.assign(child, overlay.env);
+  // Never another profile than the recorded one. uninstall removes what is there whatever the record says.
+  if (p.command === 'install' || p.command === 'update') {
+    const { profile } = overlay;
+    // install refuses a profile that is not known itself, after it has offered to roll back a run that stopped.
+    const refusal = profile.problem ? profileRefusal(profile.problem) : (profile.value === null && p.command === 'update' ? PROFILE_UNKNOWN : '');
+    if (refusal) {
+      io.err('phw: ' + refusal + '\n');
+      return 2;
+    }
+  }
   if (p.command === 'install') {
     if (p.admin && p.noAdmin) {
       io.err('phw: --admin and --no-admin exclude each other\n');

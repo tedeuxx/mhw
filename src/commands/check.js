@@ -11,8 +11,9 @@
 // straight to this process's stdout and stderr) and, when an admin layer of ours is on disk,
 // `phw install-admin --check` on this node (global/install-managed.sh until #496), and names
 // what differs there. The CONNECTOR ACTS line then says how many of the ask and prose rules in
-// global/permissions.json the admin layer carries (ADR-0073). A WORKSTATION_OVERLAY in the environment is validated,
-// and the installers and the prerequisites read it from there. The exit code is the largest of the sections'. One route on
+// global/permissions.json the admin layer carries (ADR-0073). The profile is resolved once, at the entry
+// (src/lib/admin-paths.js): a WORKSTATION_OVERLAY in the environment is validated and wins, else the installed one.
+// The installers and the prerequisites read it from that variable. The exit code is the largest of the sections'. One route on
 // every OS since #606 (ADR-0055): Windows runs it under WSL or Git Bash (`phw install-windows --check` until
 // then). node: modules only.
 import fs from 'node:fs';
@@ -21,7 +22,8 @@ import { managedRoot, runLines } from '../lib/readers/common.js';
 import { adminInstalled, adminPresent, adminReport, connectorActsLine, issues } from '../lib/readers/admin.js';
 import { runAbsolute } from '../lib/run.js';
 import { projectThread, THREAD_NOTE } from '../lib/environment.js';
-import { ROOT, words, npmNotes, stampIn, briefPaths, overlayOf } from './status.js';
+import { ROOT, words, npmNotes, stampIn, briefPaths, overlayOf, profileNote } from './status.js';
+import { profileRefusal } from '../lib/admin-paths.js';
 import { isLeftover } from '../lib/retired.js';
 import * as prerequisites from '../lib/prerequisites.js';
 import { removedOption } from '../lib/removed-options.js';
@@ -66,9 +68,9 @@ function sourceStamp(env) {
 /**
  * Every section of phw check, in order, and the largest exit code.
  * @param {Env} env the environment the children get (PHW_CMD and the overlay already set)
- * @param {Out} out
+ * @param {Out} out @param {string} [note] what is worth saying about the profile
  */
-export function check(env, out) {
+export function check(env, out, note = '') {
   const mode = adminInstalled(env) ? 'managed' : 'user';
   const r = runAbsolute(...userCheck(['--check', '--hooks=' + mode], env), { env, stdio: 'inherit' });
   let code = r.error ? 2 : r.code;
@@ -95,6 +97,7 @@ export function check(env, out) {
   const [pcode, lines] = prerequisites.report(env);
   for (const l of lines) out(l);
   code = Math.max(code, pcode);
+  if (note) out('PROFILE  ' + note);
   // #798: last, where it is read; the exit code stays that of what is installed.
   if (projectThread(env)) out('THREAD  ' + THREAD_NOTE);
   return code;
@@ -102,9 +105,9 @@ export function check(env, out) {
 
 /**
  * The arguments after `check`, read: what to run and the environment the children get, or a usage error.
- * A WORKSTATION_OVERLAY in the environment is validated here.
+ * A WORKSTATION_OVERLAY in the environment is validated here, and the profile resolved.
  * @param {string[]} argv @param {Env} env @param {string} cwd
- * @returns {{ err: string } | { err?: undefined, verify: boolean, child: Env }}
+ * @returns {{ err: string } | { err?: undefined, verify: boolean, child: Env, note: string }}
  */
 export function parse(argv, env, cwd) {
   let verifyOnly = false;
@@ -117,7 +120,8 @@ export function parse(argv, env, cwd) {
   const child = { ...env, PHW_CMD: words().cmd, PHW_NODE: process.execPath };
   const overlay = overlayOf(env, cwd);
   if ('err' in overlay) return { err: overlay.err };
-  return { verify: verifyOnly, child: { ...child, ...overlay.env } };
+  if (overlay.profile.problem) return { err: 'phw: ' + profileRefusal(overlay.profile.problem) };
+  return { verify: verifyOnly, child: { ...child, ...overlay.env }, note: profileNote(overlay) };
 }
 
 /**
@@ -139,7 +143,8 @@ export function main(argv, env, o = {}) {
     // #429, #596: one line per check, a MANUAL line per item it cannot measure; exit 1 when a check failed.
     const outcomes = verify(p.child);
     for (const l of renderVerify(outcomes)) out(l);
+    if (p.note) out('PROFILE  ' + p.note);
     return verifyExit(outcomes);
   }
-  return check(p.child, out);
+  return check(p.child, out, p.note);
 }

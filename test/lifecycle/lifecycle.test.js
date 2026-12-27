@@ -151,7 +151,7 @@ test('main refuses a bad WORKSTATION_OVERLAY before running anything, for instal
   for (const cmd of ['install', 'uninstall', 'update']) {
     const s = sink();
     assert.equal(main([cmd], { PATH: '', WORKSTATION_OVERLAY: '/nonexistent/overlay/dir' }, { io: s.io }), 2);
-    assert.equal(s.err, "phw: WORKSTATION_OVERLAY takes 'none' or an existing directory\n");
+    assert.equal(s.err, "phw: WORKSTATION_OVERLAY takes 'none', 'repository' or an existing directory\n");
     assert.equal(s.text, '');
   }
   assert.deepEqual(parse('update', ['v1.0.0', '--yes']), { command: 'update', verbose: false, admin: false, wanted: 'v1.0.0', yes: true, noAdmin: false, method: false });

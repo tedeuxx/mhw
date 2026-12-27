@@ -73,6 +73,8 @@ function prepare(from, label) {
 function normalise(text, subs) {
   let t = text.replaceAll('\r\n', '\n');
   for (const [a, b] of [...subs].sort((x, y) => y[0].length - x[0].length)) if (a) t = t.replaceAll(a, b);
+  // #842: the profile line, which workstation.py did not print; test/install/profile-memory.test.js holds it.
+  t = t.replaceAll(/^ {2}profile {10}.*\n/gm, '');
   return t.replaceAll(/^NODE {4}(ok|FAIL) .*$/gm, 'NODE    <the NODE line>')
     .replaceAll(/^ {2}runtime {10}.*$/gm, '  runtime          <host or container>')
     .replaceAll(/Traceback \(most recent call last\):\n(?: [^\n]*\n)*/g, '<traceback>\n');

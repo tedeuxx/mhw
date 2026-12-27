@@ -84,6 +84,9 @@ refused as an invalid declaration.
 
 ## Owner-specific values: the untracked overlay
 
+*(2026-12-27:)* "The overlay" on this page is the folder of the profile in use. With none, no overlay is read. For this
+repository's `overlay/`, name `WORKSTATION_OVERLAY=repository` or install with it.
+
 `overlay/prerequisites.local.json`, gitignored by `*.local.json`:
 
 ```json

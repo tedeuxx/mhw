@@ -183,6 +183,10 @@ test('a copy with a profile goes to a new folder outside the repository, and nee
   const build = (/** @type {string} */ overlay) => spawnSync(process.execPath, [path.join(ROOT, 'src/plugin/build.js'), '--mine'],
     { encoding: 'utf8', env: { PATH: process.env.PATH, TMPDIR: tmp, TEMP: tmp, WORKSTATION_OVERLAY: overlay } });
   assert.notEqual(build('none').status, 0);
+  // Unset, it takes nobody's profile: it says what to name (#842).
+  const unset = spawnSync(process.execPath, [path.join(ROOT, 'src/plugin/build.js'), '--mine'], { encoding: 'utf8', env: { PATH: process.env.PATH, TMPDIR: tmp, TEMP: tmp } });
+  assert.notEqual(unset.status, 0);
+  assert.match(unset.stderr, /name the profile: WORKSTATION_OVERLAY=DIR for your folder, or =repository/);
   assert.deepEqual(fs.readdirSync(tmp), []);
   const mine = path.join(tmp, 'overlay');
   fs.cpSync(path.join(ROOT, 'overlay'), mine, { recursive: true });
@@ -190,6 +194,7 @@ test('a copy with a profile goes to a new folder outside the repository, and nee
   assert.equal(status, 0);
   const [wrote, profile] = stdout.trim().split('\n');
   assert.equal(profile, 'PROFILE  ' + mine);
+  assert.equal(build('repository').stdout.trim().split('\n')[1], 'PROFILE  ' + path.join(ROOT, 'overlay'));
   const dir = wrote.replace(/^WROTE +/, '');
   assert.ok(dir.startsWith(tmp), dir);
   assert.ok(fs.existsSync(path.join(dir, 'hooks', 'profile-session-1.json')));

@@ -460,5 +460,7 @@ test('which profile the prerequisites come from: none for `none` and for an empt
   assert.equal(pq.overlayDir({ WORKSTATION_OVERLAY: '' }), null);
   assert.equal(pq.overlayDir({ WORKSTATION_OVERLAY: 'none' }), null);
   assert.equal(pq.overlayDir({ WORKSTATION_OVERLAY: '/x' }), '/x');
-  assert.match(String(pq.overlayDir({})), /overlay$/);
+  assert.match(String(pq.overlayDir({ WORKSTATION_OVERLAY: 'repository' })), /overlay$/);
+  // Unset on a machine with no install: none.
+  assert.equal(pq.overlayDir({ WORKSTATION_MANAGED_ROOT: '/nonexistent-admin-root' }), null);
 });

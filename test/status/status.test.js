@@ -736,7 +736,7 @@ describe('the command', () => {
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });
-  test('WORKSTATION_OVERLAY takes none or an existing directory, and refuses before anything runs', () => {
+  test('WORKSTATION_OVERLAY takes none, repository or an existing directory, and refuses before anything runs', () => {
     const dir = tmp('overlay');
     try {
       fs.mkdirSync(path.join(dir, 'prof'));
@@ -750,7 +750,7 @@ describe('the command', () => {
       /** @type {string[]} */
       const out = [];
       assert.equal(st.main([], { WORKSTATION_OVERLAY: '/nonexistent/overlay/dir' }, { err: (l) => err.push(l), out: (l) => out.push(l) }), 2);
-      assert.deepEqual([err, out], [["phw: WORKSTATION_OVERLAY takes 'none' or an existing directory"], []]);
+      assert.deepEqual([err, out], [["phw: WORKSTATION_OVERLAY takes 'none', 'repository' or an existing directory"], []]);
       assert.equal(st.main(['--yes'], {}, { err: (l) => err.push(l), out: (l) => out.push(l) }), 2);
       assert.equal(err[1], 'phw: unknown argument for status: --yes');
     } finally {
@@ -970,7 +970,7 @@ test('the protections line says that no profile is chosen, never "your profile",
     const env = { HOME: root, WORKSTATION_MANAGED_ROOT: root };
     const ok = 'OK      ' + root + '/.claude/CLAUDE.md (release: v1.0.0; commit: abc)';
     assert.equal(st.summariseProtections([ok], { ...env, WORKSTATION_OVERLAY: 'none' }).brief, 'installed (an instruction); the baseline is in the admin layer, and no profile is chosen');
-    assert.equal(st.summariseProtections([ok], env).brief, 'installed (an instruction); the baseline is in the admin layer, your profile in the user layer');
+    assert.equal(st.summariseProtections([ok], { ...env, WORKSTATION_OVERLAY: 'repository' }).brief, 'installed (an instruction); the baseline is in the admin layer, your profile in the user layer');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

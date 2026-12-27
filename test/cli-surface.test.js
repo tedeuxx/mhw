@@ -50,7 +50,7 @@ test('the help names the six public commands and no other', () => {
   for (const w of [...INTERNALS, ...GONE]) assert.doesNotMatch(text, new RegExp('phw ' + w + '\\b'), w + ' is not in the help');
   // The overlay is an environment value (#751), every install brings the method, check --verify, and mcp check told
   // with its Windows limit stated. No removed option is offered.
-  assert.match(text, /^ {4}WORKSTATION_OVERLAY=DIR\|none in the environment/m);
+  assert.match(text, /^ {4}WORKSTATION_OVERLAY=DIR\|repository\|none in the environment/m);
   assert.match(text.replace(/\s+/g, ' '), /phw install \[--yes\] \[--verbose\] .{0,220}the working method \(its agents and skills\) included/);
   for (const o of new Set(['--method', ...Object.values(REMOVED_OPTIONS).flatMap((x) => Object.keys(x))])) assert.ok(!new RegExp(o + '(?![a-z-])').test(text), o + ' is not in the help');
   assert.match(text, /^ {4}\.\/phw check --verify /m);
@@ -162,7 +162,7 @@ test('install --method does nothing but say so, in one line, and the install goe
 test('a bad WORKSTATION_OVERLAY is refused by name by every command but mcp, and mcp takes no --overlay', () => {
   for (const w of SIX.filter((x) => x !== 'mcp')) {
     const r = phw([w], { WORKSTATION_OVERLAY: '/no/such/overlay/dir' });
-    assert.deepEqual([r.code, r.err, r.out], [2, "phw: WORKSTATION_OVERLAY takes 'none' or an existing directory\n", ''], w);
+    assert.deepEqual([r.code, r.err, r.out], [2, "phw: WORKSTATION_OVERLAY takes 'none', 'repository' or an existing directory\n", ''], w);
   }
   // mcp check is refused at parse: no server starts, no network.
   const c = phw(['mcp', 'check', '--overlay=none']);

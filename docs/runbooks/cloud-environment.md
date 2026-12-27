@@ -111,14 +111,24 @@ What each part of the full block does:
 | `install` | the one install command (#584). It brings the working method (agents and skills) too, so a cloud session has the same skills as a local one (the owner, 2026-11-23: the same baseline, rules, hooks and skills). A script from an earlier release that still passes `--method` keeps working: v12 takes the option, does nothing with it and prints one line. **One that passes `--project` or `--overlay` stops here:** v12 refuses each by name |
 | `--yes` | the setup script has no terminal. Without `--yes`, `install` changes nothing (PRD section 7, question 7) |
 
+### The profile the script installs
+
+*(2026-12-27.)* The full script installs no profile unless its last line names one: a new environment gets the baseline
+alone, and so none of any profile's third-party rules. An environment that relied on the earlier default has to name it.
+
+- For the owner's profile, in `overlay/`: put `WORKSTATION_OVERLAY=repository` before `npx` on that line. **First raise the
+  floor to v13.2.0, the release that carries this change.** An earlier release refuses the word, and the setup stops there.
+- For your own folder: put it in the VM, then `WORKSTATION_OVERLAY=DIR` on that line. This variant is not written or tested yet.
+
 ### An environment whose script still asks for `>=11.x`
 
 It takes the newest release by itself at its next rebuild (v13.0.0 since 2026-12-26), because the range has no upper bound. What it meets then:
 
 - `install --yes --method` keeps working: v12 brings the method on every install and ignores the option, with one line.
 - **A line with `--project=` or `--overlay=` is refused**, and under `set -e` the setup stops there. Remove the option while
-  the floor is still v11. For a profile other than phw's own `overlay/`, or for none, put `WORKSTATION_OVERLAY=DIR` or
-  `WORKSTATION_OVERLAY=none` before `npx` on that line. A project's own agents and skills go in its `.claude/`.
+  the floor is still v11. ~~For a profile other than phw's own `overlay/`, or for none, put `WORKSTATION_OVERLAY=DIR` or
+  `WORKSTATION_OVERLAY=none` before `npx` on that line.~~ *(2026-12-27:)* [The profile](#the-profile-the-script-installs)
+  says how to name one. A project's own agents and skills go in its `.claude/`.
 - ~~Once v12.0.0 is released, replace the script with the block above. **Not before**: a changed script runs at the next
   session, and `>=12.0.0` then finds no release and fails. Until then keep the v11 floor, with `--method`.~~ *(Amended
   2026-12-26:)* v13.0.0 is released, so replace the script now: with the full block at the top of this page, or, where the account has the plugin, with

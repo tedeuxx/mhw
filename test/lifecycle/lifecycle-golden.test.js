@@ -98,6 +98,9 @@ function normalise(text, subs) {
   let t = text.replaceAll('\r\n', '\n');
   for (const [a, b] of [...subs].sort((x, y) => y[0].length - x[0].length)) if (a) t = t.replaceAll(a, b);
   // The two sides' trees are different commits of the case's own repository.
+  // #842: the brief's marker line names its profile, and the original took overlay/ when nothing named one, which the
+  // runner now names (play); test/install/profile-memory.test.js holds both.
+  t = t.replaceAll(/; profile: [^;\n]*(?=; release: )/g, '').replaceAll('overlay=repository ', 'overlay=<unset> ');
   return t.replaceAll(/(release: [^;\n]*; commit: )[0-9a-f]{40}/g, '$1<COMMIT>').replaceAll(/\(detached; was [0-9a-f]{7,40}\)/g, '(detached; was <COMMIT>)');
 }
 
@@ -165,7 +168,9 @@ function play(c, from) {
     for (const [k, v] of Object.entries({ ...(c.env || {}), ...(step.env || {}) })) env[k] = v.replaceAll('<NPM>', path.join(base, 'npm-stand-in'));
     const args = step.args.map((a) => (a === '<OVERLAY>' ? '--overlay=' + path.join(base, 'overlay') : a));
     const now = played(tree, args);
-    const p = spawnSync(NODE, now.argv, { env: { ...env, ...now.env }, cwd: base, encoding: 'utf8', timeout: 600000 });
+    // #842: a step that names no profile played on the original with this copy's overlay/: it is named here.
+    const named = from === ROOT && !('WORKSTATION_OVERLAY' in env) ? { WORKSTATION_OVERLAY: 'repository' } : {};
+    const p = spawnSync(NODE, now.argv, { env: { ...env, ...named, ...now.env }, cwd: base, encoding: 'utf8', timeout: 600000 });
     const label = 'step' + i + ' ' + step.args.join(' ');
     out[label] = { code: p.status };
     out[label + ' stdout'] = normalise(p.stdout, subs);

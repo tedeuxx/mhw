@@ -62,7 +62,8 @@ shows it) or *enforced* (it refused or cleaned a real input).
 - **Today: a developer who works with agentic command-line tools**: Claude Code, on macOS or Linux, and on Windows with fewer controls (the user-level brief, deny floor, model pins, allow list and
   method only). Windows means WSL, which is Linux, or Git Bash, with the user layer and no
   fixed-pattern prompt check ([#606](https://github.com/tedeuxx/phw/issues/606)). Most of this page is written for you.
-- **Next, required and not built: the basic package, for Claude Cowork**, on your machine and remote, for people who do not write software. Until then,
+- **Next, required and not published: the basic package, for Claude Cowork**, on your machine and remote, for people who do not write software. Its
+  [first lesson](plugins/phw-basic/README.md) is written, and the marketplace does not list it yet. Until then,
   [the basic prompt](#basic-the-prompt) sets up Claude itself. [What works in each app](docs/apps.md)
   says what is known today.
 
@@ -78,7 +79,7 @@ guides you, one step at a time and in your language. It cannot click for you: a 
 | **Choose it if** | you write software with Claude in the cloud, in project threads or from your phone | you write software with Claude Code on your own computer | you work with e-mail, calendar, documents and spreadsheets, and do not write software |
 | **What you get** | the working method (agents and skills), and hooks that refuse listed commands, such as a forced push. They are written to ask before a listed connector tool sends, shares or deletes: that part is not measured in a thread | the same method, with stronger protections: Claude Code's own rules, in a layer that an agent cannot change on macOS and Linux | today, Claude set up for your work: your mail and files connected, and your preferences written |
 | **What it costs you** | a few clicks, then a text to paste in your settings | a terminal, Node.js 26, git and your administrator password. `--no-admin` needs no password and protects less | a few clicks, then a text to paste in your settings |
-| **What it does not do** | a chat ignores hooks and agents, except in the new unified Claude, which the vendor is releasing in stages ([vendor](https://claude.com/docs/plugins/platform-support); phw has not tested it). The rules can arrive after Claude's first action | it does not reach project threads in the cloud | **nothing of phw is installed**: the basic package is not built yet. What you paste is instructions that Claude follows, not locks |
+| **What it does not do** | a chat ignores hooks and agents, except in the new unified Claude, which the vendor is releasing in stages ([vendor](https://claude.com/docs/plugins/platform-support); phw has not tested it). The rules can arrive after Claude's first action | it does not reach project threads in the cloud | **nothing of phw is installed**: the basic package is written and not published yet. What you paste is instructions that Claude follows, not locks |
 | **How** | [the dev prompt](#dev-the-prompt) | [Install](#install), below | [the basic prompt](#basic-the-prompt) |
 
 **Still in doubt?** If you do not know what a pull request is, choose basic. If you use Claude Code both on your computer and in
@@ -90,7 +91,7 @@ desktop app, not in the phone app ([vendor](https://claude.com/docs/plugins/over
 claude.ai in the browser. The plugin belongs to your account: add it once, and your project threads have it in either app.
 
 **Before you add it:** a plugin runs code in your sessions, and Anthropic does not review one that you add from a repository. Read
-[what it holds](plugins/phw/README.md) first. This repository has no licence yet: ask its owner before you use it.
+[what it holds](plugins/phw/README.md) first. phw is under the [Apache License 2.0](LICENSE).
 
 ### Dev: the prompt
 
@@ -185,8 +186,12 @@ phw install                                # lists what will change, asks for yo
 If this machine has `mhw`, phw's former name, use the one-command form below: npm refuses the first line (`EEXIST`). Under Git Bash,
 run `npm uninstall -g mhw` and then the two lines above.
 
-**Without a profile of your own, `phw install` applies the one of this repository's owner.** Write yours first
-([Install phw with your own profile](docs/new-workstation.md)), or run `WORKSTATION_OVERLAY=none phw install` for the baseline alone.
+~~**Without a profile of your own, `phw install` applies the one of this repository's owner.** Write yours first
+([Install phw with your own profile](docs/new-workstation.md)), or run `WORKSTATION_OVERLAY=none phw install` for the baseline alone.~~
+*(2026-12-27:)* **From v13.2.0, with no profile named, a new machine gets the baseline alone**, and so no third-party rules.
+v13.0.0 and v13.1.0 apply the owner's profile: there, always name yours or `none`. Name yours with
+`WORKSTATION_OVERLAY=DIR phw install` ([Install phw with your own profile](docs/new-workstation.md)). phw records it in the
+installed brief, so later commands keep it. `repository` in place of the folder names the owner's profile, in `overlay/`.
 
 **For claude.ai project threads, add phw's plugin to your account instead** (from v13.0.0). An install on
 your machine does not reach threads in the cloud, and of one made by the cloud environment only the skills do, not the rules or the protections.
@@ -196,7 +201,7 @@ Replace `vX.Y.Z` with a [release](https://github.com/tedeuxx/phw/releases). Add 
 Linux, and on Windows under WSL or Git Bash, remove with `phw uninstall` **before** `npm uninstall -g phw`.
 
 One command does both steps on macOS and Linux, `npx -y github:tedeuxx/phw#vX.Y.Z install` (X.Y.Z from
-v13.0.0; the bare form takes the newest release, a new major included)
+v13.2.0; the bare form takes the newest release, a new major included)
 ([#584](https://github.com/tedeuxx/phw/issues/584)); it is not atomic: a failure part way can leave a partial install, and the next `phw install`, in a terminal, offers to roll it back ([#551](https://github.com/tedeuxx/phw/issues/551)). Since
 [#550](https://github.com/tedeuxx/phw/issues/550) the install steps' file writes are recorded in a journal
 and `phw status` names a run that stopped part-way; the npx route's own `npm pack` and `npm install -g`
@@ -261,6 +266,18 @@ phw wrote and restores the values it replaced.
 - *Instructions, never enforced*: the global brief, the interaction rules and the working method's
   rules. Whether a model follows them is not measured. Each method agent's tool list is native
   configuration: *loaded, probed* in Claude Code 2.1.289.
+
+**Since v13.2.0.** All of it but the lesson is *written and tested* in throwaway homes. At its release, nobody had installed it on a machine:
+
+- **phw has a licence**, the [Apache License 2.0](LICENSE): you may use, change and share it on its terms. Earlier releases have none.
+- **A new machine or cloud environment with no profile named gets no profile**, and so none of its third-party rules. Up to and
+  including v13.1.0, it got the one of this repository's owner. Name yours with `WORKSTATION_OVERLAY=DIR`, or the owner's with
+  `WORKSTATION_OVERLAY=repository`.
+- **A machine that already has phw keeps its profile, which phw now records, with one exception.** If your profile is a
+  folder, keep `WORKSTATION_OVERLAY` set for the first install of v13.2.0: earlier releases did not record the folder, and
+  without the variable that install applies the owner's profile.
+- **A lesson for office work, `phw-basic`**, is in the source and not published: the marketplace does not list it, and no person
+  has taken it.
 
 **Since v13.1.0.** All of it is *written and tested*, except the README's prompts. At its release, no session had loaded it from
 an account's plugin:
@@ -550,8 +567,7 @@ stops part-way is offered for rollback by the next `phw install`, like any other
 
 ## Install in detail
 
-New machine: start with [Install phw with your own profile](docs/new-workstation.md), so that you do not inherit the
-reference owner's.
+New machine: start with [Install phw with your own profile](docs/new-workstation.md), which adds your own profile.
 
 **With npm, from GitHub** ([ADR-0034](docs/adr/0034-npm-distribution-from-github-by-tag.md),
 [runbook](docs/runbooks/npm-install.md)). Nothing is published to the npm registry. You need Node.js ~~18~~ 26
@@ -565,7 +581,7 @@ later, and on macOS and Linux Python 3.9+ and `jq`. The package and its command 
 ([#584](https://github.com/tedeuxx/phw/issues/584), macOS and Linux):
 
 ```sh
-npx -y github:tedeuxx/phw#vX.Y.Z install   # X.Y.Z: v13.0.0 or later
+npx -y github:tedeuxx/phw#vX.Y.Z install   # X.Y.Z: v13.2.0 or later
 ```
 
 Pin the release: the bare `npx -y github:tedeuxx/phw install` takes `main`, the
@@ -630,7 +646,7 @@ only with the option `--method`. The first install lists it.
 The first installable tag is the first release that carries `package.json`; older tags fail in npm.
 `phw` takes the same subcommands as `./phw` below. **The public commands are six** (#596,
 [ADR-0057](docs/adr/0057-the-cli-only-distributes-six-public-commands.md)): `install`, `update`, `uninstall`,
-`status`, `check` and `mcp` (alone, or `mcp check`); `WORKSTATION_OVERLAY=DIR|none` in the environment
+`status`, `check` and `mcp` (alone, or `mcp check`); `WORKSTATION_OVERLAY=DIR|repository|none` in the environment
 names the profile for every command but `mcp`, and
 `phw --help` lists the commands. An option that left them (`--project`, `--overlay`,
 `check --prerequisites`) is refused by name, with what to run instead; `install --method` is still accepted, does nothing and says so ([#751](https://github.com/tedeuxx/phw/issues/751)). `install-user` and `install-admin` are documented internals that `phw install`
@@ -671,8 +687,14 @@ rule you wrote yourself stays even when it equals one of phw's; a rule from befo
 recorded and stays too, see the [runbook](docs/runbooks/deny-floor-admin-layer.md)), and its two keys. A single backup
 stays beside the file and is overwritten by the next install or uninstall.
 
-`WORKSTATION_OVERLAY=DIR|none` in the environment selects a profile other than the repository's `overlay/`:
-`WORKSTATION_OVERLAY=none phw install`. `phw install-user` (the
+~~`WORKSTATION_OVERLAY=DIR|none` in the environment selects a profile other than the repository's `overlay/`:
+`WORKSTATION_OVERLAY=none phw install`.~~ *(2026-12-27:)* **The profile** is what `WORKSTATION_OVERLAY` names: a folder,
+`repository` (this copy's `overlay/`) or `none`, as an empty value. Unset, it is what the installed brief records; a brief
+from an earlier release that was made with any folder, its own `overlay/` or yours, is read as `overlay/`, so name your
+folder once. A machine phw was never installed on
+gets none. `clipboard.conf` records it too, so an install that did not write the brief is still known. `install` and
+`update` stop, and change nothing, when the recorded folder is gone, or when they find an install and no record of its
+profile; `uninstall` still runs. `phw install-user` (the
 user layer, `src/commands/install-user.js`; it was `global/install.sh` until
 [#503](https://github.com/tedeuxx/phw/issues/503)) and `phw install-admin` (the admin layer,
 `src/commands/install-admin.js`; it was `global/install-managed.sh` until
@@ -706,8 +728,9 @@ It changes nothing.
 - **A rule from before v4.0.0 stays** in `~/.claude/settings.json`: it was never recorded, so install
   cannot tell it from yours. Later rules that leave the list are removed by install. See the
   [runbook](docs/runbooks/deny-floor-admin-layer.md#rules-an-old-release-left).
-- **An exported `WORKSTATION_OVERLAY` changes the default.** An empty value means no profile, as `none` does. It is the one way to name a profile, so if it is exported in your shell, a plain `phw install-user` or `./phw
-  install` uses that profile instead of the repository's `overlay/`. The plan of `phw install` names the profile it will apply, or says none; `phw install-user` does not. With
+- **An exported `WORKSTATION_OVERLAY` wins over the installed profile.** An empty value means no profile, as `none` does. It is the one way to name a profile, so if it is exported in your shell, a plain `phw install-user` or `./phw
+  install` uses that profile ~~instead of the repository's `overlay/`~~ *(2026-12-27:)* instead of the one the brief records;
+  `check` and `status` say both names when they differ. The plan of `phw install` names the profile it will apply, or says none; `phw install-user` does not. With
   `WORKSTATION_OVERLAY=none` exported, `install.sh` dropped the overlay's deny rules and still exited 0
   (measured before #503; `phw install-user` reads the variable the same way):
   `jq '.permissions.deny | length' ~/.claude/settings.json` in the throwaway HOME read 215 for a
@@ -799,3 +822,9 @@ Every installation on the owner's machine is his act, in a fresh session.
 - [Local persistence inventory](docs/persistence-inventory.md)
 - [Support script deprecation evaluation](docs/script-deprecation-evaluation.md)
 - [Evidence provenance study](docs/evidence-provenance-study.md)
+
+## Licence
+
+[Apache License 2.0](LICENSE). You may use, change and share phw, also at work. When you share it, pass on this licence, keep its
+copyright notices and mark the files that you changed. The vendored
+TOML parser keeps [its own licence](src/vendor/smol-toml/LICENSE).

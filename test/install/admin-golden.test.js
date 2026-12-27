@@ -139,7 +139,9 @@ export function runScenario(sc, source, side) {
     [clean.base, '<CLEAN>/<BASE>'], [clean.claudeDir, '<CLEAN>/<CLAUDE_DIR>'], [clean.codexDir, '<CLEAN>/<CODEX_DIR>'], [clean.kiro, '<CLEAN>/<KIRO_FILE>'],
     [quoted.base, '<QUOTED>/<BASE>'],
     [T, '<T>'], [process.execPath, '<NODE>'], [nodeReal, '<NODE>']]);
+  // #842: clipboard.conf's marker line names its profile, which install-managed.sh never wrote.
   const norm = (/** @type {string} */ s) => renamed(normalise(s, subs))
+    .replaceAll(/; profile: [^;\n]*(?=; release: )/g, '')
     .replaceAll(/pmhwc-(managed|apply)\.[A-Za-z0-9]{6}/g, 'pmhwc-$1.<X>')
     .replaceAll(/--sha256=[0-9a-f]{64}/g, '--sha256=<SHA>');
   const jqDir = path.dirname(which('jq') || '/usr/bin/jq');

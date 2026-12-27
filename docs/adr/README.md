@@ -324,9 +324,10 @@ Each is raised one at a time, when a slice reaches it.
 | [0074](0074-codex-and-kiro-are-retired-and-their-files-cleaned.md) | Codex and Kiro are retired, and install cleans what earlier releases wrote | accepted |
 | [0075](0075-claude-codes-changelog-and-validator-are-followed-at-their-latest.md) | Claude Code's changelog and validator are followed at their latest version | accepted |
 | [0076](0076-local-container-sessions-are-removed-and-install-cleans-them.md) | Local container sessions are removed, and install cleans what earlier releases wrote | accepted |
-| [0077](0077-the-baseline-brief-in-the-managed-layer-personal-rules-in-the-profile.md) | The baseline brief goes to the managed layer, and personal rules go to the profile | accepted |
+| [0077](0077-the-baseline-brief-in-the-managed-layer-personal-rules-in-the-profile.md) | The baseline brief goes to the managed layer, and personal rules go to the profile | accepted; amended 2026-12-27: with no profile named a new machine gets none, and an installed one keeps the profile its brief records |
 | [0078](0078-mhw-is-renamed-phw-with-one-major-of-alias.md) | mhw is renamed phw, with `mhw` kept as an alias for one major | accepted |
 | [0079](0079-a-generated-plugin-carries-phw-into-project-threads.md) | A generated plugin carries phw into claude.ai project threads | accepted |
 | [0080](0080-the-gate-decides-releases-and-lens-escalations-in-this-repository.md) | The gate decides releases and lens escalations in this repository | accepted |
 | [0082](0082-a-merge-that-publishes-to-production-waits-for-the-owner.md) | A merge that publishes to production waits for the owner | accepted |
+| [0083](0083-the-basic-package-is-a-plugin-of-its-own.md) | The basic package is a plugin of its own, and its welcome is a lesson | proposed |
 <!-- adr-index:end -->

@@ -6,7 +6,7 @@
 export const OVERLAY_ENV = 'WORKSTATION_OVERLAY';
 
 /** @param {string} command */
-const overlay = (command) => 'set ' + OVERLAY_ENV + ' to a directory or none instead, for example: ' + OVERLAY_ENV + '=none phw ' + command;
+const overlay = (command) => 'set ' + OVERLAY_ENV + ' to a directory, repository or none instead, for example: ' + OVERLAY_ENV + '=none phw ' + command;
 
 /** By command, then option: what to do instead. @type {Record<string, Record<string, string>>} */
 export const REMOVED_OPTIONS = {

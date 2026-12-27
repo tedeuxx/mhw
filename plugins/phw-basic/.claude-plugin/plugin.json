@@ -1,0 +1,9 @@
+{
+  "name": "phw-basic",
+  "description": "Learn to use Claude for office work in one guided conversation: type /welcome and follow an invented example, from the first request to your own task",
+  "author": {
+    "name": "tedeuxx"
+  },
+  "repository": "https://github.com/tedeuxx/phw",
+  "license": "Apache-2.0"
+}

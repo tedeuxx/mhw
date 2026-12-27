@@ -1,5 +1,6 @@
 // The managed-by marker (ADR-0029): the line that says phw wrote a file and carries its provenance
 // stamp. The same rules as global/install.sh's is_managed() and unstamp(); node: modules only.
+import path from 'node:path';
 
 export const NAME = 'personal-multi-harness-workstation-configuration';
 export const MARKER_ID = 'managed-by: ' + NAME;
@@ -32,6 +33,40 @@ export function unstamp(text) {
  */
 export function markerLine(text) {
   return text.split('\n').find((line) => line.includes(MARKER_ID)) ?? null;
+}
+
+/**
+ * The profile a brief was made with, as its marker line carries it: 'none', 'repository' (this copy's own overlay/,
+ * whose path differs from copy to copy), or a folder's absolute path, each part percent-encoded, so no character of
+ * a path can end the field or the HTML comment around it.
+ * @param {string} value
+ */
+export function encodeProfile(value) {
+  return value === 'none' || value === 'repository' ? value : value.split('/').map(encodeURIComponent).join('/');
+}
+
+/**
+ * What the `profile:` field of a marker line holds, still encoded, or null when the line has none.
+ * @param {string} line
+ */
+export function profileField(line) {
+  const m = /; profile: ([^;]*?)(?=;| -->|$)/.exec(line);
+  return m ? m[1] : null;
+}
+
+/**
+ * The profile a `profile:` field names, or null when it names none of the three.
+ * @param {string} field
+ */
+export function decodeProfile(field) {
+  if (field === 'none' || field === 'repository') return field;
+  let value;
+  try {
+    value = decodeURIComponent(field);
+  } catch {
+    return null;
+  }
+  return path.isAbsolute(value) ? value : null;
 }
 
 /**

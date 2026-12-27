@@ -109,6 +109,8 @@ export function runScenario(sc, source, side) {
     let out = normalise(s, [[T, '<T>'], [process.execPath, '<NODE>'], [nodeReal, '<NODE>']]);
     out = out.replaceAll('<T>/home/Library/Application Support/Google/Chrome/Local State', '<CHROME_LOCAL_STATE>')
       .replaceAll('<T>/home/.config/google-chrome/Local State', '<CHROME_LOCAL_STATE>');
+    // #842: the brief's marker line names its profile, which install.sh never wrote; test/install/profile-memory.test.js holds it.
+    out = out.replace(/; profile: [^;\n]*(?=; release: )/g, '');
     return renamed(out).replace(/^(WOULD WRITE .* \()\d+( bytes\):)$/gm, '$1<N>$2');
   };
   /** @param {string} v */
@@ -124,6 +126,8 @@ export function runScenario(sc, source, side) {
     }
     const args = r.args.map((a) => a.replace('=T/', '=' + T + '/'));
     if (!sc.overlay && !args.some((a) => a.startsWith('--overlay')) && !('WORKSTATION_OVERLAY' in env)) args.push('--overlay=none');
+    // #842: install.sh took its repository's overlay/ when nothing named a profile; phw install-user names it.
+    if (sc.overlay && side === 'node' && !args.some((a) => a.startsWith('--overlay')) && !('WORKSTATION_OVERLAY' in env)) env.WORKSTATION_OVERLAY = 'repository';
     args.push('--managed-root=' + path.join(T, 'admin'));
     const p = side === 'shell'
       ? spawnSync('/bin/sh', [path.join(treeDir, 'global', 'install.sh'), ...args], { encoding: 'utf8', env, cwd: T, timeout: 120000 })

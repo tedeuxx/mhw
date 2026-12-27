@@ -11,6 +11,7 @@
     "*.test.ps1",
     "*.test.stub",
     "README.md",
+    "LICENSE",
     ".gitignore",
     ".gitattributes",
     ".bumpversion.toml",
@@ -124,6 +125,12 @@
       "layer": "user",
       "paths": ["src/plugin/", "plugins/phw/", ".claude-plugin/"],
       "gap": "Loaded from the owner's claude.ai account, never by phw install. Generated from global/, method/ and src/hooks/ by src/plugin/build.js, without the cleanup skill. Hooks refuse the deny list, ask before connector acts and check prompts and pushes; the rules are an instruction and can arrive after a session's first action. Measured on Claude Code 2.1.358 with a stand-in model, and in project threads (ADR-0079)."
+    },
+    {
+      "id": "basic-plugin",
+      "layer": "user",
+      "paths": ["plugins/phw-basic/"],
+      "gap": "Written by hand, for a person who writes no software: one skill and its files, with no hook. The marketplace does not list it yet, and it was not tried in the Claude app (ADR-0083)."
     },
     {
       "id": "workspace-session-contract",

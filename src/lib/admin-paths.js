@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { NAME } from './marker.js';
+import { NAME, isManaged, markerLine, profileField, decodeProfile } from './marker.js';
 
 export const DROPIN = '50-' + NAME + '.json';
 // The fixed-pattern check (#588) in Node: a root-owned copy of the hook's own JavaScript, so no process
@@ -44,14 +44,114 @@ export function targets(root) {
 
 // What the profile adds to the admin layer is here, beside the paths, so the release risk rule covers it.
 
+/** The word for the profile in this copy's own overlay/: a copy's path is never recorded for it. */
+export const REPOSITORY = 'repository';
+
 /**
- * The overlay directory, or null for none: WORKSTATION_OVERLAY, else this copy's own overlay/.
+ * value: 'none', 'repository' or a folder, as WORKSTATION_OVERLAY and the brief's field say it; null when it is not
+ * known. dir: the profile's folder, or null for none. from: what said it. problem: why a recorded profile cannot be
+ * used, in words.
+ * @typedef {{ value: string | null, dir: string | null, from: 'variable' | 'record' | 'new' | 'unknown', problem?: string }} Profile
+ */
+
+/** @param {string} value @param {string} root @param {Profile['from']} from @returns {Profile} */
+function profileOf(value, root, from) {
+  if (value === 'none' || value === '') return { value: 'none', dir: null, from };
+  return { value, dir: value === REPOSITORY ? path.join(root, 'overlay') : value, from };
+}
+
+/** @param {string} p */
+function textOf(p) {
+  try {
+    return fs.readFileSync(p, 'utf8');
+  } catch {
+    return null;
+  }
+}
+
+/** The marker line of a file of phw's at p, or null when there is none. @param {string} p */
+function ownLine(p) {
+  const text = textOf(p);
+  return text !== null && isManaged(text) ? markerLine(text) : null;
+}
+
+/** Whether the admin layer says that phw was installed here. @param {ReturnType<typeof targets>} t */
+function adminTrace(t) {
+  if (ownLine(t.brief) !== null || fs.existsSync(t.claude)) return true;
+  try {
+    // The copies of the Codex and Kiro files an install removed are kept there, and are no install.
+    return fs.readdirSync(t.base).some((n) => n !== 'retired-harnesses');
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * What the `profile:` field of a record names, and why it cannot be used when it cannot.
+ * @param {string} field @param {string} file the record, as it is named to the owner @param {string} root @returns {Profile}
+ */
+function recorded(field, file, root) {
+  const value = decodeProfile(field);
+  if (value === null) return { value: null, dir: null, from: 'record', problem: 'the profile field of ' + file + ' cannot be read: ' + JSON.stringify(field) };
+  const found = profileOf(value, root, 'record');
+  if (found.dir !== null && !fs.statSync(found.dir, { throwIfNoEntry: false })?.isDirectory()) {
+    return { ...found, dir: null, problem: 'the profile this machine was installed with is not a folder here: ' + found.dir };
+  }
+  return found;
+}
+
+/**
+ * The profile this machine is installed with, the variable aside. The `profile:` field of the installed brief; a brief
+ * of an earlier release has none, and took this copy's overlay/ when its source says so. With no brief of phw's: the
+ * field of the user's clipboard.conf, which an install that could not write the brief still wrote; else the admin
+ * layer's copy of it, only when it says none, since a folder or repository there may be another person's. With no
+ * record, another trace of an install makes the profile not known; with no trace at all it is none.
+ * @param {Record<string, string | undefined>} env @param {string} root the package or checkout root @returns {Profile}
+ */
+export function installedProfile(env, root) {
+  const brief = env.HOME === undefined ? null : ownLine(env.HOME + '/.claude/CLAUDE.md');
+  if (brief !== null) {
+    const field = profileField(brief);
+    if (field !== null) return recorded(field, '~/.claude/CLAUDE.md', root);
+    return profileOf(/; source: [^;]*\+ overlay;/.test(brief) ? REPOSITORY : 'none', root, 'record');
+  }
+  /** @type {Profile} */
+  const unknown = { value: null, dir: null, from: 'unknown' };
+  const conf = env.HOME === undefined ? null : ownLine((env.XDG_DATA_HOME || env.HOME + '/.local/share') + '/' + NAME + '/clipboard.conf');
+  if (conf !== null) {
+    const field = profileField(conf);
+    return field === null ? unknown : recorded(field, 'clipboard.conf of phw\'s data folder', root);
+  }
+  const t = targets(env.WORKSTATION_MANAGED_ROOT || '');
+  const shared = ownLine(t.bin + '/clipboard.conf');
+  if (shared !== null && profileField(shared) === 'none') return profileOf('none', root, 'record');
+  return adminTrace(t) ? unknown : profileOf('none', root, 'new');
+}
+
+/**
+ * The profile to use: WORKSTATION_OVERLAY when it is set, else the installed one. Every command calls it once, at its
+ * entry, and gives its children the value in the variable: a child in a throwaway home sees no installed brief.
+ * @param {Record<string, string | undefined>} env @param {string} root @returns {Profile}
+ */
+export function resolveProfile(env, root) {
+  const value = env.WORKSTATION_OVERLAY;
+  return value === undefined ? installedProfile(env, root) : profileOf(value, root, 'variable');
+}
+
+/** What to do about a recorded profile that cannot be used. @param {string} problem */
+export const profileRefusal = (problem) => problem + '. Put it back, name another with WORKSTATION_OVERLAY=DIR or =repository '
+  + '(overlay/ of this copy of phw, its owner\'s own), or set WORKSTATION_OVERLAY=none for no profile. Nothing was changed';
+
+/** What install and update say when the profile is not known. */
+export const PROFILE_UNKNOWN = 'phw finds an install on this machine and no record of the profile it was made with. '
+  + 'Name one: WORKSTATION_OVERLAY=DIR, =repository (overlay/ of this copy of phw, its owner\'s own) or =none. Nothing was changed';
+
+/**
+ * The overlay directory, or null for none: the folder of the resolved profile.
  * @param {Record<string, string | undefined>} env @param {string} root the package or checkout root
  */
 export function overlayDir(env, root) {
-  const value = env.WORKSTATION_OVERLAY;
-  if (value === 'none' || value === '') return null;
-  return value ?? path.join(root, 'overlay');
+  return resolveProfile(env, root).dir;
 }
 
 /** The profile's own auto mode rules, written by hand beside its profile.json. */

@@ -7,20 +7,20 @@ phw writes in two layers. The **managed layer** holds the baseline, the same for
 adds to auto mode, if any. The **user layer** holds the rest of your profile. [How phw is built, and why](architecture.md#two-layers-what-is-common-and-what-is-yours) shows the difference
 with an example.
 
-> **Read this first.** If you do not name a profile, `phw install` applies the one in this repository's `overlay/`, which
-> is its owner's: his language, his principles and what he owes to his clients. Step 3 avoids that.
+> **Read this first.** From v13.2.0, if you do not name a profile, a new machine gets none: the baseline alone, with no
+> third-party rules of yours. **v13.0.0 and v13.1.0 apply the profile of this repository's owner instead**, so with those never
+> install before step 3. Step 3 names yours. phw records it in the installed brief, so later installs and updates keep it.
 
 ## Before you start
 
 - macOS or Linux. On Windows, use WSL, or Git Bash with [fewer controls](../README.md#current-state).
 - Node.js 26 or later, git, and Claude Code signed in with your own account.
 - Your administrator password, for the managed layer.
-- The repository has no licence yet. Ask its owner before you use it.
 
 ## 1. Get phw
 
-Pick a [release](https://github.com/tedeuxx/phw/releases), v13.0.0 or later: earlier ones do not separate the baseline
-from the profile.
+Pick a [release](https://github.com/tedeuxx/phw/releases), v13.2.0 or later: earlier ones apply the owner's profile
+to a machine that names none.
 
 If this machine has `mhw`, phw's former name, run `npm uninstall -g mhw` first: npm refuses the line below while that
 package is there (`EEXIST`). Your settings and protections stay in place.
@@ -136,6 +136,8 @@ phw status
 phw check
 ```
 
+The `profile` line of `phw status` shows your folder.
+
 Then open a **new** Claude Code session, because a running one keeps its old configuration, and try three things:
 
 1. Run `/context` and look at the memory files. You should see the managed `CLAUDE.md` and your `~/.claude/CLAUDE.md`.
@@ -167,13 +169,15 @@ things are not part of a profile and stay until you remove them: rules that pers
 ## Cloud sessions
 
 A cloud session does not read your machine. The [setup script](runbooks/cloud-environment.md#the-setup-script) of the
-environment installs phw there, and as written it applies this repository's own profile. To use yours, the script has to
-put your folder in the VM and export `WORKSTATION_OVERLAY` before its last line. That variant is not written or tested yet.
-Until it is, `WORKSTATION_OVERLAY=none` in front of the last line's `npx` installs the baseline with nobody's profile.
+environment installs phw there, and ~~as written it applies this repository's own profile~~ *(2026-12-27:)* as written
+it applies no profile. To use yours, the script has to put your folder in the VM and export `WORKSTATION_OVERLAY` before
+its last line. That variant is not written or tested yet. ~~Until it is, `WORKSTATION_OVERLAY=none` in front of the last
+line's `npx` installs the baseline with nobody's profile.~~
 
 ## Update and remove
 
-- `phw update` installs a newer release of the same major, with the same `WORKSTATION_OVERLAY`. If it says that the
+- `phw update` installs a newer release of the same major, with the same ~~`WORKSTATION_OVERLAY`~~ *(2026-12-27:)*
+  profile. To a release that does not record the profile, it says to keep the variable exported. If it says that the
   compiled files of your folder are not current, the release changed how a profile is compiled: run `render` as above,
   then `phw install`.
 - `phw uninstall`, then `npm uninstall -g phw`, in that order. It removes what phw wrote and restores the values it

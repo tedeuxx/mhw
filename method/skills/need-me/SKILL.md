@@ -60,7 +60,7 @@ gate decides (`github`, *Where the gate decides a hold itself*).
 - **In a thread, "this session" is the thread.** In the project chat it is every open thread: read each one's state, and name the thread
   that an item belongs to, with its link.
 - **The picker is the thread's decision card.** If a card is already open there, link to it and ask nothing new.
-- **There is no `phw status`**: read the owner-action queue with the calls above. A thread can reach only the repositories it was
+- **There may be no `phw status`**: read the owner-action queue with the calls above. A thread can reach only the repositories it was
   given, so a refused read is a queue that was **not read**.
 
 ## When nothing is pending
