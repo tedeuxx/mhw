@@ -1098,5 +1098,17 @@
     "head": "^$",
     "replace": "",
     "why": "ADR-0078 (PR #801): an npm install is not updated to a release from before the rename, because npm refuses the old package while the new one owns the command. So the lines of that update are not printed."
+  },
+  {
+      "case": [
+          "usage-and-refusals"
+      ],
+      "stream": [
+          "stdout"
+      ],
+      "base": "    WORKSTATION_OVERLAY=DIR\\|none in the environment names the profile to install or compare \\(default: the\\n    repository's overlay/; none or an empty value: no profile\\)\\. mhw renders one MCP server,\\n    chrome-devtools\\.",
+      "head": "(?!)",
+      "replace": "    WORKSTATION_OVERLAY=DIR|repository|none in the environment names the profile to install or compare:\n    your folder, this copy's overlay/, or none (as an empty value). Unset: the profile the installed brief\n    names, and none on a machine mhw was never installed on. mhw renders one MCP server, chrome-devtools.",
+      "why": "#842: an unset WORKSTATION_OVERLAY means the profile the installed brief names, not this copy's overlay/, and the word repository names that overlay. Applied on the original's side; the new text is compared."
   }
 ]

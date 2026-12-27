@@ -16,6 +16,7 @@ import { releaseOf } from '../lib/version.js';
 import { SH, capture, installArgs, passThrough, show, heading, nextSteps, styled, uxFlags } from '../lib/lifecycle.js';
 import { wordsOf, OVERLAY_ENV } from './status.js';
 import { ROOT, packageName } from '../lib/package.js';
+import { REPOSITORY } from '../lib/admin-paths.js';
 
 /** @typedef {import('../lib/readers/common.js').Env} Env */
 /** @typedef {import('../lib/lifecycle.js').Io} Io */
@@ -93,6 +94,29 @@ export function npmBinary(env, node = process.execPath) {
 }
 
 /**
+ * The environment the install of the release now on disk gets. A release without the brief's `profile:` field reads
+ * only a folder or none, and keeps neither: a later run there with the variable unset takes its own default, so both
+ * get a note. The word repository is not passed, since that default is this overlay.
+ * @param {string} root @param {Env} env @param {Io} io
+ */
+export function envForRelease(root, env, io) {
+  let marker = '';
+  try {
+    marker = fs.readFileSync(path.join(root, 'src', 'lib', 'marker.js'), 'utf8');
+  } catch {
+    // a release from before src/lib/marker.js has no field either
+  }
+  if (marker.includes('function profileField(')) return env;
+  const out = { ...env };
+  const value = env[OVERLAY_ENV];
+  if (value === REPOSITORY) delete out[OVERLAY_ENV];
+  else if (value) {
+    io.out('NOTE    this older release does not remember the profile: keep ' + OVERLAY_ENV + '=' + value + ' exported for its later runs\n');
+  }
+  return out;
+}
+
+/**
  * Issue #113: phw runs the npm update itself, then `phw install` from the new package, so the owner meets
  * one conversation. Without npm beside node, it says the one npm line to run instead.
  * @param {string | undefined} wanted @param {boolean} verbose @param {boolean} yes @param {Env} env @param {Io} io
@@ -130,7 +154,7 @@ function updateNpm(wanted, verbose, yes, env, io, root) {
   }
   // The package on disk is the new one now: its own phw runs the install conversation. bin/phw.js is the
   // npm entry of every release since the rename; an earlier one is refused above.
-  return passThrough(process.execPath, [path.join(root, 'bin', 'phw.js'), 'install', ...uxFlags(verbose, yes)], env, io);
+  return passThrough(process.execPath, [path.join(root, 'bin', 'phw.js'), 'install', ...uxFlags(verbose, yes)], envForRelease(root, env, io), io);
 }
 
 /**
@@ -183,7 +207,7 @@ export function update(wanted, o, env, io, t = {}) {
   // Node install command since.
   const newEntry = git('cat-file', '-e', target + ':global/workstation.py')[0] === 0
     || git('cat-file', '-e', target + ':src/commands/install.js')[0] === 0;
-  if (!newEntry && env[OVERLAY_ENV]) {
+  if (!newEntry && env[OVERLAY_ENV] && env[OVERLAY_ENV] !== REPOSITORY) {
     io.err('REFUSE  ' + target + ' predates ./phw (then ./workstation) and does not read WORKSTATION_OVERLAY; nothing checked out\n');
     return 2;
   }
@@ -195,7 +219,7 @@ export function update(wanted, o, env, io, t = {}) {
     return 2;
   }
   io.out('UPDATE  checked out ' + target + ' (detached; was ' + (before.length ? before[0] : '?') + ')\n');
-  return installCheckedOut(root, verbose, yes, env, io);
+  return installCheckedOut(root, verbose, yes, envForRelease(root, env, io), io);
 }
 
 /**

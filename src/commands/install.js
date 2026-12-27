@@ -34,10 +34,9 @@ import {
 import { wordsOf } from './status.js';
 import { ROOT, packageVersion, packageName, npxCopy } from '../lib/package.js';
 import { npmBinary } from './update.js';
-import { targets as adminTargets, FILES as ADMIN_FILES, LEGACY as ADMIN_LEGACY } from '../lib/admin-paths.js';
+import { targets as adminTargets, FILES as ADMIN_FILES, LEGACY as ADMIN_LEGACY, resolveProfile, REPOSITORY, PROFILE_UNKNOWN } from '../lib/admin-paths.js';
 import { USER_LEFT, SESSION_LEFT, ANALYTICS_LEFT } from '../lib/retired.js';
 import { KEPT } from '../render/method.js';
-import { OVERLAY_ENV } from '../lib/removed-options.js';
 import { JOURNAL_ENV, openRun, closeRun, journaled, incompleteRun } from '../lib/journal.js';
 import { planRollback, applyRollback, recordRollback, pidAlive, journalOwnerOk } from '../lib/rollback.js';
 
@@ -122,13 +121,16 @@ function retiredStep(env, noAdmin, cmd) {
 }
 
 /**
- * Which profile the run applies: nobody takes the repository owner's by default without being told (#700).
+ * Which profile the run applies, always said, so nobody takes a profile without being told (#700).
  * @param {Env} env the environment the installers get @param {string} cmd
  */
 export function profileLine(env, cmd) {
-  const at = env[OVERLAY_ENV];
-  if (at === 'none' || at === '') return 'Profile: none. WORKSTATION_OVERLAY chooses one';
-  return 'Profile: ' + (at === undefined ? 'overlay/ of this copy of phw, which is its owner\'s own' : at)
+  const { value } = resolveProfile(env, ROOT);
+  if (value === null || value === 'none') {
+    return 'Profile: none. No profile is applied; to name one: `WORKSTATION_OVERLAY=DIR ' + cmd + ' install` for your '
+      + 'folder, or `WORKSTATION_OVERLAY=repository` for overlay/ of this copy of phw, which is its owner\'s own';
+  }
+  return 'Profile: ' + (value === REPOSITORY ? 'repository, which is overlay/ of this copy of phw, its owner\'s own' : value)
     + ' (instructions, model and rules, where it has them). For none: `WORKSTATION_OVERLAY=none ' + cmd + ' install`';
 }
 
@@ -188,6 +190,11 @@ export function install(o, env, io, t = {}) {
     const rolled = offerRollback(stopped, cmd, asking, yes, env, io, t.ask || askYes);
     if (typeof rolled === 'number') return rolled;
     if (rolled === 'declined') declined = stopped.file;
+  }
+  // After the roll-back offer, which a run stopped between the two layers must reach; before anything is planned.
+  if (resolveProfile(env, ROOT).value === null) {
+    io.err('phw: ' + PROFILE_UNKNOWN + '\n');
+    return 2;
   }
   const plan = installPlan(!noAdmin, !adminOnly, env, run);
   const changes = planLines(plan, !managedRoot(env) && isRoot());

@@ -35,9 +35,9 @@ export const USAGE = [
   '    ./phw uninstall [--yes]             remove the admin layer (password asked once) and the user layer;',
   '                                          in an npm install, run it before npm uninstall -g phw (npm runs',
   '                                          no uninstall script, measured with npm 11.13.0)',
-  '    WORKSTATION_OVERLAY=DIR|none in the environment names the profile to install or compare (default: the',
-  '    repository\'s overlay/; none or an empty value: no profile). phw renders one MCP server,',
-  '    chrome-devtools.',
+  '    WORKSTATION_OVERLAY=DIR|repository|none in the environment names the profile to install or compare:',
+  '    your folder, this copy\'s overlay/, or none (as an empty value). Unset: the profile the installed brief',
+  '    names, and none on a machine phw was never installed on. phw renders one MCP server, chrome-devtools.',
 ].join('\n');
 
 export const DOC = [

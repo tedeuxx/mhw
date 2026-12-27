@@ -54,7 +54,9 @@ Option 1.
   releases. A workstation keeps the install, whose rules are native, and turns the plugin off (`claude plugin disable phw@synced`). A
   cloud environment keeps the plugin, and its setup script stops installing phw.
 - **The owner's profile stays out of the committed plugin**, which anyone can install. Each person builds a copy with their own
-  (`--mine`, with `WORKSTATION_OVERLAY` naming their folder; without it the copy takes `overlay/`) and uploads it to their account.
+  (`--mine`, with `WORKSTATION_OVERLAY` naming their folder; ~~without it the copy takes `overlay/`~~ *(struck 2026-12-27,
+  [ADR-0077](0077-the-baseline-brief-in-the-managed-layer-personal-rules-in-the-profile.md): proposed until the owner
+  ratifies it, the build refuses without it)*) and uploads it to their account.
 
 ## Consequences
 

@@ -19,7 +19,7 @@ describe('arguments', () => {
   afterEach(() => h.cleanup());
 
   test('an unknown argument or a bad overlay is a usage error, before anything runs', () => {
-    const overlay = "phw: WORKSTATION_OVERLAY takes 'none' or an existing directory";
+    const overlay = "phw: WORKSTATION_OVERLAY takes 'none', 'repository' or an existing directory";
     /** @type {Array<[string[], string, Record<string, string>]>} */
     const cases = [[['--bogus'], 'phw: unknown argument for check: --bogus', {}], [['--verbose'], 'phw: unknown argument for check: --verbose', {}],
       [[], overlay, { WORKSTATION_OVERLAY: '/nonexistent/s23' }], [[], overlay, { WORKSTATION_OVERLAY: '-x' }], [['--verify'], overlay, { WORKSTATION_OVERLAY: '/nonexistent/s23' }]];
@@ -45,7 +45,7 @@ describe('arguments', () => {
     const unset = check.parse([], h.env, h.dir);
     assert.ok(none.err === undefined && unset.err === undefined);
     assert.equal(none.child.WORKSTATION_OVERLAY, 'none');
-    assert.equal(unset.child.WORKSTATION_OVERLAY, undefined);
+    assert.equal(unset.child.WORKSTATION_OVERLAY, 'none', 'a new machine: none, given to every child');
     for (const args of [check.userCheck(['--check', '--hooks=user'], p.child)[1],
       check.adminCheck(['--check'], p.child)[1]]) {
       assert.ok(!args.some((a) => a.includes('overlay') || a.includes('prof')), args.join(' '));
