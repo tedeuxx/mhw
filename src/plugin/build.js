@@ -125,7 +125,7 @@ text only, not by the commits it sends.
 ## Install
 
 - **On your claude.ai account**, for project threads and cloud sessions: Customize > Plugins > Add > Add marketplace, type
-  \`tedeuxx/phw\`, then install phw.
+  \`tedeuxx/phw\`, then open phw and click Add.
 - **In Claude Code alone:** \`/plugin install phw --marketplace tedeuxx/phw\`.
 
 This copy holds nobody's profile. Put yours in your account's preferences or in the project's instructions. If you uploaded a
