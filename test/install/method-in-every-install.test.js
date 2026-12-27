@@ -74,12 +74,14 @@ test('the plan names the profile it will apply, whatever the environment says, a
     return p.out.split('  - Profile: ')[1].split('\n')[0];
   };
   const none = /For none: `WORKSTATION_OVERLAY=none \S*phw install`$/;
-  assert.match(line({}), /^overlay\/ of this copy of phw, which is its owner's own \(/);
-  assert.match(line({}), none);
+  // A new machine with nothing named: none, and how to name one.
+  assert.match(line({}), /^none\. No profile is applied; to name one: `WORKSTATION_OVERLAY=DIR \S*phw install`.*`WORKSTATION_OVERLAY=repository`/);
+  assert.match(line({ WORKSTATION_OVERLAY: 'repository' }), /^repository, which is overlay\/ of this copy of phw, its owner's own \(/);
+  assert.match(line({ WORKSTATION_OVERLAY: 'repository' }), none);
   const own = fs.realpathSync(tempDir('own-profile'));
   assert.ok(line({ WORKSTATION_OVERLAY: own }).startsWith(own + ' ('));
   assert.match(line({ WORKSTATION_OVERLAY: own }), none);
-  for (const value of ['', 'none']) assert.equal(line({ WORKSTATION_OVERLAY: value }), 'none. WORKSTATION_OVERLAY chooses one');
+  for (const value of ['', 'none']) assert.match(line({ WORKSTATION_OVERLAY: value }), /^none\. No profile is applied/);
 });
 
 test('uninstall says that the credential launcher stays, and which server still starts through it', { skip }, () => {

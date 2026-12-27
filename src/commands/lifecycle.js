@@ -82,7 +82,7 @@ export function main(argv, env, o = {}) {
   // Never another profile than the recorded one. uninstall removes what is there whatever the record says.
   if (p.command === 'install' || p.command === 'update') {
     const { profile } = overlay;
-    const refusal = profile.problem ? profileRefusal(profile.problem) : (profile.from === 'unknown' ? PROFILE_UNKNOWN : '');
+    const refusal = profile.problem ? profileRefusal(profile.problem) : (profile.value === null ? PROFILE_UNKNOWN : '');
     if (refusal) {
       io.err('phw: ' + refusal + '\n');
       return 2;

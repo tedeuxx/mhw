@@ -504,7 +504,7 @@ const E2E = !POSIX ? 'POSIX only (install.sh)' : (!JQ && 'jq is not on PATH');
 function env(home, extra = {}) {
   /** @type {Record<string, string>} */
   const e = { PATH: process.env.PATH || '', HOME: home, SHELL: '/bin/sh', TMPDIR: process.env.TMPDIR || os.tmpdir(),
-    PHW_NODE: process.execPath, LANG: 'C', ...extra };
+    PHW_NODE: process.execPath, LANG: 'C', WORKSTATION_OVERLAY: 'repository', ...extra };
   return e;
 }
 

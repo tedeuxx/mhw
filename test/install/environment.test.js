@@ -65,7 +65,8 @@ const FLOOR_RULE = 'Bash(git reset *--hard*)';
 
 test('a cloud VM: install, no flag, writes the Claude Code layers and nothing else', { skip }, () => {
   const m = machine('cloud');
-  const env = envOf(m, { CLAUDE_CODE_REMOTE: 'true' });
+  // With a profile named: a new cloud environment with none named gets none (#842).
+  const env = envOf(m, { CLAUDE_CODE_REMOTE: 'true', WORKSTATION_OVERLAY: 'repository' });
   const r = phw(['install', '--yes'], env);
   assert.equal(r.code, 0, r.out);
   assert.match(r.out, /Installation successful!/);

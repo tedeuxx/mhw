@@ -542,5 +542,29 @@
     "pattern": "^\\.(claude|local/share)/",
     "whenBaseLacks": "bin/phw.js",
     "why": "ADR-0078: the rename changes the name in every text install writes, the brief, the skills and the settings, so the content of each differs from the base's. Each file is compared by path, kind and mode only, while the base has the former entry alone."
+  },
+  {
+      "case": "help",
+      "stream": "stdout",
+      "pattern": "^    WORKSTATION_OVERLAY=DIR\\|none in the environment names the profile to install or compare \\(default: the\\n    repository's overlay/; none or an empty value: no profile\\)\\. mhw renders one MCP server,\\n    chrome-devtools\\.",
+      "replace": "    WORKSTATION_OVERLAY=DIR|repository|none in the environment names the profile to install or compare:\n    your folder, this copy's overlay/, or none (as an empty value). Unset: the profile the installed brief\n    names, and none on a machine mhw was never installed on. mhw renders one MCP server, chrome-devtools.",
+      "why": "#842: an unset WORKSTATION_OVERLAY means the profile the installed brief names, not this copy's overlay/, and the word repository names that overlay. Applied on the original's side; the new text is compared."
+  },
+  {
+      "case": "install-user-layer",
+      "stream": "tree",
+      "pattern": "^\\.claude/CLAUDE\\.md$",
+      "whenBaseLacksLine": [
+          "src/lib/marker.js",
+          "export function profileField(line) {"
+      ],
+      "why": "#842: the brief's marker line gained the profile field, so the installed brief differs in that text. Compared by kind and mode only while the base lacks the field; test/install/profile-memory.test.js holds it."
+  },
+  {
+      "case": "install-user-layer",
+      "stream": "stdout",
+      "pattern": "^  - Profile: none\\. WORKSTATION_OVERLAY chooses one$",
+      "replace": "  - Profile: none. No profile is applied; to name one: `WORKSTATION_OVERLAY=DIR mhw install` for your folder, or `WORKSTATION_OVERLAY=repository` for overlay/ of this copy of mhw, which is its owner's own",
+      "why": "#842: a machine with nothing named gets no profile by default, so the plan says how to name one, the word repository included. Applied on the original's side; the new text is compared."
   }
 ]

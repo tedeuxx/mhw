@@ -127,7 +127,7 @@ function retiredStep(env, noAdmin, cmd) {
 export function profileLine(env, cmd) {
   const { value } = resolveProfile(env, ROOT);
   if (value === null || value === 'none') {
-    return 'Profile: none, so no profile is applied. To name one: `WORKSTATION_OVERLAY=DIR ' + cmd + ' install` for your '
+    return 'Profile: none. No profile is applied; to name one: `WORKSTATION_OVERLAY=DIR ' + cmd + ' install` for your '
       + 'folder, or `WORKSTATION_OVERLAY=repository` for overlay/ of this copy of phw, which is its owner\'s own';
   }
   return 'Profile: ' + (value === REPOSITORY ? 'repository, which is overlay/ of this copy of phw, its owner\'s own' : value)

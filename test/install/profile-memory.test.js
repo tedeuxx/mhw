@@ -206,7 +206,7 @@ describe('the profile an unset WORKSTATION_OVERLAY means', { skip: SKIP }, () =>
       const r = m.phw(['update', 'v13.1.0', '--yes'], { PHW_NPM: c.npm, TREE: c.tree });
       assert.equal(r.code, 0, r.out);
       assert.ok(r.out.includes('GOT ' + (passed === 'DIR' ? value : passed) + '\n'), value + ': ' + r.out);
-      assert.equal(r.out.includes('this older release does not remember the profile: export WORKSTATION_OVERLAY=' + value), note, r.out);
+      assert.equal(r.out.includes('this older release does not remember the profile: keep WORKSTATION_OVERLAY=' + value + ' exported'), note, r.out);
     }
     // This copy has the field, so its environment is passed as it is.
     const env = { WORKSTATION_OVERLAY: 'repository' };

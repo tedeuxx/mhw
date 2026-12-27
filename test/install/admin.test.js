@@ -28,7 +28,7 @@ const t = targetsOf(r);
 
 /** A clean environment for an installer run under a throwaway HOME. @param {Record<string, string>} [more] */
 const envFor = (more = {}) => ({ HOME: path.join(base, 'home'), PATH: path.dirname(process.execPath) + ':/usr/bin:/bin', SHELL: '/bin/sh',
-  TMPDIR: path.join(base, 'tmp'), LANG: 'C', PHW_NODE: process.execPath, ...more });
+  TMPDIR: path.join(base, 'tmp'), LANG: 'C', PHW_NODE: process.execPath, WORKSTATION_OVERLAY: 'repository', ...more });
 
 /** `phw install-admin ARGS` on this checkout. @param {string[]} args @param {Record<string, string>} [env] */
 function admin(args, env = envFor()) {

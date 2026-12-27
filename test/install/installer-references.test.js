@@ -95,7 +95,7 @@ test('every phw install-user command in a live document is one the installer acc
     for (const m of text.matchAll(/(?:\.\/)?phw install-user((?: --[a-z-]+(?:=(?:"[^"]*"|[^\s`'")]*))?)*)/g)) {
       seen++;
       const args = m[1].trim().split(/ +/).filter(Boolean).map((a) => a.replaceAll('"', ''));
-      const r = parseArgs(args.map((a) => a.replace('$HOME', '/h')), {}, '/repo');
+      const r = parseArgs(args.map((a) => a.replace('$HOME', '/h')), { WORKSTATION_OVERLAY: 'none' }, '/repo');
       if (Array.isArray(r) && r[0] !== 0) bad.push(f + ': ' + m[0] + ' -> ' + r[1]);
     }
   }

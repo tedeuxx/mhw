@@ -378,7 +378,7 @@ test('install-user checks the profile in process, whatever node PHW_NODE or PATH
   for (const PHW_NODE of [undefined, 'relative/node', fake]) {
     const home = base();
     /** @type {Record<string, string>} */
-    const env = { HOME: home, PATH: '/usr/bin:/bin' };
+    const env = { HOME: home, PATH: '/usr/bin:/bin', WORKSTATION_OVERLAY: 'repository' };
     if (PHW_NODE) env.PHW_NODE = PHW_NODE;
     const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'phw.js'), 'install-user', '--dry-run'], { env, encoding: 'utf8' });
     assert.ok(p.stdout.startsWith('OK: generated overlay is current\n'), String(PHW_NODE) + ': ' + p.stdout.slice(0, 200));

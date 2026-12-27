@@ -110,7 +110,7 @@ export function envForRelease(root, env, io) {
   const value = env[OVERLAY_ENV];
   if (value === REPOSITORY) delete out[OVERLAY_ENV];
   else if (value && value !== 'none') {
-    io.out('NOTE    this older release does not remember the profile: export ' + OVERLAY_ENV + '=' + value + ' for its later runs\n');
+    io.out('NOTE    this older release does not remember the profile: keep ' + OVERLAY_ENV + '=' + value + ' exported for its later runs\n');
   }
   return out;
 }
