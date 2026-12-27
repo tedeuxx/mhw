@@ -222,3 +222,17 @@ test('the release-candidate route says where the behaviour evals run, and that t
     '**A result is final for its pair of texts.**',
   ]) assert.ok(adr.includes(clause), clause);
 });
+
+test('no record says that the evals run on every pull request, three times, or only inform (#816)', () => {
+  const adr = 'docs/adr/0062-the-model-graded-skills-eval-runs-locally-before-the-release-candidate.md';
+  for (const [file, old] of [
+    ['docs/mhw-product-requirements-document-project.md', 'runs every case on every pull request'],
+    [adr, 'version in force, on every pull request'],
+    [adr, 'three times on each'],
+    [adr, "one run's worth of score"],
+  ]) assert.ok(!liveOf(file).split(/\s+/).join(' ').includes(old), file + ': ' + old);
+  // The generator drops an amendment that it cannot read, so the row is checked against the record's newest one.
+  const newest = [...read(adr).matchAll(/^## Amendment (\d{4}-\d\d-\d\d)/gm)].map((m) => m[1]).sort().at(-1) ?? '';
+  const row = read('docs/adr/README.md').split('\n').find((l) => l.startsWith('| [0062]'));
+  assert.ok(newest && row?.includes('accepted; amended ' + newest + ': '), row ?? 'no row');
+});

@@ -271,6 +271,18 @@ describe('compare and run, with a stand-in for Claude Code', () => {
     fs.writeFileSync(path.join(cases, CASES, 'a', 'prompt.md'), 'PROMPT\n');
     return { root: cases, repo: root, base, head: g('rev-parse', 'HEAD') };
   }
+  /** A commit on top of another that gives the skill this text. @param {{ repo: string }} r @param {string} on @param {string} body */
+  function commitOn({ repo }, on, body) {
+    const g = (/** @type {string[]} */ ...a) => {
+      const p = spawnSync(/** @type {string} */ (git), ['-C', repo, '-c', 'user.name=t', '-c', 'user.email=t@localhost', '-c', 'commit.gpgsign=false', ...a], { encoding: 'utf8' });
+      assert.equal(p.status, 0, p.stderr);
+      return p.stdout.trim();
+    };
+    g('checkout', '-q', '--detach', on);
+    fs.writeFileSync(path.join(repo, 'method/skills/x/SKILL.md'), skillText(body));
+    g('commit', '-qam', body);
+    return g('rev-parse', 'HEAD');
+  }
   /** A stand-in that scores a plugin by its skill's text and records its environment. @param {string} name @param {string} extra */
   function standIn(name, extra = '') {
     const bin = path.join(work, name);
@@ -367,8 +379,21 @@ fs.writeFileSync(a[a.indexOf('--json') + 1], JSON.stringify({ costUsd: 1, cases:
     assert.equal(key(), one);
     assert.notEqual(key({ version: '1.2.4' }), one);
     assert.equal(key({ head: r.base }), '');
+    // A third version of the skill, on top of head: against base only the head's text differs, against head both texts do.
+    const later = commitOn(r, r.head, 'three');
+    const other = key({ head: later });
+    assert.notEqual(other, one, "the head's text");
+    assert.notEqual(key({ base: r.head, head: later }), other, "the base's text alone");
     fs.writeFileSync(path.join(r.root, CASES, 'a', 'prompt.md'), 'ANOTHER\n');
     assert.notEqual(key(), one);
+  });
+
+  test('a changed skill is compared with the merge base, not with what others merged since', { skip: !git }, () => {
+    const r = repository('repo-moved', true);
+    const dir = path.join(work, 'moved');
+    assert.equal(compare({ ...r, base: commitOn(r, r.base, 'three'), work: dir, version: '1.2.3' }).same, false);
+    assert.match(fs.readFileSync(path.join(dir, 'base/skills/x/SKILL.md'), 'utf8'), /\n\none\n$/);
+    assert.match(fs.readFileSync(path.join(dir, 'head/skills/x/SKILL.md'), 'utf8'), /\n\ntwo\n$/);
   });
 
   test('without the token nothing runs, and a failed Claude Code is not a verdict', { skip: !git }, () => {
@@ -378,6 +403,15 @@ fs.writeFileSync(a[a.indexOf('--json') + 1], JSON.stringify({ costUsd: 1, cases:
     const { code, log } = go(dir, 't');
     assert.equal(code, 3, log);
     assert.match(log, /NOT JUDGED/);
+    // The command writes no outcome, so the workflow posts an error and not a failure, which would be final.
+    const out = path.join(work, 'fail-output');
+    fs.writeFileSync(out, '');
+    const again = path.join(work, 'work-fail-command');
+    staged(repository('repo-fail-command', true), again, standIn('claude-fail-command', 'process.exit(1);'));
+    const p = spawnSync(process.execPath, [path.join(ROOT, '.github/scripts/skills-eval.js'), 'run', '--work=' + again],
+      { env: { PATH: process.env.PATH ?? '', [TOKEN]: 't', GITHUB_OUTPUT: out }, encoding: 'utf8' });
+    assert.equal(p.status, 3, p.stdout + p.stderr);
+    assert.equal(fs.readFileSync(out, 'utf8'), '');
   });
 
   test('compare and install refuse to hold the token, and a version is a full commit', () => {
