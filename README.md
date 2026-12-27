@@ -91,7 +91,7 @@ desktop app, not in the phone app ([vendor](https://claude.com/docs/plugins/over
 claude.ai in the browser. The plugin belongs to your account: add it once, and your project threads have it in either app.
 
 **Before you add it:** a plugin runs code in your sessions, and Anthropic does not review one that you add from a repository. Read
-[what it holds](plugins/phw/README.md) first. This repository has no licence yet: ask its owner before you use it.
+[what it holds](plugins/phw/README.md) first. phw is under the [Apache License 2.0](LICENSE).
 
 ### Dev: the prompt
 
@@ -800,3 +800,8 @@ Every installation on the owner's machine is his act, in a fresh session.
 - [Local persistence inventory](docs/persistence-inventory.md)
 - [Support script deprecation evaluation](docs/script-deprecation-evaluation.md)
 - [Evidence provenance study](docs/evidence-provenance-study.md)
+
+## Licence
+
+[Apache License 2.0](LICENSE). You may use, change and share phw, also at work, and you keep its copyright notice. The vendored
+TOML parser keeps [its own licence](src/vendor/smol-toml/LICENSE).

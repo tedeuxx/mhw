@@ -15,9 +15,9 @@ const files = fs.readdirSync(PLUGIN, { recursive: true, withFileTypes: true }).f
 
 test('it holds a skill and its files, and nothing that runs', () => {
   assert.deepEqual(files.filter((f) => !f.endsWith('.png')), [
-    '.claude-plugin/plugin.json', 'README.md', 'skills/welcome/SKILL.md', 'skills/welcome/example/job.md', 'skills/welcome/steps.md']);
+    '.claude-plugin/plugin.json', 'LICENSE', 'README.md', 'skills/welcome/SKILL.md', 'skills/welcome/example/job.md', 'skills/welcome/steps.md']);
   const manifest = JSON.parse(fs.readFileSync(path.join(PLUGIN, '.claude-plugin/plugin.json'), 'utf8'));
-  assert.deepEqual(Object.keys(manifest).sort(), ['author', 'description', 'name', 'repository']);
+  assert.deepEqual(Object.keys(manifest).sort(), ['author', 'description', 'license', 'name', 'repository']);
   assert.equal(manifest.name, 'phw-basic');
 });
 

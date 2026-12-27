@@ -4,5 +4,6 @@
   "author": {
     "name": "tedeuxx"
   },
-  "repository": "https://github.com/tedeuxx/phw"
+  "repository": "https://github.com/tedeuxx/phw",
+  "license": "Apache-2.0"
 }

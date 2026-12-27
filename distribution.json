@@ -11,6 +11,7 @@
     "*.test.ps1",
     "*.test.stub",
     "README.md",
+    "LICENSE",
     ".gitignore",
     ".gitattributes",
     ".bumpversion.toml",

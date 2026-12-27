@@ -25,5 +25,5 @@ that Claude follows, not locks.
 - The step with a folder of the computer needs the desktop app. Without it, the lesson uses files in the conversation.
 - It speaks the person's language: the files are in English, and Claude translates the example.
 
-Its files are written by hand here. The developer plugin, [phw](../phw/README.md), is another package, generated from this
+It is under the [Apache License 2.0](LICENSE). Its files are written by hand here. The developer plugin, [phw](../phw/README.md), is another package, generated from this
 repository's sources.

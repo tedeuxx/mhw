@@ -15,7 +15,6 @@ with an example.
 - macOS or Linux. On Windows, use WSL, or Git Bash with [fewer controls](../README.md#current-state).
 - Node.js 26 or later, git, and Claude Code signed in with your own account.
 - Your administrator password, for the managed layer.
-- The repository has no licence yet. Ask its owner before you use it.
 
 ## 1. Get phw
 
