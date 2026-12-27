@@ -25,8 +25,8 @@ Claude Code, take it in with `claude plugin marketplace update phw`, then `claud
 On a claude.ai account, how a new release arrives is not measured.
 
 If a bad release stops your sessions, turn the plugin off until then: `claude plugin disable phw@phw` in Claude Code, or its switch
-under Customize > Plugins on claude.ai. Open a new session: it has none of phw's protections. An update does not turn the plugin on again:
-after it, run `claude plugin enable phw@phw` or use the switch, and open a new session.
+under Customize > Plugins on claude.ai. Open a new session: it has none of phw's protections. In Claude Code, an update does not turn the plugin
+on again: after it, run `claude plugin enable phw@phw` and open a new session. On claude.ai that is not measured: check the switch.
 
 This copy holds nobody's profile. Put yours in your account's preferences or in the project's instructions. If you uploaded a
 copy of phw before, remove it first, or every command is listed twice.

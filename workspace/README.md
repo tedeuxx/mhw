@@ -286,7 +286,7 @@ docker (`CONTAINER_RUNTIME`).
    high. ~~**Before his go, the owner runs the model-graded skills eval locally**~~ ~~**Before the merge, `quality-assurance` runs the model-graded skills eval in a cloud
    session**, and its result only informs.~~ *Struck 2026-12-24
    ([ADR-0062](../docs/adr/0062-the-model-graded-skills-eval-runs-locally-before-the-release-candidate.md)'s
-   last amendment, #758; the full step is in this file's git history):* CI runs the behaviour evals on a pull request that changes a skill or an agent once its tests pass, in the default branch's
+   amendment of that date, #758; the full step is in this file's git history):* CI runs the behaviour evals on a pull request that changes a skill or an agent once its tests pass, in the default branch's
    `skills-eval` workflow, and posts `evals/method`, red when a case is worse than the version in force. **Until the owner makes the environment
    `skills-eval` and stores the token `CLAUDE_CODE_OAUTH_TOKEN` in it, nothing is evaluated**: `skills-eval` is skipped, and the verdict
    says that this layer did not run. *(Both exist since 2026-12-26: [the first comparison of a release
@@ -358,8 +358,8 @@ is not `rc/next`, and on any PR from another repository.
 push to `main`. The plugin has no `version` of its own, so every commit on `main` is a new version of it, and the revert reaches an installed
 copy as any release does. The `plugin-install` job runs that way back on every pull request, in Claude Code's command line. If the bad release also stops the session that
 must undo it, turn the plugin off first (`claude plugin disable phw@phw` in Claude Code, its switch under Customize > Plugins on claude.ai) and open a new session, which has none of
-its protections. The release with the revert does not turn it on again: do it by hand (`claude plugin enable phw@phw`, or the switch). **Not measured:** how
-fast a claude.ai account takes a release in, or whether it does so by itself.
+its protections. In Claude Code, the release with the revert does not turn it on again: do it by hand (`claude plugin enable phw@phw`). **Not measured:** how
+fast a claude.ai account takes a release in, whether it does so by itself, and whether the switch stays off after it: check it.
 
 ## Boundaries and recovery
 
