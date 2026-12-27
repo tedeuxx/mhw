@@ -822,7 +822,7 @@ export function main(argv, env, o = {}) {
   Object.assign(child, overlay.env);
   const facts = gather(child, cwd);
   facts.profile_note = profileNote(overlay);
-  facts.profile = overlay.profile.from === 'new' ? '' : facts.profile_note || profileName(overlay.installed.value);
+  facts.profile = overlay.installed.from === 'new' ? '' : facts.profile_note || profileName(overlay.installed.value);
   for (const line of summary && !verbose ? renderSummary(facts, child) : renderStatus(facts, verbose)) out(line);
   return 0;
 }
