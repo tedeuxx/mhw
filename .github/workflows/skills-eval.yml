@@ -14,7 +14,10 @@
 # Open: whoever can push to main, or administer the repository, reaches the token. A change to this file, the script or a case
 # acts once it is on main.
 #
-# The result is the commit status `evals/method` on the pull request's head. It is not in the rulesets.
+# A model is called only when the pull request changes a skill or an agent, and once for each pair of texts: with no such change
+# the result is green at once, and a pair that was judged keeps its result, on a new push and on a re-run (the script's header).
+#
+# The result is the commit status `evals/method` on the pull request's head, with the key of the pair. It is not in the rulesets.
 name: skills-eval
 
 on:
@@ -80,6 +83,10 @@ jobs:
     environment: skills-eval
     permissions:
       contents: read
+      statuses: read
+    outputs:
+      outcome: ${{ steps.run.outputs.outcome || steps.compare.outputs.outcome }}
+      pair: ${{ steps.compare.outputs.pair }}
     steps:
       # actions/checkout v6.1.0 and actions/setup-node v7.1.0, the pins of tests.yml. The default branch, never the pull
       # request's; the full history of every branch, so that both versions are there as objects.
@@ -90,12 +97,20 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: 26.13.1
-      - name: install Claude Code and stage both versions (no token here)
+      - id: compare
+        name: stage both versions, and say whether a model is needed (no model token here)
         env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
           HEAD: ${{ github.event.workflow_run.head_sha }}
           BASE: ${{ github.event.workflow_run.pull_requests[0].base.sha }}
-        run: node .github/scripts/skills-eval.js prepare --head="$HEAD" --base="$BASE" --work="$RUNNER_TEMP/skills-eval"
-      - name: run the cases on both versions and compare
+        run: node .github/scripts/skills-eval.js compare --head="$HEAD" --base="$BASE" --work="$RUNNER_TEMP/skills-eval"
+      - name: install Claude Code (no token here)
+        if: steps.compare.outputs.outcome == ''
+        run: node .github/scripts/skills-eval.js install --work="$RUNNER_TEMP/skills-eval"
+      - id: run
+        name: run the cases on both versions and compare
+        if: steps.compare.outputs.outcome == ''
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
         run: node .github/scripts/skills-eval.js run --work="$RUNNER_TEMP/skills-eval"
@@ -114,12 +129,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
           HEAD: ${{ github.event.workflow_run.head_sha }}
-          RESULT: ${{ needs.skills-eval.result }}
+          OUTCOME: ${{ needs.skills-eval.outputs.outcome }}
+          PAIR: ${{ needs.skills-eval.outputs.pair }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          case "$RESULT" in
+          case "$OUTCOME" in
+            same) state=success; say="No skill or agent changed: nothing to compare" ;;
             success) state=success; say="No case is worse than the version in force" ;;
-            failure) state=failure; say="A case is worse, or nothing could be judged: read the run" ;;
-            *) state=error; say="The evals did not finish: nothing was judged" ;;
+            failure) state=failure; say="A case is worse: change the text, a re-run keeps this result" ;;
+            *) state=error; say="NOT JUDGED: read the run, then run it again" ;;
           esac
+          [ -z "$PAIR" ] || say="$say [$PAIR]"
           gh api "repos/$REPOSITORY/statuses/$HEAD" -X POST -f state="$state" -f context=evals/method -f description="$say" -f target_url="$RUN" > /dev/null

@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { CASES, MAX_USD, RUNS, TOKEN, caseNames, evalArgs, judge, methodOf, prepare, run, stagePlugin } from '../../.github/scripts/skills-eval.js';
+import { CASES, DROP, JUDGE, MAX_USD, MODEL, RUNS, TOKEN, caseNames, compare, evalArgs, judge, known, methodOf, run, stagePlugin } from '../../.github/scripts/skills-eval.js';
 import { ROOT, read } from '../helpers/method-home.js';
 import { onPath } from '../../src/lib/onpath.js';
 
@@ -30,7 +30,7 @@ describe('the workflow', () => {
 
   test('each job has one permission, and none that writes holds the token', () => {
     const of = (/** @type {string} */ job) => [...job.matchAll(/permissions:\n((?: {6}.*\n)+)/g)].map((m) => m[1]);
-    assert.deepEqual([of(LOOKUP), of(EVAL_JOB), of(REPORT)], [['      actions: read\n'], ['      contents: read\n'], ['      statuses: write\n']]);
+    assert.deepEqual([of(LOOKUP), of(EVAL_JOB), of(REPORT)], [['      actions: read\n'], ['      contents: read\n      statuses: read\n'], ['      statuses: write\n']]);
     assert.doesNotMatch(REPORT, /secrets\.|environment:|- uses:/);
   });
 
@@ -94,12 +94,27 @@ describe('the workflow', () => {
     }
   });
 
-  test('only an evaluation that passed is posted as a success', () => {
-    for (const [result, state] of [['success', 'success'], ['failure', 'failure'], ['cancelled', 'error'], ['skipped', 'error']]) {
-      const said = shell(REPORT, 'echo "$@" >> "$GITHUB_OUTPUT"', { RESULT: result, HEAD: 'abc', RUN: 'u' });
+  test('only a result is posted as one, with the key of its pair; the rest was not judged', () => {
+    for (const [outcome, state] of [['same', 'success'], ['success', 'success'], ['failure', 'failure'], ['', 'error'], ['other', 'error']]) {
+      const said = shell(REPORT, 'echo "$@" >> "$GITHUB_OUTPUT"', { OUTCOME: outcome, PAIR: 'abcdef', HEAD: 'abc', RUN: 'u' });
       assert.equal(said.status, 0);
-      assert.match(said.text, new RegExp('repos/o/r/statuses/abc -X POST -f state=' + state + ' -f context=evals/method '), result);
+      const line = new RegExp('repos/o/r/statuses/abc -X POST -f state=' + state + ' -f context=evals/method -f description=(.*) \\[abcdef\\] -f target_url=u').exec(said.text);
+      assert.ok(line, outcome);
+      assert.ok((line[1] + ' [0123456789abcdef]').length <= 140, 'GitHub refuses a longer description');
+      assert.equal(/NOT JUDGED/.test(line[1]), state === 'error');
     }
+    const cut = shell(REPORT, 'echo "$@" >> "$GITHUB_OUTPUT"', { OUTCOME: '', PAIR: '', HEAD: 'abc', RUN: 'u' });
+    assert.match(cut.text, /state=error .*run it again -f target_url/);
+  });
+
+  test('nothing is installed and no model is called when compare already has the outcome', () => {
+    const [, , first, install, cases] = steps(EVAL_JOB);
+    assert.match(first, /^id: compare\n[\s\S]*skills-eval\.js compare /);
+    for (const [step, command] of [[install, 'install'], [cases, 'run']]) {
+      assert.match(step, /\n {8}if: steps\.compare\.outputs\.outcome == ''\n/);
+      assert.ok(step.includes('skills-eval.js ' + command + ' '));
+    }
+    assert.match(EVAL_JOB, /outcome: \$\{\{ steps\.run\.outputs\.outcome \|\| steps\.compare\.outputs\.outcome \}\}/);
   });
 
   test('it is not required while a skip would count as passed', () => {
@@ -170,28 +185,35 @@ describe('the cases', () => {
 });
 
 /** @typedef {import('../../.github/scripts/skills-eval.js').Doc} Doc */
-const plan = { version: '1.2.3', bin: '', cases: ['a', 'b'], same: false };
+const plan = { version: '1.2.3', pair: 'p', cases: ['a', 'b'], same: false };
 /** @param {Record<string, number>} scores @returns {Doc} */
 const doc = (scores) => ({ partial: false, costUsd: 1.5, cases: Object.entries(scores).map(([name, score]) => ({ name, aggregates: { score }, arms: { with: Array.from({ length: RUNS }, () => ({ error: null })) } })) });
 
 describe('the comparison', () => {
-  test('worse is more than one run of a case; less is printed and passes', () => {
+  test('the sample and the limit are the ones of ADR-0062: six runs, and a loss of more than a third', () => {
+    assert.deepEqual([RUNS, DROP], [6, 1 / 3]);
+  });
+
+  test('worse is a loss of more than the limit; less is printed and passes', () => {
     const at = (/** @type {number} */ a) => judge(plan, doc({ a, b: 1 }), doc({ a: 1, b: 1 }));
     assert.equal(at(1).code, 0);
-    assert.equal(at(2 / 3).code, 0);
-    assert.match(at(2 / 3).lines.join('\n'), /^lower a: 1\.00 -> 0\.67 \(within one run\)$/m);
-    assert.equal(at(0.6).code, 1);
-    assert.match(at(0.6).lines.join('\n'), /^WORSE a[\s\S]*::error::skills-eval: 1 of 2 cases are worse/m);
+    assert.equal(at(4 / 6).code, 0, 'two of six runs');
+    assert.match(at(4 / 6).lines.join('\n'), /^lower a: 1\.00 -> 0\.67 \(within the limit\)$/m);
+    assert.equal(at(3 / 6).code, 1, 'three of six runs');
+    assert.match(at(3 / 6).lines.join('\n'), /^WORSE a[\s\S]*::error::skills-eval: 1 of 2 cases are worse/m);
     // The mean hides it: one case better, one worse.
     assert.equal(judge(plan, doc({ a: 0, b: 1 }), doc({ a: 1, b: 0 })).code, 1);
     assert.match(judge(plan, doc({ a: 0, b: 1 }), doc({ a: 0, b: 1 })).lines.join('\n'), /^dead {2}a/m);
   });
 
-  test('the same method on both sides is not compared, and says so', () => {
-    const r = judge({ ...plan, same: true }, doc({ a: 0, b: 1 }), null);
-    assert.equal(r.code, 0);
-    assert.match(r.lines.join('\n'), /nothing was compared/);
-    assert.doesNotMatch(r.lines.join('\n'), /PASS/);
+  test('a pair keeps its result: a failure wins, and what was not judged or not posted by a workflow is no result', () => {
+    const by = (/** @type {string} */ state, /** @type {object} */ more = {}) => ({ context: 'evals/method', state, description: 'x [k1]', target_url: 'u-' + state, creator: { login: 'github-actions[bot]' }, ...more });
+    assert.equal(known('k1', []), null);
+    assert.deepEqual(known('k1', [by('success')]), { state: 'success', url: 'u-success' });
+    assert.deepEqual(known('k1', [by('success'), by('failure')]), { state: 'failure', url: 'u-failure' });
+    assert.equal(known('k2', [by('failure')]), null, 'another pair');
+    for (const no of [by('error'), by('pending'), by('success', { creator: { login: 'someone' } }), by('success', { creator: null }),
+      by('success', { context: 'other' }), by('success', { description: null })]) assert.equal(known('k1', [no]), null, JSON.stringify(no));
   });
 
   test('a run that is missing, cut short or ended on an error is never judged', () => {
@@ -207,7 +229,7 @@ describe('the comparison', () => {
       faults.push([what, d]);
     }
     for (const [what, bad] of faults) {
-      for (const r of [judge(plan, bad, good), judge(plan, good, bad), judge({ ...plan, same: true }, bad, null)]) {
+      for (const r of [judge(plan, bad, good), judge(plan, good, bad)]) {
         assert.equal(r.code, 3, what);
         assert.match(r.lines.join('\n'), /NOT JUDGED/, what);
         assert.doesNotMatch(r.lines.join('\n'), /SECRET TEXT|WORSE|PASS/, what);
@@ -216,7 +238,7 @@ describe('the comparison', () => {
   });
 });
 
-describe('prepare and run, with a stand-in for Claude Code', () => {
+describe('compare and run, with a stand-in for Claude Code', () => {
   const git = onPath('git', process.env);
   /** @param {string} body @param {string} [fields] */
   const skillText = (body, fields = '') => '---\nname: "x"\ndescription: "A skill."\nuser-invocable: false\npurpose: "p"\n' + fields + '---\n\n' + body + '\n';
@@ -249,6 +271,18 @@ describe('prepare and run, with a stand-in for Claude Code', () => {
     fs.writeFileSync(path.join(cases, CASES, 'a', 'prompt.md'), 'PROMPT\n');
     return { root: cases, repo: root, base, head: g('rev-parse', 'HEAD') };
   }
+  /** A commit on top of another that gives the skill this text. @param {{ repo: string }} r @param {string} on @param {string} body */
+  function commitOn({ repo }, on, body) {
+    const g = (/** @type {string[]} */ ...a) => {
+      const p = spawnSync(/** @type {string} */ (git), ['-C', repo, '-c', 'user.name=t', '-c', 'user.email=t@localhost', '-c', 'commit.gpgsign=false', ...a], { encoding: 'utf8' });
+      assert.equal(p.status, 0, p.stderr);
+      return p.stdout.trim();
+    };
+    g('checkout', '-q', '--detach', on);
+    fs.writeFileSync(path.join(repo, 'method/skills/x/SKILL.md'), skillText(body));
+    g('commit', '-qam', body);
+    return g('rev-parse', 'HEAD');
+  }
   /** A stand-in that scores a plugin by its skill's text and records its environment. @param {string} name @param {string} extra */
   function standIn(name, extra = '') {
     const bin = path.join(work, name);
@@ -258,7 +292,7 @@ const text = fs.readFileSync(path.join(a[2], 'skills/x/SKILL.md'), 'utf8').trim(
 fs.writeFileSync(${JSON.stringify(path.join(work, 'seen'))}, JSON.stringify({ env: process.env, a, evals: fs.readdirSync(path.join(a[2], 'evals')) }));
 console.log('PROMPT'); console.error('ANSWER');
 ${extra}
-fs.writeFileSync(a[a.indexOf('--json') + 1], JSON.stringify({ costUsd: 1, cases: [{ name: 'a', aggregates: { score: text === 'one' ? 1 : 0 }, arms: { with: [{}, {}, {}] } }] }));
+fs.writeFileSync(a[a.indexOf('--json') + 1], JSON.stringify({ costUsd: 1, cases: [{ name: 'a', aggregates: { score: text === 'one' ? 1 : 0 }, arms: { with: Array(${RUNS}).fill({}) } }] }));
 `, { mode: 0o755 });
     return bin;
   }
@@ -277,19 +311,33 @@ fs.writeFileSync(a[a.indexOf('--json') + 1], JSON.stringify({ costUsd: 1, cases:
     }
   }
 
-  test('a worse head is red, the same head is not compared, and the log carries no prompt, answer or token', { skip: !git }, () => {
-    for (const change of [true, false]) {
-      const { root, repo, base, head } = repository('repo-' + change, change);
-      const dir = path.join(work, 'work-' + change);
-      const p = prepare({ root, repo, work: dir, head, base, install: () => ({ version: '1.2.3', bin: standIn('claude-' + change) }) });
-      assert.deepEqual([p.same, p.cases], [!change, ['a']]);
+  /** compare, then the installed stand-in in the plan. @param {{ root: string, repo: string, base: string, head: string }} r @param {string} dir @param {string} bin */
+  function staged({ root, repo, base, head }, dir, bin) {
+    const p = compare({ root, repo, work: dir, head, base, version: '1.2.3' });
+    fs.writeFileSync(path.join(dir, 'plan.json'), JSON.stringify({ ...p, bin }));
+    return p;
+  }
+
+  test('a worse head is red, a better one is not, and the log carries no prompt, answer or token', { skip: !git }, () => {
+    const made = repository('repo-worse', true);
+    for (const worse of [true, false]) {
+      const dir = path.join(work, 'work-' + worse);
+      const p = staged(made, dir, standIn('claude-' + worse));
+      assert.deepEqual([p.same, p.cases], [false, ['a']]);
       assert.match(fs.readFileSync(path.join(dir, 'base/skills/x/SKILL.md'), 'utf8'), /^---\n[\s\S]*\n---\n\none\n$/);
+      if (!worse) {
+        fs.renameSync(path.join(dir, 'base'), path.join(dir, 'was'));
+        fs.renameSync(path.join(dir, 'head'), path.join(dir, 'base'));
+        fs.renameSync(path.join(dir, 'was'), path.join(dir, 'head'));
+      }
+      const out = path.join(dir, 'output');
       // The command itself, so that whatever Claude Code prints through it is seen too.
       const ran = spawnSync(process.execPath, [path.join(ROOT, '.github/scripts/skills-eval.js'), 'run', '--work=' + dir],
-        { env: { PATH: process.env.PATH ?? '', [TOKEN]: 'the-token-value', OTHER: 'x' }, encoding: 'utf8' });
+        { env: { PATH: process.env.PATH ?? '', [TOKEN]: 'the-token-value', OTHER: 'x', GITHUB_OUTPUT: out }, encoding: 'utf8' });
       const log = ran.stdout + ran.stderr;
-      assert.equal(ran.status, change ? 1 : 0, log);
-      assert.match(log, change ? /^WORSE a: 1\.00 -> 0\.00$/m : /nothing was compared/);
+      assert.equal(ran.status, worse ? 1 : 0, log);
+      assert.match(log, worse ? /^WORSE a: 1\.00 -> 0\.00$/m : /^ok {4}a: 0\.00 -> 1\.00$/m);
+      assert.equal(fs.readFileSync(out, 'utf8'), 'outcome=' + (worse ? 'failure' : 'success') + '\n');
       assert.doesNotMatch(log, /PROMPT|ANSWER|the-token-value/);
       const seen = JSON.parse(fs.readFileSync(path.join(work, 'seen'), 'utf8'));
       assert.deepEqual(Object.keys(seen.env).filter((k) => !/^(?:__|LC_|PWD|SHLVL|_$)/.test(k)).sort(),
@@ -298,27 +346,84 @@ fs.writeFileSync(a[a.indexOf('--json') + 1], JSON.stringify({ costUsd: 1, cases:
     }
   });
 
+  test('a pull request that changes no skill or agent is the same, also when its base moved', { skip: !git }, () => {
+    const r = repository('repo-same', false);
+    const first = compare({ ...r, work: path.join(work, 'same-1'), version: '1.2.3' });
+    assert.deepEqual([first.same, first.pair], [true, '']);
+    const g = (/** @type {string[]} */ ...a) => spawnSync(/** @type {string} */ (git), ['-C', r.repo, '-c', 'user.name=t', '-c', 'user.email=t@localhost', '-c', 'commit.gpgsign=false', ...a], { encoding: 'utf8' });
+    g('checkout', '-q', '--detach', r.base);
+    fs.writeFileSync(path.join(r.repo, 'method/skills/x/SKILL.md'), skillText('three'));
+    assert.equal(g('commit', '-qam', 'the base moves').status, 0);
+    const moved = g('rev-parse', 'HEAD').stdout.trim();
+    const second = compare({ ...r, base: moved, work: path.join(work, 'same-2'), version: '1.2.3' });
+    assert.equal(second.same, true);
+  });
+
+  test('what main does not admit yet stops the pull request that brings it, never a later one that leaves it alone', { skip: !git }, () => {
+    const r = repository('repo-later', false, (put) => { put('method/skills/x/run.sh', 'env\n'); put('method/skills/z/SKILL.md', skillText('z', 'newkey: x\n')); });
+    const at = (/** @type {string} */ name, /** @type {string} */ base, /** @type {string} */ head) => compare({ ...r, base, head, work: path.join(work, name), version: '1' });
+    assert.throws(() => at('later-1', r.base, r.head), /^Error: head: /);
+    fs.writeFileSync(path.join(r.repo, 'README.md'), 'docs\n');
+    const g = (/** @type {string[]} */ ...a) => spawnSync(/** @type {string} */ (git), ['-C', r.repo, '-c', 'user.name=t', '-c', 'user.email=t@localhost', '-c', 'commit.gpgsign=false', ...a], { encoding: 'utf8' });
+    g('add', '-A');
+    assert.equal(g('commit', '-qm', 'docs only').status, 0);
+    assert.equal(at('later-2', r.head, g('rev-parse', 'HEAD').stdout.trim()).same, true);
+  });
+
+  test('the key of a pair changes with a text, a case and the version, and with nothing else', { skip: !git }, () => {
+    const r = repository('repo-pair', true);
+    let n = 0;
+    const key = (/** @type {object} */ more = {}) => compare({ ...r, work: path.join(work, 'pair-' + n++), version: '1.2.3', ...more }).pair;
+    const one = key();
+    assert.match(one, /^[0-9a-f]{16}$/);
+    assert.equal(key(), one);
+    assert.notEqual(key({ version: '1.2.4' }), one);
+    assert.equal(key({ head: r.base }), '');
+    // A third version of the skill, on top of head: against base only the head's text differs, against head both texts do.
+    const later = commitOn(r, r.head, 'three');
+    const other = key({ head: later });
+    assert.notEqual(other, one, "the head's text");
+    assert.notEqual(key({ base: r.head, head: later }), other, "the base's text alone");
+    fs.writeFileSync(path.join(r.root, CASES, 'a', 'prompt.md'), 'ANOTHER\n');
+    assert.notEqual(key(), one);
+  });
+
+  test('a changed skill is compared with the merge base, not with what others merged since', { skip: !git }, () => {
+    const r = repository('repo-moved', true);
+    const dir = path.join(work, 'moved');
+    assert.equal(compare({ ...r, base: commitOn(r, r.base, 'three'), work: dir, version: '1.2.3' }).same, false);
+    assert.match(fs.readFileSync(path.join(dir, 'base/skills/x/SKILL.md'), 'utf8'), /\n\none\n$/);
+    assert.match(fs.readFileSync(path.join(dir, 'head/skills/x/SKILL.md'), 'utf8'), /\n\ntwo\n$/);
+  });
+
   test('without the token nothing runs, and a failed Claude Code is not a verdict', { skip: !git }, () => {
-    const { root, repo, base, head } = repository('repo-fail', true);
     const dir = path.join(work, 'work-fail');
-    prepare({ root, repo, work: dir, head, base, install: () => ({ version: '1.2.3', bin: standIn('claude-fail', 'process.exit(1);') }) });
+    staged(repository('repo-fail', true), dir, standIn('claude-fail', 'process.exit(1);'));
     assert.throws(() => go(dir, undefined), /is not set, so nothing ran/);
     const { code, log } = go(dir, 't');
     assert.equal(code, 3, log);
     assert.match(log, /NOT JUDGED/);
+    // The command writes no outcome, so the workflow posts an error and not a failure, which would be final.
+    const out = path.join(work, 'fail-output');
+    fs.writeFileSync(out, '');
+    const again = path.join(work, 'work-fail-command');
+    staged(repository('repo-fail-command', true), again, standIn('claude-fail-command', 'process.exit(1);'));
+    const p = spawnSync(process.execPath, [path.join(ROOT, '.github/scripts/skills-eval.js'), 'run', '--work=' + again],
+      { env: { PATH: process.env.PATH ?? '', [TOKEN]: 't', GITHUB_OUTPUT: out }, encoding: 'utf8' });
+    assert.equal(p.status, 3, p.stdout + p.stderr);
+    assert.equal(fs.readFileSync(out, 'utf8'), '');
   });
 
-  test('the install step refuses to hold the token, and a base that is not a commit', () => {
-    const before = process.env[TOKEN];
-    const install = () => assert.fail('not reached');
-    try {
-      process.env[TOKEN] = 't';
-      assert.throws(() => prepare({ root: ROOT, work: path.join(work, 'n'), head: 'a'.repeat(40), base: 'a'.repeat(40), install }), /must not hold/);
-    } finally {
-      if (before === undefined) delete process.env[TOKEN];
-      else process.env[TOKEN] = before;
+  test('compare and install refuse to hold the token, and a version is a full commit', () => {
+    for (const command of ['compare', 'install']) {
+      const p = spawnSync(process.execPath, [path.join(ROOT, '.github/scripts/skills-eval.js'), command, '--work=' + path.join(work, 'n')],
+        { env: { PATH: process.env.PATH ?? '', [TOKEN]: 't' }, encoding: 'utf8' });
+      assert.equal(p.status, 3);
+      assert.match(p.stdout, /must not hold/);
     }
-    assert.throws(() => prepare({ root: ROOT, work: path.join(work, 'n'), head: 'a'.repeat(40), base: '--output=x', install }), /could not be read|full commit/);
+    for (const [head, base] of [['a'.repeat(40), '--output=x'], ['--output=x', 'a'.repeat(40)]]) {
+      assert.throws(() => compare({ root: ROOT, work: path.join(work, 'n'), head, base, version: '1' }), /full commit/);
+    }
     assert.throws(() => methodOf(String(git), ROOT, '--output=x'), /full commit/);
   });
 
@@ -344,14 +449,14 @@ fs.writeFileSync(a[a.indexOf('--json') + 1], JSON.stringify({ costUsd: 1, cases:
     ];
     faults.forEach(([what, more, says], i) => {
       const { root, repo, base, head } = repository('refused-' + i, false, more);
-      assert.throws(() => prepare({ root, repo, work: path.join(work, 'refused-work-' + i), head, base, install: () => assert.fail('installed: ' + what) }), (e) => {
+      assert.throws(() => compare({ root, repo, work: path.join(work, 'refused-work-' + i), head, base, version: '1' }), (e) => {
         assert.match(/** @type {Error} */ (e).message, /^head: /, what);
         assert.match(/** @type {Error} */ (e).message, says, what);
         return true;
       });
     });
     const { root, repo, base, head } = repository('admitted', false, (put) => put('method/skills/x/notes.md', 'more\n'));
-    prepare({ root, repo, work: path.join(work, 'admitted-work'), head, base, install: () => ({ version: '1', bin: '' }) });
+    compare({ root, repo, work: path.join(work, 'admitted-work'), head, base, version: '1' });
     assert.equal(fs.readFileSync(path.join(work, 'admitted-work/head/skills/x/notes.md'), 'utf8'), 'more\n');
   });
 
@@ -368,6 +473,7 @@ fs.writeFileSync(a[a.indexOf('--json') + 1], JSON.stringify({ costUsd: 1, cases:
     for (const o of ['--no-publish', '--trust-plugin']) assert.ok(a.includes(o), o);
     assert.equal(a[a.indexOf('--max-cost-usd') + 1], String(MAX_USD));
     assert.equal(a[a.indexOf('--runs') + 1], String(RUNS));
+    assert.deepEqual([a[a.indexOf('--model') + 1], a[a.indexOf('--judge-model') + 1]], [MODEL, JUDGE]);
     for (const o of ['--publish-report', '--allow-tools', '--scaffold']) assert.ok(!a.includes(o), o);
   });
 });

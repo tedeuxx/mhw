@@ -54,7 +54,8 @@ relative link names a file inside the repository and every backticked `/name` na
 reason, in `.github/skills-structural-allowance.json`), and the in-memory render carries each source's
 body unchanged. It is structural only: it does not show that a skill triggers or helps. A new
 link or `/name` that does not resolve fails it; fix the reference, or declare it there with a reason.
-The `native-validation` job also runs the latest Claude Code's own validation over these files.
+The `native-validation` job also runs the latest Claude Code's own validation over these files, and `plugin-install` installs
+the plugin that carries them from this repository's marketplace.
 
 **`test/method/harness-text.test.js` holds the wording** of every Markdown file here and under `global/`, and of the root `AGENTS.md`, from the record
 `test/method/harness-text.json`: no history and no citation, a size ceiling whose named exceptions only shrink, no pointer to a skill, agent or heading
@@ -64,7 +65,7 @@ same pull request: the check then shows the change, and it needs the owner's go.
 read: a heading not written as `#` at the start of its line, an HTML element, and a comment that the record does not list. It catches drift, not somebody
 determined to get round it: a rule still written and contradicted elsewhere passes.
 
-**The behaviour evals are `test/evals`**, run by the `skills-eval` workflow from the default branch's copy. They need the environment `skills-eval` with its token; without it they do not run.
+**The behaviour evals are `test/evals`**, run by the `skills-eval` workflow from the default branch's copy when a pull request changes a skill or an agent (until a release carries that limit to `main`, on every pull request). Without the environment `skills-eval` and its token they do not run.
 
 The method carries **no hooks**. Edit the source here, never a rendered file; the next install
 overwrites a rendered file and `check` reports the difference as `DRIFT`.
