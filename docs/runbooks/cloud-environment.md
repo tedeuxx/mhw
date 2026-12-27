@@ -113,7 +113,7 @@ What each part of the full block does:
 
 ### An environment whose script still asks for `>=11.x`
 
-It takes the newest release by itself at its next rebuild (v12 today, v13 once it is released), because the range has no upper bound. What it meets then:
+It takes the newest release by itself at its next rebuild (v13.0.0 since 2026-12-26), because the range has no upper bound. What it meets then:
 
 - `install --yes --method` keeps working: v12 brings the method on every install and ignores the option, with one line.
 - **A line with `--project=` or `--overlay=` is refused**, and under `set -e` the setup stops there. Remove the option while
@@ -121,14 +121,15 @@ It takes the newest release by itself at its next rebuild (v12 today, v13 once i
   `WORKSTATION_OVERLAY=none` before `npx` on that line. A project's own agents and skills go in its `.claude/`.
 - ~~Once v12.0.0 is released, replace the script with the block above. **Not before**: a changed script runs at the next
   session, and `>=12.0.0` then finds no release and fails. Until then keep the v11 floor, with `--method`.~~ *(Amended
-  2026-12-26:)* replace the script with the block above, now that v13.0.0 is released. The changed script runs
+  2026-12-26:)* v13.0.0 is released, so replace the script now: with the full block at the top of this page, or, where the account has the plugin, with
+  [the block that installs only Node.js](#with-the-accounts-plugin-the-script-installs-only-nodejs). The changed script runs
   at the next session.
 
 ### An environment whose script still names mhw
 
 `github:tedeuxx/mhw#semver:>=12.1.0` has no upper bound, so its next rebuild takes phw, released as v13.0.0 on 2026-12-26: GitHub sends the old
-repository name to the new one (vendor's documentation, not measured). The script's link to `$N/bin/mhw` then finds the alias, so `mhw`
-works and `phw` is not on the session PATH. Replace the script with the block above.
+repository name to the new one (vendor's documentation; on 2026-12-26 npm resolved that line to v13.0.0, with no environment rebuilt). The script's link to `$N/bin/mhw` then finds the alias, so `mhw`
+works and `phw` is not on the session PATH. Replace the script with one of the two blocks named just above.
 
 ### The release it takes
 

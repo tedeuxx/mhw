@@ -224,8 +224,9 @@ Each is raised one at a time, when a slice reaches it.
    Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)).
 50. ~~**Ratify the 2026-12-24 amendment of [ADR-0062](0062-the-model-graded-skills-eval-runs-locally-before-the-release-candidate.md),
    *CI runs it on every pull request, and a worse skill blocks***, `--trust-plugin` for this repository's own suite included~~
-   Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)). **Still his:** make the environment
-   `skills-eval`, limited to the branch `main`, and store the secret `CLAUDE_CODE_OAUTH_TOKEN` in it, never as a repository secret; the evals do not run before it.
+   Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)). ~~**Still his:** make the environment
+   `skills-eval`, limited to the branch `main`, and store the secret `CLAUDE_CODE_OAUTH_TOKEN` in it, never as a repository secret; the evals do not run before it.~~
+   Done 2026-12-26 ([the first comparison of a release candidate](https://github.com/tedeuxx/phw/actions/runs/52024971117)).
 51. ~~**Ratify the 2026-12-24 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md),
    *every install brings the method, and the project target is removed***~~
    Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)).

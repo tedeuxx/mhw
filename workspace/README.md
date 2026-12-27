@@ -286,7 +286,7 @@ docker (`CONTAINER_RUNTIME`).
    last amendment, #758; the full step is in this file's git history):* CI runs the behaviour evals on every pull request once its tests pass, in the default branch's
    `skills-eval` workflow, and posts `evals/method`, red when a case is worse than the version in force. **Until the owner makes the environment
    `skills-eval` and stores the token `CLAUDE_CODE_OAUTH_TOKEN` in it, nothing is evaluated**: `skills-eval` is skipped, and the verdict
-   says that this layer did not run. *(It exists since 2026-12-26: [the first comparison of a release
+   says that this layer did not run. *(Both exist since 2026-12-26: [the first comparison of a release
    candidate](https://github.com/tedeuxx/phw/actions/runs/52024971117).)* It is not a required check. `--trust-plugin` is for that job, over this repository's
    own suite: `quality-assurance` does not pass the flag in a session. What CI runs without a token are the structural check
    `skills-structural-check` (#553), Claude Code's own validation, `native-validation` (#758, ADR-0075), and the

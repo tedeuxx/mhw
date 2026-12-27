@@ -13,7 +13,7 @@ folders, not seen in a real session of that app. *Documented*: the vendor says s
 | **Claude Code on your machine**: terminal, IDE extensions, the desktop app's Code tab | written | written; the earlier single brief was *proven* | *proven* in v12.1.0 | *proven* in v12.1.0 | *proven* in v12.1.0 |
 | **Claude Code in the cloud**: desktop app, web, phone, tablet, `claude --cloud` | written | written; the earlier single brief was *proven* | *proven* (`sudo` refused) | *proven* once (a synthetic key blocked; environment and version not confirmed) | installed; loading not measured |
 | **A claude.ai project thread**, with the install alone | does not load | does not load | do not apply ([#798](https://github.com/tedeuxx/phw/issues/798)) | does not apply | the skills load; the agents do not |
-| **A claude.ai project thread**, with [the plugin](architecture.md#where-phw-cannot-be-installed-the-plugin) | *proven* once | *proven* once, in a copy built with a profile | a hook refuses in their place: *proven* once | written | *proven* once |
+| **A claude.ai project thread**, with [the plugin](architecture.md#where-phw-cannot-be-installed-the-plugin) | *proven* twice | *proven* once, in a copy built with a profile | a hook refuses in their place: *proven* twice | written | *proven* twice |
 | **Cowork on your machine** | not known | no: Cowork does not read `~/.claude` | documented, through the managed settings | documented, through the managed settings | no: needs a plugin on the account |
 | **Cowork, remote** | no | no | no | no: needs a plugin on the account | no: needs a plugin on the account |
 | **Chat**: claude.ai, desktop, mobile | no | by hand, in the account preferences | no | no | no |
