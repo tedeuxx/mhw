@@ -188,7 +188,8 @@ run `npm uninstall -g mhw` and then the two lines above.
 
 ~~**Without a profile of your own, `phw install` applies the one of this repository's owner.** Write yours first
 ([Install phw with your own profile](docs/new-workstation.md)), or run `WORKSTATION_OVERLAY=none phw install` for the baseline alone.~~
-*(2026-12-27:)* **With no profile named, a new machine gets the baseline alone**, and so no third-party rules. Name yours with
+*(2026-12-27:)* **From v13.2.0, with no profile named, a new machine gets the baseline alone**, and so no third-party rules.
+v13.0.0 and v13.1.0 apply the owner's profile: there, always name yours or `none`. Name yours with
 `WORKSTATION_OVERLAY=DIR phw install` ([Install phw with your own profile](docs/new-workstation.md)). phw records it in the
 installed brief, so later commands keep it. `repository` in place of the folder names the owner's profile, in `overlay/`.
 
@@ -554,8 +555,7 @@ stops part-way is offered for rollback by the next `phw install`, like any other
 
 ## Install in detail
 
-New machine: start with [Install phw with your own profile](docs/new-workstation.md), so that you do not inherit the
-reference owner's.
+New machine: start with [Install phw with your own profile](docs/new-workstation.md), which adds your own profile.
 
 **With npm, from GitHub** ([ADR-0034](docs/adr/0034-npm-distribution-from-github-by-tag.md),
 [runbook](docs/runbooks/npm-install.md)). Nothing is published to the npm registry. You need Node.js ~~18~~ 26
@@ -569,7 +569,7 @@ later, and on macOS and Linux Python 3.9+ and `jq`. The package and its command 
 ([#584](https://github.com/tedeuxx/phw/issues/584), macOS and Linux):
 
 ```sh
-npx -y github:tedeuxx/phw#vX.Y.Z install   # X.Y.Z: v13.0.0 or later
+npx -y github:tedeuxx/phw#vX.Y.Z install   # X.Y.Z: v13.2.0 or later
 ```
 
 Pin the release: the bare `npx -y github:tedeuxx/phw install` takes `main`, the

@@ -117,8 +117,8 @@ What each part of the full block does:
 alone, and so none of any profile's third-party rules. An environment that relied on the earlier default has to name it.
 
 - For the owner's profile, in `overlay/`: put `WORKSTATION_OVERLAY=repository` before `npx` on that line. **First raise the
-  floor to the release that carries this change.** An earlier release refuses the word, and the setup stops there.
-- For your own folder: put it in the VM, then `WORKSTATION_OVERLAY=DIR` on that line.
+  floor to v13.2.0, the release that carries this change.** An earlier release refuses the word, and the setup stops there.
+- For your own folder: put it in the VM, then `WORKSTATION_OVERLAY=DIR` on that line. This variant is not written or tested yet.
 
 ### An environment whose script still asks for `>=11.x`
 

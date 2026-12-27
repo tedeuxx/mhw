@@ -139,8 +139,8 @@ export function resolveProfile(env, root) {
 }
 
 /** What to do about a recorded profile that cannot be used. @param {string} problem */
-export const profileRefusal = (problem) => problem + '. Put it back, name another with WORKSTATION_OVERLAY=DIR or =repository, '
-  + 'or set WORKSTATION_OVERLAY=none for no profile. Nothing was changed';
+export const profileRefusal = (problem) => problem + '. Put it back, name another with WORKSTATION_OVERLAY=DIR or =repository '
+  + '(overlay/ of this copy of phw, its owner\'s own), or set WORKSTATION_OVERLAY=none for no profile. Nothing was changed';
 
 /** What install and update say when the profile is not known. */
 export const PROFILE_UNKNOWN = 'phw finds an install on this machine and no record of the profile it was made with. '

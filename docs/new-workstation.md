@@ -7,10 +7,9 @@ phw writes in two layers. The **managed layer** holds the baseline, the same for
 adds to auto mode, if any. The **user layer** holds the rest of your profile. [How phw is built, and why](architecture.md#two-layers-what-is-common-and-what-is-yours) shows the difference
 with an example.
 
-> **Read this first.** ~~If you do not name a profile, `phw install` applies the one in this repository's `overlay/`, which
-> is its owner's: his language, his principles and what he owes to his clients. Step 3 avoids that.~~ *(2026-12-27:)* If
-> you do not name a profile, a new machine gets none: the baseline alone, with no third-party rules of yours. Step 3 names
-> yours. phw records it in the installed brief, so later installs and updates keep it.
+> **Read this first.** From v13.2.0, if you do not name a profile, a new machine gets none: the baseline alone, with no
+> third-party rules of yours. **v13.0.0 and v13.1.0 apply the profile of this repository's owner instead**, so with those never
+> install before step 3. Step 3 names yours. phw records it in the installed brief, so later installs and updates keep it.
 
 ## Before you start
 
@@ -20,8 +19,8 @@ with an example.
 
 ## 1. Get phw
 
-Pick a [release](https://github.com/tedeuxx/phw/releases), v13.0.0 or later: earlier ones do not separate the baseline
-from the profile.
+Pick a [release](https://github.com/tedeuxx/phw/releases), v13.2.0 or later: earlier ones apply the owner's profile
+to a machine that names none.
 
 If this machine has `mhw`, phw's former name, run `npm uninstall -g mhw` first: npm refuses the line below while that
 package is there (`EEXIST`). Your settings and protections stay in place.
@@ -136,6 +135,8 @@ to keep into your profile first.
 phw status
 phw check
 ```
+
+The `profile` line of `phw status` shows your folder.
 
 Then open a **new** Claude Code session, because a running one keeps its old configuration, and try three things:
 
