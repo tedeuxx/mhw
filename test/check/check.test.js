@@ -72,7 +72,7 @@ describe('the prerequisites section', { skip: process.platform === 'win32' && 'P
       assert.match(missing, /^PREREQ {2}1 required item\(s\) missing; check-only, nothing was applied$/m);
       assert.match(run('git'), /^PREREQ {2}0 required item\(s\) missing/m);
       // #798: a project thread gets one more line, the last; a regular cloud session gets none.
-      assert.match(run('git', { CLAUDE_CODE_REMOTE: 'true', CLAUDE_CODE_PROJECTS_SESSION: '1' }), /\nTHREAD {2}a claude\.ai project thread does not apply [^\n]*\n$/);
+      assert.match(run('git', { CLAUDE_CODE_REMOTE: 'true', CLAUDE_CODE_PROJECTS_SESSION: '1' }), /\nTHREAD {2}of an install, a claude\.ai project thread loads only the skills[^\n]*\n$/);
       assert.ok(!run('git', { CLAUDE_CODE_REMOTE: 'true' }).includes('THREAD  '));
     } finally {
       h.cleanup();

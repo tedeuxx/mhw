@@ -38,8 +38,8 @@ export function projectThread(env) {
 }
 
 /** What status and check say there, because installed is not applied in that kind of session (#798). */
-export const THREAD_NOTE = 'a claude.ai project thread does not apply an installed brief, deny list, hooks or agents; '
-  + 'what protects it is phw\'s plugin, when the claude.ai account has it';
+export const THREAD_NOTE = 'of an install, a claude.ai project thread loads only the skills, not the brief, deny list, '
+  + 'hooks or agents, and installing again does not change that; what protects it is phw\'s plugin, when the claude.ai account has it';
 
 /**
  * True when this process runs as root (POSIX uid 0). Windows has no uid: never root here.
