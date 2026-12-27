@@ -1,6 +1,6 @@
 # ADR-0082: A merge that publishes to production waits for the owner
 
-- **Status:** proposed; it becomes accepted with the owner's own comment on the pull request that carries it
+- **Status:** accepted (the owner's [approval on PR 813](https://github.com/tedeuxx/phw/pull/813#issuecomment-8107938510), 2026-12-27)
 - **Deciders:** the owner; written by Claude
 - **Date:** 2026-12-26
 - **Amends:** [ADR-0015](0015-master-of-first-principles-ethical-locks-on-own-aims.md), on a low-risk PROD deployment, and the merge contract

@@ -1986,9 +1986,9 @@ told to.
 ## Amendment 2026-12-26: in this repository the gate decides two holds itself
 
 [ADR-0080](0080-the-gate-decides-releases-and-lens-escalations-in-this-repository.md) amends the merge contract recorded here, for this
-repository only. Its own status says whether it is in force.
+repository only. It is in force once a release carries it to `main`.
 
 ## Amendment 2026-12-26: a merge that publishes to production waits for the owner
 
 [ADR-0082](0082-a-merge-that-publishes-to-production-waits-for-the-owner.md) amends the same contract, for every repository: a merge that publishes to production waits
-for the owner. Its own status says whether it is in force.
+for the owner. It is in force once a release carries it to `main`.

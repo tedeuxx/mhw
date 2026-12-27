@@ -4,7 +4,7 @@ name: "github"
 description: "Branch, open, classify and merge a pull request: the merge-authority contract (who merges, the verdicts, the holds), the release candidate's risk rule, and the merge itself. Use when branching, opening, classifying or merging a PR, or writing or reading a gate verdict. Not for what follows a merge (see post-merge), releases (see versioning), or the merge criteria (see definition-of-done)."
 user-invocable: false
 metadata:
-  purpose: "hold the path a change takes into the trunk and who executes each merge, so every change reaches main through a reviewed pull request, lands as a real merge commit, and waits for the owner only when the written risk rule says so"
+  purpose: "hold the path a change takes into the trunk and who executes each merge, so every change reaches main through a reviewed pull request, lands as a real merge commit, and waits for the owner only when a hold or a criterion says so"
 ---
 
 The phw plugin loaded this skill: dispatch an agent that it names as `phw:<name>`.
