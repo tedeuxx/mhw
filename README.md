@@ -121,7 +121,7 @@ The steps:
    "Is the phw plugin loaded here, and are its protections full or reduced?" I tell you the answer.
    Full: it works. Reduced: no working Node.js was found there, so only the usual forms of the refused commands are
    stopped, prompts and pushes are not checked, and connectors do not ask first. I can use it knowing that. Node.js 26 in
-   the cloud environment may help: https://github.com/tedeuxx/phw/blob/main/docs/runbooks/cloud-environment.md
+   the cloud environment may help.
    If it does not know phw: go back to step 4.
 7. If it works, tell me to type /phw:welcome in that session, to learn the commands.
 
@@ -188,7 +188,7 @@ run `npm uninstall -g mhw` and then the two lines above.
 ([Install phw with your own profile](docs/new-workstation.md)), or run `WORKSTATION_OVERLAY=none phw install` for the baseline alone.
 
 **For claude.ai project threads, add phw's plugin to your account instead** (from v13.0.0). An install on
-your machine does not reach them, and of one made by the cloud environment only the skills do, not the rules or the protections.
+your machine does not reach threads in the cloud, and of one made by the cloud environment only the skills do, not the rules or the protections.
 [The dev prompt](#dev-the-prompt) guides you, and the steps are in [Where phw cannot be installed](docs/architecture.md#where-phw-cannot-be-installed-the-plugin).
 
 Replace `vX.Y.Z` with a [release](https://github.com/tedeuxx/phw/releases). Add `--no-admin` to install your user settings only, with no password. On macOS and
