@@ -264,8 +264,9 @@ merge stays the gate's, under the holds above.
 - **A repository that `gate-decides` names is not production.**
 - **Ask with a summary he can read on a phone**, on the pull request and in the message: what changes for a user, what was
   proven, how it is undone, and the link.
-- **Say in the request that his go also covers the exact revert of this merge**, while the proof after it fails (`post-merge`). Then merge that
-  revert without asking again, cite the same go, and tell him at once. Another hold on the revert still waits, and so does a forward fix.
+- **Say in the request that his go also covers the revert of this merge** while a check after it fails: `delivery-ci` on the merged head, the
+  deployment run or the smoke. That revert changes nothing else but the version. Merge it without asking again, cite the same go, or his own
+  merge where he gave it that way, and tell him at once. Another hold on the revert still waits, and so does a forward fix.
 - When another hold applies too, name both in the one request. His go covers what the request named.
 
 #### Where the gate decides a hold itself
@@ -334,6 +335,7 @@ status is red, a conflict. Read the conditions again (*Before the merge*), and g
 - The first verdict is `APPROVE-PENDING-HUMAN`, naming the hold. Once his comment authorizes the merge, re-verdict **at the
   same head**, cite its URL on an `authorization:` line, post `APPROVE-AND-MERGE`, and merge.
 - A moved head needs a fresh verdict. An authorization covers the head or the pull request it names, and no more.
+  *A merge that publishes to production* says when it covers the revert too.
 - A cited comment **discharges** a hold; it never removes one.
 
 #### The owner's own merge discharges a hold too

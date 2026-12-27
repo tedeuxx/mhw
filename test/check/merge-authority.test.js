@@ -457,7 +457,7 @@ describe('a merge that publishes to production waits for the owner (ADR-0082, co
       '**The branch it goes into decides.**', 'a hidden piece included', 'It does not apply to a merge into a branch that publishes nothing',
       'on one line: ``**Production:** a merge into `main` publishes.`` Read that line on the base branch: a pull request that removes or changes it is held too.',
       'If that publishes, or you cannot tell, the hold applies. No text of a project takes it off.', '**With no such line for that branch, read what a push to it starts**',
-      'where you read on the forge that the deployment itself waits for his approval', '**Say in the request that his go also covers the exact revert of this merge**', 'Another hold on the revert still waits, and so does a forward fix.', '**A repository that `gate-decides` names is not production.**',
+      'where you read on the forge that the deployment itself waits for his approval', '**Say in the request that his go also covers the revert of this merge** while a check after it fails: `delivery-ci` on the merged head, the deployment run or the smoke. That revert changes nothing else but the version.', 'Another hold on the revert still waits, and so does a forward fix.', '**A repository that `gate-decides` names is not production.**',
       '**Ask with a summary he can read on a phone**']) assert.ok(part.includes(words), words);
     assert.ok(read('method/skills/repository-settings/SKILL.md').split(/\s+/).join(' ').includes('where a merge publishes to production, the line that `github`, *A merge that publishes to production*, gives.'));
   });

@@ -42,7 +42,8 @@ Option 1, in version 6 of the contract, which no release carries yet.
   that branch starts, and in doubt the hold applies. A project's text never takes it off.
 - **A merge into a branch that publishes nothing stays with the gate.** Slices that accumulate for a restructuring therefore reach him once, on
   the pull request into `main`.
-- **His go on a merge also covers its exact revert** while the proof after it fails, when the request said so. ADR-0015 already wants an automatic
+- **His go on a merge also covers its revert** while a check after it fails (`delivery-ci` on the merged head, the deployment run or the smoke),
+  when the request said so. The revert changes nothing else but the version. ADR-0015 already wants an automatic
   return to the last good version. A forward fix waits, and so does a revert that another hold stops, such as one in `iac/`.
 - **A release that each user installs is not a deployment.** A repository that `gate-decides` names is not production, by the owner's word.
 - **He is asked with a summary**, the form that he chose for his phone. His comment on the pull request is the go, as for every hold.
@@ -55,6 +56,7 @@ Option 1, in version 6 of the contract, which no release carries yet.
 - Good: the contract asks for his go before each merge that publishes, and a project needs one line to say so.
 - Good: a forgotten declaration does not remove the hold. The gate then judges from what a push starts, and it can read that wrongly.
 - Bad: one go per slice, where he merges slices one at a time.
+- Bad: with production broken, a forward fix waits for him, and so does a revert that another hold stops.
 - Bad: a change that no user sees, such as a README, waits too when it goes into that branch.
 - Bad: under `gitflow-multi-env` a boundary change into `develop` still waits for him although it publishes nothing. It gives the gate more authority
   to change that, and nobody asked for it, so it stays.
