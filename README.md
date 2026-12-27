@@ -62,7 +62,8 @@ shows it) or *enforced* (it refused or cleaned a real input).
 - **Today: a developer who works with agentic command-line tools**: Claude Code, on macOS or Linux, and on Windows with fewer controls (the user-level brief, deny floor, model pins, allow list and
   method only). Windows means WSL, which is Linux, or Git Bash, with the user layer and no
   fixed-pattern prompt check ([#606](https://github.com/tedeuxx/phw/issues/606)). Most of this page is written for you.
-- **Next, required and not built: the basic package, for Claude Cowork**, on your machine and remote, for people who do not write software. Until then,
+- **Next, required and not published: the basic package, for Claude Cowork**, on your machine and remote, for people who do not write software. Its
+  [first lesson](plugins/phw-basic/README.md) is written, and nobody can add it yet. Until then,
   [the basic prompt](#basic-the-prompt) sets up Claude itself. [What works in each app](docs/apps.md)
   says what is known today.
 
@@ -78,7 +79,7 @@ guides you, one step at a time and in your language. It cannot click for you: a 
 | **Choose it if** | you write software with Claude in the cloud, in project threads or from your phone | you write software with Claude Code on your own computer | you work with e-mail, calendar, documents and spreadsheets, and do not write software |
 | **What you get** | the working method (agents and skills), and hooks that refuse listed commands, such as a forced push. They are written to ask before a listed connector tool sends, shares or deletes: that part is not measured in a thread | the same method, with stronger protections: Claude Code's own rules, in a layer that an agent cannot change on macOS and Linux | today, Claude set up for your work: your mail and files connected, and your preferences written |
 | **What it costs you** | a few clicks, then a text to paste in your settings | a terminal, Node.js 26, git and your administrator password. `--no-admin` needs no password and protects less | a few clicks, then a text to paste in your settings |
-| **What it does not do** | a chat ignores hooks and agents, except in the new unified Claude, which the vendor is releasing in stages ([vendor](https://claude.com/docs/plugins/platform-support); phw has not tested it). The rules can arrive after Claude's first action | it does not reach project threads in the cloud | **nothing of phw is installed**: the basic package is not built yet. What you paste is instructions that Claude follows, not locks |
+| **What it does not do** | a chat ignores hooks and agents, except in the new unified Claude, which the vendor is releasing in stages ([vendor](https://claude.com/docs/plugins/platform-support); phw has not tested it). The rules can arrive after Claude's first action | it does not reach project threads in the cloud | **nothing of phw is installed**: the basic package is written and not published yet. What you paste is instructions that Claude follows, not locks |
 | **How** | [the dev prompt](#dev-the-prompt) | [Install](#install), below | [the basic prompt](#basic-the-prompt) |
 
 **Still in doubt?** If you do not know what a pull request is, choose basic. If you use Claude Code both on your computer and in
