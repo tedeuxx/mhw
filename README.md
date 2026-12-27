@@ -679,8 +679,9 @@ stays beside the file and is overwritten by the next install or uninstall.
 `WORKSTATION_OVERLAY=none phw install`.~~ *(2026-12-27:)* **The profile** is what `WORKSTATION_OVERLAY` names: a folder,
 `repository` (this copy's `overlay/`) or `none`, as an empty value. Unset, it is what the installed brief records; a brief
 from an earlier release that carried the `overlay/` of its copy stays on `overlay/`. A machine phw was never installed on
-gets none. `install` and `update` stop, and change nothing, when the recorded folder is gone, or when phw was installed
-and its brief is gone. `phw install-user` (the
+gets none. `clipboard.conf` records it too, so an install that did not write the brief is still known. `install` and
+`update` stop, and change nothing, when the recorded folder is gone, or when they find an install and no record of its
+profile; `uninstall` still runs. `phw install-user` (the
 user layer, `src/commands/install-user.js`; it was `global/install.sh` until
 [#503](https://github.com/tedeuxx/phw/issues/503)) and `phw install-admin` (the admin layer,
 `src/commands/install-admin.js`; it was `global/install-managed.sh` until

@@ -566,5 +566,15 @@
       "pattern": "^  - Profile: none\\. WORKSTATION_OVERLAY chooses one$",
       "replace": "  - Profile: none. No profile is applied; to name one: `WORKSTATION_OVERLAY=DIR mhw install` for your folder, or `WORKSTATION_OVERLAY=repository` for overlay/ of this copy of mhw, which is its owner's own",
       "why": "#842: a machine with nothing named gets no profile by default, so the plan says how to name one, the word repository included. Applied on the original's side; the new text is compared."
+  },
+  {
+      "case": "install-user-layer",
+      "stream": "tree",
+      "pattern": "^\\.local/share/personal-multi-harness-workstation-configuration/clipboard\\.conf$",
+      "whenBaseLacksLine": [
+          "src/lib/marker.js",
+          "export function profileField(line) {"
+      ],
+      "why": "#842: clipboard.conf's marker line gained the profile field too, so the record is there when the brief could not be written. Compared by kind and mode only while the base lacks the field; test/install/profile-memory.test.js holds it."
   }
 ]

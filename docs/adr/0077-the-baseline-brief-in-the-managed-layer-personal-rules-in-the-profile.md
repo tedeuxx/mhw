@@ -70,19 +70,23 @@ Option 1.
 **Problem.** An install with no profile named gave anyone the owner's language, principles and third-party rules. The
 same default replaced a profile that somebody had chosen, once the variable was unset.
 
-**Decision.** The marker line of the installed brief names the profile it was made with, in a `profile:` field before the
-stamp: `none`, `repository` (the `overlay/` of the copy that runs) or a folder, percent-encoded. Each command resolves the
+**Decision.** The marker line of the installed brief and of `clipboard.conf`, which both layers get, names the profile it
+was made with, in a `profile:` field before the stamp: `none`, `repository` (the `overlay/` of the copy that runs) or a folder, percent-encoded. Each command resolves the
 profile once, in this order:
 
 1. `WORKSTATION_OVERLAY`: a folder, `none` or empty, or `repository`.
 2. The `profile:` field of the installed brief.
 3. A brief of an earlier release, which has no field: `repository` when its `source:` ends in `+ overlay`, else `none`.
-4. No brief of phw's, but its `clipboard.conf` or its admin layer: not known. `install` and `update` stop and ask for a
-   name. `check` and `status` report, and compare with none.
-5. No trace of an install: `none`.
+4. No brief of phw's: the field of the user's `clipboard.conf`, which an install that could not write the brief still
+   wrote. Without that file, the admin layer's copy, only when its field is `none`: a folder or `repository` there may be
+   another person's.
+5. No such record, but a trace of an install, such as a `clipboard.conf` of an earlier release or an admin layer: not
+   known. `update` stops and asks for a name, and so does `install`, after it has offered to roll back a run that stopped.
+   `check` and `status` report, and compare with none.
+6. No trace of an install: `none`.
 
 A recorded folder that is gone, or a field that names none of the three, stops `install`, `update`, `check` and `status`.
-It is never replaced by another profile. `uninstall` still runs.
+It is never replaced by another profile. `uninstall` still runs, and removes everything.
 
 **Rejected.**
 
@@ -100,7 +104,12 @@ It is never replaced by another profile. `uninstall` still runs.
   rules, until it names one.
 - Bad: a machine installed with a folder by an earlier release, with the variable unset since, goes to `repository`, as
   it does today.
-- Bad: with the admin layer and no brief, as after `install --admin` alone, each later `install` has to name the profile.
+- Good: an install that did not finish, or that put in one layer, goes on with `none` when nothing was named.
+- Bad: with only an admin layer that records a folder or `repository`, as after `install --admin` with one named, the next
+  `install` has to name the profile.
+- Bad: the admin layer's `clipboard.conf`, which every account on the machine can read, holds the path of the profile's
+  folder.
+- Bad: an older release remembers no profile. `update` says to keep the variable exported, for `none` and for a folder.
 
 **Evidence.** Written and tested in throwaway homes and roots on Linux (`test/install/profile-memory.test.js`). Not
 installed on any machine.

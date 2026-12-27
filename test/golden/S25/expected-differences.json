@@ -361,6 +361,6 @@
       "case": "workstation-overlay-env",
       "stream": "stdout",
       "pattern": null,
-      "why": "#842: the brief's marker line names the profile it was made with. A check that names an empty folder over a brief installed with none differs in that field, so it prints DRIFT for the brief and exits 1, where install.sh printed OK and exited 0. The Node transcript was changed by hand in those two places."
+      "why": "#842: the brief's marker line names the profile it was made with. A check that names an empty folder over a brief installed with none differs in that field, so it prints DRIFT for the brief and for clipboard.conf, which carry it, and exits 1, where install.sh printed OK and exited 0. The Node transcript was changed by hand in those three places."
   }
 ]
