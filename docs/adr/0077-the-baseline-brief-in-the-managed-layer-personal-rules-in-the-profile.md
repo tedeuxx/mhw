@@ -1,6 +1,8 @@
 # ADR-0077: The baseline brief goes to the managed layer, and personal rules go to the profile
 
-- **Status:** accepted (the owner's [approval on PR 799](https://github.com/tedeuxx/phw/pull/799#issuecomment-8098882076), 2026-12-26)
+- **Status:** accepted; amended 2026-12-27: with no profile named a new machine gets none, and an installed one keeps the profile its brief records.
+  The 2026-12-27 amendment is proposed until the owner ratifies it. The record was accepted by the owner's
+  [approval on PR 799](https://github.com/tedeuxx/phw/pull/799#issuecomment-8098882076), 2026-12-26.
 - **Deciders:** the owner, in his project thread of 2026-12-26 ("you can split it", translated); written by Claude
 - **Date:** 2026-12-26
 - **Amends:** [ADR-0010](0010-global-brief-rendered-to-each-harness.md) (where the brief is installed) and
@@ -58,7 +60,50 @@ Option 1.
 - Bad: it is still an instruction. The layer changes who may edit it, not whether a model follows it.
 - Bad: protections that were in every install are now in a profile. A developer who writes no `third-party.md` and no `auto-mode.json` has none,
   by the owner's decision that each developer states their own.
-- An install with `WORKSTATION_OVERLAY` unset still applies this repository's own profile.
+- ~~An install with `WORKSTATION_OVERLAY` unset still applies this repository's own profile.~~ *(Struck 2026-12-27,
+  [#842](https://github.com/tedeuxx/phw/issues/842): see the amendment below.)*
+
+## Amendment of 2026-12-27: what an unset `WORKSTATION_OVERLAY` means
+
+**Proposed, until the owner ratifies it.** ([#842](https://github.com/tedeuxx/phw/issues/842))
+
+**Problem.** An install with no profile named gave anyone the owner's language, principles and third-party rules. The
+same default replaced a profile that somebody had chosen, once the variable was unset.
+
+**Decision.** The marker line of the installed brief names the profile it was made with, in a `profile:` field before the
+stamp: `none`, `repository` (the `overlay/` of the copy that runs) or a folder, percent-encoded. Each command resolves the
+profile once, in this order:
+
+1. `WORKSTATION_OVERLAY`: a folder, `none` or empty, or `repository`.
+2. The `profile:` field of the installed brief.
+3. A brief of an earlier release, which has no field: `repository` when its `source:` ends in `+ overlay`, else `none`.
+4. No brief of phw's, but its `clipboard.conf` or its admin layer: not known. `install` and `update` stop and ask for a
+   name. `check` and `status` report, and compare with none.
+5. No trace of an install: `none`.
+
+A recorded folder that is gone, or a field that names none of the three, stops `install`, `update`, `check` and `status`.
+It is never replaced by another profile. `uninstall` still runs.
+
+**Rejected.**
+
+- **A record file in the data folder.** It needs its own write, backup, roll-back, removal and repair, and it can
+  disagree with what is installed.
+- **No record, only rule 3.** It cannot tell a named folder from the default.
+- **A refusal on every new machine until a profile is named.** It would stop unattended setups to ask for something that
+  has a safe answer.
+
+**Consequences.**
+
+- Good: another developer installs phw and gets no rule of the owner's.
+- Good: a chosen profile stays without the variable.
+- Bad: a new machine or cloud environment that relied on the default gets no profile, and so none of its third-party
+  rules, until it names one.
+- Bad: a machine installed with a folder by an earlier release, with the variable unset since, goes to `repository`, as
+  it does today.
+- Bad: with the admin layer and no brief, as after `install --admin` alone, each later `install` has to name the profile.
+
+**Evidence.** Written and tested in throwaway homes and roots on Linux (`test/install/profile-memory.test.js`). Not
+installed on any machine.
 
 ## Evidence
 
