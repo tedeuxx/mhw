@@ -424,8 +424,10 @@ His words are translated from Portuguese. Where the words are the option he pick
 
 ### What is required and not done
 
-1. **Adoption is not proven.** No other person has installed mhw. An install with `WORKSTATION_OVERLAY` unset still
-   applies the owner's profile, which is a trap for an adopter: the default must change, or install must ask.
+1. **Adoption is not proven.** No other person has installed mhw. ~~An install with `WORKSTATION_OVERLAY` unset still
+   applies the owner's profile, which is a trap for an adopter: the default must change, or install must ask.~~
+   *(2026-12-27, [#842](https://github.com/tedeuxx/phw/issues/842): a new machine with no profile named gets none, and
+   an installed one keeps the profile its brief records. Written and tested in throwaway homes, not installed.)*
 2. ~~**The repository has no licence.** Without one, nobody else has permission to use it. The choice is the owner's.~~
    *(Done 2026-12-27, [#843](https://github.com/tedeuxx/phw/issues/843): the owner chose the Apache License 2.0. It covers
    the releases that carry the `LICENSE` file.)*

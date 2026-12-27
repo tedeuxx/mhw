@@ -186,8 +186,11 @@ phw install                                # lists what will change, asks for yo
 If this machine has `mhw`, phw's former name, use the one-command form below: npm refuses the first line (`EEXIST`). Under Git Bash,
 run `npm uninstall -g mhw` and then the two lines above.
 
-**Without a profile of your own, `phw install` applies the one of this repository's owner.** Write yours first
-([Install phw with your own profile](docs/new-workstation.md)), or run `WORKSTATION_OVERLAY=none phw install` for the baseline alone.
+~~**Without a profile of your own, `phw install` applies the one of this repository's owner.** Write yours first
+([Install phw with your own profile](docs/new-workstation.md)), or run `WORKSTATION_OVERLAY=none phw install` for the baseline alone.~~
+*(2026-12-27:)* **With no profile named, a new machine gets the baseline alone**, and so no third-party rules. Name yours with
+`WORKSTATION_OVERLAY=DIR phw install` ([Install phw with your own profile](docs/new-workstation.md)). phw records it in the
+installed brief, so later commands keep it. `repository` in place of the folder names the owner's profile, in `overlay/`.
 
 **For claude.ai project threads, add phw's plugin to your account instead** (from v13.0.0). An install on
 your machine does not reach threads in the cloud, and of one made by the cloud environment only the skills do, not the rules or the protections.
@@ -631,7 +634,7 @@ only with the option `--method`. The first install lists it.
 The first installable tag is the first release that carries `package.json`; older tags fail in npm.
 `phw` takes the same subcommands as `./phw` below. **The public commands are six** (#596,
 [ADR-0057](docs/adr/0057-the-cli-only-distributes-six-public-commands.md)): `install`, `update`, `uninstall`,
-`status`, `check` and `mcp` (alone, or `mcp check`); `WORKSTATION_OVERLAY=DIR|none` in the environment
+`status`, `check` and `mcp` (alone, or `mcp check`); `WORKSTATION_OVERLAY=DIR|repository|none` in the environment
 names the profile for every command but `mcp`, and
 `phw --help` lists the commands. An option that left them (`--project`, `--overlay`,
 `check --prerequisites`) is refused by name, with what to run instead; `install --method` is still accepted, does nothing and says so ([#751](https://github.com/tedeuxx/phw/issues/751)). `install-user` and `install-admin` are documented internals that `phw install`
@@ -672,8 +675,12 @@ rule you wrote yourself stays even when it equals one of phw's; a rule from befo
 recorded and stays too, see the [runbook](docs/runbooks/deny-floor-admin-layer.md)), and its two keys. A single backup
 stays beside the file and is overwritten by the next install or uninstall.
 
-`WORKSTATION_OVERLAY=DIR|none` in the environment selects a profile other than the repository's `overlay/`:
-`WORKSTATION_OVERLAY=none phw install`. `phw install-user` (the
+~~`WORKSTATION_OVERLAY=DIR|none` in the environment selects a profile other than the repository's `overlay/`:
+`WORKSTATION_OVERLAY=none phw install`.~~ *(2026-12-27:)* **The profile** is what `WORKSTATION_OVERLAY` names: a folder,
+`repository` (this copy's `overlay/`) or `none`, as an empty value. Unset, it is what the installed brief records; a brief
+from an earlier release that carried the `overlay/` of its copy stays on `overlay/`. A machine phw was never installed on
+gets none. `install` and `update` stop, and change nothing, when the recorded folder is gone, or when phw was installed
+and its brief is gone. `phw install-user` (the
 user layer, `src/commands/install-user.js`; it was `global/install.sh` until
 [#503](https://github.com/tedeuxx/phw/issues/503)) and `phw install-admin` (the admin layer,
 `src/commands/install-admin.js`; it was `global/install-managed.sh` until
@@ -707,8 +714,9 @@ It changes nothing.
 - **A rule from before v4.0.0 stays** in `~/.claude/settings.json`: it was never recorded, so install
   cannot tell it from yours. Later rules that leave the list are removed by install. See the
   [runbook](docs/runbooks/deny-floor-admin-layer.md#rules-an-old-release-left).
-- **An exported `WORKSTATION_OVERLAY` changes the default.** An empty value means no profile, as `none` does. It is the one way to name a profile, so if it is exported in your shell, a plain `phw install-user` or `./phw
-  install` uses that profile instead of the repository's `overlay/`. The plan of `phw install` names the profile it will apply, or says none; `phw install-user` does not. With
+- **An exported `WORKSTATION_OVERLAY` wins over the installed profile.** An empty value means no profile, as `none` does. It is the one way to name a profile, so if it is exported in your shell, a plain `phw install-user` or `./phw
+  install` uses that profile ~~instead of the repository's `overlay/`~~ *(2026-12-27:)* instead of the one the brief records;
+  `check` and `status` say both names when they differ. The plan of `phw install` names the profile it will apply, or says none; `phw install-user` does not. With
   `WORKSTATION_OVERLAY=none` exported, `install.sh` dropped the overlay's deny rules and still exited 0
   (measured before #503; `phw install-user` reads the variable the same way):
   `jq '.permissions.deny | length' ~/.claude/settings.json` in the throwaway HOME read 215 for a

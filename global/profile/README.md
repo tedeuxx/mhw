@@ -87,7 +87,9 @@ Exit codes: `0` success; `1` generated output missing or stale; `2` invalid prof
 ## Install the prepared overlay
 
 After reviewing it, use the existing installer with the generated directory in the environment:
-`WORKSTATION_OVERLAY=PATH phw install`. Follow [the onboarding guide](../../docs/new-workstation.md). Compilation
+`WORKSTATION_OVERLAY=PATH phw install`. The installed brief records the folder, so later commands keep it while the
+variable is unset. A machine phw was never installed on gets no profile until one is named; `repository` names this
+repository's `overlay/`. Follow [the onboarding guide](../../docs/new-workstation.md). Compilation
 and the installer's file check are separate checks. When an overlay contains `profile.json`, both
 installers run the compiler's drift check before writing any target and refuse stale output. Such an
 overlay therefore requires node (26 or later) at installation too. Hand-authored overlays and `none` retain

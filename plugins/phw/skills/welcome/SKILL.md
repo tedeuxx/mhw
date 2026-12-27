@@ -60,7 +60,7 @@ Close with one question: set up now, or stop here. The dev package has a third c
    preferences of their Claude account. In the dev package it goes in their profile, the folder that
    `WORKSTATION_OVERLAY` names: `profile.json` for language and tone, `principles.md` and `third-party.md` for limits. They
    compile it there, `node "$(npm root -g)/phw/src/commands/profile.js" render --source profile.json --output .`, then run
-   `phw install`. With `WORKSTATION_OVERLAY` not set, install applies the profile of phw's own owner: they create a
+   `phw install`. With no profile named, a machine phw was never installed on gets none: they create a
    profile first, with the guide at https://github.com/tedeuxx/phw/blob/main/docs/new-workstation.md.
    **In a claude.ai project thread nothing is installed**: they paste the text in the preferences of their Claude account, or in the
    project's instructions for that project alone.
