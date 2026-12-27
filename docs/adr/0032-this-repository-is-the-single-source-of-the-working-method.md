@@ -1992,3 +1992,14 @@ repository only. It is in force once a release carries it to `main`.
 
 [ADR-0082](0082-a-merge-that-publishes-to-production-waits-for-the-owner.md) amends the same contract, for every repository: a merge that publishes to production waits
 for the owner. It is in force once a release carries it to `main`.
+
+## Amendment 2026-12-27: the old plugin repository is retired, and nothing regenerates it ([#838](https://github.com/tedeuxx/phw/issues/838))
+
+**Status of this amendment: accepted 2026-12-27, on [the owner's comment](https://github.com/tedeuxx/phw/issues/838#issuecomment-8120295089).**
+
+- **`tadeumendonca-skills` is no longer a mirror.** The weekly regeneration that this record gave it ends, and phw is its successor.
+  This repository's own marketplace distributes the method ([ADR-0079](0079-a-generated-plugin-carries-phw-into-project-threads.md)).
+- **The repository is archived.** It stays public, under the same name, because the owner's site still reads it.
+- **phw still names it where a machine may have it on**: `phw status` reports the two copies as `DUPLICATE`.
+
+*Evidence level:* the archive was read through GitHub's API on 2026-12-27.

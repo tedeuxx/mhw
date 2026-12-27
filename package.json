@@ -2,6 +2,7 @@
   "name": "phw",
   "version": "13.1.0",
   "private": true,
+  "license": "Apache-2.0",
   "type": "module",
   "description": "personal harness workstation: managed configuration for Claude Code",
   "repository": {

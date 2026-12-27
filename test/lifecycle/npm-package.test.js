@@ -253,7 +253,7 @@ test('the packed file list: what phw needs, no Python file, nothing private (npm
   const p = spawnSync(/** @type {string} */ (NPM), ['pack', '--dry-run', '--json', '--cache', path.join(base, 'cache')], { cwd: tree, encoding: 'utf8' });
   assert.equal(p.status, 0, p.stderr);
   const names = new Set(JSON.parse(p.stdout)[0].files.map((/** @type {{ path: string }} */ f) => f.path));
-  for (const needed of ['phw', '.bumpversion.toml', '.workstation-archive', 'bin/phw.js', 'src/lib/package.js', 'src/cli.js', 'src/lib/toml.js',
+  for (const needed of ['phw', 'LICENSE', '.bumpversion.toml', '.workstation-archive', 'bin/phw.js', 'src/lib/package.js', 'src/cli.js', 'src/lib/toml.js',
     'npm-shrinkwrap.json', 'src/vendor/smol-toml/dist/index.js', 'src/vendor/smol-toml/LICENSE', 'src/commands/install.js', 'src/commands/update.js',
     'src/commands/uninstall.js', 'src/commands/lifecycle.js', 'src/lib/lifecycle.js', 'src/commands/status.js',
     'src/commands/check.js', 'src/lib/prerequisites.js', 'src/lib/http-get.js', 'src/lib/merge-authority.js', 'src/commands/install-user.js', 'src/commands/install-admin.js',

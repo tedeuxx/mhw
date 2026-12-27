@@ -426,7 +426,9 @@ His words are translated from Portuguese. Where the words are the option he pick
 
 1. **Adoption is not proven.** No other person has installed mhw. An install with `WORKSTATION_OVERLAY` unset still
    applies the owner's profile, which is a trap for an adopter: the default must change, or install must ask.
-2. **The repository has no licence.** Without one, nobody else has permission to use it. The choice is the owner's.
+2. ~~**The repository has no licence.** Without one, nobody else has permission to use it. The choice is the owner's.~~
+   *(Done 2026-12-27, [#843](https://github.com/tedeuxx/phw/issues/843): the owner chose the Apache License 2.0. It covers
+   the releases that carry the `LICENSE` file.)*
 3. **The managed brief is written and installed in a throwaway root, not loaded.** That a session reads it, on the
    Mac and in the cloud, waits for the canary.
 4. **Cowork (76).** On the Mac, Cowork reads the managed settings by default; that mhw's rules hold there is not
