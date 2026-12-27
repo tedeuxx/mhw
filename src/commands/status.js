@@ -24,7 +24,7 @@ import { readHooks, hooksText, hookNodeText, termListsState } from '../lib/reade
 import { readSettings, enabledPlugins, methodState, permissionsText, adminModeText, unreadSources, PLUGIN_OFF, METHOD_PLUGIN } from '../lib/readers/settings.js';
 import { workspace } from '../lib/readers/workspace.js';
 import { harnessVersions, runtime } from '../lib/readers/host.js';
-import { remote, adminSupported, NO_ADMIN_HERE } from '../lib/environment.js';
+import { remote, adminSupported, NO_ADMIN_HERE, projectThread, THREAD_NOTE } from '../lib/environment.js';
 import { OVERLAY_ENV, removedOption } from '../lib/removed-options.js';
 import * as ownerActions from '../lib/readers/owner-actions.js';
 import * as latestRelease from '../lib/readers/latest-release.js';
@@ -50,7 +50,7 @@ export { MARKER };
  *   runtime: string, admin_state?: string, admin_code?: number, settings?: Setting[], permissions?: string, admin_mode?: string | null,
  *   method?: { installed: boolean | null, duplicate: string[] }, npm?: string[], chrome_debugging?: string | null,
  *   unread?: import('../lib/readers/settings.js').Unread[],
- *   owner_actions?: string, hook_node?: string, terms?: [boolean, string], base_url?: string[],
+ *   thread?: boolean, owner_actions?: string, hook_node?: string, terms?: [boolean, string], base_url?: string[],
  *   install_run?: ReturnType<typeof incompleteRun>, latest?: { text: string, fix: string },
  *   mcp_secrets?: { missing: number, unread: number, lines: string[] } }} Facts
  *   latest: #680, the latest published release beside the installed one, and the fix where this runs
@@ -457,6 +457,7 @@ export function renderStatus(f, verbose = false) {
   const lines = ['Workstation status'];
   // #550: an install that stopped part-way comes first, with the command that rolls it back or finishes it.
   if (f.install_run) lines.push('  install run      ' + installRunText(f.install_run));
+  if (f.thread) lines.push('  NOT APPLIED      ' + THREAD_NOTE);
   return renderRest(f, verbose, lines);
 }
 
@@ -577,7 +578,9 @@ export function renderSummary(f, env) {
   const terms = f.terms && !f.terms[0] ? ' · TERMS ' + f.terms[1] : '';
   const left = [f.mcp_secrets?.missing && f.mcp_secrets.missing + ' missing', f.mcp_secrets?.unread && f.mcp_secrets.unread + ' not read'].filter(Boolean);
   const secrets = left.length ? ' · MCP SECRETS ' + left.join(', ') + ' (' + W.cmd + ' status)' : '';
-  lines.push('  protections      brief ' + f.brief + ' · hooks ' + f.hooks + (drift ? ' · ' + drift : '') + terms + secrets +
+  // #798: rides on the protections item, first, so the summary keeps its ten-line limit.
+  const thread = f.thread ? 'NOT APPLIED HERE: ' + THREAD_NOTE + ' · ' : '';
+  lines.push('  protections      ' + thread + 'brief ' + f.brief + ' · hooks ' + f.hooks + (drift ? ' · ' + drift : '') + terms + secrets +
     ' · evidence: installed; loaded and enforced need a session canary');
   lines.push('  permission mode  ' + (f.admin_mode ? 'Claude Code: ' + f.admin_mode : settingsText(settings, MODE_KEYS, shown, f.unread)) + '; session flags: ' +
     shown.map((h) => h + ' ' + NATIVE_VIEW[h]).join(', '));
@@ -706,6 +709,7 @@ export function gather(env, cwd) {
     permissions: permissionsText(env, ws.root), admin_mode: adminModeText(env),
     method: methodState(userLines, plugins), npm: npmNotes(source, userStamps),
     chrome_debugging: chromeStatus(systemName(), homeOf(env)),
+    thread: projectThread(env),
     owner_actions: ownerActions.text(ownerActions.read({ env })),
     // #27: a workspace env.ANTHROPIC_BASE_URL, as file:line and a category; it informs and never blocks.
     base_url: baseUrlFindings(ws.root),

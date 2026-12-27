@@ -29,6 +29,19 @@ export function remote(env) {
 }
 
 /**
+ * True in the cloud VM of a claude.ai project thread (#798). CLAUDE_CODE_PROJECTS_SESSION=1 was seen there, and no vendor
+ * page documents it: where the vendor drops it, status and check go back to their usual text. A thread on the owner's own
+ * machine is not one of these, because it uses that machine's rules. @param {Env} env
+ */
+export function projectThread(env) {
+  return remote(env) && env.CLAUDE_CODE_PROJECTS_SESSION === '1';
+}
+
+/** What status and check say there, because installed is not applied in that kind of session (#798). */
+export const THREAD_NOTE = 'a claude.ai project thread does not apply an installed brief, deny list, hooks or agents; '
+  + 'what protects it is phw\'s plugin, when the claude.ai account has it';
+
+/**
  * True when this process runs as root (POSIX uid 0). Windows has no uid: never root here.
  * @param {() => number} [uid] tests only
  */

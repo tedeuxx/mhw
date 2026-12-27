@@ -62,6 +62,18 @@ function row(out, label) {
 }
 
 describe('the status view', () => {
+  test('in a project thread both views say that what is installed is not applied, and elsewhere neither changes (#798)', () => {
+    const plain = st.renderStatus(facts());
+    const there = st.renderStatus(facts({ thread: true }));
+    assert.match(there[1], /^ {2}NOT APPLIED {6}a claude\.ai project thread does not apply an installed brief, deny list, hooks or agents/);
+    assert.deepEqual(there.filter((_, i) => i !== 1), plain);
+    const summary = st.renderSummary(facts({ thread: true }), ENV);
+    assert.match(row(summary, 'protections'), /^NOT APPLIED HERE: .*phw's plugin.* · brief /);
+    assert.equal(summary.length, st.renderSummary(facts(), ENV).length);
+    assert.deepEqual(st.renderStatus(facts({ thread: false })), plain);
+    assert.ok(![...plain, ...st.renderSummary(facts(), ENV)].join('\n').includes('NOT APPLIED'));
+  });
+
   test('short view', () => {
     const out = st.renderStatus(facts());
     assert.ok(out.length <= 17); // 16 since the hook node and 17 since the term lists (#488)

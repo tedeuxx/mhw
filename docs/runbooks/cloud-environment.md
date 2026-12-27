@@ -184,7 +184,8 @@ copy's `phw install --yes` (#584). The installed copy detects the machine (ADR-0
   2026-12-26, [#798](https://github.com/tedeuxx/phw/issues/798)).
 - **Project threads** *(added 2026-12-26, measured on v12.1.0)*. phw installs there, but its brief was not loaded, no
   deny rule that was tried held, and the pre-tool check did not block; the prompt check was inconclusive. `phw check` still
-  exits 0. The cause is inferred, not proved ([#798](https://github.com/tedeuxx/phw/issues/798)).
+  exits 0. Since the change of 2026-12-27, `phw status` and `phw check` say there that what is installed is not applied. They read
+  `CLAUDE_CODE_PROJECTS_SESSION=1`, which no vendor page documents. The cause is inferred, not proved ([#798](https://github.com/tedeuxx/phw/issues/798)).
 
 ## The canary (the owner's act)
 
