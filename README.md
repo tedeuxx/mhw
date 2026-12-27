@@ -148,8 +148,9 @@ The steps:
    and "Google Drive". For another e-mail, say that there may be no official connector, and go on without it. If the
    account belongs to a company, it needs the company's agreement first, and for Microsoft its administrator has to approve
    the connector: help me write that request, and go on without it. I can skip any of them.
-   For each one that I connect, have me open its "Tool permissions" and choose "Needs approval" for sending, sharing and
-   deleting, if the screen offers it.
+   For each one that I connect, have me open its "Tool permissions" and choose "Always ask" for sending, sharing and
+   deleting. If "Always ask" is not there, choose "Needs approval", and tell me that in Auto mode Claude may then act
+   without asking me.
 4. Word, Excel, PowerPoint and PDF files need no connector: tell me that I can attach one to a chat and ask for what I need.
 5. Ask how I like answers, short or detailed, and what you must never do without asking me. Then write one short text with my
    answers and these rules: ask me before sending, inviting, sharing or deleting anything; do not pass on passwords, identity
@@ -483,7 +484,7 @@ A platform of its own: an Ubuntu VM where the environment's setup script runs `p
 | `chrome-devtools` | *written*: there is no Chrome of the owner's, so it starts its own headless one, with a temporary profile and no login ([#759](https://github.com/tedeuxx/phw/issues/759)). This form opened one page there (2026-12-24); not measured after an install. What needs his login stays on his machine |
 | GitHub | `gh issue` and `gh pr` are refused there, so the method, `phw status` and `phw check` read it with `gh api` |
 | Node.js 26 | *installed* in fresh containers (2026-12-19 and 2026-12-21), by an equivalent of the runbook's script; the VM brings version 22 |
-| `phw check` | its exit code there is not measured |
+| `phw check` | exited 1 on v11.4.0 ([record](https://github.com/tedeuxx/phw/issues/680#issuecomment-7930906754)) and 0 on v12.1.0, the second in a project thread (2026-12-26, [#798](https://github.com/tedeuxx/phw/issues/798)), where the protections did not apply: a 0 there does not show that they do |
 | Freshness | the environment keeps the setup for days (*documented*), so a session can be behind the newest release; `phw status` says so |
 
 ## Codex and Kiro: what the next install removes
