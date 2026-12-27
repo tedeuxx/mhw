@@ -251,7 +251,7 @@ His words are translated from Portuguese.
 | Surface | Protections, brief and method | Reusable skills | MCP servers |
 |---|---|---|---|
 | Claude Code in the cloud (desktop app, tablet, phone), a regular session | `mhw install`, run by the `Default` environment's setup script | plugin on the account | account connectors, and `chrome-devtools` on the VM's Chromium |
-| A claude.ai project thread, since 2026-12-26 | the plugin on the account ([ADR-0079](adr/0079-a-generated-plugin-carries-phw-into-project-threads.md)); of an install there only the skills load, and `phw status` and `phw check` say that the rest is not applied (after v13.0.0) | plugin on the account | account connectors |
+| A claude.ai project thread, since 2026-12-26 | the plugin on the account ([ADR-0079](adr/0079-a-generated-plugin-carries-phw-into-project-threads.md)); of an install there only the skills load, and `phw status` and `phw check` say that the rest is not applied (from v13.1.0) | plugin on the account | account connectors |
 | Claude Code on the Mac mini | `mhw install` | plugin on the account | account connectors, and `chrome-devtools` on his Chrome |
 | Cowork | ~~none~~ required since decision 76, not built. On the Mac it reads the managed settings, not measured | plugin on the account | account connectors |
 | Plain chat | none | not a target | account connectors |
