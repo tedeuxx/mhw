@@ -20,6 +20,7 @@ any terminal, it starts the right session; nothing else is typed.
 ## When to use
 
 - The context is heavy, or the owner wants to resume the same work in a clean session.
+- In a claude.ai project thread, a heavy context alone is no reason: the thread is compacted and goes on.
 - Not to ask what is left: that is `what-else`. Not to branch a second, parallel session: a
   continuation replaces this one.
 
@@ -142,6 +143,9 @@ those strings and passes, and the sanitising rule in *Build the prompt* is what 
    the prompt would arrive corrupted. Check the prompt anyway, but do not print its output.
    Fence the prompt with more backticks than any run of backticks
    inside it. The owner opens a new session and pastes the prompt as its first message.
+   **In a claude.ai project thread, print the prompt alone too.** There is no terminal and no checkout to change into, so skip the
+   *Checkout* field and its check. Start the revision from what is pushed: another thread cannot see this one's files.
+   The owner pastes the prompt in the project chat, which opens the new thread.
 3. Then stop working in this session. Two sessions on one checkout overwrite each other's work.
 
 Nothing cleans a prompt passed as

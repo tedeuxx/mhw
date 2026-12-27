@@ -111,6 +111,14 @@ The text reaches the agent. Nothing checks that the agent follows it.
 | One skill replaced in full | Write a project skill **under another name**, and add one line to the project's `AGENTS.md`: `For <subject>, follow <project skill>; here it replaces phw's <skill>.` | An agent that preloads phw's skill still carries it, so it has both texts in front of it. Only the line in `AGENTS.md` tells it which one to follow, and Claude Code does not read `AGENTS.md` where the project has a `CLAUDE.md`, a `.claude/CLAUDE.md` or a `CLAUDE.local.md` |
 | One agent to work differently | Write `.claude/agents/<name>.md` in the project, with the same `name:`. Start from a copy of `~/.claude/agents/<name>.md`, without its `managed-by` line. Never `quality-assurance` or `harness-engineer` (below) | It replaces the whole phw agent in that project. phw's later changes to that agent do not arrive, so the project keeps it up to date |
 
+**In a claude.ai project thread**, phw comes from the plugin and three things change:
+
+- A thread does not load `AGENTS.md` by itself. phw's plugin tells it to read the file; nothing checks that it did.
+- phw's agents and skills answer to `phw:<name>`, so a project's own agent of the same name does not replace phw's: both are there. Dispatch
+  the project's by its short name, never for `quality-assurance` or `harness-engineer`. Which skill a short name opens, when both have
+  it, is not measured: use the full name.
+- There is no `~/.claude/agents/`. Copy an agent from `https://github.com/tedeuxx/phw/blob/main/method/agents/<name>.md`.
+
 **The section for small differences** has this fixed heading and one entry for each skill, with the skill's exact name. Write
 the difference and the case that needs it, never a copy of the skill:
 

@@ -67,6 +67,15 @@ Each layer holds one kind of act:
   a substitution.
 - **The merge gate is the gatekeeper's own procedure.** No permission layer reads its verdict before a merge.
 
+## In a claude.ai project thread
+
+- **No permission rule applies there**: neither the workstation's floor nor the project's committed settings file, nor the hooks in it. An entry
+  added to either changes nothing in a thread.
+- **phw's plugin stands in for the floor**: its hook refuses the same deny list and asks before a connector act that reaches
+  someone, publishes or deletes. It has no allow list and no rule for one project alone.
+- **Say which one refused**: the plugin's hook, auto mode, or the access the thread was given. Do not look for another way in any of the three.
+- A deny that only one project needs is an instruction in that project's `AGENTS.md`, or a rule on the forge or the cloud, which holds everywhere.
+
 ## Two layers, and deny wins
 
 1. **The workstation floor** carries the always-forbidden and protects every repository, even one with no

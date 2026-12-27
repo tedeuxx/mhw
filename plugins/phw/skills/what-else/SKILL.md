@@ -16,6 +16,8 @@ use if none was anchored.
   goal is the objective. Read it from there.
 - Otherwise use the objective agreed at session start (the first reply that stated it), or
   `$ARGUMENTS`.
+- In a claude.ai project thread, the objective is the thread's title and progress list. In the project chat, it is the active
+  milestone's, or the project's: report each open thread as one item, with its link.
 - If there is none at all, say so in one line, propose one from the session's Issues, and stop: an
   answer against no objective cannot say what is left.
 

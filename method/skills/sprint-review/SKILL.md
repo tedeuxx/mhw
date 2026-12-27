@@ -49,6 +49,15 @@ the environment's network allows. Sweep what needs the owner's login on his mach
 The check reads the process table of this machine. Another session's server passes it too, and it does not show that Chrome
 allowed the connection: the first page then fails, and the sweep says `FAILED`.
 
+**In a claude.ai project thread there is no such server, and `phw install` does not bring one.** Take the views yourself, before the dispatch:
+
+- With the container's own Chromium and Playwright, where it has them, open every route of step 2 in the viewports and locales of *The sweep*. Save, for each
+  view, a full-page screenshot, the console messages and the requests that failed, in the session's scratch folder. Look only: no login, no form.
+- Give `product-lead` that folder in place of the process ids. It reads the images and the logs, and writes the same report, which says that it
+  saw saved views and no element snapshot. `SWEEP-BROWSER-UNREADY` does not apply to it then.
+- If there is no Chromium, or the environment's network refuses the product's address, the sweep has `FAILED`: tell the owner which
+  address to allow.
+
 ### 2. List the routes
 
 **Run the project's own route generator**, the one its sitemap or its prerender also uses. It is named in the consuming project's own root brief.

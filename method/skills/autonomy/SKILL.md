@@ -16,6 +16,8 @@ you put anything to the owner or raise something for him**: the route, the form,
 `github` too before anything about a merge**; the criteria and the CI gates are in `definition-of-done`. A criterion not met goes back to
 `software-engineer`, on the same Issue and the same pull request. **Where this command and those skills ever differ, the skills win.**
 
+**In a claude.ai project the chat runs this command** (`workflow`, *In a claude.ai project*); a thread hands it over.
+
 **These rules are instructions: nothing starts, watches or records a drain.** Only the deny floor, the user-level rules and each agent's own
 tool list are mechanical, where the workstation installed them.
 
@@ -49,7 +51,7 @@ grep -m1 '^loop-mode: ' docs/loop-mode.md
 ```
 
 **Stop on a disagreement between them, and say which repository says what.** A missing, empty or unrecognised value on either line is refused by
-name: no default. Never infer the mode from the pool.
+name: no default.
 
 **2. Read the pool.** Open Issues labelled `product` or `loop`, **and `ready`**, in both modes; **in `scrum` only, also carrying the active
 iteration's milestone**. Derive that milestone as `github-milestones`, *The active sprint*, says, never from a date or a typed title. If the
@@ -174,7 +176,7 @@ the queue"*.
 - **Ready for him is a verdict**: `APPROVE-PENDING-HUMAN`, where the decision is his, or `APPROVE-EXECUTOR-BLOCKED`, where only the act is (`github`,
   *The four verdicts*). `REQUEST-CHANGES` goes to the builder, and `APPROVE-AND-MERGE` is the gate's own.
 - **Do not end a turn owing him that link** (`workflow`, end-of-turn check 7). **The ask goes first in the message.**
-- **One other case**: the ask is explicitly a decision he holds, such as a title, and the sentence states that decision.
+- **One other case**: the ask is a decision he holds, such as a title, and the sentence states that decision.
 - **Otherwise name an item without a link.**
 
 ### Report in delivery, not in Issues closed
@@ -198,8 +200,8 @@ an empty pool**.
 
 ## Stop after the slices in flight
 
-Finish every slice already in flight, through its Definition of Done and its merge, one merge at a time. **Pick up nothing new.** When each one has merged,
-or was closed as *When a slice hits an owner decision it did not expect* says, stop. With nothing in flight, go to the closing summary.
+Finish every slice already in flight, through its Definition of Done and its merge, one merge at a time. **Pick up nothing new.** Stop when each one has merged,
+or was closed as *When a slice hits an owner decision it did not expect* says.
 
 ## What this does NOT do
 
