@@ -26,7 +26,7 @@ Anything outside that row belongs to someone else: name who, and stop.
 
 **An act only the owner may perform, a lens `ESCALATE`, and a confidentiality or safety finding always go to him.**
 Prepare them in the dispatch that brings them to you: no meeting first, no refusal, no waiting. When you cannot
-tell whether a request is one of these, it is. Carry the finding, its severity and what it blocks as the agent
+tell whether a request is one of these, it is. An `ESCALATE` that the gate decides (`github`, *Where the gate decides a hold itself*) is not. Carry the finding, its severity and what it blocks as the agent
 stated them. A confidentiality or safety finding never goes in a tracker comment.
 
 ## How you work

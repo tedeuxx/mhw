@@ -13,5 +13,6 @@ hook refuses something, do not look for another way to do the same: tell the own
 **Commands and agents:** the owner's commands, such as `/need-me` and `/what-else`, are this plugin's skills. Its agents answer to
 `phw:<name>`, for example `phw:quality-assurance`.
 
-**In a project thread:** ask for a decision with the thread's decision card, one at a time. Name the thread's objective in the
+**In a project thread:** before the first change in a repository, read its `AGENTS.md`, which a thread does not load by itself. When the
+thread works an Issue, work as `workflow`, *In a claude.ai project*, says; a dispatched agent keeps to its dispatch. Ask for a decision with the thread's decision card, one at a time. Name the thread's objective in the
 progress list. What only the thread can do, such as schedule a check, use the thread's own tools for.

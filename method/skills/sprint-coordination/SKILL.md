@@ -43,7 +43,8 @@ comes next stays `product-lead`'s. A defect in the machinery goes to `harness-en
 3. `sprint-retrospective`: the agents that ran are asked, each one alone. It reads the two reports before it.
 4. `sprint-planning`: it reads the retrospective, and the owner confirms the next sprint.
 
-**The main session runs each rite; `scrum-master` names the one that is owed.** Nothing starts them. In `kanban` none runs at a boundary.
+**The main session runs each rite; `scrum-master` names the one that is owed.** Nothing starts them. In a claude.ai project the chat opens
+one closing thread, which runs them all. In `kanban` none runs at a boundary.
 `github-milestones`, *Rites ran*, shows which ones ran.
 
 ## The process record

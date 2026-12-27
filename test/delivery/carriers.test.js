@@ -35,7 +35,8 @@ test('no session-type intake is registered anywhere (Issue #60)', () => {
   assert.equal(policy.integration_branch, 'rc/next');
   // #133 (owner decision 2026-11-01): his comment is the go, the gate executes the release merge.
   // #699 (PRD revision 5, decision 6): a low-risk candidate merges on its own; only a high-risk one waits.
-  assert.equal(policy.release_merge, 'quality-assurance-low-risk-alone-high-risk-on-owner-comment');
+  // ADR-0080: the gate decides a high-risk one too, in this repository.
+  assert.equal(policy.release_merge, 'quality-assurance');
   for (const carrier of ['AGENTS.md', 'global/AGENTS.md', 'workspace/README.md',
     'overlay/AGENTS.md', 'overlay/desktop-instructions.md']) {
     for (const phrase of ['Melhoria de harness', 'Session type', 'improvement session']) {
@@ -188,7 +189,7 @@ test('the release-candidate route says where the behaviour evals run, and that t
   const route = liveOf('workspace/README.md').split(/\s+/).join(' ');
   const release = route.slice(route.indexOf('## Releasing the candidate'), route.indexOf('## Boundaries and recovery'));
   for (const clause of [
-    'CI runs the behaviour evals on every pull request once its tests pass, in the default branch\'s `skills-eval` workflow, and posts `evals/method`, red when a case is worse than the version in force.',
+    'CI runs the behaviour evals on a pull request that changes a skill or an agent once its tests pass, in the default branch\'s `skills-eval` workflow, and posts `evals/method`, red when a case is worse than the version in force.',
     '**Until the owner makes the environment `skills-eval` and stores the token `CLAUDE_CODE_OAUTH_TOKEN` in it, nothing is evaluated**: `skills-eval` is skipped, and the verdict says that this layer did not run.',
     'It is not a required check.',
     'they prove structure and wording, not that a skill triggers or helps.',
@@ -217,5 +218,21 @@ test('the release-candidate route says where the behaviour evals run, and that t
     'the GitHub environment `skills-eval`, limited to the branch `main`',
     'any front matter field that the renderer does not know (`hooks` and `mcpServers` among them)',
     'and `skills-eval` is *skipped*, never green',
+    '**Six runs of each case on each version, and worse is a loss of more than a third of the score.**',
+    '**A result is final for its pair of texts.**',
   ]) assert.ok(adr.includes(clause), clause);
+});
+
+test('no record says that the evals run on every pull request, three times, or only inform (#816)', () => {
+  const adr = 'docs/adr/0062-the-model-graded-skills-eval-runs-locally-before-the-release-candidate.md';
+  for (const [file, old] of [
+    ['docs/mhw-product-requirements-document-project.md', 'runs every case on every pull request'],
+    [adr, 'version in force, on every pull request'],
+    [adr, 'three times on each'],
+    [adr, "one run's worth of score"],
+  ]) assert.ok(!liveOf(file).split(/\s+/).join(' ').includes(old), file + ': ' + old);
+  // The generator drops an amendment that it cannot read, so the row is checked against the record's newest one.
+  const newest = [...read(adr).matchAll(/^## Amendment (\d{4}-\d\d-\d\d)/gm)].map((m) => m[1]).sort().at(-1) ?? '';
+  const row = read('docs/adr/README.md').split('\n').find((l) => l.startsWith('| [0062]'));
+  assert.ok(newest && row?.includes('accepted; amended ' + newest + ': '), row ?? 'no row');
 });

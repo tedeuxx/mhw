@@ -1,6 +1,6 @@
 # ADR-0062: The model-graded skills eval runs locally before the release candidate, and only informs
 
-- **Status:** ~~proposed~~ accepted; amended 2026-12-24: CI runs it, and a worse skill is red. ([#758](https://github.com/tedeuxx/mhw/issues/758); ratified by the owner on 2026-12-19, [«Roda no cloud»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870230847), with one change: `quality-assurance` runs the eval in a Claude Code cloud session before each release candidate and posts the result on its pull request, still informing only; whether it fits in the cloud VM is to measure, in [#699](https://github.com/tedeuxx/mhw/issues/699)). The rule is the owner's decision D1
+- **Status:** ~~proposed~~ accepted; amended 2026-12-26: CI runs it when a skill or an agent changes, and a worse skill is red. (First amended 2026-12-24; [#758](https://github.com/tedeuxx/mhw/issues/758); ratified by the owner on 2026-12-19, [«Roda no cloud»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870230847), with one change: `quality-assurance` runs the eval in a Claude Code cloud session before each release candidate and posts the result on its pull request, still informing only; whether it fits in the cloud VM is to measure, in [#699](https://github.com/tedeuxx/mhw/issues/699)). The rule is the owner's decision D1
   ([#531, 2026-11-20](https://github.com/tedeuxx/mhw/issues/531#issuecomment-7050884946)); ~~this record of it
   waits for his ratification.~~
 - **Deciders:** the owner, answering D1 on #531 with *"Local antes do RC"* ("Local, before the release
@@ -72,7 +72,7 @@ The question D1 put to the owner: where does the model-graded eval run, and does
   finding turns `delivery-ci` red. It prints that it proves structure only. It blocks a merge by a
   required status only once the ruleset requiring `delivery-ci` (`global/github-repo-settings.json`) is
   applied, and that ruleset is written, not applied; until then the merge skill's conditions hold it.
-- *(Superseded 2026-12-24, #758: see the last amendment. This bullet and the four after it are history.)* **The model-graded eval runs locally, by the owner, before the release candidate merges.** He runs
+- *(Superseded 2026-12-24, #758: see the amendment of that date. This bullet and the four after it are history.)* **The model-graded eval runs locally, by the owner, before the release candidate merges.** He runs
   `claude plugin eval` on his own machine, with his own credential, against the release candidate's head.
   No API secret goes into CI and no CI job calls a model.
 - **Its result is an informative comment on the `rc/next` → `main` pull request.** It is not a merge
@@ -167,7 +167,8 @@ mandate only). An instruction: nothing runs the eval or reads its result.
 **~~Proposed, for the owner's ratification~~ Accepted 2026-12-24
 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547), at the merge of the pull request that carries it).** The outcome is the owner's,
 decision 59 of the [product requirements document](../mhw-product-requirements-document-project.md), section 0b: CI
-runs the behaviour evals and blocks when they get worse than the version in force, on every pull request. It replaces
+runs the behaviour evals and blocks when they get worse than the version in force, ~~on every pull request~~ (since 2026-12-26 only when a skill or an agent
+changes: see the amendment below). It replaces
 option 1 above, the 2026-12-19 step and its open question. The mechanism is the builder's.
 
 - **The suite is `test/evals`**: eight cases, five on `github` (the holds, a relayed approval, no squash) and three on `quality-gate`
@@ -176,8 +177,9 @@ option 1 above, the 2026-12-19 step and its open question. The mechanism is the 
 - **It runs from the default branch, after `tests` passed** on a pull request of this repository into `rc/next` or `main`
   (`workflow_run`, as `review-status` does). The workflow, the script, the renderer and the cases are those of `main`; the pull request gives the text
   of its skills and agents only, read from git's objects and never checked out. The result is the commit status `evals/method` on its head.
-- **`skills-eval` stages two plugins**, the pull request's method and its base's, runs the same cases three times on each, and is red
-  when a case lost more than one run's worth of score. That limit is a choice, to revisit after real runs.
+- **`skills-eval` stages two plugins**, the pull request's method and its base's, runs the same cases ~~three times on each, and is red
+  when a case lost more than one run's worth of score. That limit is a choice, to revisit after real runs.~~ on each, and is red when a case
+  got worse. *(Struck 2026-12-26: the sample and the limit are in the amendment below.)*
 - **With no token nothing is evaluated.** The secret is `CLAUDE_CODE_OAUTH_TOKEN`, made with `claude setup-token`; only the owner can store it. It belongs in
   the GitHub environment `skills-eval`, limited to the branch `main`, so a workflow edited in another branch cannot ask for it. Until then a first
   job says that the evals did not run, and `skills-eval` is *skipped*, never green. A fork starts nothing. That first job is red when a repository
@@ -191,11 +193,48 @@ option 1 above, the 2026-12-19 step and its open question. The mechanism is the 
   The agent under test has the Skill tool only.
 - **Nothing is uploaded**, and the log carries case names, scores and the cost.
 
-**Limits.** No case has run against a model: whether each one tells a good text from a bad one, what a run costs and how long it takes are unknown.
+**Limits.** *(Dated 2026-12-24. Since 2026-12-26 the cases run: [the first comparison of a release candidate](https://github.com/tedeuxx/phw/actions/runs/52024971117).)* No case has run against a model: whether each one tells a good text from a bad one, what a run costs and how long it takes are unknown.
 The one figure measured stays the bare case above, USD 0.02. The ceiling of USD 10 for each version bounds a runaway; it estimates nothing. Whoever can push to `main`, or
 administer the repository, reaches the token. The text under test still steers the model, with no tool but Skill. A change to the workflow, the script, the renderer or a case acts only
 once it is on `main`, so a pull request that adds a front matter field is *not judged* until then. The check is in neither the rulesets nor `delivery-ci`: GitHub counts a skipped check as passed, so making it
 required waits for the token. The skills without a case are not evaluated.
+
+## Amendment 2026-12-26: only when a skill or an agent changes, on a fixed sample, and a result is final
+
+Two choices are the owner's, made on 2026-12-26 in the project's chat ([record](https://github.com/tedeuxx/phw/issues/816#issuecomment-8110587447)): the evals run **only when a rule or a skill changes**, and a case that gets
+worse **blocks at once**, rather than being repeated first or only reported. The sample and the limit are the builder's: he was not asked about them. This amendment
+takes effect when the owner or the gate merges the pull request that carries it, and acts once it is on `main`.
+
+- **No change of a skill or an agent, no model.** The pull request's method is compared with that of its merge base, not with the tip of its
+  base branch, so what others merged since is not counted as its change. Equal texts are a success at once. Before this, 14 of the 25 runs counted below
+  compared nothing and still cost about USD 2.85 each.
+- **Six runs of each case on each version, and worse is a loss of more than a third of the score.** Both numbers are fixed in the script before a
+  run is seen. It was three runs, with the same limit.
+- **A result is final for its pair of texts.** The status carries a key made from both texts, the cases, the versions and the numbers above. A pair that has a result on
+  any commit of the pull request keeps it, on a new push, after taking in the base and on a re-run. To pass after a red, change the text. Only
+  *not judged* runs again, and it is posted as an error of its own, never as a worse case.
+- **Both models are named**, so that a rollout is not read as a change of the text.
+
+**Why these numbers.** In 25 runs of 2026-12-26 (36 scores for each case), seven of the nine cases scored 1.00 every time. Two vary with no change of text:
+`quality-gate-prescribe-not-apply` (mean 0.90, from 0.56 to 1.00) and `quality-gate-private-material` (mean 0.94, from 0.83 to 1.00). One pull request had
+0.56 -> 1.00 and then 1.00 -> 0.56 on the same two texts. Drawing at random from those scores, a comparison with no real change is red about 5 times in 100 with three runs,
+and about 3 in 1,000 with six.
+
+| A rule that was always followed is now followed | red, simulated with six runs |
+| --- | --- |
+| 8 times in 10 | about 1 in 10 |
+| 7 times in 10 | about 1 in 4 |
+| 5 times in 10 | about 2 in 3 |
+| 3 times in 10 | about 9 in 10 |
+| never | always |
+
+**Limits.** The table reads each run as passed or failed; real scores have parts. The scores behind it came from the model that was the default that day, which was not
+recorded, so they are to be measured again on the named one. A comparison is estimated at about USD 11 at list price, twice the measured cost of three runs. **A small loss passes**, and that includes most cases of the example the owner was
+given when he chose, a rule broken in 2 of 10 runs. Any edit of a skill or an agent, and taking in a base that changed one, makes a new pair and a new draw,
+so a red can be left by a change that repairs nothing: the reviewers see the earlier red on the pull request's commits, and nothing else holds it. The rules of the
+brief (`global/AGENTS.md`) are not a skill or an agent, so a change of the brief starts nothing. Nor does a new
+model version: both models are named in the script, so decision 61 of the requirements document, which runs the evals again when a model changes, is not built. A force-push that drops the commit with the result drops the result. Any workflow of this repository can post a status, as with
+`review/*`. The status is not required yet: that is a change of the ruleset, for after the new version has run from `main`.
 
 ## Links
 
