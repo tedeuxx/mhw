@@ -14,7 +14,8 @@ Today it covers Claude Code, for one developer at a time. Company-wide rollout i
 | You want to | Read |
 | --- | --- |
 | Understand the design, and why each piece is where it is | [How phw is built, and why](docs/architecture.md) |
-| Install it with your own rules | [Install phw with your own profile](docs/new-workstation.md) |
+| Choose a package and install it from the Claude app, on a computer or a phone | [Install from the Claude app](#install-from-the-claude-app-with-a-prompt) |
+| Install it on your machine with your own rules | [Install phw with your own profile](docs/new-workstation.md) |
 | Know what works in each app, and set the cloud, the model and the effort | [What works in each app](docs/apps.md) |
 
 ## The problem
@@ -60,13 +61,105 @@ shows it) or *enforced* (it refused or cleaned a real input).
 
 - **Today: a developer who works with agentic command-line tools**: Claude Code, on macOS or Linux, and on Windows with fewer controls (the user-level brief, deny floor, model pins, allow list and
   method only). Windows means WSL, which is Linux, or Git Bash, with the user layer and no
-  fixed-pattern prompt check ([#606](https://github.com/tedeuxx/phw/issues/606)). This page is written for you.
-- **Next, required and not built: Claude Cowork**, on your machine and remote. [What works in each app](docs/apps.md)
+  fixed-pattern prompt check ([#606](https://github.com/tedeuxx/phw/issues/606)). Most of this page is written for you.
+- **Next, required and not built: the basic package, for Claude Cowork**, on your machine and remote, for people who do not write software. Until then,
+  [the basic prompt](#basic-the-prompt) sets up Claude itself. [What works in each app](docs/apps.md)
   says what is known today.
+
+## Install from the Claude app, with a prompt
+
+No terminal is needed. Choose a package, copy its prompt and paste it in a new chat in the Claude app. Claude then guides you, one
+step at a time and in your language. It cannot click for you: a plugin is added to your account only by your own hand.
+
+### Which package is for you
+
+| | **Dev, in your account** | **Dev, on your machine** | **Basic** |
+| --- | --- | --- | --- |
+| **Choose it if** | you write software with Claude in the cloud, in project threads or from your phone | you write software with Claude Code on your own computer | you work with e-mail, calendar, documents and spreadsheets, and do not write software |
+| **What you get** | the working method (agents and skills), and hooks that refuse listed commands, such as a forced push, and ask before a connector sends, shares or deletes | the same method, with stronger protections: Claude Code's own rules, in a layer that an agent cannot change on macOS and Linux | today, Claude set up for your work: your mail and files connected, and your preferences written |
+| **What it costs you** | a few clicks, then a text to paste in your settings | a terminal, Node.js 26, git and your administrator password | a few clicks, then a text to paste in your settings |
+| **What it does not do** | hooks do not run in a plain chat, and the rules can arrive after Claude's first action | it does not reach project threads | **nothing of phw is installed**: the basic package is not built yet. What you paste is instructions that Claude follows, not locks |
+| **How** | [the dev prompt](#dev-the-prompt) | [Install](#install), below | [the basic prompt](#basic-the-prompt) |
+
+**Still in doubt?** If you do not know what a pull request is, choose basic. If you use Claude Code both on your computer and in
+the cloud, use both dev columns, and on the computer
+[turn the account's copy off](docs/architecture.md#where-phw-cannot-be-installed-the-plugin), or every skill is listed twice.
+
+**Desktop or phone.** Both prompts are for either app. The vendor documents adding a plugin on claude.ai and in the
+desktop app, not in the phone app ([vendor](https://claude.com/docs/plugins/overview)), so on a phone the prompt sends you to
+claude.ai in the browser. The plugin belongs to your account: add it once, and your project threads have it in either app.
+
+**Before you add it:** a plugin runs code in your sessions, and Anthropic does not review one that you add from a repository. Read
+[what it holds](plugins/phw/README.md) first. This repository has no licence yet: ask its owner before you use it.
+
+### Dev: the prompt
+
+```text
+Help me add the phw plugin to my Claude account. Its source is https://github.com/tedeuxx/phw
+
+How to work with me:
+- First ask which language I want, and whether I am on a computer or on a phone. Then use that language.
+- Give me one step at a time, with the exact names on the screen, and wait until I say it is done.
+- You cannot install it for me and you cannot see my screen. Never say that a step worked: ask me what I see.
+- If my screen does not match a step, ask me what it shows. Do not guess a menu.
+- Never ask me for a password, a key or a code.
+
+The steps:
+1. Open Customize > Plugins, in the desktop app or at https://claude.ai/customize/plugins. On a phone, open that address in the
+   browser. If the page does not let me add a marketplace there, tell me to do this step on a computer.
+2. If phw is already in my list because I uploaded a file before, I remove that copy first.
+3. Choose Add > Add marketplace, and type: tedeuxx/phw
+   This only lists phw. It does not install it yet.
+4. Open phw in the list and click Add. This is the step that installs it. Then turn on "Sync automatically".
+5. My profile. The plugin has nobody's preferences. Ask me, one question at a time: the language and tone I want; what
+   Claude must never do without asking me; and what I owe to employers, clients or others, in general words, with no client's
+   name. Then write one short text with my answers. Put the last answer under the heading "## Third-party rules", or leave
+   that heading out if I have none. I paste it in Settings > Your Claude > Instructions, below what is already there.
+6. The check. I open a NEW session in the Code tab, in the cloud, or a new thread in a project, not a plain chat, and ask:
+   "Is the phw plugin loaded here, and are its protections full or reduced?" I tell you the answer.
+   Full: it works. Reduced: some checks are missing there. If it does not know phw: go back to step 4.
+7. If it works, tell me to type /phw:welcome in that session, to learn the commands.
+
+Start now with your first question.
+```
+
+### Basic: the prompt
+
+```text
+Help me set up Claude for my daily work. I do not write software, so use plain words and explain any new word in one line.
+
+How to work with me:
+- First ask which language I want, and whether I am on a computer or on a phone. Then use that language.
+- Ask one question at a time. Give me one step at a time, with the exact names on the screen, and wait until I say it is done.
+- You cannot see my screen. Never say that a step worked: ask me what I see. If my screen is different, do not guess a menu.
+- Never ask me for a password or a code. I sign in by myself, on the service's own page.
+
+The steps:
+1. Ask what I do at work and which tasks take most of my time.
+2. Ask which e-mail and calendar I use: Microsoft, Google or another, such as a company's own address. If I do not know, help
+   me find out.
+3. Connect what I use, one at a time, in Customize > Connectors. Microsoft: "Microsoft 365". Google: "Gmail", "Google Calendar"
+   and "Google Drive". For another e-mail, say that there may be no official connector, and go on without it. If the
+   account belongs to a company, tell me to ask the company first. I can skip any of them.
+4. Word, Excel, PowerPoint and PDF files need no connector: tell me that I can attach one to a chat and ask for what I need.
+5. Ask how I like answers, short or detailed, and what you must never do without asking me. Then write one short text with my
+   answers and these rules: ask me before sending, inviting, sharing or deleting anything; do not pass on passwords, identity
+   documents or health data, and tell me when you leave something out; say what you checked and what you could not check.
+   I paste it in Settings > Your Claude > Instructions, below what is already there.
+6. Suggest one small, real task from step 1, with a file that holds nothing private, and do it with me in a new chat.
+7. Finish with a short list: what is connected, what I skipped, and what I told you works. Say that those rules are
+   instructions you follow, not locks, so I still read a message before it goes out.
+
+Start now with your first question.
+```
+
+**How far this is proven.** The dev steps are the ones that put v13.0.0 in an account on 2026-12-27, from a computer; its
+protections were *full* in a new project thread. Not tested: adding the plugin from a phone, and either prompt followed by a
+new person from start to finish.
 
 ## Install
 
-You need Node.js 26 or later and git (`engines` in `package.json`, since v11.0.0), on
+This is the install on your own machine, for a developer. You need Node.js 26 or later and git (`engines` in `package.json`, since v11.0.0), on
 Windows a WSL or Git Bash shell to run them in ([#606](https://github.com/tedeuxx/phw/issues/606)), and
 nothing else: no Python, PowerShell or `jq` since [#502](https://github.com/tedeuxx/phw/issues/502)
 ([ADR-0050](docs/adr/0050-one-node-runtime.md), accepted).
@@ -85,7 +178,7 @@ run `npm uninstall -g mhw` and then the two lines above.
 
 **For claude.ai project threads, add phw's plugin to your account instead** (from v13.0.0): of an install, only
 the skills reach them, not the rules or the protections.
-The steps are in [Where phw cannot be installed](docs/architecture.md#where-phw-cannot-be-installed-the-plugin).
+[The dev prompt](#dev-the-prompt) guides you, and the steps are in [Where phw cannot be installed](docs/architecture.md#where-phw-cannot-be-installed-the-plugin).
 
 Replace `vX.Y.Z` with a [release](https://github.com/tedeuxx/phw/releases). Add `--no-admin` to install your user settings only, with no password. On macOS and
 Linux, and on Windows under WSL or Git Bash, remove with `phw uninstall` **before** `npm uninstall -g phw`.
