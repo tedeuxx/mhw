@@ -2,8 +2,10 @@
 // over the version in force, with the same cases, and red when a case got worse. It calls a model, so the workflow
 // .github/workflows/skills-eval.yml starts it only when the environment that holds the owner's token exists, and never for a fork.
 //
-//   prepare --head=<sha> --base=<sha> --work=<dir>   install Claude Code at the version in .github/changelog-review.json, and
-//                                       stage the two versions as throwaway plugins. It needs no token and must get none.
+//   compare --head=<sha> --base=<sha> --work=<dir>   stage the pull request's method and that of its merge base with <base> as
+//                                       throwaway plugins, and say whether a model is needed at all: not when the two texts are
+//                                       equal, nor when this pull request already has the result of the same two. No token.
+//   install --work=<dir>                install Claude Code at the version in .github/changelog-review.json. No token either.
 //   run --work=<dir>                    run the cases on both, compare, print. It needs CLAUDE_CODE_OAUTH_TOKEN.
 //
 // Everything that runs is the default branch's: this script, the renderer it imports, the workflow and the cases. A pull
@@ -12,15 +14,16 @@
 // out; front matter parsed by the renderer and written again from the parsed fields, so any other key stops it; and no
 // shell line in a body. The agent under test gets the Skill tool alone: no file, no command, no host.
 //
-// Worse means that a case lost more than one of its RUNS runs' worth of score. One run is within what the same text gives
-// twice; the limit is a choice, not a measurement. When both versions carry the same method there is nothing to compare:
-// the head still runs, and its scores only inform.
+// Worse means that a case lost more than DROP of its score over RUNS runs. Both are fixed before a run is seen, and a result
+// is final for its pair of texts (the key that compare prints): running again until it passes would be a way round it. Only a
+// pair that was not judged runs again. Why these numbers: ADR-0062, the amendment of 2026-12-26.
 //
 // The log is public. It gets case names, scores, counts, the cost and the version, never a prompt, an answer, a judge's
 // words or what Claude Code printed; the reports stay in <dir>, and nothing uploads them.
 //
-// Exit 0 no case is worse; 1 a case is worse; 3 nothing was judged: a run missing, cut short or ended on an error, which
+// Exit 0 no case is worse, or nothing to compare; 1 a case is worse; 3 nothing was judged: a run missing, cut short or ended on an error, which
 // scores zero and would read as a worse skill. node: modules and the scripts beside it only; Linux and macOS.
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -32,11 +35,18 @@ import { claudeAgent, load, skillMd } from '../../src/render/method.js';
 
 export const TOKEN = 'CLAUDE_CODE_OAUTH_TOKEN';
 export const CASES = path.join('test', 'evals');
-export const RUNS = 3;
-/** Per version, at list price. A bound against a runaway, not an estimate: what one run costs is not known. */
-export const MAX_USD = 10;
+export const RUNS = 6;
+export const DROP = 1 / 3;
+/** Per version, at list price. A bound against a runaway, not an estimate: 3 runs of each case cost about USD 2.85 on 2026-12-26. */
+export const MAX_USD = 15;
+/** Pinned, so that a model rollout is not read as a change of the text. */
+export const MODEL = 'claude-opus-5-6';
+export const JUDGE = 'claude-haiku-5-5';
+/** The commit status that carries the result, and the key of its pair at the end of the description. */
+export const STATUS = 'evals/method';
 
-/** @typedef {{ version: string, bin: string, cases: string[], same: boolean }} Plan */
+/** @typedef {{ version: string, cases: string[], same: boolean, pair: string, bin?: string }} Plan */
+/** @typedef {{ context: string, state: string, description?: string | null, target_url?: string | null, creator?: { login?: string } | null }} Status */
 /** @typedef {{ error?: string | null, aborted?: unknown, skippedPaidGraders?: boolean }} Run */
 /** @typedef {{ partial?: boolean, partialReason?: string, costUsd?: number, cases?: { name: string, aggregates?: { score?: number }, arms?: { with?: Run[] } }[] }} Doc */
 
@@ -119,6 +129,7 @@ export function stagePlugin(files, root, dir) {
 
 /** @param {string} plugin @param {string} out */
 export const evalArgs = (plugin, out) => ['plugin', 'eval', plugin, '--trust-plugin', '--no-publish', '--ablation', 'none', '--runs', String(RUNS),
+  '--model', MODEL, '--judge-model', JUDGE,
   '--threshold', '0', '--max-cost-usd', String(MAX_USD), '--output-dir', out, '--report', path.join(out, 'report.html'), '--json', path.join(out, 'result.json')];
 
 /** Why a result cannot be judged, or ''. @param {Doc | null} doc @param {string[]} cases */
@@ -139,65 +150,103 @@ function unjudged(doc, cases) {
 
 /** One case on both versions: is it worse, and its line. @param {string} name @param {number} was @param {number} now */
 function compared(name, was, now) {
-  const worse = was - now > 1 / RUNS + 1e-9;
+  const worse = was - now > DROP + 1e-9;
   /** @param {string} word @param {string} [note] */
   const as = (word, note = '') => ({ worse, line: word.padEnd(6) + name + ': ' + was.toFixed(2) + ' -> ' + now.toFixed(2) + note });
   if (worse) return as('WORSE');
-  if (now < was) return as('lower', ' (within one run)');
+  if (now < was) return as('lower', ' (within the limit)');
   return was === 0 && now === 0 ? as('dead', ' (it proves nothing: it fails on both)') : as('ok');
 }
 
-/** @param {Plan} plan @param {number} worse */
-function verdict(plan, worse) {
-  if (plan.same) return 'skills-eval: the method is the one in force, so nothing was compared; the scores only inform';
-  return worse ? '::error::skills-eval: ' + worse + ' of ' + plan.cases.length + ' cases are worse than the version in force'
-    : 'skills-eval: PASS, no case is worse than the version in force';
-}
-
 /**
- * @param {Plan} plan @param {Doc | null} head @param {Doc | null} base null when both versions carry the same method
+ * @param {Plan} plan @param {Doc | null} head @param {Doc | null} base
  * @returns {{ code: number, lines: string[] }}
  */
 export function judge(plan, head, base) {
   const lines = ['Claude Code ' + plan.version + ', ' + plan.cases.length + ' cases, ' + RUNS + ' runs each'];
-  /** @type {[string, Doc | null][]} */
-  const read = plan.same ? [['head', head]] : [['head', head], ['base', base]];
-  for (const [who, doc] of read) {
+  for (const [who, doc] of /** @type {[string, Doc | null][]} */ ([['head', head], ['base', base]])) {
     const why = unjudged(doc, plan.cases);
     if (why) return { code: 3, lines: [...lines, '::error::skills-eval: NOT JUDGED, ' + who + ': ' + why + '. Nothing here says that a skill is worse'] };
   }
   /** @param {Doc | null} doc @param {string} name */
   const score = (doc, name) => /** @type {number} */ (doc?.cases?.find((c) => c.name === name)?.aggregates?.score);
-  const cases = plan.cases.map((name) => {
-    const now = score(head, name);
-    return plan.same ? { worse: false, line: 'info  ' + name + ': ' + now.toFixed(2) } : compared(name, score(base, name), now);
-  });
+  const cases = plan.cases.map((name) => compared(name, score(base, name), score(head, name)));
   const worse = cases.filter((c) => c.worse).length;
   const cost = (head?.costUsd ?? 0) + (base?.costUsd ?? 0);
-  lines.push(...cases.map((c) => c.line), 'cost  USD ' + cost.toFixed(2) + ' at list price, both versions', verdict(plan, worse));
+  lines.push(...cases.map((c) => c.line), 'cost  USD ' + cost.toFixed(2) + ' at list price, both versions',
+    worse ? '::error::skills-eval: ' + worse + ' of ' + plan.cases.length + ' cases are worse than the version in force. The result is final for these two texts: change the text'
+      : 'skills-eval: PASS, no case is worse than the version in force');
   return { code: worse ? 1 : 0, lines };
 }
 
+/** The commit that the pull request grew from: what its base gained since is not the pull request's change. @param {string} git @param {string} repo @param {string} base @param {string} head */
+function mergeBase(git, repo, base, head) {
+  for (const sha of [base, head]) if (!/^[0-9a-f]{40}$/.test(sha)) throw new Error('a version must be a full commit');
+  const p = spawnSync(git, ['-C', repo, 'merge-base', base, head], { encoding: 'utf8' });
+  if (p.status !== 0) throw new Error('the merge base of the pull request could not be read');
+  return p.stdout.trim();
+}
+
+/** Whether two commits hold the same skills and agents, as git compares them. @param {string} git @param {string} repo @param {string} a @param {string} b */
+function sameMethod(git, repo, a, b) {
+  const p = spawnSync(git, ['-C', repo, 'diff', '--quiet', '--no-ext-diff', a, b, '--', TREE + 'skills', TREE + 'agents']);
+  if (p.status !== 0 && p.status !== 1) throw new Error('the two versions could not be compared');
+  return p.status === 0;
+}
+
 /**
- * @param {{ root: string, repo?: string, work: string, head: string, base: string, install: () => { version: string, bin: string } }} input
+ * Stage both versions and name their pair: the two texts, the cases and everything that the result depends on.
+ * @param {{ root: string, repo?: string, work: string, head: string, base: string, version: string }} input
  *   root holds the cases and repo the commits: the same checkout, except in the suite
- * @returns {Plan}
+ * @returns {Plan} with no pair, and nothing staged, when neither a skill nor an agent changed
  */
-export function prepare({ root, repo = root, work, head, base, install }) {
-  if (process.env[TOKEN]) throw new Error('prepare must not hold ' + TOKEN);
+export function compare({ root, repo = root, work, head, base, version }) {
   const git = onPath('git', process.env);
   if (!git) throw new Error('git is needed');
+  const from = mergeBase(git, repo, base, head);
   fs.mkdirSync(work, { recursive: true });
-  for (const [name, sha] of /** @type {const} */ ([['head', head], ['base', base]])) {
+  // Before staging: what main does not admit yet, already merged into the base, is no fault of a pull request that leaves it alone.
+  if (sameMethod(git, repo, from, head)) return { version, cases: [], same: true, pair: '' };
+  for (const [name, sha] of /** @type {const} */ ([['head', head], ['base', from]])) {
     try {
       stagePlugin(methodOf(git, repo, sha), root, path.join(work, name));
     } catch (e) {
       throw new Error(name + ': ' + /** @type {Error} */ (e).message, { cause: e });
     }
   }
-  const plan = { ...install(), cases: caseNames(root), same: content(path.join(work, 'head')) === content(path.join(work, 'base')) };
+  const [now, was] = ['head', 'base'].map((v) => content(path.join(work, v)));
+  const pair = createHash('sha256').update(JSON.stringify([version, MODEL, JUDGE, RUNS, DROP, was, now])).digest('hex').slice(0, 16);
+  const plan = { version, cases: caseNames(root), same: now === was, pair };
   fs.writeFileSync(path.join(work, 'plan.json'), JSON.stringify(plan) + '\n');
   return plan;
+}
+
+/**
+ * The result that a pair already has, from the statuses of the pull request's commits. Only this repository's workflows count,
+ * and a status that says nothing was judged (error) is no result. A failure wins over a success, so no order of runs hides it.
+ * @param {string} pair @param {Status[]} statuses @returns {{ state: string, url: string } | null}
+ */
+export function known(pair, statuses) {
+  const mine = statuses.filter((s) => s.context === STATUS && s.creator?.login === 'github-actions[bot]' && (s.description ?? '').endsWith(' [' + pair + ']'));
+  const found = mine.find((s) => s.state === 'failure') ?? mine.find((s) => s.state === 'success');
+  return found ? { state: found.state, url: found.target_url ?? '' } : null;
+}
+
+/** Every status on the pull request's own commits, the newest 100. @param {string} repo @param {string} base @param {string} head @param {string} repository @returns {Status[]} */
+function statusesOf(repo, base, head, repository) {
+  /** @param {string} tool @param {string[]} args */
+  const ask = (tool, args) => {
+    const p = spawnSync(onPath(tool, process.env) ?? tool, args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+    if (p.status !== 0) throw new Error('the results already posted could not be read');
+    return p.stdout;
+  };
+  return ask('git', ['-C', repo, 'rev-list', '--first-parent', '-n', '100', head, '^' + base]).split('\n').filter(Boolean)
+    .flatMap((sha) => JSON.parse(ask('gh', ['api', 'repos/' + repository + '/commits/' + sha + '/statuses?per_page=100'])));
+}
+
+/** What the workflow reads: outcome is same, success, failure, or empty when the cases must run. @param {Record<string, string>} values */
+function output(values) {
+  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, Object.entries(values).map(([k, v]) => k + '=' + v + '\n').join(''));
 }
 
 /** Run the prepared versions and print the comparison. @param {string} work @param {(line: string) => void} log */
@@ -206,6 +255,8 @@ export function run(work, log) {
   if (!token) throw new Error(TOKEN + ' is not set, so nothing ran');
   /** @type {Plan} */
   const plan = JSON.parse(fs.readFileSync(path.join(work, 'plan.json'), 'utf8'));
+  const bin = plan.bin;
+  if (!bin) throw new Error('Claude Code is not installed, so nothing ran');
   /** @param {string} version @returns {Doc | null} */
   const one = (version) => {
     const out = path.join(work, 'out-' + version);
@@ -213,7 +264,7 @@ export function run(work, log) {
     fs.mkdirSync(out);
     fs.mkdirSync(home);
     // What it prints can hold a prompt or an answer, so it is dropped: only the exit code is said.
-    const p = spawnSync(plan.bin, evalArgs(path.join(work, version), out), { cwd: home, env: { ...validatorEnv(home), [TOKEN]: token }, stdio: 'ignore', timeout: 40 * 60000 });
+    const p = spawnSync(bin, evalArgs(path.join(work, version), out), { cwd: home, env: { ...validatorEnv(home), [TOKEN]: token }, stdio: 'ignore', timeout: 40 * 60000 });
     if (p.status !== 0) log('claude plugin eval, ' + version + ': exit ' + (p.status ?? p.signal));
     try {
       const doc = JSON.parse(fs.readFileSync(path.join(out, 'result.json'), 'utf8'));
@@ -223,9 +274,28 @@ export function run(work, log) {
     }
   };
   const head = one('head');
-  const { code, lines } = judge(plan, head, plan.same ? null : one('base'));
+  const { code, lines } = judge(plan, head, one('base'));
   lines.forEach(log);
   return code;
+}
+
+/** compare, and what it means for the workflow. @param {Record<string, string>} options @param {string} version @param {(line: string) => void} log */
+function first({ work, head = '', base = '' }, version, log) {
+  const plan = compare({ root: ROOT, work, head, base, version });
+  if (plan.same) {
+    output({ pair: '', outcome: 'same' });
+    log('skills-eval: this pull request changes no skill and no agent, so there is nothing to compare and no model was called');
+    return 0;
+  }
+  const before = known(plan.pair, statusesOf(ROOT, base, head, process.env.REPOSITORY ?? ''));
+  output({ pair: plan.pair, outcome: before?.state ?? '' });
+  if (!before) {
+    log('skills-eval: a skill or an agent changed; pair ' + plan.pair + ', ' + plan.cases.length + ' cases, ' + RUNS + ' runs each on both versions');
+    return 0;
+  }
+  const failed = before.state === 'failure';
+  log((failed ? '::error::' : '') + 'skills-eval: these two texts were judged already (' + before.state + '), and that result is final: ' + before.url);
+  return failed ? 1 : 0;
 }
 
 /** @param {string[]} argv */
@@ -234,16 +304,25 @@ export function main(argv) {
   const options = Object.fromEntries(rest.map((a) => /^--(head|base|work)=(.+)$/.exec(a)?.slice(1) ?? [a, '']));
   /** @param {string} line */
   const log = (line) => void process.stdout.write(line + '\n');
-  if (!options.work || !path.isAbsolute(options.work) || !['prepare', 'run'].includes(command)) {
-    log('usage: skills-eval.js prepare --head=<sha> --base=<sha> --work=<absolute dir> | run --work=<absolute dir>');
+  if (!options.work || !path.isAbsolute(options.work) || !['compare', 'install', 'run'].includes(command)) {
+    log('usage: skills-eval.js compare --head=<sha> --base=<sha> --work=<absolute dir> | install --work=<absolute dir> | run --work=<absolute dir>');
     return 2;
   }
   try {
-    if (command === 'run') return run(options.work, log);
-    const install = () => realTools(options.work).install(readRecord(fs.readFileSync(RECORD, 'utf8')));
-    const plan = prepare({ root: ROOT, work: options.work, head: options.head ?? '', base: options.base ?? '', install });
-    log('prepared: Claude Code ' + plan.version + ', ' + plan.cases.length + ' cases, the method ' + (plan.same ? 'equals' : 'differs from') + ' the version in force');
-    return 0;
+    if (command === 'run') {
+      const code = run(options.work, log);
+      if (code < 3) output({ outcome: code ? 'failure' : 'success' });
+      return code;
+    }
+    if (process.env[TOKEN]) throw new Error(command + ' must not hold ' + TOKEN);
+    const version = readRecord(fs.readFileSync(RECORD, 'utf8'));
+    if (command === 'install') {
+      const file = path.join(options.work, 'plan.json');
+      const plan = JSON.parse(fs.readFileSync(file, 'utf8'));
+      fs.writeFileSync(file, JSON.stringify({ ...plan, ...realTools(options.work).install(version) }) + '\n');
+      return 0;
+    }
+    return first(options, version, log);
   } catch (e) {
     log('::error::skills-eval: NOT JUDGED: ' + /** @type {Error} */ (e).message);
     return 3;

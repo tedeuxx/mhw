@@ -12,7 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { remote, isRoot } from '../../src/lib/environment.js';
+import { remote, isRoot, projectThread } from '../../src/lib/environment.js';
 import { asRoot, adminAccess, SUDO } from '../../src/lib/lifecycle.js';
 import { planLines } from '../../src/commands/install.js';
 
@@ -168,4 +168,11 @@ test('as root the admin step runs directly, with no sudo and no terminal', () =>
   const plan = { user: 0, admin: /** @type {'absent'} */ ('absent'), admin_count: 0 };
   assert.match(planLines(plan, true)[0], /as root: no password needed/);
   assert.match(planLines(plan, false)[0], /needs your administrator password/);
+});
+
+test('a project thread is a cloud session that says so, and nothing else is one (#798)', () => {
+  assert.equal(projectThread({ CLAUDE_CODE_REMOTE: 'true', CLAUDE_CODE_PROJECTS_SESSION: '1' }), true);
+  assert.equal(projectThread({ CLAUDE_CODE_REMOTE: 'true' }), false, 'a regular cloud session');
+  assert.equal(projectThread({ CLAUDE_CODE_PROJECTS_SESSION: '1' }), false, 'a thread on the owner\'s machine uses its rules');
+  assert.equal(projectThread({}), false);
 });

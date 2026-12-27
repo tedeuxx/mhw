@@ -78,6 +78,12 @@ Option 1.
 - Not measured: where a thread runs its hooks (the agent does not run in the machine that holds the checkout), the `ask` answer
   there, a regular cloud session with the plugin and no install, and Cowork.
 
+- *(2026-12-26)* Good: the `plugin-install` job installs the plugin from this repository's marketplace before each merge. An install answers "ok" over
+  a plugin whose hooks do not load (measured on 2.1.355), so the job reads the list of installed plugins, not that answer.
+- *(2026-12-26)* `plugin.json` has no `version`, on purpose: Claude Code then takes the commit as the version, so a release needs no second number to
+  raise. The price is one warning, which is why the job validates without `--strict`.
+- *(2026-12-26)* A bad release is undone by a new release with the revert (`workspace/README.md`, *Releasing the candidate*).
+
 ## Links
 
 - [ADR-0033](0033-paste-cleaning-wrapper-primary-hook-safety-net.md), [ADR-0072](0072-listed-terms-matched-locally-the-model-judge-retired.md),

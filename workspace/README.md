@@ -286,11 +286,12 @@ docker (`CONTAINER_RUNTIME`).
    high. ~~**Before his go, the owner runs the model-graded skills eval locally**~~ ~~**Before the merge, `quality-assurance` runs the model-graded skills eval in a cloud
    session**, and its result only informs.~~ *Struck 2026-12-24
    ([ADR-0062](../docs/adr/0062-the-model-graded-skills-eval-runs-locally-before-the-release-candidate.md)'s
-   last amendment, #758; the full step is in this file's git history):* CI runs the behaviour evals on every pull request once its tests pass, in the default branch's
+   amendment of that date, #758; the full step is in this file's git history):* CI runs the behaviour evals on a pull request that changes a skill or an agent once its tests pass, in the default branch's
    `skills-eval` workflow, and posts `evals/method`, red when a case is worse than the version in force. **Until the owner makes the environment
    `skills-eval` and stores the token `CLAUDE_CODE_OAUTH_TOKEN` in it, nothing is evaluated**: `skills-eval` is skipped, and the verdict
    says that this layer did not run. *(Both exist since 2026-12-26: [the first comparison of a release
-   candidate](https://github.com/tedeuxx/phw/actions/runs/52024971117).)* It is not a required check. `--trust-plugin` is for that job, over this repository's
+   candidate](https://github.com/tedeuxx/phw/actions/runs/52024971117). Until a release carries ADR-0062's amendment of 2026-12-26 to `main`,
+   the cases still run on every pull request.)* It is not a required check. `--trust-plugin` is for that job, over this repository's
    own suite: `quality-assurance` does not pass the flag in a session. What CI runs without a token are the structural check
    `skills-structural-check` (#553), Claude Code's own validation, `native-validation` (#758, ADR-0075), and the
    text checks of `test/method/harness-text.test.js`: they prove structure and wording, not that a skill triggers or helps.
@@ -351,6 +352,14 @@ docker (`CONTAINER_RUNTIME`).
 
 A slice never goes straight to `main`: `review/route` is red on any PR into `main` whose head branch
 is not `rc/next`, and on any PR from another repository.
+
+**Undoing a release.** There is no way back but a new release: open a pull request into `rc/next` that reverts the bad change
+(`git revert -m 1 <merge commit>` for a merged slice), and release it by the steps above, with its reviews and checks. Never move or delete a tag, and never
+push to `main`. The plugin has no `version` of its own, so every commit on `main` is a new version of it, and the revert reaches an installed
+copy as any release does. The `plugin-install` job runs that way back on every pull request, in Claude Code's command line. If the bad release also stops the session that
+must undo it, turn the plugin off first (`claude plugin disable phw@phw` in Claude Code, its switch under Customize > Plugins on claude.ai) and open a new session, which has none of
+its protections. In Claude Code, the release with the revert does not turn it on again: do it by hand (`claude plugin enable phw@phw`). **Not measured:** how
+fast a claude.ai account takes a release in, whether it does so by itself, and whether the switch stays off after it: check it.
 
 ## Boundaries and recovery
 
