@@ -215,7 +215,9 @@ const outcomes = (/** @type {any} */ d) => ['issue-first', 'issue-ready', 'issue
 test('citations inside a line, both ready: nothing is published as a departure', () => {
   const d = cites('- cloud first (Refs #2).\n- other work (Refs #2).');
   assert.deepEqual(outcomes(d), Array(4).fill('not-readable'));
-  assert.deepEqual(d.departures, []);
+  // Issue #2 has no build and no usage event, so those two are not met on either reading.
+  assert.deepEqual(d.departures.map((/** @type {any} */ x) => [x.rule, x.happened]),
+    [['build-recorded', 'no-build-event'], ['usage-recorded', 'no-usage-event']]);
 });
 
 test('a list on one line whose second Issue was ready', () => {
@@ -253,6 +255,22 @@ test('a departure both readings give lists every cited Issue, one cited inside a
   w.timelines = { 1: [], 4: [] };
   const found = doc(w).departures.find((/** @type {any} */ x) => x.rule === 'issue-ready');
   assert.deepEqual([found.happened, found.issues], ['never-labelled', [1, 4]]);
+});
+
+test('both readings depart for different reasons: a departure, in the wider reading\'s words', () => {
+  const d = cites('It changes a name (Refs #1).');
+  // Line starts read no citation; the whole body reads Issue #1, never ready, with no build event.
+  assert.deepEqual(happened(d, 'issue-ready'), ['never-labelled']);
+  assert.deepEqual(happened(d, 'issue-estimated'), ['no-estimate-at-open']);
+  assert.deepEqual(happened(d, 'issue-in-sprint'), ['no-milestone-at-open']);
+  const w = world();
+  w.pulls = [pull(10, { body: 'A name changes (Refs #1).' })];
+  w.threads = { 10: [comment(gate())] };
+  const e = doc(w);
+  assert.deepEqual(happened(e, 'build-recorded'), ['no-build-event']);
+  assert.deepEqual(happened(e, 'usage-recorded'), ['no-usage-event']);
+  assert.equal(rule(e, 'build-recorded').not_readable, 0);
+  assert.deepEqual(e.departures.find((/** @type {any} */ x) => x.rule === 'build-recorded').issues, [1]);
 });
 
 test('the build and usage rules take the second reading too', () => {

@@ -32,7 +32,7 @@ export const SCHEMA = 'phw-follow-up-report:v1';
 /** The limits of the reading, printed in the document's header. */
 export const LIMITS = Object.freeze([
   'One account can author, label, comment and merge for the owner and for every agent: who did an act is not read.',
-  'An Issue is cited by refs, closes, fixes or resolves #N. Each rule that rests on the Issue is judged on the citations that start a line, and again on every one anywhere in the body, lists included: where the two differ, it is not readable.',
+  'An Issue is cited by refs, closes, fixes or resolves #N. Each rule that rests on the Issue is judged on the citations that start a line, and again on every one anywhere in the body, lists included: where one reading follows the rule and the other does not, it is not readable; where both depart, it is a departure, described by the wider reading.',
   'A citation with no such keyword before it is not read.',
   'issue-first is not readable when some cited Issues opened before the pull request and some after: which one describes the change is not read.',
   'Build and usage events are read per Issue, not per pull request: one event covers every pull request that cites it.',
@@ -313,6 +313,9 @@ function issueFirst(refs, issues, before) {
   return before < issues ? 'not-readable' : null;
 }
 
+/** Whether an outcome says the rule was not met. @param {string | null} outcome */
+const departs = (outcome) => outcome !== null && outcome !== 'not-readable' && outcome !== 'not-applicable';
+
 /**
  * The rules that rest on the cited Issues, on one reading of the citations.
  * @param {Reading} input @param {number[]} refs
@@ -348,7 +351,8 @@ function onIssues({ pull, issue, timeline, thread }, refs) {
 /**
  * Each rule on one merged slice: null followed, 'not-readable', 'not-applicable', or what happened. A rule that
  * rests on the cited Issues is judged twice, on the citations that start a line (`refs`) and on every one in the
- * body (`cited`), and is not readable where the two differ.
+ * body (`cited`). Where both depart it is a departure, with what the wider reading says; where they differ
+ * otherwise it is not readable.
  * @typedef {{ pull: ReturnType<typeof readPulls>[number],
  *   issue: (n: number) => ReturnType<typeof readIssues>[number] | undefined,
  *   timeline: (n: number) => ReturnType<typeof readTimeline>, thread: (n: number) => ReturnType<typeof comments> }} Reading
@@ -358,8 +362,11 @@ export function judge(input) {
   const { pull, thread, refs, cited } = input;
   const strict = onIssues(input, refs);
   const wide = onIssues(input, cited);
-  const outcomes = Object.fromEntries(ISSUE_RULES.map((id) =>
-    [id, strict.outcomes[id] === wide.outcomes[id] ? strict.outcomes[id] : 'not-readable']));
+  const outcomes = Object.fromEntries(ISSUE_RULES.map((id) => {
+    const a = strict.outcomes[id];
+    const b = wide.outcomes[id];
+    return [id, a === b || (departs(a) && departs(b)) ? b : 'not-readable'];
+  }));
   outcomes['gate-approved-head'] = gateAtMerge(thread(pull.number), pull.head, /** @type {number} */ (pull.merged));
   return { issues: wide.issues, outcomes };
 }
@@ -538,7 +545,7 @@ export function report(o, run, now) {
       not_readable: results.filter((r) => r === 'not-readable').length };
   });
   const departures = RULES.flatMap(({ id, expected }) => judged
-    .filter((j) => ![null, 'not-readable', 'not-applicable'].includes(j.outcomes[id]))
+    .filter((j) => departs(j.outcomes[id]))
     .map((j) => ({ rule: id, pull: j.pull.number, url: url('pull', j.pull.number), issues: j.issues, expected,
       happened: j.outcomes[id] })));
 
