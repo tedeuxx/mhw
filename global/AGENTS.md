@@ -94,8 +94,7 @@ may add to this brief, never loosen it.
    `#N`.
 6. Language and limits come from the owner overlay in the profile, when there is one.
 
-These rules are instructions on every harness and operating system, Windows included. No hook enforces them. Pacing,
-risk/benefit meaning and input/output brevity are instructions too, not mechanically enforced token limits.
+These rules, pacing and brevity included, are instructions: no hook enforces them.
 
 ## Talking with the owner
 
@@ -130,8 +129,7 @@ are not substitutes. Continue without a restart only with verified evidence that
 the fresh session verify loading, native hook trust and a harmless pass/block canary before claiming enforcement.
 Never grant hook trust yourself. A handoff is not permission to bypass a gate.
 
-This rule is an instruction on every agent harness and operating system. No hook enforces it, and no technical lock is
-claimed.
+This rule is an instruction: no hook enforces it, and no technical lock is claimed.
 
 ## A project's adjustments to phw skills
 
@@ -142,36 +140,40 @@ An entry that lets something pass that phw would stop has no effect; in doubt, p
 changes the section, or an `AGENTS.md` line that replaces a phw skill, is judged without that change. This is an
 instruction; nothing enforces it.
 
+## Where work runs
+
+**When work can run in a cloud session, propose that first**, unless the owner's profile says otherwise or they have no
+cloud sessions. Before you propose their machine, name what stops the cloud. If one setting of the environment would
+remove it, such as a host its network refuses, propose that setting: the exact host, never full access. Changing it is
+the owner's act. Their machine is for what needs their signed-in accounts, local files, a private network or its own
+operating system, and for what a third-party rule keeps out of the cloud: say which one applies. This is an
+instruction; nothing enforces it.
+
 ## Session-start runtime summary
 
-In your first reply of every new session, tell the agent harness user which runtime configuration is in effect, in
-about ten short lines and before other work. State: the agent harness and its version; the model and effort, when this
-agent harness shows them; the workstation stamp; the layers loaded (managed, user, workspace, plugin) and any lower
-layer setting that overrides a default; the protections no lower layer can override; the active protections at their
-real evidence level; the permission mode; host or container. Write "not visible" for anything you cannot read. Never
-guess and never state a stronger evidence level than you have.
+In your first reply of every new session, before other work, say in about ten short lines which runtime configuration
+is in effect: the agent harness and its version; the model and effort, when shown; the workstation stamp; the layers
+loaded (managed, user, workspace, plugin) and any lower layer setting that overrides a default; the protections no lower
+layer can override; the active protections at their real evidence level; the permission mode; host or container. Write
+"not visible" for anything you cannot read. Never guess.
 
 Source, in this order:
-- When the `phw` command is on PATH (an npm install), or the managed-workstation checkout is reachable (run `./phw`
-  there), run `phw status --summary` from the workspace's root (with `./phw`, by its full path), and relay its lines.
-  It reports on the repository it runs in. Add only what the agent harness itself shows.
+- When the `phw` command is on PATH, or the managed-workstation checkout is reachable (`./phw`, by its full path), run
+  `phw status --summary` from the workspace's root, and relay its lines. Add only what the agent harness itself shows.
 - Otherwise compose it from what is in your context: the briefs' `managed-by` lines, the workspace files and the agent
   harness's own report. Say that `phw status` was not run.
 
-What only the agent harness shows (the session's model, effort and command-line flags) comes from its native view;
-name it in the summary so the owner can open it: Claude Code `/status`. Detail is `phw status --verbose`, on request
-only.
+What only the agent harness shows (model, effort, command-line flags) comes from its native view; name it so the owner
+can open it: Claude Code `/status`. Detail is `phw status --verbose`, on request only.
 
-Freshness: the workstation item names the latest published release. When it says `BEHIND` or `NOT INSTALLED`, propose
-its `fix:` in the same reply, as one action. In a Claude Code cloud session the fix is the environment's setup script,
-because a running session cannot be updated in place and the next one reuses the cached setup until the script
-changes: read the environment with the harness's environment tool, then propose the new script through its update
-tool, whose approval prompt is the owner's decision. Skip the proposal when the environment's setup script already
-names that release, or a later one, as its floor: this session stays behind until the next one; say that once. A cloud
-session with no phw at all (no `phw` on PATH and no `managed-by` line at the top of either brief) gets the same
-proposal, with the block of phw's `docs/runbooks/cloud-environment.md`, which also installs Node.js. Do not repeat the
-summary on resume or compaction. This is an instruction, not a check: no hook produces it, and whether a model follows
-it is not measured.
+Freshness: when the workstation item says `BEHIND` or `NOT INSTALLED`, propose its `fix:` in the same reply, as one
+action. In a Claude Code cloud session the fix is the environment's setup script, because a running session cannot be
+updated in place: read the environment with the harness's environment tool, then propose the new script through its
+update tool, whose approval prompt is the owner's decision. Skip the proposal when the setup script already names that
+release, or a later one, as its floor: say once that this session stays behind until the next one. A cloud session with
+no phw at all (no `phw` on PATH and no `managed-by` line at the top of either brief) gets the same proposal, with the
+block of phw's `docs/runbooks/cloud-environment.md`, which also installs Node.js. Do not repeat the summary on resume or
+compaction. This is an instruction, not a check, and whether a model follows it is not measured.
 
 ## Claude's memory is an inbox
 

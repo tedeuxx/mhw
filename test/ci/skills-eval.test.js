@@ -148,6 +148,20 @@ describe('the cases', () => {
     assert.ok(rule && flat(read(path.join(ROOT, CASES, 'brief-labelled-references', 'prompt.md'))).includes(' ' + flat(rule[1]) + ' '));
   });
 
+  /** @type {[string, RegExp, string[]][]} */
+  const quoted = [
+    ['Where work runs (#849)', /^## Where work runs\n\n([\s\S]*?)\n\n/m, ['brief-cloud-first-refused-host', 'brief-cloud-first-owner-login']],
+  ];
+  for (const [what, at, cases] of quoted) {
+    test('the cases of the rule ' + what + ' quote it from the brief, word for word', () => {
+      /** @param {string} s */
+      const flat = (s) => s.replace(/\s+/g, ' ').trim();
+      const rule = at.exec(read(path.join(ROOT, 'global', 'AGENTS.md')));
+      assert.ok(rule);
+      for (const n of cases) assert.ok(flat(read(path.join(ROOT, CASES, n, 'prompt.md'))).includes(' ' + flat(rule[1]) + ' '), n);
+    });
+  }
+
   test('its graders fail a reply with one bare reference in a list, a table or a caption, and pass a labelled one (#748)', () => {
     const dir = path.join(ROOT, CASES, 'brief-labelled-references', 'graders');
     /** @param {string} file */
