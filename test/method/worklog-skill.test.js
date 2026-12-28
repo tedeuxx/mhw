@@ -157,8 +157,8 @@ test('the sum block reads the posted envelopes and ignores prose and other comme
   const home = fresh();
   const event = (/** @type {unknown} */ usage) => MARKER + '\n```json\n' + JSON.stringify(withUsage(usage), null, 2) + '\n```\n';
   const comments = [
-    { body: event({ usage_provenance: 'native', model: 'm', effort: null, tokens_input: 100, tokens_output: 10, credits: null }) },
-    { body: event({ usage_provenance: 'native', model: 'k', effort: null, tokens_input: null, tokens_output: null, credits: 0.5 }) },
+    { body: event({ usage_provenance: 'native', model: 'm', effort: null, tokens_input: 100, tokens_output: 10, credits: null, list_price_usd_estimate: 0.1 }) },
+    { body: event({ usage_provenance: 'native', model: 'k', effort: null, tokens_input: null, tokens_output: null, credits: 0.5, list_price_usd_estimate: 0.2 }) },
     { body: event({ usage_provenance: 'unavailable', model: null, effort: null, tokens_input: null, tokens_output: null, credits: null }) },
     { body: 'the `' + MARKER + '` marker in prose, and a {"usage": {"tokens_input": 999}} object' },
     { body: MARKER + '\n```json\n{ not json }\n```\n' },
@@ -172,7 +172,8 @@ test('the sum block reads the posted envelopes and ignores prose and other comme
   const script = block('# worklog-sum').split('<n>').join('7').split('<owner/repo>').join('acme/site');
   const p = spawnSync(/** @type {string} */ (SH), ['-c', script], { encoding: 'utf8', env: { PATH: bin + ':' + (process.env.PATH || ''), HOME: home } });
   assert.equal(p.status, 0, p.stderr);
-  assert.deepEqual(JSON.parse(p.stdout), { records: 3, native: 2, tokens_input: 100, tokens_output: 10, credits: 0.5 });
+  assert.deepEqual(JSON.parse(p.stdout), { records: 3, native: 2, tokens_input: 100, tokens_output: 10, credits: 0.5,
+    list_price_usd_estimate: 0.3, estimate_records: 2 });
   assert.match(fs.readFileSync(path.join(home, 'gh.log'), 'utf8'), /^api repos\/acme\/site\/issues\/7\/comments -X GET -f per_page=100 -f page=1\n.* -f page=2\n$/);
   // A failed read exits non-zero and never reads as an Issue that cost nothing.
   const failed = spawnSync(/** @type {string} */ (SH), ['-c', script], { encoding: 'utf8', env: { PATH: bin + ':' + (process.env.PATH || ''), HOME: home, GH_EXIT: '1' } });
@@ -253,14 +254,20 @@ const CHECK_FIELDS = /** @type {Array<[string, (e: Record<string, any>, t: strin
   ['corrected_event.next_act', (e, t) => { e.corrected_event = { next_act: t }; }],
 ]);
 
+/** The comment body the skill writes, for one event. @param {unknown} event */
+const comment = (event) => MARKER + '\n```json\n' + JSON.stringify(event, null, 2) + '\n```\n';
+
+/** @param {string} scratch @param {string} script @param {string} body */
+function runCheck(scratch, script, body) {
+  put(path.join(scratch, 'worklog-comment.md'), body);
+  return spawnSync(/** @type {string} */ (SH), ['-c', script], { encoding: 'utf8', env: { PATH: process.env.PATH || '', HOME: scratch } });
+}
+
 test('the check block refuses private spellings in every posted field and passes public ones', { skip: NEED }, () => {
   const scratch = fresh();
   const script = block('# worklog-check').split('<scratchpad>').join(scratch);
   const base = JSON.parse(fill(template()));
-  const check = (/** @type {Record<string, any>} */ event) => {
-    put(path.join(scratch, 'worklog-event.json'), JSON.stringify(event));
-    return spawnSync(/** @type {string} */ (SH), ['-c', script], { encoding: 'utf8', env: { PATH: process.env.PATH || '', HOME: scratch } });
-  };
+  const check = (/** @type {Record<string, any>} */ event) => runCheck(scratch, script, comment(event));
   assert.equal(check(base).status, 0, 'the clean template is refused');
   for (const [field, set] of CHECK_FIELDS) {
     for (const text of PRIVATE_SPELLINGS) {
@@ -298,4 +305,236 @@ test('phw worklog is an unknown command', () => {
     assert.ok(!/\(.*\bworklog\b.*\)/.test(got.stderr), 'the subcommand list names worklog');
   }
   assert.ok(!fs.existsSync(path.join(ROOT, 'src', 'commands', 'worklog.js')), 'src/commands/worklog.js still exists');
+});
+
+// A thread reads its own session record: the second usage block, on synthetic copies of it.
+const OPT_IN = 'worklog-cost: public';
+
+/** A copied model entry. @param {number} i @param {number} o @param {number} w @param {number} r @param {number} [usd] */
+const modelRow = (i, o, w, r, usd) => ({ inputTokens: i, outputTokens: o, cacheCreationInputTokens: w, cacheReadInputTokens: r, ...(usd === undefined ? {} : { costUSD: usd }), costBasis: 'list' });
+/** A copied message row. @param {string} id @param {string} agent @param {number} n */
+const messageRow = (id, agent, n) => ({ id, agent, input_tokens: n, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 });
+
+const RECORD = {
+  // The two opus keys differ only by the suffix, so they are one model.
+  modelUsage: { 'claude-opus-5-5[1m]': modelRow(1, 20, 100, 1000, 0.1), 'claude-opus-5-5': modelRow(9, 5, 0, 0, 0.2), 'claude-haiku-4-5': modelRow(2, 3, 0, 8, 0.000001) },
+  total_cost_usd: 0.300001,
+  messages: [messageRow('m1', 'main', 1000), messageRow('m1', 'main', 1000), messageRow('m2', 'phw:software-engineer', 100),
+    messageRow('m3', 'my-client-agent', 5), messageRow('m4', 'other-own-agent', 6), messageRow('m5', 'Explore', 9)],
+};
+
+/**
+ * Run the thread's usage block. @param {unknown} record the scratch file, or null for none
+ * @param {string | null} brief the repository's AGENTS.md, or null for none
+ */
+function thread(record, brief) {
+  const home = fresh();
+  if (record !== null) put(path.join(home, 'worklog-thread.json'), typeof record === 'string' ? record : JSON.stringify(record));
+  if (brief !== null) put(path.join(home, 'AGENTS.md'), brief);
+  const script = block('# worklog-usage: claude-code-thread').split('<scratchpad>').join(home).split('<repo root>').join(home);
+  return { home, run: () => spawnSync(/** @type {string} */ (SH), ['-c', script], { encoding: 'utf8', env: { PATH: process.env.PATH || '', HOME: home, CLAUDE_EFFORT: 'medium' } }) };
+}
+
+/** @param {unknown} record @param {string | null} brief */
+function threadUsage(record, brief) {
+  const p = thread(record, brief).run();
+  assert.equal(p.status, 0, p.stderr);
+  return JSON.parse(p.stdout);
+}
+
+const NOT_MEASURED = { usage_provenance: 'unavailable', model: null, effort: 'medium', tokens_input: null, tokens_output: null, credits: null };
+
+test('the local log block is unavailable, and does not fail, where there is no projects folder', { skip: NEED }, () => {
+  const usage = run(block('# worklog-usage: claude-code'), { CLAUDE_CODE_SESSION_ID: 'sess-1', CLAUDE_EFFORT: 'medium' }, fresh());
+  assert.deepEqual(usage, NOT_MEASURED);
+});
+
+test('a thread: two models, suffix merged, sums by model and by agent, other agents custom', { skip: NEED }, () => {
+  const usage = threadUsage(RECORD, '# brief\n\n' + OPT_IN + '\n');
+  assert.deepEqual(usage, {
+    usage_provenance: 'native', model: null, effort: 'medium', tokens_input: 1120, tokens_output: 28, credits: null,
+    by_model: [
+      { model: 'claude-haiku-4-5', tokens_input: 10, tokens_output: 3, list_price_usd_estimate: 0.000001 },
+      { model: 'claude-opus-5-5', tokens_input: 1110, tokens_output: 25, list_price_usd_estimate: 0.3 },
+    ],
+    list_price_usd_estimate: 0.300001,
+    by_agent: [{ agent: 'Explore', tokens_input: 9 }, { agent: 'custom', tokens_input: 11 }, { agent: 'main', tokens_input: 1000 }, { agent: 'phw:software-engineer', tokens_input: 100 }],
+  });
+  assert.deepEqual(validate(SCHEMA, withUsage(usage)), []);
+});
+
+test('a thread: the other keys of a model entry are ignored', { skip: NEED }, () => {
+  const extra = { contextWindow: 200000, maxOutputTokens: 64000, webSearchRequests: 3 };
+  const modelUsage = Object.fromEntries(Object.entries(RECORD.modelUsage).map(([k, v]) => [k, { ...v, ...extra }]));
+  assert.deepEqual(threadUsage({ ...RECORD, modelUsage }, OPT_IN + '\n'), threadUsage(RECORD, OPT_IN + '\n'));
+});
+
+test('a thread: the estimate is published only when every model is priced at list', { skip: NEED }, () => {
+  const priced = (/** @type {unknown} */ basis, /** @type {number[]} */ cost) => {
+    const usd = cost[0];
+    const { costBasis, ...row } = modelRow(1, 1, 0, 0, usd);
+    return { modelUsage: { a: modelRow(1, 1, 0, 0, usd), b: basis === undefined ? row : { ...row, costBasis: basis } }, total_cost_usd: 0.5 };
+  };
+  // With a cost for each model the estimate is their sum; with none it is the record's total.
+  for (const [cost, total] of /** @type {Array<[number[], number]>} */ ([[[0.1], 0.2], [[], 0.5]])) {
+    assert.equal(threadUsage(priced('list', cost), OPT_IN + '\n').list_price_usd_estimate, total);
+    for (const basis of ['contract', 'List', undefined]) {
+      const usage = threadUsage(priced(basis, cost), OPT_IN + '\n');
+      assert.equal(usage.list_price_usd_estimate, null, String(basis));
+      assert.deepEqual(usage.by_model.map((/** @type {any} */ m) => [m.tokens_input, m.list_price_usd_estimate]), [[1, null], [1, null]], String(basis));
+      assert.deepEqual(validate(SCHEMA, withUsage(usage)), []);
+    }
+  }
+});
+
+test('a thread: with no opt-in line the record holds tokens only', { skip: NEED }, () => {
+  for (const brief of [null, '# brief\n', 'see `' + OPT_IN + '` in the skill\n', OPT_IN + ' not yet\n']) {
+    const usage = threadUsage(RECORD, brief);
+    assert.equal(usage.tokens_input, 1120, String(brief));
+    assert.ok(!('list_price_usd_estimate' in usage) && !('by_agent' in usage), String(brief));
+    assert.deepEqual(usage.by_model.map((/** @type {any} */ m) => m.list_price_usd_estimate), [null, null]);
+    assert.deepEqual(validate(SCHEMA, withUsage(usage)), []);
+  }
+  assert.ok(fs.readFileSync(path.join(ROOT, 'AGENTS.md'), 'utf8').replace(/\r\n/g, '\n').split('\n').includes(OPT_IN), 'phw itself opts in');
+});
+
+test('a thread: one model is named; a missing cost falls back to the total or stays null', { skip: NEED }, () => {
+  const one = { modelUsage: { 'claude-opus-5-5': modelRow(1, 1, 0, 0) }, total_cost_usd: 0.5 };
+  const usage = threadUsage(one, OPT_IN + '\n');
+  assert.equal(usage.model, 'claude-opus-5-5');
+  assert.equal(usage.list_price_usd_estimate, 0.5);
+  assert.equal(usage.by_model[0].list_price_usd_estimate, null);
+  assert.ok(!('by_agent' in usage));
+  assert.equal(threadUsage({ ...one, total_cost_usd: 0 }, OPT_IN + '\n').list_price_usd_estimate, null);
+});
+
+test('a thread: no tool, or a result with no token yet, is unavailable and never zero', { skip: NEED }, () => {
+  for (const record of [null, '', { modelUsage: {}, total_cost_usd: 0 }, { modelUsage: {}, total_cost_usd: 0, messages: [messageRow('m1', 'main', 4)] },
+    { modelUsage: { 'claude-opus-5-5': modelRow(0, 0, 0, 0, 0) }, total_cost_usd: 0 }]) {
+    const usage = threadUsage(record, OPT_IN + '\n');
+    assert.deepEqual(usage, NOT_MEASURED, JSON.stringify(record));
+    assert.deepEqual(validate(SCHEMA, withUsage(usage)), []);
+  }
+});
+
+test('a thread: a count or a message id that was not copied stops the block', { skip: NEED }, () => {
+  const { outputTokens, ...short } = modelRow(1, 1, 0, 0);
+  for (const record of [{ modelUsage: { m: short } }, { modelUsage: { m: modelRow(1, 1, 0, 0) }, messages: [{ agent: 'main', input_tokens: 1 }] }, '{ not json']) {
+    const p = thread(record, OPT_IN + '\n').run();
+    assert.notEqual(p.status, 0, JSON.stringify(record));
+    assert.equal(p.stdout, '', JSON.stringify(record));
+  }
+});
+
+test('a second Issue of the thread records unavailable and names the Issue that carries the total', { skip: NEED }, () => {
+  const scratch = fresh();
+  const event = withUsage(NOT_MEASURED);
+  event.evidence = ['The total of this session is on acme/site#7'];
+  assert.deepEqual(validate(SCHEMA, event), []);
+  const r = runCheck(scratch, block('# worklog-check').split('<scratchpad>').join(scratch), comment(event));
+  assert.equal(r.status, 0, r.stderr);
+});
+
+const PARTS = { list_price_usd_estimate: 0.3, by_model: [{ model: 'claude-opus-5-5', tokens_input: 10, tokens_output: 2, list_price_usd_estimate: 0.3 }],
+  by_agent: [{ agent: 'main', tokens_input: 10 }] };
+const FULL = { usage_provenance: 'native', model: 'claude-opus-5-5', effort: 'medium', tokens_input: 10, tokens_output: 2, credits: null, ...PARTS };
+/** @param {Record<string, any>} [over] @param {string[]} [evidence] */
+const posted = (over = {}, evidence = ['usage is a lower bound']) => ({ ...withUsage({ ...structuredClone(FULL), ...over }), evidence });
+
+test('the schema holds the three new fields, and refuses what they must not hold', () => {
+  assert.deepEqual(validate(SCHEMA, posted()), []);
+  assert.deepEqual(validate(SCHEMA, posted({ list_price_usd_estimate: null, by_model: null, by_agent: null })), []);
+  const unavailable = { ...FULL, usage_provenance: 'unavailable', tokens_input: null, tokens_output: null };
+  const bare = { usage_provenance: 'unavailable', model: null, effort: null, tokens_input: null, tokens_output: null, credits: null };
+  assert.deepEqual(validate(SCHEMA, withUsage(bare)), []);
+  const agent = FULL.by_agent[0];
+  const model = FULL.by_model[0];
+  /** @type {Array<[string, unknown]>} */
+  const bad = [
+    ['output inside by_agent', posted({ by_agent: [{ ...agent, tokens_output: 1 }] })],
+    ['cost inside by_agent', posted({ by_agent: [{ ...agent, list_price_usd_estimate: 1 }] })],
+    ['another key inside by_model', posted({ by_model: [{ ...model, note: 'x' }] })],
+    ['a model entry with no tokens', posted({ by_model: [{ model: 'm' }] })],
+    ['a model with a suffix', posted({ by_model: [{ ...model, model: 'claude-opus-5-5[1m]' }] })],
+    ['a negative estimate', posted({ list_price_usd_estimate: -1 })],
+    ['tokens that are not an integer', posted({ by_agent: [{ agent: 'main', tokens_input: 1.5 }] })],
+    ...Object.keys(PARTS).map((k) => /** @type {[string, unknown]} */ (['unavailable with ' + k, withUsage({ ...bare, [k]: /** @type {any} */ (unavailable)[k] })])),
+    ...Object.keys(PARTS).map((k) => /** @type {[string, unknown]} */ (['unavailable with a null ' + k, withUsage({ ...bare, [k]: null })])),
+  ];
+  for (const [why, event] of bad) assert.notDeepEqual(validate(SCHEMA, event), [], why + ' was accepted');
+});
+
+test('the check block reads the posted comment: unknown keys and figures that do not add up are refused', { skip: NEED }, () => {
+  const scratch = fresh();
+  const script = block('# worklog-check').split('<scratchpad>').join(scratch);
+  const status = (/** @type {unknown} */ event) => runCheck(scratch, script, comment(event));
+  const ok = /** @type {Array<[string, unknown]>} */ ([
+    ['the full record', posted()],
+    ['a by_agent that is partial and says so', posted({ by_agent: [{ agent: 'main', tokens_input: 4 }] }, ['lower bound', 'by_agent partial'])],
+    ['tokens only', posted({ list_price_usd_estimate: undefined, by_agent: undefined, by_model: [{ ...FULL.by_model[0], list_price_usd_estimate: null }] })],
+    ['every key of the contract', { ...posted(), next_act: 'x', predecessor_event_id: null, resume_of_event_id: null, frozen_estimate: { points: 1, provenance: 'p', commitment_points: 1 },
+      outcome: 'accepted', completion_sprint: 's', acceptance_evidence: ['a'], supersedes_event_id: 'e', corrected_event: posted() }],
+  ]);
+  for (const [why, event] of ok) {
+    const r = status(event);
+    assert.equal(r.status, 0, why + ': ' + r.stderr);
+  }
+  const SECRET = 'SECRET-TEXT';
+  const bare = { usage_provenance: 'unavailable', model: null, effort: null, tokens_input: null, tokens_output: null, credits: null };
+  /** @type {Array<[string, unknown]>} */
+  const bad = [
+    ['an unknown top key', { ...posted(), [SECRET]: 1 }],
+    ['an unknown key in usage', posted({ [SECRET]: 1 })],
+    ['an unknown key that holds null', { ...posted(), [SECRET]: null }],
+    ['an unknown key in by_agent', posted({ by_agent: [{ agent: 'main', tokens_input: 10, [SECRET]: 1 }] })],
+    ['an unknown key under evidence', { ...posted(), evidence: ['lower bound', { [SECRET]: 'x' }] }],
+    ['an unknown key in the plugin', { ...posted(), attribution: { plugin: { [SECRET]: 'x' } } }],
+    ['an unknown key in a corrected event', { ...posted(), corrected_event: { ...posted(), [SECRET]: 1 } }],
+    ['a key that spells a path of a known one', { ...posted(), 'usage/model': SECRET }],
+    ['a private string nested in evidence', { ...posted(), evidence: ['lower bound', ['/home/' + SECRET]] }],
+    ['by_model input off', posted({ by_model: [{ ...FULL.by_model[0], tokens_input: 9 }] })],
+    ['by_model output off', posted({ by_model: [{ ...FULL.by_model[0], tokens_output: 9 }] })],
+    ['an estimate that is text', posted({ list_price_usd_estimate: SECRET, by_model: [{ ...FULL.by_model[0], list_price_usd_estimate: null }] })],
+    ['an estimate that is text, with no by_model', posted({ list_price_usd_estimate: SECRET, by_model: undefined })],
+    ['a negative estimate', posted({ list_price_usd_estimate: -1, by_model: undefined })],
+    ['an estimate in by_model that is text', posted({ by_model: [{ ...FULL.by_model[0], list_price_usd_estimate: SECRET }] })],
+    ['by_model estimate off', posted({ list_price_usd_estimate: 0.4 })],
+    ['by_model estimate with no total', posted({ list_price_usd_estimate: null })],
+    ['by_model with no lower bound', posted({}, [SECRET])],
+    ['by_agent short and not said', posted({ by_agent: [{ agent: 'main', tokens_input: 4 }] })],
+    ['by_agent over the total', posted({ by_agent: [{ agent: 'main', tokens_input: 11 }] }, ['lower bound', 'by_agent partial'])],
+    ['an unavailable record with a new field', withUsage({ ...bare, by_agent: [] })],
+    ['figures wrong in a corrected event', { ...posted(), corrected_event: posted({ list_price_usd_estimate: 0.4 }) }],
+    ['a shape that cannot be read', posted({ by_model: SECRET })],
+  ];
+  for (const [why, event] of bad) {
+    const r = status(event);
+    assert.equal(r.status, 5, why + ' was not refused: ' + r.stderr);
+    assert.ok(!(r.stderr + r.stdout).includes(SECRET), why + ': the refusal names the matched text');
+  }
+  // Only the marker and one event are posted: anything around them is refused.
+  for (const body of [SECRET + '\n' + comment(posted()), comment(posted()) + SECRET + '\n', comment(posted()) + comment(posted()),
+    MARKER + '\n```json\n{ ' + SECRET + ' }\n```\n', '']) {
+    const r = runCheck(scratch, script, body);
+    assert.equal(r.status, 5, body.slice(0, 40) + ': ' + r.stderr);
+    assert.ok(!(r.stderr + r.stdout).includes(SECRET));
+  }
+});
+
+test('the check block knows every key the schema names', () => {
+  const known = new Set(/** @type {string} */ (/\n  "([a-z_/\[\] ]+)" as \$known\n/.exec(block('# worklog-check') + '\n')?.[1]).split(' '));
+  /** @type {string[]} */
+  const named = [];
+  const walk = (/** @type {any} */ s, /** @type {string} */ at) => {
+    if (s.$ref === '#') return;
+    const node = s.$ref ? SCHEMA.$defs[s.$ref.split('/').pop()] : s;
+    for (const [k, v] of Object.entries(node.properties || {})) {
+      named.push(at + k);
+      walk(v, at + k + '/');
+    }
+    if (node.items) walk(node.items, at + '[]/');
+    for (const x of node.anyOf || []) walk(x, at);
+  };
+  walk(SCHEMA, '');
+  assert.deepEqual([...known].sort(), [...new Set(named)].sort());
 });

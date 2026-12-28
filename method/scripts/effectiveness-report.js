@@ -36,7 +36,8 @@
 //                          event timeline, which is not read. Unknown, never a false 0.
 //   owner authorizations   `authorization: <URL>` lines at column 0 of the gate rounds; only a URL to a
 //                          comment on this repository's Issues or PRs is kept, any other is counted.
-//   usage                  the worklog skill's events (<!-- worklog-event:v1 --> and a json fence) on the
+//   usage                  list_price_usd_estimate is list price, not money spent, summed over the estimate_records
+//                          records that carry it. From the worklog skill's events (<!-- worklog-event:v1 --> and a json fence) on the
 //                          Issues a PR references, from trusted authors, summed; coverage is complete, partial
 //                          or none, never a silent 0.
 // Which Issues a PR references: the github skill's anchored selector (Refs, closes, fixes or
@@ -286,12 +287,16 @@ export function usageSum(perIssue) {
   let coverage = 'complete';
   if (records.length === 0) coverage = 'none';
   else if (perIssue.some((r) => !r || r.length === 0) || native.length !== records.length) coverage = 'partial';
+  const usd = sum('list_price_usd_estimate');
   return {
     records: records.length,
     native: native.length,
     tokens_input: sum('tokens_input'),
     tokens_output: sum('tokens_output'),
     credits: sum('credits'),
+    // List price, not money spent; rounded so that adding fractions of a dollar leaves no binary tail.
+    list_price_usd_estimate: usd === null ? null : Math.round(usd * 1e6) / 1e6,
+    estimate_records: records.filter((u) => count(u.list_price_usd_estimate) !== null).length,
     coverage,
   };
 }
