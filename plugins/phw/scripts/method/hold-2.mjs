@@ -2,7 +2,7 @@
 // quality-assurance runs it on every pull request before it merges. The rule, and what each result obliges, are
 // in the github skill, under *What each hold covers*.
 //
-//   node hold-2.mjs --dir=<clone> --repo=<owner/repo> --pr=<number> --head=<full 40-character SHA>
+//   node hold-2.mjs [--verdict] --dir=<clone> --repo=<owner/repo> --pr=<number> --head=<full 40-character SHA>
 //
 //   --dir    a clone of the repository; its `origin` must serve the pull request's refs.
 //   --head   the head the verdict is about, as the gate read it. A pull request that moved past it: the hold
@@ -23,6 +23,15 @@
 // A `lens:` line says whether the marker that cleared it is closed. An open one still satisfies the hold, and
 // its findings are the lens's word at this head.
 //
+// A marker also carries when the base did move and only base merges followed it: see `baseOnly` below.
+//
+// With `--verdict` it answers another question: whether the newest quality-assurance verdict, given at an earlier
+// commit, counts at the head. Line 1 is `VERDICT: CARRIES` (exit 0) or `VERDICT: DOES NOT CARRY` (exit 1; 2 on a
+// usage error), and the lines after it say why and name the verdict. It carries only an APPROVE-AND-MERGE with no
+// `authorization:` line, and only where `baseOnly` allows. A merged pull request is judged against the base as it
+// was before the merge. It does not read the checks, whether a copy review is owed, or whether the merge publishes
+// where no `**Production:**` line says so: the gate reads those.
+//
 // It reads the forge with `gh api` GET calls (the pull request and its comments) and writes nothing there. In the
 // clone it fetches two remote-tracking refs, origin/<base> and review/<number>, and reads objects; nothing of the
 // pull request is checked out or run. Comment text is never printed.
@@ -41,12 +50,22 @@ import { fileURLToPath } from 'node:url';
  * @typedef {(tool: string, args: string[]) => ToolResult} ToolRunner
  * @typedef {'method' | 'consumer' | 'unclassified'} RepoClass
  * @typedef {{ isAncestor: (commit: string, head: string) => number, mergeBase: (ref: string) => string,
- *   delta: (commit: string, head: string) => string[], base: string }} History
+ *   delta: (commit: string, head: string) => string[], base: string,
+ *   baseOnly?: (commit: string, head: string) => string | null }} History
  */
 
 export const GATE_PREFIX = '<!-- gatekeeper-verdict';
 export const LENS_PREFIX = '<!-- harness-lead-verdict';
 export const LENS_CLOSED = 'the lens is CLOSED';
+export const GATE_HEADER = '<!-- gatekeeper-verdict: quality-assurance -->';
+export const OWNER_CHECK_LINE = /^owner-check: \S(?:.*\S)?$/;
+export const HEAD_LINE = /^head: ([0-9a-f]{40})$/;
+// Markup before the word is tolerated: a line that may record an authorization counts as one.
+const AUTHORIZATION = /^[\s>`*_-]*authorization[`*_]*:/i;
+const CLOSES_LINE = /^closes:(?: \d+)+(?=\r?$)/m;
+const PRODUCTION = '**Production:**';
+const BASE_CHANGED = new Set(['base_ref_changed', 'automatic_base_change_succeeded']);
+const IAC = /(?:^|\/)iac(?:\/|$)/;
 export const TRUSTED_AUTHORS = Object.freeze(['OWNER', 'MEMBER', 'COLLABORATOR']);
 // A consuming repository's harness paths, at any depth, compared by path component. This list names what it
 // covers, so a harness file under a new name is outside it until it is added.
@@ -176,6 +195,96 @@ export function classifyRepo(exec, base, head) {
 }
 
 /**
+ * The newest trusted comment whose FIRST line opens with the gate envelope; a quoted one never counts.
+ * @param {unknown[]} comments
+ */
+export function newestGate(comments) {
+  return comments.findLast((c) => trusted(c) && header(c, 1)[0].startsWith(GATE_PREFIX)) ?? null;
+}
+
+/**
+ * Whether a gate verdict given at an earlier commit counts at head; null when it does, else the reason.
+ * @param {unknown} verdict @param {string} head @param {History} history
+ */
+export function carriedVerdict(verdict, head, history) {
+  const [envelope, literal, headLine, ownerCheck] = header(verdict, 4);
+  const named = HEAD_LINE.exec(headLine);
+  if (envelope !== GATE_HEADER || !named || !OWNER_CHECK_LINE.test(ownerCheck)) return 'it is not in the strict header format';
+  if (literal !== 'APPROVE-AND-MERGE') return 'only APPROVE-AND-MERGE carries';
+  if (bodyOf(verdict).split(/[\r\n\u2028\u2029]/).some((l) => AUTHORIZATION.test(l))) return 'it has an authorization: line, which covers one head';
+  return history.baseOnly ? history.baseOnly(named[1], head) : 'the history is not read';
+}
+
+/** Whether the brief on the base says that a merge into it publishes. @param {ToolRunner} exec @param {string} base @param {string} at */
+function publishes(exec, base, at) {
+  if (run(exec, 'git', ['ls-tree', '--name-only', at, '--', 'AGENTS.md']).trim() === '') return false;
+  const brief = run(exec, 'git', ['show', at + ':AGENTS.md']).split('\n');
+  return brief.some((l) => l.includes(PRODUCTION) && l.includes('`' + base + '`'));
+}
+
+/**
+ * The commits from the reviewed one to the head, newest first, when every later one only merges the base; else why not.
+ * @param {ToolRunner} exec @param {string} commit @param {string} head @param {string} at @returns {string[] | string}
+ */
+function baseMerges(exec, commit, head, at) {
+  const line = run(exec, 'git', ['rev-list', '--first-parent', '--parents', commit + '..' + head]).split('\n').filter(Boolean)
+    .map((l) => l.trim().split(' '));
+  if (line.at(-1)?.[1] !== commit) return "its commit is not an ancestor on the head's own line";
+  if (line.some((l) => l.length < 3)) return 'a commit made since it is not a merge';
+  const merged = line.flatMap((l) => l.slice(2));
+  if (merged.some((p) => exec('git', ['merge-base', '--is-ancestor', p, at]).code !== 0)) {
+    return 'a merge made since it brought in something that is not on the base branch';
+  }
+  return [...line.map((l) => l[0]), commit];
+}
+
+/** Where the forge lists what happened to a pull request. @param {string} repo @param {string} number */
+export const eventsOf = (repo, number) => 'repos/' + repo + '/issues/' + number + '/events';
+
+/** Whether the pull request ever pointed at another base branch. @param {ToolRunner} exec @param {string} events its list on the forge */
+function baseChanged(exec, events) {
+  if (!events) throw new Error('its events cannot be read');
+  return readPages(exec, events).some((e) => BASE_CHANGED.has(String(e.event)));
+}
+
+/** The raw diff of one commit from its only merge base with the base, or null. @param {ToolRunner} exec @param {string} at @param {string} ref */
+function ownDiff(exec, at, ref) {
+  const from = run(exec, 'git', ['merge-base', '--all', at, ref]).split('\n').filter(Boolean);
+  return from.length === 1
+    ? run(exec, 'git', ['diff', '--raw', '-z', '--no-renames', '--abbrev=40', '--ignore-submodules=none', from[0], ref]) : null;
+}
+
+/**
+ * Whether the head differs from commit only by merges of the base branch, and the pull request's own diff is the same at
+ * every commit between them; null when so, else the reason. Anything it cannot read refuses, and so does a shallow clone,
+ * which cannot show the whole history. `at` is the base as the pull request is compared with it; `events` is the forge's list of
+ * what happened to the pull request, where a change of its base branch refuses, whenever it was made.
+ * @param {ToolRunner} exec
+ * @param {{ base: string, commit: string, head: string, release?: boolean, at?: string, events?: string }} o
+ * @returns {string | null}
+ */
+export function baseOnly(exec, { base, commit, head, release = false, at = baseRef(base), events = '' }) {
+  try {
+    if (release) return 'a release candidate carries nothing';
+    if (run(exec, 'git', ['rev-parse', '--is-shallow-repository']).trim() !== 'false') return 'cannot answer: the clone is shallow';
+    if (publishes(exec, base, at)) return 'a merge into ' + base + ' publishes';
+    const commits = baseMerges(exec, commit, head, at);
+    if (typeof commits === 'string') return commits;
+    const diffs = commits.map((ref) => ownDiff(exec, at, ref));
+    if (diffs.includes(null)) return 'there is not exactly one merge base with the base branch';
+    // At every commit, not only the two ends: a merge can bring an edit in and a later one take it out again.
+    if (new Set(diffs).size !== 1) return 'the diff from the merge base is not the same';
+    // With -z a raw diff is a list of pairs: the modes and objects, then the path.
+    const parts = nulNames(diffs[0] ?? '');
+    if (!parts.length) return 'the diff from the merge base is empty';
+    if (parts.some((path, i) => i % 2 === 1 && IAC.test(path))) return 'the diff touches iac/';
+    return baseChanged(exec, events) ? "the pull request's base branch was changed" : null;
+  } catch (e) {
+    return 'cannot tell: ' + (e instanceof Error ? e.message : 'failed');
+  }
+}
+
+/**
  * Whether a marker at commit carries forward to head; null when it does, else the reason.
  * @param {string} commit @param {string} head @param {History} history @param {string} [repoClass]
  * @param {ReadonlySet<string>} [dirs] the consuming class's directories
@@ -188,7 +297,11 @@ export function carryForward(commit, head, history, repoClass = 'unclassified', 
   if (ancestor !== 0) return '(a) its commit cannot be read in this checkout';
   // The delta cannot replace this: a merge from the base whose change is reverted, or dropped while resolving a
   // conflict, leaves an empty delta over a change to the base that no lens read.
-  if (history.mergeBase(commit) !== history.mergeBase(head)) return '(b) the merge-base with ' + history.base + ' moved since its commit';
+  // The one way past it is that nothing but base merges followed, and the pull request's own diff is as it was.
+  if (history.mergeBase(commit) !== history.mergeBase(head)) {
+    const why = history.baseOnly ? history.baseOnly(commit, head) : 'the history is not read';
+    return why === null ? null : '(b) the merge-base with ' + history.base + ' moved since its commit: ' + why;
+  }
   const touched = harnessPaths(history.delta(commit, head), repoClass, dirs);
   if (touched.length) return '(c) the delta since its commit touches a harness path: ' + touched[0];
   return null;
@@ -209,10 +322,14 @@ export function run(exec, tool, args) {
   return r.stdout;
 }
 
-/** @param {ToolRunner} exec @param {string} base @returns {History} */
-export function gitHistory(exec, base) {
+/**
+ * @param {ToolRunner} exec @param {string} base @param {{ release?: boolean, at?: string, events?: string }} [o] as baseOnly takes them
+ * @returns {History}
+ */
+export function gitHistory(exec, base, o = {}) {
   return {
     base,
+    baseOnly: (commit, head) => baseOnly(exec, { ...o, base, commit, head }),
     isAncestor: (commit, to) => {
       const r = exec('git', ['merge-base', '--is-ancestor', commit, to]);
       return r.error ? 2 : r.code;
@@ -251,20 +368,21 @@ export const changedPaths = (exec, base, head) =>
 
 // ---- the command -------------------------------------------------------------------------------------
 
-/** The pull request's comments, oldest first, a page at a time. @param {ToolRunner} exec @param {string} at */
-function readComments(exec, at) {
-  /** @type {Array<{ authorAssociation: unknown, body: unknown }>} */
+/** Every page of one of the forge's lists. @param {ToolRunner} exec @param {string} at @returns {Record<string, unknown>[]} */
+function readPages(exec, at) {
+  /** @type {Record<string, unknown>[]} */
   const out = [];
   for (let page = 1; ; page++) {
-    const got = JSON.parse(run(exec, 'gh', ['api', at + '/comments?per_page=' + PAGE + '&page=' + page]));
-    if (!Array.isArray(got)) throw new Error('the comments read is not a list');
-    for (const c of got) {
-      if (!isDict(c)) throw new Error('a comment is not an object');
-      out.push({ authorAssociation: c.author_association, body: c.body });
-    }
+    const got = JSON.parse(run(exec, 'gh', ['api', at + '?per_page=' + PAGE + '&page=' + page]));
+    if (!Array.isArray(got) || !got.every(isDict)) throw new Error('the read of ' + at + ' is not a list of objects');
+    out.push(...got);
     if (got.length < PAGE) return out;
   }
 }
+
+/** The pull request's comments, oldest first. @param {ToolRunner} exec @param {string} at the pull request's issue endpoint */
+const readComments = (exec, at) => readPages(exec, at + '/comments')
+  .map((c) => ({ authorAssociation: c.author_association, body: c.body, url: c.html_url }));
 
 /** Paths, one per line, quoted, so that a path holding a newline cannot forge a line. @param {string} label @param {string[]} paths */
 function listed(label, paths) {
@@ -274,13 +392,29 @@ function listed(label, paths) {
 }
 
 /**
+ * The base a pull request is compared with: the base branch while it is open, and the merge commit's first parent once
+ * it is merged, because by then the branch holds the head itself. It throws when a merged one cannot be read.
+ * @param {ToolRunner} exec @param {Record<string, any>} pull @param {string} base @param {string} head
+ */
+function comparedWith(exec, pull, base, head) {
+  if (pull.merged !== true) return baseRef(base);
+  const commit = pull.merge_commit_sha;
+  if (typeof commit === 'string' && SHA.test(commit)) {
+    const parents = run(exec, 'git', ['rev-list', '--parents', '-n', '1', commit]).trim().split(' ').slice(1);
+    if (parents.length === 2 && parents[1] === head) return parents[0];
+  }
+  throw new Error('the merge of this pull request cannot be read');
+}
+
+/**
  * The part that needs the clone: the marker, when there is one, does not name the head.
- * @param {ToolRunner} exec @param {{ base: string, number: string, head: string }} at @param {unknown} marker
+ * @param {ToolRunner} exec @param {Record<string, any>} pull as the forge answers it
+ * @param {{ repo: string, base: string, number: string, head: string }} at @param {unknown} marker
  * @param {string | null} commit the marker's @param {string} lens the line that reports the marker's state
  * @param {string[]} lines what is reported either way; the repository's class is added
  * @returns {{ clear: boolean, why: string, more?: string[] }}
  */
-function fromTheClone(exec, { base, number, head }, marker, commit, lens, lines) {
+function fromTheClone(exec, pull, { repo, base, number, head }, marker, commit, lens, lines) {
   if (!fetchHead(exec, base, number, head)) return { clear: false, why: 'cannot tell: the head moved while it was read' };
   const repoClass = classifyRepo(exec, base, head);
   lines.push('repository class: ' + repoClass);
@@ -289,7 +423,7 @@ function fromTheClone(exec, { base, number, head }, marker, commit, lens, lines)
   const more = listed('harness paths in the diff', owed);
   if (marker === null) return { clear: false, why: 'harness paths changed and no lens marker is on the pull request', more };
   if (commit === null) return { clear: false, why: 'the newest lens marker names no full 40-character commit', more };
-  const history = gitHistory(exec, base);
+  const history = gitHistory(exec, base, { release: releaseCandidate(pull), at: comparedWith(exec, pull, base, head), events: eventsOf(repo, number) });
   const reason = carryForward(commit, head, history, repoClass);
   if (reason !== null) {
     return { clear: false, why: 'the newest lens marker names another commit and does not carry forward: ' + JSON.stringify(reason), more };
@@ -346,10 +480,41 @@ export function hold2(exec, { repo, number, head }) {
     const lens = 'lens: ' + (strictLens(marker)?.closed ? 'CLOSED' : 'NOT CLOSED in the strict header; read its findings');
     if (commit === head) return clear('the newest lens marker names this head', [lens]);
 
-    const r = fromTheClone(exec, { base, number, head }, marker, commit, lens, lines);
+    const r = fromTheClone(exec, pull, { repo, base, number, head }, marker, commit, lens, lines);
     return r.clear ? clear(r.why, r.more) : applies(r.why, r.more);
   } catch (e) {
     return applies('cannot tell: ' + JSON.stringify(e instanceof Error ? e.message : 'failed'));
+  }
+}
+
+/**
+ * Whether the newest gate verdict, given at an earlier commit, counts at this head.
+ * @param {ToolRunner} exec running in the clone's root @param {{ repo: string, number: string, head: string }} pr
+ * @returns {{ carries: boolean, lines: string[] }}
+ */
+export function verdictCarry(exec, { repo, number, head }) {
+  const lines = ['pull request: ' + repo + '#' + number, 'head: ' + head];
+  const no = (/** @type {string} */ why) => ({ carries: false, lines: ['why: ' + why, ...lines] });
+  try {
+    const pull = JSON.parse(run(exec, 'gh', ['api', 'repos/' + repo + '/pulls/' + number]));
+    const base = isDict(pull) && isDict(pull.base) ? pull.base.ref : null;
+    if (typeof base !== 'string' || !BASE.test(base) || base.includes('..')) return no('cannot tell: the pull request has no readable base');
+    lines.push('base: ' + base);
+    if (!isDict(pull.head) || pull.head.sha !== head) return no('cannot tell: the pull request is no longer at this head');
+    const verdict = newestGate(readComments(exec, 'repos/' + repo + '/issues/' + number));
+    if (verdict === null) return no('no quality-assurance verdict is on the pull request');
+    const named = HEAD_LINE.exec(header(verdict)[2])?.[1];
+    const url = isDict(verdict) && typeof verdict.url === 'string' && /^https:\/\/\S+$/.test(verdict.url) ? verdict.url : 'unknown';
+    lines.push('newest verdict: ' + url, 'its head: ' + (named ?? 'not readable'));
+    if (named === head) return no('the newest verdict names this head itself; read it as it is');
+    if (!fetchHead(exec, base, number, head)) return no('cannot tell: the head moved while it was read');
+    const at = comparedWith(exec, pull, base, head);
+    const why = carriedVerdict(verdict, head, gitHistory(exec, base, { release: releaseCandidate(pull), at, events: eventsOf(repo, number) }));
+    if (why !== null) return no(why);
+    const closes = CLOSES_LINE.exec(bodyOf(verdict))?.[0];
+    return { carries: true, lines: ['why: only the base moved since the verdict', ...lines, closes ?? 'it declares no closes: line'] };
+  } catch (e) {
+    return no('cannot tell: ' + JSON.stringify(e instanceof Error ? e.message : 'failed'));
   }
 }
 
@@ -433,7 +598,7 @@ function tools(dir) {
       return { code: r.status ?? 2, stdout: r.stdout ?? '', stderr: r.stderr ?? '', error: r.error };
     };
     if (tool !== 'git') return spawn(words, process.env);
-    const base = { ...process.env, GIT_NO_LAZY_FETCH: '1' };
+    const base = { ...process.env, GIT_NO_LAZY_FETCH: '1', GIT_NO_REPLACE_OBJECTS: '1' };
     const git = (/** @type {string[]} */ args, /** @type {Record<string, string | undefined>} */ env) =>
       spawn([...NO_PROGRAMS.flatMap((c) => ['-c', c]), ...args], env);
     // In a partial clone a read fetches the objects it misses, and that fetch runs the clone's own upload-pack
@@ -447,11 +612,13 @@ function tools(dir) {
 
 /** @param {string[]} argv @returns {{ code: number, lines: string[] }} */
 export function main(argv) {
-  const usage = (/** @type {string} */ why) => ({ code: 2, lines: ['HOLD 2: APPLIES', 'why: usage: ' + why
-    + '; node hold-2.mjs --dir=<clone> --repo=<owner/repo> --pr=<number> --head=<full SHA>'] });
+  const verdict = argv.includes('--verdict');
+  const [yes, no] = verdict ? ['VERDICT: CARRIES', 'VERDICT: DOES NOT CARRY'] : ['HOLD 2: CLEAR', 'HOLD 2: APPLIES'];
+  const usage = (/** @type {string} */ why) => ({ code: 2, lines: [no, 'why: usage: ' + why
+    + '; node hold-2.mjs [--verdict] --dir=<clone> --repo=<owner/repo> --pr=<number> --head=<full SHA>'] });
   /** @type {Record<string, string>} */
   const o = {};
-  for (const a of argv) {
+  for (const a of argv.filter((x) => x !== '--verdict')) {
     const m = /^--(dir|repo|pr|head)=(.+)$/s.exec(a);
     if (!m || m[1] in o) return usage('unknown, empty or repeated argument');
     o[m[1]] = m[2];
@@ -464,9 +631,15 @@ export function main(argv) {
   // neither root path and choose the narrower class. Everything runs from the root.
   const top = tools(path.resolve(o.dir))('git', ['rev-parse', '--show-toplevel']);
   const root = top.stdout.replace(/\r?\n$/, '');
-  if (top.error || top.code || !root) return { code: 1, lines: ['HOLD 2: APPLIES', 'why: cannot tell: --dir is not a git clone'] };
-  const r = hold2(tools(root), { repo: o.repo, number: o.pr, head: o.head });
-  return { code: r.clear ? 0 : 1, lines: ['HOLD 2: ' + (r.clear ? 'CLEAR' : 'APPLIES'), ...r.lines] };
+  if (top.error || top.code || !root) return { code: 1, lines: [no, 'why: cannot tell: --dir is not a git clone'] };
+  const pr = { repo: o.repo, number: o.pr, head: o.head };
+  const answer = (/** @type {boolean} */ ok, /** @type {string[]} */ lines) => ({ code: ok ? 0 : 1, lines: [ok ? yes : no, ...lines] });
+  if (verdict) {
+    const carry = verdictCarry(tools(root), pr);
+    return answer(carry.carries, carry.lines);
+  }
+  const hold = hold2(tools(root), pr);
+  return answer(hold.clear, hold.lines);
 }
 
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url))) {

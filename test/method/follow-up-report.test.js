@@ -473,7 +473,9 @@ test('the gate rule reads the newest trusted verdict posted before the merge, at
   const judged = (/** @type {any[]} */ ...list) => gateAtMerge(list, HEAD, merged);
   assert.equal(judged(at(gate())), null);
   assert.equal(judged(at(gate()), at(gate('REQUEST-CHANGES'))), 'request-changes');
-  assert.equal(judged(at(gate('APPROVE-AND-MERGE', 'b'.repeat(40)))), 'verdict-for-another-head');
+  assert.equal(judged(at(gate('APPROVE-AND-MERGE', 'b'.repeat(40)))), 'not-readable');
+  assert.equal(judged(at(gate('APPROVE-AND-MERGE', 'b'.repeat(12)))), 'malformed-verdict');
+  assert.equal(judged(at(gate('REQUEST-CHANGES', 'b'.repeat(40)))), 'verdict-for-another-head');
   assert.equal(judged(at(gate(), '2026-11-02T11:00:01Z')), 'no-verdict');
   assert.equal(judged(at('> ' + gate())), 'no-verdict');
   assert.equal(judged(at(gate('Looks fine'))), 'malformed-verdict');
