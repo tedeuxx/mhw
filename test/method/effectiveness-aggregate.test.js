@@ -29,7 +29,7 @@ const cleanups = /** @type {Array<() => void>} */ ([]);
 after(() => cleanups.forEach((c) => c()));
 
 const usage = (/** @type {Record<string, any>} */ over = {}) =>
-  ({ records: 0, native: 0, tokens_input: null, tokens_output: null, credits: null, coverage: 'none', ...over });
+  ({ records: 0, native: 0, tokens_input: null, tokens_output: null, credits: null, list_price_usd_estimate: null, estimate_records: 0, coverage: 'none', ...over });
 
 /**
  * One PR of a report, as effectiveness-report.js prints it.
@@ -87,9 +87,9 @@ function sample() {
     pull_requests: [
       pr(12, { gate_literals: ['REQUEST-CHANGES', 'REQUEST-CHANGES', 'APPROVE-AND-MERGE'], lens_states: ['OPEN', 'CLOSED'],
         ceiling_h: 5.5, merge_reverts: 2, urls: ['https://github.com/acme/widgets/issues/20#issuecomment-5'], unrecognised: 1,
-        usage: usage({ records: 2, native: 1, tokens_input: 100, tokens_output: 10, coverage: 'partial' }) }),
+        usage: usage({ records: 2, native: 1, tokens_input: 100, tokens_output: 10, list_price_usd_estimate: 0.000123, estimate_records: 1, coverage: 'partial' }) }),
       pr(10, { gate_literals: ['APPROVE-AND-MERGE'], ceiling_h: 1.25,
-        usage: usage({ records: 1, native: 1, tokens_input: 50, tokens_output: 5, credits: 2.5, coverage: 'complete' }) }),
+        usage: usage({ records: 1, native: 1, tokens_input: 50, tokens_output: 5, credits: 2.5, list_price_usd_estimate: 0.000001, estimate_records: 1, coverage: 'complete' }) }),
       pr(11, { gate_literals: ['MALFORMED', 'OTHER'], lens_states: ['MALFORMED'], ceiling_h: 2, merge_reverts: null }),
       pr(13, {}),
     ],
@@ -124,13 +124,15 @@ test('the aggregate: totals, tallies in a fixed order, medians, unknowns kept ap
   assert.deepEqual(a.reopened, { known: 0, unknown: 4, source: 'unavailable' });
   assert.deepEqual(a.owner_authorizations, { urls: 1, prs_with_authorization: 1, unrecognised: 1 });
   assert.deepEqual(a.usage, { records: 3, native: 2, tokens_input: 150, tokens_output: 15, credits: 2.5,
+    list_price_usd_estimate: 0.000124, estimate_records: 2,
     coverage: { complete: 1, partial: 1, none: 2 } });
   assert.deepEqual(a.issues, {
     count: 4,
     closed_in_window: 2,
     unreadable: 1,
     closed_state_reasons: { COMPLETED: 1, NOT_PLANNED: 1, REOPENED: 0, DUPLICATE: 0, OTHER: 0, NONE: 0 },
-    usage: { records: 1, native: 1, tokens_input: 7, tokens_output: null, credits: null, coverage: { complete: 1, partial: 0, none: 3 } },
+    usage: { records: 1, native: 1, tokens_input: 7, tokens_output: null, credits: null, list_price_usd_estimate: null, estimate_records: 0,
+      coverage: { complete: 1, partial: 0, none: 3 } },
   });
   assert.deepEqual(Object.keys(a.issues.closed_state_reasons), [...STATE_REASONS]);
   assert.deepEqual(a.not_counted, ['firewall_interventions'], 'firewall interventions are never counted (ADR-0005)');
@@ -188,9 +190,20 @@ function allowedStrings(repo, sha, dates) {
     'rounds_per_pr_max', 'literals', 'reversals', 'prs_with_reversal', 'lens', 'prs_with_round', 'states', 'ceiling_h', 'known',
     'median', 'max', 'merge_reverts', 'total', 'prs_reverted', 'unknown', 'reopened', 'owner_authorizations', 'urls',
     'prs_with_authorization', 'unrecognised', 'usage', 'records', 'native', 'tokens_input', 'tokens_output', 'credits',
+    'list_price_usd_estimate', 'estimate_records',
     'coverage', 'complete', 'partial', 'none', 'issues', 'closed_in_window', 'unreadable', 'closed_state_reasons',
     ...LITERALS, ...STATE_REASONS, ...LENS_STATES, ...COVERAGE]);
 }
+
+test('a report saved before the estimate was summed is aggregated with no estimate', () => {
+  const r = sample();
+  for (const x of [...r.pull_requests, ...r.issues]) {
+    delete (/** @type {any} */ (x.metrics.usage)).list_price_usd_estimate;
+    delete (/** @type {any} */ (x.metrics.usage)).estimate_records;
+  }
+  const a = /** @type {any} */ (aggregate(r, REPO));
+  for (const u of [a.usage, a.issues.usage]) assert.deepEqual([u.list_price_usd_estimate, u.estimate_records], [null, 0]);
+});
 
 test('no free text: the file carries no URL and no string the report did not hold in a closed set', () => {
   const text = render(aggregate(sample(), REPO));
@@ -223,6 +236,9 @@ test('an input that is not a report is refused whole, so free text in it cannot 
     ['a state reason outside the set', (r) => { r.issues[0].state_reason = 'free text'; }],
     ['a coverage outside the set', (r) => { r.pull_requests[0].metrics.usage.coverage = 'free text'; }],
     ['a token count that is text', (r) => { r.pull_requests[0].metrics.usage.tokens_input = 'free text'; }],
+    ['an estimate that is text', (r) => { r.pull_requests[0].metrics.usage.list_price_usd_estimate = 'free text'; }],
+    ['an estimate with no count of its records', (r) => { delete r.pull_requests[0].metrics.usage.estimate_records; }],
+    ['a count of estimate records with no estimate', (r) => { delete r.pull_requests[0].metrics.usage.list_price_usd_estimate; }],
     ['a negative count', (r) => { r.pull_requests[0].metrics.reversals = -1; }],
     ['rounds that disagree with the literals', (r) => { r.pull_requests[0].metrics.gate_rounds = 9; }],
     ['a list that is text', (r) => { r.pull_requests = 'free text'; }],

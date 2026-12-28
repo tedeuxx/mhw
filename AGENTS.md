@@ -5,6 +5,8 @@ sphere: personal
 This line only declares the sphere; the stop-on-undeclared default is not adopted, so a workspace without the line is
 not treated as client work on that ground.
 
+worklog-cost: public
+
 **This file is the brief for any agent harness that reads `AGENTS.md`** (Claude Code and whatever comes next). It is
 authored, not generated.
 

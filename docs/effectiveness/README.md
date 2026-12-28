@@ -37,7 +37,7 @@ input cannot reach the file. Firewall interventions are never counted (ADR-0005)
 | `merge_reverts` | revert commits of a PR's merge commit in the history read; `unknown` counts PRs whose merge commit is not in it | git | objective |
 | `reopened` | always unknown: a reopen is visible only in the Issue's event timeline, which the report cannot read without `gh api` | unavailable | objective |
 | `owner_authorizations` | `urls`: `authorization:` URLs on gate rounds that point at a comment in this repository; `unrecognised`: `authorization:` lines whose value is not such a URL | owner comment | human |
-| `usage` | summed worklog `usage` records, and how many PRs or Issues have complete, partial or no coverage | worklog | self-reported |
+| `usage` | summed worklog `usage` records, and how many PRs or Issues have complete, partial or no coverage. `list_price_usd_estimate` is list price, not money spent, over the `estimate_records` records that carry it | worklog | self-reported |
 | `issues` | Issues closed in the window or referenced by a PR in it, and the closed ones' state reasons (`NONE` when the tracker gives none) | tracker state | objective |
 
 ## Limits

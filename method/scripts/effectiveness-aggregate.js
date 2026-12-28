@@ -117,12 +117,17 @@ function list(v, what) {
 /** One usage sum, validated. @param {unknown} u @param {string} where */
 function usageOf(u, where) {
   if (!isDict(u)) throw bad(where + ' usage');
+  // A report saved before the estimate was summed has neither key: that is no estimate, not a broken input.
+  // One key without the other is no report's shape.
+  const older = u.list_price_usd_estimate === undefined && u.estimate_records === undefined;
   return {
     records: count(u.records, where + ' usage.records'),
     native: count(u.native, where + ' usage.native'),
     tokens_input: numberOrNull(u.tokens_input, where + ' usage.tokens_input'),
     tokens_output: numberOrNull(u.tokens_output, where + ' usage.tokens_output'),
     credits: numberOrNull(u.credits, where + ' usage.credits'),
+    list_price_usd_estimate: older ? null : numberOrNull(u.list_price_usd_estimate, where + ' usage.list_price_usd_estimate'),
+    estimate_records: older ? 0 : count(u.estimate_records, where + ' usage.estimate_records'),
     coverage: member(u.coverage, COVERAGE, where + ' usage.coverage'),
   };
 }
@@ -131,6 +136,12 @@ function usageOf(u, where) {
 function sumKnown(xs) {
   const known = /** @type {number[]} */ (xs.filter((x) => x !== null));
   return known.length ? round2(known.reduce((a, b) => a + b, 0)) : null;
+}
+
+/** The sum of the known estimates in dollars, to a millionth: cents would lose a small run. @param {(number | null)[]} xs */
+function sumUsd(xs) {
+  const known = /** @type {number[]} */ (xs.filter((x) => x !== null));
+  return known.length ? Math.round(known.reduce((a, b) => a + b, 0) * 1e6) / 1e6 : null;
 }
 
 /** A real calendar date in YYYY-MM-DD. @param {unknown} v */
@@ -207,6 +218,8 @@ export function aggregate(r, repo) {
     tokens_input: sumKnown(rows.map((x) => x.usage.tokens_input)),
     tokens_output: sumKnown(rows.map((x) => x.usage.tokens_output)),
     credits: sumKnown(rows.map((x) => x.usage.credits)),
+    list_price_usd_estimate: sumUsd(rows.map((x) => x.usage.list_price_usd_estimate)),
+    estimate_records: rows.reduce((a, x) => a + x.usage.estimate_records, 0),
     coverage: tally(COVERAGE, rows.map((x) => x.usage.coverage)),
   });
 

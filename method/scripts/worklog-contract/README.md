@@ -1,8 +1,9 @@
 # The worklog event
 
 One event records what one agent did on one Issue at one stage. The contract is [`event.schema.json`](event.schema.json). The method's
-`worklog` skill produces it: it reads the usage from the agent harness's own session log, fills the event from a template, checks it and posts
-it as a comment on the Issue. `test/method/worklog-skill.test.js` runs the skill's blocks on synthetic logs and validates the result against the schema.
+`worklog` skill produces it: it reads the usage from the agent harness's own session log or, in a claude.ai project thread, from the thread's own
+session record, fills the event from a template, checks it and posts it as a comment on the Issue. `test/method/worklog-skill.test.js` runs the
+skill's blocks on synthetic data and validates the result against the schema.
 
 No producer runs by itself, and nothing runs the schema in the session that posts. No command validates, exports or sums events; the skill's
 *Summing* block reads the usage of one Issue. Comments of the kind `dispatch-metrics` are a separate instrument, and are neither read nor migrated.
@@ -29,6 +30,9 @@ nothing else:
 | `handoff.state` · `handoff.to` | where the item is, and who acts next (`null` if anyone may) | non-empty string |
 | `evidence` | public references: a pull request, a check run, a verdict comment, a file path in the repository | **one line, at most 280 characters each, and none of the refused strings below** |
 | `next_act` | **the one act a resuming session performs first**, stated as an act; a handoff always has one | **one line, at most 280 characters, none of the refused strings below; checkpoint and handoff only** |
+
+**The check also refuses a key that the contract does not name**, anywhere in the event, and usage figures that do not add up (below). It runs on
+the comment body, which is the joined event as it is posted.
 
 **The refused strings, exactly: this is the whole of the privacy filter.** The skill's check block refuses a new event when its `evidence`, its
 `acceptance_evidence` or its `next_act`, or the same field of a `corrected_event`, contains any of `/tmp/`, `~/`, `/var/folders/`, `/home/`,
@@ -86,8 +90,19 @@ prompt, an output, a summary or a note.
 | `model` · `effort` | the model and effort identifiers the harness shows | a fixed identifier (letters, digits, `.`, `_`, `:`, `-`; at most 64 characters, no spaces) or null |
 | `tokens_input` · `tokens_output` | token counts | a non-negative integer or null |
 | `credits` | the harness's credit count | a non-negative number or null |
+| `list_price_usd_estimate` | **list price, not money spent**: what the tokens cost at the published price, as the harness estimates it. It is not a bill | a non-negative number or null |
+| `by_model` | one entry for each model: `model`, `tokens_input`, `tokens_output` and its own `list_price_usd_estimate` | a fixed identifier, two non-negative integers, a non-negative number or null |
+| `by_agent` | one entry for each agent: `agent` and `tokens_input`, cache included. It has no output and no cost, which the record does not split by agent | a fixed identifier and a non-negative integer |
 
-**`unavailable` carries no numbers; `native` carries at least one.** An `unavailable` record with null values is the honest record. A count the
+The last three are optional: absent or null means not measured. A model's trailing bracket suffix, such as `[1m]`, is left out. `agent` is `main`
+(the session itself), a phw agent (`phw:<name>`), a built-in agent, or `custom` for any other. **`by_model` adds up to the totals. `by_agent` adds
+up to `tokens_input`, or `evidence` says `by_agent partial`.** The schema cannot say either; the skill's check block holds both.
+
+The estimate and `by_agent` are published only for a repository whose root `AGENTS.md` carries the line `worklog-cost: public`; elsewhere the
+record holds tokens only. A thread's record stops at its last finished turn, so its `evidence` says `lower bound`. A session that also served
+another project records `unavailable`.
+
+**`unavailable` carries no numbers and none of the three optional fields; `native` carries at least one number.** An `unavailable` record with null values is the honest record. A count the
 harness did not show is never estimated, and never written as zero. Two reasons give `unavailable`, a harness that showed no number and a session total recorded
 on another Issue; only the event's `evidence`, which names the Issue that holds the total, tells them apart. An event with no `usage` is valid.
 
