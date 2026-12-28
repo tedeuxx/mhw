@@ -11,7 +11,7 @@
 // What is printed: numbers, booleans, null, fixed identifiers, dates, the repository's OWNER/REPO, the time
 // zone, the slice branch, URLs built from the repository and a number, the search queries built from these,
 // and each milestone's title, the only free text taken from the tracker. No body, comment, pull request title
-// or Issue title. A model or agent name is printed only when it is a short identifier.
+// or Issue title. A run id, a model or an agent name is printed only when it is a short identifier.
 //
 // Each day's counts name the GitHub search that reproduces them; "had ready" has no search, so it lists its
 // pull requests. A day is the local day of --time-zone, given to the search with its offset.
@@ -35,6 +35,8 @@ export const LIMITS = Object.freeze([
   'A comment or a body edited later is read as it is now.',
   'Rules are judged only on pull requests merged to the slice branch.',
   'Cost is the sum of what worklog events carry; a list price is an estimate, not money spent.',
+  'by_agent counts input tokens only, cache included, and can be partial.',
+  'A split or a list price is summed over the runs that carry it, never taken for the whole.',
 ]);
 
 /** The rules judged, each with the method/skills text that states it. */
@@ -312,13 +314,20 @@ function total(values) {
   return v.length ? Math.round(v.reduce((a, b) => a + b, 0) * 1e6) / 1e6 : NOT_RECORDED;
 }
 
-/** The rows of by_model or by_agent, summed by name. @param {Record<string, any>[]} usages @param {string} list @param {string} name @param {string[]} fields */
+/** The rows of one record's by_model or by_agent. @param {Record<string, any>} u @param {string} list @returns {Record<string, any>[]} */
+const rowsOf = (u, list) => (Array.isArray(u[list]) ? u[list].filter(isDict) : []);
+/** @param {unknown} v */
+const identifier = (v) => (typeof v === 'string' && IDENTIFIER.test(v) ? v : 'other');
+const MODEL_FIELDS = Object.freeze(['tokens_input', 'tokens_output', 'list_price_usd_estimate']);
+const AGENT_FIELDS = Object.freeze(['tokens_input']);
+
+/** The rows of by_model or by_agent, summed by name. @param {Record<string, any>[]} usages @param {string} list @param {string} name @param {readonly string[]} fields */
 function split(usages, list, name, fields) {
   /** @type {Map<string, Record<string, any>[]>} */
   const rows = new Map();
   for (const u of usages) {
-    for (const row of Array.isArray(u[list]) ? u[list].filter(isDict) : []) {
-      const key = typeof row[name] === 'string' && IDENTIFIER.test(row[name]) ? row[name] : 'other';
+    for (const row of rowsOf(u, list)) {
+      const key = identifier(row[name]);
       rows.set(key, [...(rows.get(key) || []), row]);
     }
   }
@@ -347,7 +356,15 @@ export function cost(events) {
     const held = runs.get(e.run);
     if (!held || measured(e) || !measured(held)) runs.set(e.run, e);
   }
-  const usages = [...runs.values()].filter(measured).map((e) => e.usage);
+  // By Issue, then by run id, so the rows never follow the order of the reads.
+  const standing = [...runs.entries()].filter(([, e]) => measured(e))
+    .sort(([a, x], [b, y]) => x.issue - y.issue || (a < b ? -1 : Number(a > b)));
+  const usages = standing.map(([, e]) => e.usage);
+  const byModel = (/** @type {Record<string, any>[]} */ u) => split(u, 'by_model', 'model', MODEL_FIELDS);
+  const byAgent = (/** @type {Record<string, any>[]} */ u) => split(u, 'by_agent', 'agent', AGENT_FIELDS);
+  // What by_agent covers is compared over the same runs: those that carry it and their own tokens_input.
+  const withAgent = usages.filter((u) => rowsOf(u, 'by_agent').length);
+  const compared = withAgent.filter((u) => amount(u.tokens_input) !== null);
   const tokensInput = total(usages.map((u) => u.tokens_input));
   const tokensOutput = total(usages.map((u) => u.tokens_output));
   const price = total(usages.map((u) => u.list_price_usd_estimate));
@@ -360,8 +377,23 @@ export function cost(events) {
     tokens_output: tokensOutput,
     list_price_usd_estimate: price,
     runs_with_list_price: usages.filter((u) => amount(u.list_price_usd_estimate) !== null).length,
-    by_model: split(usages, 'by_model', 'model', ['tokens_input', 'tokens_output', 'list_price_usd_estimate']),
-    by_agent: split(usages, 'by_agent', 'agent', ['tokens_input']),
+    runs_with_by_model: usages.filter((u) => rowsOf(u, 'by_model').length).length,
+    runs_with_by_agent: withAgent.length,
+    by_model: byModel(usages),
+    by_agent: byAgent(usages),
+    by_agent_coverage: compared.length ? {
+      tokens_input_in_by_agent: total(compared.flatMap((u) => rowsOf(u, 'by_agent').map((r) => r.tokens_input))),
+      tokens_input_of_those_runs: total(compared.map((u) => u.tokens_input)),
+    } : NOT_RECORDED,
+    by_session: standing.map(([run, e]) => ({
+      run_id: identifier(run),
+      issue: e.issue,
+      tokens_input: total([e.usage.tokens_input]),
+      tokens_output: total([e.usage.tokens_output]),
+      list_price_usd_estimate: total([e.usage.list_price_usd_estimate]),
+      by_model: byModel([e.usage]),
+      by_agent: byAgent([e.usage]),
+    })),
   };
 }
 
@@ -503,7 +535,7 @@ export const USAGE = [
   '',
   'Prints one JSON document on stdout: the iterations, the open backlog in and out of the active one, each local',
   'day\'s counts with the GitHub search that reproduces each, the rules followed on the merged slices with each',
-  'departure, and the cost that worklog events record. --time-zone defaults to UTC, --slice-branch to rc/next.',
+  'departure, and the cost that worklog events record, split by run, model and agent. --time-zone defaults to UTC, --slice-branch to rc/next.',
   'Read-only: it runs gh api with -X GET and writes nothing. No body, comment or Issue title is printed.',
   'Exit codes: 0 printed; 1 a listing reached its limit (nothing printed); 2 a usage error, or a read failed.',
 ].join('\n');

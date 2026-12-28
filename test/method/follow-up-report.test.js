@@ -195,6 +195,39 @@ test('a run counts once: the measured record posted last stands, across Issues a
   assert.deepEqual(c.by_agent, [{ agent: 'qa', tokens_input: 200 }]);
 });
 
+test('by_session has one row per measured run, in a fixed order, and a partial split shows', () => {
+  const usage = (/** @type {number} */ tokens, over = {}) => ({ usage_provenance: 'native', tokens_input: tokens, tokens_output: 1, ...over });
+  const event = (/** @type {string} */ at, /** @type {number} */ issueNumber, /** @type {any} */ u, /** @type {string} */ run) =>
+    ({ issue: issueNumber, at: Date.parse(at), run, usage: u });
+  const models = [{ model: 'm', tokens_input: 500, tokens_output: 1, list_price_usd_estimate: null }];
+  const agents = [{ agent: 'qa', tokens_input: 100 }, { agent: 'custom', tokens_input: 50 }];
+  const events = [
+    event('2026-11-02T10:00:00Z', 9, usage(70), 'zz'),
+    event('2026-11-02T10:00:00Z', 2, usage(400, { by_model: models }), 'b'),
+    // The same run, read later: it adds by_agent, stands, and nothing is counted twice.
+    event('2026-11-02T11:00:00Z', 2, usage(500, { by_model: models, by_agent: agents, list_price_usd_estimate: 2 }), 'b'),
+    event('2026-11-02T10:00:00Z', 2, usage(30, { by_model: [], by_agent: [] }), 'a b ' + SECRET),
+    event('2026-11-02T10:00:00Z', 1, { usage_provenance: 'unavailable', by_agent: agents }, 'u'),
+  ];
+  const c = cost(events);
+  assert.deepEqual([c.runs, c.runs_measured, c.runs_with_list_price, c.runs_with_by_model, c.runs_with_by_agent, c.tokens_input],
+    [4, 3, 1, 1, 1, 600]);
+  assert.deepEqual(c.by_agent, [{ agent: 'custom', tokens_input: 50 }, { agent: 'qa', tokens_input: 100 }]);
+  assert.deepEqual(c.by_agent_coverage, { tokens_input_in_by_agent: 150, tokens_input_of_those_runs: 500 });
+  assert.deepEqual(c.by_model, [{ model: 'm', tokens_input: 500, tokens_output: 1, list_price_usd_estimate: 'not recorded' }]);
+  assert.deepEqual(c.by_session, [
+    { run_id: 'other', issue: 2, tokens_input: 30, tokens_output: 1, list_price_usd_estimate: 'not recorded', by_model: 'not recorded', by_agent: 'not recorded' },
+    { run_id: 'b', issue: 2, tokens_input: 500, tokens_output: 1, list_price_usd_estimate: 2, by_model: c.by_model, by_agent: c.by_agent },
+    { run_id: 'zz', issue: 9, tokens_input: 70, tokens_output: 1, list_price_usd_estimate: 'not recorded', by_model: 'not recorded', by_agent: 'not recorded' },
+  ]);
+  assert.deepEqual(cost([...events].reverse()).by_session, c.by_session);
+  assert.equal(cost([event('2026-11-02T10:00:00Z', 9, usage(70), 'zz')]).by_agent_coverage, 'not recorded');
+});
+
+test('the header says what by_agent cannot tell', () => {
+  assert.ok(doc(world()).limits.includes('by_agent counts input tokens only, cache included, and can be partial.'));
+});
+
 test('an untrusted comment counts for nothing: no cost, no build event, no verdict', () => {
   const w = world();
   w.threads = { 1: [comment(worklog(), undefined, 'NONE')], 10: [comment(gate(), undefined, 'CONTRIBUTOR')] };

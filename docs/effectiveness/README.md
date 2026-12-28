@@ -29,7 +29,7 @@ node method/scripts/follow-up-report.js --repo=tedeuxx/phw --since=YYYY-MM-DD --
 Read-only ([#858](https://github.com/tedeuxx/phw/issues/858)): it prints one JSON document and writes nothing. It holds
 the iterations, the open backlog in and out of the active one, each local day's counts with the GitHub search that
 reproduces each, the rules followed on the slices merged to `--slice-branch` (default `rc/next`) with each departure,
-and the cost that worklog events record. The document's `limits` say what the reading cannot tell. `--time-zone`
+and the cost that worklog events record, split by session, model and agent. The document's `limits` say what the reading cannot tell. `--time-zone`
 defaults to UTC.
 
 ## What a file carries
