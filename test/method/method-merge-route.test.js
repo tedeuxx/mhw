@@ -219,7 +219,7 @@ test('a floor file renamed out of its directory is high: the documented read tur
 test('the contract holds only a high-risk release candidate, in github', () => {
   const github = text('method/skills/github/SKILL.md');
   const contract = JSON.parse(/** @type {RegExpExecArray} */ (/^```merge-authority-contract\n([\s\S]*?)\n```$/m.exec(github))[1]);
-  assert.equal(contract.version, 6);
+  assert.equal(contract.version, 7);
   assert.ok(contract.holds['release-candidate'].startsWith('a high-risk release candidate under the risk rule in `github`'));
 });
 

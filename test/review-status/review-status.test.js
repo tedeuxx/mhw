@@ -156,6 +156,33 @@ test('the harness-engineer status: CLOSED at this head, OPEN, absent, malformed'
   }
 });
 
+test('a verdict at an earlier commit is success only when the history says that only the base moved (#818)', () => {
+  /** @type {string[]} */
+  const asked = [];
+  const carries = { ...history(), baseOnly: (/** @type {string} */ commit) => { asked.push(commit); return null; } };
+  assert.equal(r.gateDecision([gate({ head: OLD })], HEAD, carries), 'APPROVE-AND-MERGE at ' + OLD.slice(0, 12) + ', carried: only the base moved');
+  assert.deepEqual(asked, [OLD]);
+  refuses(() => r.gateDecision([gate({ head: OLD })], HEAD, { ...history(), baseOnly: () => 'the diff touches iac/' }), 'pending',
+    /does not name the current head, nor carry: the diff touches iac/);
+  refuses(() => r.gateDecision([gate({ head: OLD, literal: 'APPROVE-PENDING-HUMAN' })], HEAD, carries), 'pending', /only APPROVE-AND-MERGE carries/);
+  refuses(() => r.gateDecision([gate({ head: OLD })], HEAD, history()), 'pending', /the history is not read/);
+});
+
+test('a run posts a carried verdict on a slice, and never on the release candidate (#818)', () => {
+  const base = { headRefOid: HEAD, isCrossRepository: false, state: 'OPEN', comments: [gate({ head: OLD })] };
+  /** @param {string} baseRefName @param {string} headRefName */
+  const posted = (baseRefName, headRefName) => {
+    const fake = fakeExec({ pr: { ...base, baseRefName, headRefName }, changed: ['docs/x.md'] });
+    runEvent({ issue: { number: 7, pull_request: {} } }, fake);
+    const status = posts(fake.calls).find((c) => field(c, 'context') === 'review/quality-assurance');
+    return [status && field(status, 'state'), status && field(status, 'description')];
+  };
+  assert.deepEqual(posted('rc/next', 'loop/1'), ['success', 'APPROVE-AND-MERGE at ' + OLD.slice(0, 12) + ', carried: only the base moved']);
+  const [state, description] = posted('main', 'rc/next');
+  assert.equal(state, 'pending');
+  assert.match(String(description), /nor carry: a release candidate carries nothing$/);
+});
+
 test('carry-forward: a CLOSED lens at an earlier commit is success only when (a), (b) and (c) hold', () => {
   const paths = ['.github/workflows/x.yml'];
   const old = [lens({ commit: OLD })];
@@ -313,6 +340,8 @@ function fakeExec(o = {}) {
       meanwhile?.();
       return ok('');
     }
+    if (tool === 'git' && args[1] === '--is-shallow-repository') return ok('false\n');
+    if (tool === 'git' && args[0] === 'rev-list') return ok(HEAD + ' ' + OLD + ' ' + BASE_SHA + '\n');
     if (tool === 'git' && args[0] === 'rev-parse') return ok((o.fetched ?? pr.headRefOid) + '\n');
     if (tool === 'git' && args[0] === 'diff') return ok((o.changed ?? ['src/x.js']).map((p) => p + '\0').join(''));
     if (tool === 'git' && args[0] === 'merge-base') return args[1] === '--is-ancestor' ? { code: 0, stdout: '', stderr: '' } : ok(BASE_SHA + '\n');

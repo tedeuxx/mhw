@@ -85,6 +85,18 @@ class Fixture {
    * @param {{ pull?: unknown, comments?: unknown, tool?: (args: string[]) => hold.ToolResult | null }} [o]
    */
   judge(head, o = {}) {
+    const r = hold.hold2(this.exec(head, o), { repo: 'o/r', number: '1', head });
+    return { clear: r.clear, text: r.lines.join('\n') };
+  }
+
+  /** The verdict's side of the script, with the same stand-ins. @param {string} head @param {Parameters<Fixture['judge']>[1]} [o] */
+  verdict(head, o = {}) {
+    const r = hold.verdictCarry(this.exec(head, o), { repo: 'o/r', number: '1', head });
+    return { carries: r.carries, text: r.lines.join('\n') };
+  }
+
+  /** @param {string} head @param {Parameters<Fixture['judge']>[1]} [o] @returns {hold.ToolRunner} */
+  exec(head, o = {}) {
     const real = toolRunner(this.dir, ENV, process.platform);
     /** @type {hold.ToolRunner} */
     const exec = (tool, args) => {
@@ -101,8 +113,7 @@ class Fixture {
       }
       return { code: 1, stdout: '', stderr: 'unexpected ' + args.join(' ') };
     };
-    const r = hold.hold2(exec, { repo: 'o/r', number: '1', head });
-    return { clear: r.clear, text: r.lines.join('\n') };
+    return exec;
   }
 }
 
@@ -324,6 +335,252 @@ describe('carry-forward', () => {
     const head = f.publish();
     f.comments = [marker(at)];
     applies(f.judge(head), /\(c\) the delta since its commit touches a harness path: src\/b\.js/);
+  });
+});
+
+/** A gate verdict at sha. @param {string} sha @param {{ literal?: string, rest?: string, owner?: string }} [o] @returns {Comment} */
+const gate = (sha, { literal = 'APPROVE-AND-MERGE', rest = 'closes: 7 8', owner = 'owner-check: none' } = {}) =>
+  ({ author_association: 'OWNER', body: [hold.GATE_HEADER, literal, 'head: ' + sha, owner, '', rest, ''].join('\n') });
+
+describe('a review given before the base moved (Issue #818)', () => {
+  /**
+   * A slice reviewed at `at`, then the base moves on a file of its own and is merged in: `head`.
+   * @param {string} label @param {{ seed?: string[], slice?: string[], brief?: string, older?: number }} [o]
+   */
+  const moved = (label, { seed = [], slice = ['src/a.js'], brief = '', older = 0 } = {}) => {
+    const f = new Fixture(label, [QA, ...seed]);
+    for (let i = 0; i < older; i++) f.base(['src/old' + i + '.js'], 'older ' + i);
+    if (older) git(f.dir, 'reset', '-q', '--hard', BASE);
+    if (brief) {
+      git(f.dir, 'checkout', '-q', BASE);
+      fs.writeFileSync(path.join(f.dir, 'AGENTS.md'), brief + '\n');
+      f.commit([], 'the brief');
+      git(f.dir, 'push', '-q', 'origin', BASE);
+      git(f.dir, 'checkout', '-q', 'slice');
+      git(f.dir, 'reset', '-q', '--hard', BASE);
+    }
+    const at = f.commit(slice, 'reviewed');
+    f.base(['src/other.js'], 'the base moves');
+    git(f.dir, 'merge', '-q', '--no-ff', '-m', 'merge the base', BASE);
+    const head = f.publish();
+    f.comments = [marker(at), gate(at)];
+    return { f, at, head };
+  };
+  /** Neither the lens nor the verdict carries, and the verdict says why. @param {Fixture} f @param {string} head @param {RegExp} why */
+  const stays = (f, head, why) => {
+    const v = f.verdict(head);
+    assert.equal(v.carries, false, v.text);
+    assert.match(v.text, why);
+    applies(f.judge(head), why);
+  };
+
+  test('both carry when only the base moved, once and twice over', () => {
+    const { f, at, head } = moved('base-only');
+    const v = f.verdict(head);
+    assert.equal(v.carries, true, v.text);
+    assert.match(v.text, /^why: only the base moved since the verdict$/m);
+    assert.match(v.text, new RegExp('^its head: ' + at + '$', 'm'));
+    assert.match(v.text, /^closes: 7 8$/m);
+    clears(f.judge(head), /carries forward/);
+    f.base(['src/third.js'], 'the base moves again');
+    git(f.dir, 'merge', '-q', '--no-ff', '-m', 'merge the base', BASE);
+    const again = f.publish();
+    assert.equal(f.verdict(again).carries, true, f.verdict(again).text);
+    clears(f.judge(again), /carries forward/);
+  });
+
+  test('a commit of the author\'s own refuses, even one that a revert undoes', () => {
+    const { f } = moved('own-commits');
+    f.commit(['src/b.js'], 'added');
+    git(f.dir, 'revert', '--no-edit', 'HEAD');
+    stays(f, f.publish(), /a commit made since it is not a merge/);
+  });
+
+  test('a merge of anything but the base refuses, even one that changes nothing', () => {
+    const { f } = moved('side');
+    git(f.dir, 'checkout', '-q', '-b', 'side');
+    f.commit(['src/b.js'], 'added');
+    git(f.dir, 'revert', '--no-edit', 'HEAD');
+    git(f.dir, 'checkout', '-q', 'slice');
+    git(f.dir, 'merge', '-q', '--no-ff', '-m', 'merge the side', 'side');
+    stays(f, f.publish(), /brought in something that is not on the base branch/);
+  });
+
+  test('a reviewed commit that is not on the head\'s own line refuses, even with the same content', () => {
+    const { f, head } = moved('off-line');
+    // The reviewed commit is the base merge itself; it is then made again, with another message.
+    f.comments = [marker(head), gate(head)];
+    git(f.dir, 'commit', '-q', '--amend', '-m', 'the same merge again');
+    const again = f.publish();
+    const v = f.verdict(again);
+    assert.equal(v.carries, false, v.text);
+    assert.match(v.text, /not an ancestor on the head's own line/);
+    // The lens stops one step earlier, at its own limb.
+    applies(f.judge(again), /\(a\) its commit is not an ancestor/);
+  });
+
+  test('a merge that changes the diff refuses: the merge\'s own edit, and the base under a changed file', () => {
+    const { f } = moved('evil');
+    f.base(['src/more.js'], 'the base moves again');
+    git(f.dir, 'merge', '-q', '--no-ff', '--no-commit', BASE);
+    f.commit(['src/smuggled.js'], 'merge with an edit of its own');
+    stays(f, f.publish(), /the diff from the merge base is not the same/);
+
+    const both = new Fixture('same-file', [QA]);
+    const seed = (/** @type {string[]} */ lines) => fs.writeFileSync(path.join(both.dir, 'src.txt'), lines.join('\n') + '\n');
+    const text = ['one', '2', '3', '4', '5', '6', '7', 'eight'];
+    git(both.dir, 'checkout', '-q', BASE);
+    seed(text);
+    both.commit([], 'a file');
+    git(both.dir, 'push', '-q', 'origin', BASE);
+    git(both.dir, 'checkout', '-q', 'slice');
+    git(both.dir, 'reset', '-q', '--hard', BASE);
+    seed(['ONE', ...text.slice(1)]);
+    const at = both.commit([], 'reviewed');
+    git(both.dir, 'checkout', '-q', BASE);
+    seed([...text.slice(0, -1), 'EIGHT']);
+    both.commit([], 'the base changes the same file');
+    git(both.dir, 'push', '-q', 'origin', BASE);
+    git(both.dir, 'checkout', '-q', 'slice');
+    git(both.dir, 'merge', '-q', '--no-ff', '-m', 'merge', BASE);
+    both.comments = [marker(at), gate(at)];
+    stays(both, both.publish(), /the diff from the merge base is not the same/);
+  });
+
+  test('several merge bases refuse, although the first of them would agree', () => {
+    const f = new Fixture('criss-cross', [QA]);
+    git(f.dir, 'checkout', '-q', '-b', 'left', BASE);
+    const left = f.commit([], 'left');
+    git(f.dir, 'checkout', '-q', '-b', 'right', BASE);
+    const right = f.commit([], 'right');
+    // The base and the slice each merge the two, in opposite order.
+    git(f.dir, 'checkout', '-q', BASE);
+    git(f.dir, 'reset', '-q', '--hard', left);
+    git(f.dir, 'merge', '-q', '--no-ff', '-m', 'base merges right', right);
+    git(f.dir, 'push', '-q', 'origin', BASE);
+    git(f.dir, 'checkout', '-q', 'slice');
+    git(f.dir, 'reset', '-q', '--hard', right);
+    git(f.dir, 'merge', '-q', '--no-ff', '-m', 'slice merges left', left);
+    const at = f.commit(['src/a.js'], 'reviewed');
+    assert.equal(git(f.dir, 'merge-base', '--all', BASE, at).split('\n').length, 2);
+    f.base(['src/other.js'], 'the base moves');
+    git(f.dir, 'merge', '-q', '--no-ff', '-m', 'merge the base', BASE);
+    f.comments = [marker(at), gate(at)];
+    stays(f, f.publish(), /not exactly one merge base/);
+  });
+
+  test('a diff in iac/ carries nothing', () => {
+    for (const file of ['iac/main.tf', 'apps/x/iac/main.tf']) {
+      const { f, head } = moved('iac', { slice: [file] });
+      stays(f, head, /the diff touches iac\//);
+    }
+  });
+
+  test('a branch whose brief says that a merge into it publishes carries nothing', () => {
+    const published = moved('production', { brief: '**Production:** a merge into `' + BASE + '` publishes.' });
+    stays(published.f, published.head, /a merge into rc\/next publishes/);
+    // Calibration: the line about another branch is not this one's.
+    const other = moved('production-main', { brief: '**Production:** a merge into `main` publishes.' });
+    assert.equal(other.f.verdict(other.head).carries, true, other.f.verdict(other.head).text);
+  });
+
+  test('a release candidate carries nothing, neither the verdict nor the lens', () => {
+    const { f, at, head } = moved('release');
+    git(f.dir, 'push', '-q', 'origin', BASE + ':main');
+    const pull = { base: { ref: 'main', repo: { id: 7 } }, head: { ref: BASE, sha: head, repo: { id: 7 } } };
+    const v = f.verdict(head, { pull });
+    assert.equal(v.carries, false, v.text);
+    assert.match(v.text, /a release candidate carries nothing/);
+    // A direct commit is what makes a candidate owe a marker at all.
+    applies(f.judge(head, { pull }), /a release candidate carries nothing/);
+    // Calibration: the same commits as a slice carry.
+    assert.equal(hold.baseOnly(f.exec(head), { base: BASE, commit: at, head }), null);
+  });
+
+  test('only a well-formed APPROVE-AND-MERGE with no authorization line carries, and the newest verdict decides', () => {
+    const { f, at, head } = moved('verdicts');
+    /** @type {Array<[Comment[], RegExp]>} */
+    const table = [
+      [[gate(at, { literal: 'APPROVE-PENDING-HUMAN' })], /only APPROVE-AND-MERGE carries/],
+      [[gate(at), gate(at, { literal: 'REQUEST-CHANGES' })], /only APPROVE-AND-MERGE carries/],
+      [[gate(at, { rest: 'authorization: https://github.com/o/r/pull/1#issuecomment-1' })], /it has an authorization: line/],
+      [[gate(at, { rest: '- **authorization:** https://example.invalid/1' })], /it has an authorization: line/],
+      [[gate(at, { owner: 'no such line' })], /not in the strict header format/],
+      [[], /no quality-assurance verdict/],
+      [[gate(head)], /names this head itself/],
+    ];
+    for (const [comments, why] of table) {
+      f.comments = comments;
+      const v = f.verdict(head);
+      assert.equal(v.carries, false, v.text);
+      assert.match(v.text, why);
+    }
+  });
+
+  test('a shallow clone says that it cannot answer', () => {
+    const { f, at, head } = moved('shallow', { older: 8 });
+    const shallow = path.join(path.dirname(f.origin), 'shallow');
+    git(path.dirname(f.origin), 'clone', '-q', '--depth=5', '--no-single-branch', 'file://' + f.origin, shallow);
+    f.dir = shallow;
+    git(shallow, 'fetch', '-q', 'origin', 'refs/pull/1/head');
+    // Every commit the rule reads is there, so only the question of depth can refuse.
+    assert.equal(git(shallow, 'merge-base', '--all', 'origin/' + BASE, at).split('\n').length, 1);
+    const v = f.verdict(head);
+    assert.equal(v.carries, false, v.text);
+    assert.match(v.text, /cannot answer: the clone is shallow/);
+  });
+
+  test('a read that fails refuses', () => {
+    const { f, head } = moved('unreadable');
+    const failed = { code: 128, stdout: '', stderr: '' };
+    for (const fails of [['merge-base', '--all'], ['rev-list'], ['diff', '--raw'], ['ls-tree'], ['rev-parse', '--is-shallow-repository']]) {
+      const v = f.verdict(head, { tool: (args) => (fails.every((w, i) => args[i] === w) ? failed : null) });
+      assert.equal(v.carries, false, fails.join(' ') + '\n' + v.text);
+      assert.match(v.text, /cannot tell/);
+    }
+    f.comments = [gate('c'.repeat(40))];
+    assert.match(f.verdict(head).text, /cannot tell/);
+  });
+
+  test('a merged pull request is judged against the base as it was before the merge', () => {
+    const land = (/** @type {Fixture} */ f) => {
+      git(f.dir, 'checkout', '-q', BASE);
+      git(f.dir, 'merge', '-q', '--no-ff', '-m', 'land', 'slice');
+      git(f.dir, 'push', '-q', 'origin', BASE);
+      return git(f.dir, 'rev-parse', 'HEAD');
+    };
+    const merged = (/** @type {string} */ head, /** @type {string} */ commit) =>
+      ({ pull: { base: { ref: BASE }, head: { sha: head }, merged: true, merge_commit_sha: commit } });
+    const fine = moved('landed');
+    const landed = land(fine.f);
+    assert.equal(fine.f.verdict(fine.head, merged(fine.head, landed)).carries, true);
+    // After the merge the branch holds the head, so against it every diff is empty and equal.
+    const bad = moved('landed-bad');
+    bad.f.base(['src/more.js'], 'the base moves again');
+    git(bad.f.dir, 'merge', '-q', '--no-ff', '--no-commit', BASE);
+    bad.f.commit(['src/smuggled.js'], 'merge with an edit of its own');
+    const head = bad.f.publish();
+    const over = land(bad.f);
+    assert.match(bad.f.verdict(head, merged(head, over)).text, /the diff from the merge base is not the same/);
+    assert.match(bad.f.verdict(head, merged(head, git(bad.f.dir, 'rev-parse', over + '~1'))).text, /cannot tell/);
+  });
+
+  test('the script prints it, in its own mode, from the installed file\'s arguments', { skip: !POSIX && 'the stand-in gh is a shell script' }, () => {
+    const { f, at, head } = moved('command');
+    const bin = tempDir('hold2-bin');
+    const answers = tempDir('hold2-answers');
+    fs.writeFileSync(path.join(bin, 'gh'), '#!/bin/sh\ncase "$2" in */pulls/1) cat "' + answers + '/pull";; *) cat "' + answers + '/comments";; esac\n', { mode: 0o755 });
+    fs.writeFileSync(path.join(answers, 'pull'), JSON.stringify({ base: { ref: BASE }, head: { sha: head } }));
+    fs.writeFileSync(path.join(answers, 'comments'), JSON.stringify([{ ...gate(at), html_url: 'https://github.com/o/r/pull/1#issuecomment-2' }]));
+    const run = (/** @type {string[]} */ extra) => spawnSync(process.execPath, [SCRIPT, '--verdict', '--dir=' + f.dir, '--repo=o/r', '--pr=1', ...extra],
+      { env: { ...ENV, PATH: bin + path.delimiter + process.env.PATH }, encoding: 'utf8' });
+    const yes = run(['--head=' + head]);
+    assert.deepEqual([yes.status, yes.stdout.split('\n')[0]], [0, 'VERDICT: CARRIES'], yes.stdout + yes.stderr);
+    assert.match(yes.stdout, /^newest verdict: https:\/\/github\.com\/o\/r\/pull\/1#issuecomment-2$/m);
+    const no = run(['--head=' + at]);
+    assert.deepEqual([no.status, no.stdout.split('\n')[0]], [1, 'VERDICT: DOES NOT CARRY'], no.stdout);
+    const usage = run([]);
+    assert.deepEqual([usage.status, usage.stdout.split('\n')[0]], [2, 'VERDICT: DOES NOT CARRY'], usage.stdout);
   });
 });
 

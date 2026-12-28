@@ -330,4 +330,5 @@ Each is raised one at a time, when a slice reaches it.
 | [0080](0080-the-gate-decides-releases-and-lens-escalations-in-this-repository.md) | The gate decides releases and lens escalations in this repository | accepted |
 | [0082](0082-a-merge-that-publishes-to-production-waits-for-the-owner.md) | A merge that publishes to production waits for the owner | accepted |
 | [0083](0083-the-basic-package-is-a-plugin-of-its-own.md) | The basic package is a plugin of its own, and its welcome is a lesson | proposed |
+| [0085](0085-a-review-stays-valid-when-only-the-base-moved.md) | A review stays valid when only the base moved | proposed |
 <!-- adr-index:end -->

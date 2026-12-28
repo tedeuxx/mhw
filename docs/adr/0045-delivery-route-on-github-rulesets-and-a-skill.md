@@ -341,6 +341,14 @@ was let the admin credential, which agents share, merge past the required checks
 - Unchanged: the high-risk rule stays an instruction. Any account with write access can post the comment that
   turns `review/quality-assurance` green, and the admin credential can edit a ruleset.
 
+## Amendment 2026-12-28: a review stays valid when only the base moved (#818)
+
+**Status of this amendment:** proposed, with [ADR-0085](0085-a-review-stays-valid-when-only-the-base-moved.md).
+
+`review/quality-assurance` also succeeds when the newest `APPROVE-AND-MERGE` names an earlier commit and only the base
+moved since it, and `review/harness-engineer` takes that as one more way to carry a CLOSED marker. The record above says
+that a verdict for one head must never satisfy another: this is the one exception, and ADR-0085 holds its conditions.
+
 ## Links
 
 - [Issue #591](https://github.com/tedeuxx/mhw/issues/591); the PRD's section 5 and open question 3

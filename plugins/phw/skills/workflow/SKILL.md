@@ -122,10 +122,10 @@ refused by name. Where a record and this contract disagree, this contract wins, 
    - **The turn passes on when that pull request has merged, was sent back, or waits for the owner.** A held one asks
      for the turn again once the owner's act discharged the hold.
    - **After a merge, only the next in line takes in the base** (rule 6). The others wait for their turn, because
-     every update costs a CI run, the lens marker or the copy artifact where one is owed, and a new verdict.
+     every update costs a CI run, the copy artifact where one is owed, and a new lens marker and verdict where none carries.
    - **With the turn, an approval already posted at the current head stands** while the base has not moved, whichever
      instance of the gate posted it. The gate reads that verdict itself, and reads the base again before it merges
-     (`github`, *One merge at a time*).
+     (`github`, *One merge at a time*). One that carries to the head counts as posted there.
 6. **The later pull request merges its base, keeps both sides and re-runs every gate before it merges.** Its author resolves each conflict by
    the intent of both sides, generates generated files again instead of merging them by hand, and runs the tests and CI again; then the review gate rechecks that head. Files in
    common never bar parallel work. Never a rebase: it rewrites the commits a reviewer read. **A conflict whose two intents cannot both
@@ -159,7 +159,7 @@ owner's machine through Remote Control uses that machine's install. The project'
   its lenses are posted and its checks are green.
 - **There, `quality-assurance` starts with the turn, on the current base.** `harness-engineer` and `product-lead` review before it, in parallel.
   With the turn, if the base moved, the thread takes it in, waits for CI and has the lens marker and the copy verdict renewed where they
-  are owed; then the gate starts. A gate that ran earlier is work lost each time another thread merges.
+  are owed and do not carry (`github`, *When only the base moved*); then the gate starts. A gate that ran earlier is work lost each time another thread merges.
 - **In `scrum`, when the snapshot is exhausted, the chat opens one closing thread** for the rites (`sprint-coordination`, *The closing rites*). None starts by itself.
 - **Before a long step, the thread names it in the progress list**, and tells the chat when a step ends: a thread that waits for a
   reviewer shows nothing else.
@@ -212,7 +212,7 @@ is owed, check that `product-lead`'s verdict is on the pull request. Check the h
 ### After the gate: its verdict is on the pull request
 
 **The round is complete only when the pull request carries a `gatekeeper-verdict` comment whose `head:` line names
-the current full head.** Returned text alone completes nothing. Never post the gate's verdict yourself;
+the current full head.** One that carries to it counts too (`github`, *When only the base moved*). Returned text alone completes nothing. Never post the gate's verdict yourself;
 re-dispatch it or report the failure.
 
 ## A criterion not met
@@ -243,7 +243,7 @@ comment. The one exception is an `ESCALATE` that the gate decides (`github`, *Wh
 
 **At session start, in a git repository:**
 
-1. **The open pull requests.** Name each one whose newest gate verdict is `REQUEST-CHANGES`, or is for a head that is no longer the current one.
+1. **The open pull requests.** Name each one whose newest gate verdict is `REQUEST-CHANGES`, or is for an earlier head and does not carry to the current one.
 3. **The rites.** In `scrum`, say when each one last ran: `github-milestones`, *Rites ran*.
 4. **Finished worktrees.** Name each one whose branch is merged. Remove one only as part of its own work; `/cleanup` clears the rest.
 5. **Tools.** If `git`, `gh` or `jq` is missing, say so before the first command that needs it.
@@ -251,7 +251,7 @@ comment. The one exception is an `ESCALATE` that the gate decides (`github`, *Wh
 
 **At the end of a turn:**
 
-6. **A verdict not acted on.** If an open pull request of this session carries `REQUEST-CHANGES`, or a verdict for an old head, say so.
+6. **A verdict not acted on.** If an open pull request of this session carries `REQUEST-CHANGES`, or a verdict for an old head that does not carry, say so.
 7. **The link to a pull request.** Give the owner one only when every check is green and the gate's verdict leaves the act to him. **Never unless
    the newest verdict at that head is `APPROVE-PENDING-HUMAN`**, where the decision is his, **or `APPROVE-EXECUTOR-BLOCKED`**, where only the
    act is. A skipped job is green only when the repository's aggregate check accepts it.

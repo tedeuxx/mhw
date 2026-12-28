@@ -25,7 +25,7 @@ For each of these it names what must happen and whose act it is:
 
 - a closing rite that is owed and did not run, or ran out of order (*The closing rites*, below);
 - an eligible Issue nobody started, or a branch or pull request that stopped;
-- a pull request with no gate verdict at its current head;
+- a pull request with no gate verdict that counts at its current head (`github`, *When only the base moved*);
 - an Issue whose work merged and which is still open, or one still `blocked` after its cause is gone;
 - eligible `loop` items left behind;
 - the main session doing work it should have dispatched.
