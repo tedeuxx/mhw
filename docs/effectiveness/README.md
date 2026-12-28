@@ -19,6 +19,19 @@ the clone and the history the merge reverts are read from. The script calls `gh 
 The file carries no timestamp of the run, so a re-run over the same report writes the same bytes. Commit
 the file like any other change.
 
+## The follow-up figures
+
+```sh
+node method/scripts/follow-up-report.js --repo=tedeuxx/phw --since=YYYY-MM-DD --until=YYYY-MM-DD \
+  --time-zone=America/Sao_Paulo
+```
+
+Read-only ([#858](https://github.com/tedeuxx/phw/issues/858)): it prints one JSON document and writes nothing. It holds
+the iterations, the open backlog in and out of the active one, each local day's counts with the GitHub search that
+reproduces each, the rules followed on the slices merged to `--slice-branch` (default `rc/next`) with each departure,
+and the cost that worklog events record. The document's `limits` say what the reading cannot tell. `--time-zone`
+defaults to UTC.
+
 ## What a file carries
 
 Only counts, sums, medians and maxima, closed enums, PR numbers, the two schema ids, the window's dates,
