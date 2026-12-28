@@ -1,4 +1,4 @@
-# ADR-0084: phw publishes what each run cost at list price, and other projects publish no cost and no agents
+# ADR-0084: phw publishes what each run cost at list price, and other projects publish no cost and no split by agent
 
 - **Status:** proposed; the owner decided that the figures are public ([#857](https://github.com/tedeuxx/phw/issues/857)), and the record as a
   whole waits for his ratification
@@ -17,13 +17,13 @@ installs phw.
 - phw is a proof of a thesis. The owner: «eu entendo o phw como uma prova de tese então faz mais sentido deixarmos tudo público das nossas
   métricas de avaliação de eficácia da configuração de harness».
 - A number is published only as what it is.
-- Another developer installs phw without publishing a cost or the agents used, unless they choose to.
+- Another developer installs phw without publishing a cost or the split of tokens by agent, unless they choose to.
 
 ## Considered options
 
 1. **Publish tokens in total and by model everywhere, and add the estimate at list price and the split by agent only where the project says so,
    as phw does (chosen).** Trade-off: a project that wants those two adds a line, and model names are posted by default.
-2. **Publish tokens only, everywhere.** Rejected: the owner wants the cost and the agents seen, and tokens alone do not show what a run cost.
+2. **Publish tokens only, everywhere.** Rejected: the owner wants the cost and the split by agent seen, and tokens alone do not show what a run cost.
 3. **Publish all of it in every project.** Rejected: the skill would post a cost on other people's trackers by default.
 4. **Collect with OpenTelemetry.** Rejected: it gives cost by agent, but it needs a collector that nobody runs.
 
@@ -35,7 +35,9 @@ installs phw.
   field says: "An estimate, not a bill. What the person pays depends on their plan." The owner pays a subscription. It is never written as
   `credits`.
 - **The estimate is published only where the record's `costBasis` is `list` for every model**, the value seen in a real record, because the
-  vendor lets an organisation replace list price with its contracted rates (`modelPricing` in managed settings).
+  vendor lets an organisation replace list price with its contracted rates (`modelPricing` in managed settings). The vendor documents `costBasis` as
+  [describing the model's latest request](https://code.claude.com/docs/en/agent-sdk/typescript), so a price table that changed during the
+  session can leave other rates in the sum.
 - **`by_agent` holds input tokens only.** The record does not split output or cost by agent.
 - **The default for a project is tokens, in total and by model, with no estimate and no `by_agent`.** A line `worklog-cost: public`, alone, in the root `AGENTS.md` turns on the estimate and
   `by_agent`. This repository carries it.

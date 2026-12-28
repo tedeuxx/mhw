@@ -84,7 +84,7 @@ value is the thread's session id and the event's `run_id`. **Read only that sess
 Write what you copied, numbers and identifiers only, with the `Write` tool, in the session scratchpad, as `worklog-thread.json`:
 
 ```
-{"modelUsage": {"<model>": {"inputTokens": 0, "outputTokens": 0, "cacheCreationInputTokens": 0, "cacheReadInputTokens": 0, "costUSD": 0, "costBasis": "list"}},
+{"modelUsage": {"<model>": {"inputTokens": 0, "outputTokens": 0, "cacheCreationInputTokens": 0, "cacheReadInputTokens": 0, "costUSD": 0, "costBasis": <copied>}},
  "total_cost_usd": <copied>,
  "messages": [{"id": "<message id>", "agent": "<name>", "input_tokens": 0, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 0}]}
 ```
@@ -124,10 +124,12 @@ a record that shows no token yet. It stops on a count that is missing.
 ```
 
 - **`list_price_usd_estimate` is list price, not money spent**: what the tokens cost at the published price. What a person pays depends on their
-  plan. The block gives it only where `costBasis` is `list` for every model, and null otherwise. Never write it as `credits`.
+  plan. The block gives it only where `costBasis` is `list` for every model, and null otherwise.
+  The vendor documents `costBasis` as describing the model's latest request, so a price table that changed during the session can leave other
+  rates in the sum. Never write it as `credits`.
 - **The record stops at the last finished turn**, so say in `evidence` that the usage is a `lower bound`.
 - **When `by_agent` adds to less than `tokens_input`**, say `by_agent partial` in `evidence`.
-- **Cost and agents are published only where the project says so**: a line `worklog-cost: public`, alone, in its root `AGENTS.md`. Without it the
+- **The cost and the split of tokens by agent are published only where the project says so**: a line `worklog-cost: public`, alone, in its root `AGENTS.md`. Without it the
   block gives tokens, in total and by model: no estimate, and no `by_agent`.
 - With no such tool or `result` event, keep the `unavailable` record and say in `evidence` that the usage was not measured. Never copy a number
   from the app's screen.
