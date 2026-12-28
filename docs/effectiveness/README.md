@@ -19,7 +19,7 @@ the clone and the history the merge reverts are read from. The script calls `gh 
 The file carries no timestamp of the run, so a re-run over the same report writes the same bytes. Commit
 the file like any other change.
 
-## What a file carries
+## What an aggregate file carries
 
 Only counts, sums, medians and maxima, closed enums, PR numbers, the two schema ids, the window's dates,
 the commit the history was read at, the repository's `OWNER/REPO` and the provenance legend. Issues are
@@ -40,7 +40,7 @@ input cannot reach the file. Firewall interventions are never counted (ADR-0005)
 | `usage` | summed worklog `usage` records, and how many PRs or Issues have complete, partial or no coverage. `list_price_usd_estimate` is list price, not money spent, over the `estimate_records` records that carry it | worklog | self-reported |
 | `issues` | Issues closed in the window or referenced by a PR in it, and the closed ones' state reasons (`NONE` when the tracker gives none) | tracker state | objective |
 
-## Limits
+## Limits of the aggregate
 
 - The figures are only as good as the markers on the tracker. A comment added after the file was generated
   is not in it; generate again to include it.
@@ -48,3 +48,17 @@ input cannot reach the file. Firewall interventions are never counted (ADR-0005)
   `coverage.none` count is the true state, not a zero.
 - Evidence level: *written and tested* on synthetic data. The committed file was generated once from the
   real tracker on 2026-12-06. No check regenerates it, so it can go stale.
+
+## The follow-up figures
+
+```sh
+node method/scripts/follow-up-report.js --repo=tedeuxx/phw --since=YYYY-MM-DD --until=YYYY-MM-DD \
+  --time-zone=America/Sao_Paulo
+```
+
+Read-only ([#858](https://github.com/tedeuxx/phw/issues/858)): it prints one JSON document and writes nothing. It holds
+the iterations, the open backlog in and out of the active one, each local day's counts, the rules followed on the slices
+merged to `--slice-branch` (default `rc/next`) with each departure and each rule's number of results that are not readable, and the cost
+that worklog events record, split by session, model and agent. Each day's count names the GitHub search that reproduces
+it. The one exception is "had ready", which lists its pull requests instead. The document's `limits` say what the
+reading cannot tell. `--time-zone` defaults to UTC.
