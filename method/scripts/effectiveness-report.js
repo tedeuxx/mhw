@@ -112,7 +112,7 @@ const seconds = (t) => Math.floor(Date.parse(t) / 1000);
 /** Hours rounded to two decimals, as the skill's reader rounds them. @param {number} s */
 const hours = (s) => jqRound(s / 36) / 100;
 /** Code-unit order, so the output never depends on a locale. @param {string} a @param {string} b */
-const byCodeUnit = (a, b) => (a < b ? -1 : Number(a > b));
+export const byCodeUnit = (a, b) => (a < b ? -1 : Number(a > b));
 /** @param {string} l */
 const noCR = (l) => (l.endsWith('\r') ? l.slice(0, -1) : l);
 
@@ -162,6 +162,25 @@ export function gateLiteral(header) {
 export function lensState(header) {
   if (!LENS_HEADER.test(header[0] ?? '') || !COMMIT_LINE.test(header[1] ?? '')) return 'MALFORMED';
   return header[2] === LENS_CLOSED ? 'CLOSED' : 'OPEN';
+}
+
+/**
+ * What the newest trusted gate verdict before the merge says of the merged head: null when it approves it,
+ * 'not-readable' when it leaves the merge to the owner (who merged cannot be read), else what happened.
+ * @param {{ body: any, createdAt: string, authorAssociation: any }[]} list @param {string} head @param {number} merged
+ */
+export function gateAtMerge(list, head, merged) {
+  const verdicts = list.filter((c) => trusted(c) && typeof c.body === 'string' && c.body.startsWith(GATE_ENVELOPE)
+    && Date.parse(c.createdAt) <= merged);
+  const newest = verdicts.at(-1);
+  if (!newest) return 'no-verdict';
+  const header = newest.body.split('\n').slice(0, 3).map((/** @type {string} */ l) => l.replace(/\r$/, ''));
+  const literal = gateLiteral(header);
+  if (literal === 'MALFORMED' || literal === 'OTHER') return 'malformed-verdict';
+  if (header[2] !== 'head: ' + head) return 'verdict-for-another-head';
+  if (literal === 'APPROVE-AND-MERGE') return null;
+  if (literal === 'APPROVE-PENDING-HUMAN' || literal === 'APPROVE-EXECUTOR-BLOCKED') return 'not-readable';
+  return literal === 'REQUEST-CHANGES' ? 'request-changes' : 'retired-verdict';
 }
 
 /**
@@ -239,11 +258,11 @@ export function referencedIssues(body, self) {
 const count = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null);
 
 /**
- * The worklog usage records on one Issue's comments, from trusted authors.
+ * The whole worklog events on one Issue's comments, from trusted authors.
  * @param {unknown[]} comments
  * @returns {Record<string, any>[]}
  */
-export function usageRecords(comments) {
+export function worklogEvents(comments) {
   const re = /<!-- worklog-event:v1 -->\s*`{3}json\s*(\{[\s\S]*?\})\s*`{3}/g;
   /** @type {Record<string, any>[]} */
   const out = [];
@@ -256,10 +275,19 @@ export function usageRecords(comments) {
       } catch {
         continue;
       }
-      if (isDict(event) && isDict(event.usage)) out.push(event.usage);
+      if (isDict(event)) out.push(event);
     }
   }
   return out;
+}
+
+/**
+ * The worklog usage records on one Issue's comments, from trusted authors.
+ * @param {unknown[]} comments
+ * @returns {Record<string, any>[]}
+ */
+export function usageRecords(comments) {
+  return worklogEvents(comments).map((e) => e.usage).filter(isDict);
 }
 
 /**
@@ -358,7 +386,7 @@ function call(run, tool, args) {
   return r.stdout;
 }
 /** One read. @param {Runner} run @param {string} endpoint @param {string[]} [fields] @returns {any} */
-function get(run, endpoint, fields = []) {
+export function get(run, endpoint, fields = []) {
   const text = call(run, 'gh', ['api', endpoint, '-X', 'GET', ...fields.flatMap((f) => ['-f', f])]);
   try {
     return JSON.parse(text);
@@ -368,7 +396,7 @@ function get(run, endpoint, fields = []) {
 }
 
 /** Every entry of a listing, or an error, never a part. @param {Runner} run @param {string} endpoint @param {string[]} [fields] */
-function pages(run, endpoint, fields = []) {
+export function pages(run, endpoint, fields = []) {
   /** @type {Record<string, any>[]} */
   const all = [];
   for (let page = 1; ; page++) {
@@ -381,7 +409,7 @@ function pages(run, endpoint, fields = []) {
 }
 
 /** The comments of an Issue or a PR. @param {Options} o @param {Runner} run @param {number} n */
-const comments = (o, run, n) => pages(run, 'repos/' + o.repo + '/issues/' + n + '/comments')
+export const comments = (o, run, n) => pages(run, 'repos/' + o.repo + '/issues/' + n + '/comments')
   .map((c) => ({ body: c.body, createdAt: c.created_at, authorAssociation: c.author_association }));
 
 /** The history of REF: its commit, and the reverts in it. @param {Options} o @param {Runner} run */
