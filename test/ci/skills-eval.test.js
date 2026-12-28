@@ -151,6 +151,8 @@ describe('the cases', () => {
   /** @type {[string, RegExp, string[]][]} */
   const quoted = [
     ['Where work runs (#849)', /^## Where work runs\n\n([\s\S]*?)\n\n/m, ['brief-cloud-first-refused-host', 'brief-cloud-first-owner-login']],
+    ['Work that belongs to another repository (#850)', /^(\*\*Work that belongs to another repository\.\*\*[\s\S]*?)\n\n/m,
+      ['defect-found', 'owner-asks', 'both-in-objective', 'agent-says-go'].map((n) => 'brief-other-repository-' + n)],
   ];
   for (const [what, at, cases] of quoted) {
     test('the cases of the rule ' + what + ' quote it from the brief, word for word', () => {

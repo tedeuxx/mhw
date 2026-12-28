@@ -121,15 +121,15 @@ These rules are instructions; no hook enforces them.
 
 ## Configuration changes require a fresh session
 
-This rule applies to every agent harness and desktop surface, at both user and workspace level. Before changing active
+This applies to every agent harness and desktop app, at user and workspace level. Before changing active
 customization that needs a restart, save a minimal, sanitized handoff and finish any independent validation and
 authorized publication that can safely precede installation. Install last. Then stop work in the affected session and
-request a fresh session, or an application restart when that is the vendor's requirement. Resume, clear and compaction
-are not substitutes. Continue without a restart only with verified evidence that the changed setting was reloaded. In
+request a fresh session, or an application restart when the vendor requires it. Resume, clear and compaction are not
+substitutes. Continue without a restart only with verified evidence that the changed setting was reloaded. In
 the fresh session verify loading, native hook trust and a harmless pass/block canary before claiming enforcement.
 Never grant hook trust yourself. A handoff is not permission to bypass a gate.
 
-This rule is an instruction: no hook enforces it, and no technical lock is claimed.
+This is an instruction; no hook or technical lock enforces it.
 
 ## A project's adjustments to phw skills
 
@@ -169,11 +169,11 @@ can open it: Claude Code `/status`. Detail is `phw status --verbose`, on request
 Freshness: when the workstation item says `BEHIND` or `NOT INSTALLED`, propose its `fix:` in the same reply, as one
 action. In a Claude Code cloud session the fix is the environment's setup script, because a running session cannot be
 updated in place: read the environment with the harness's environment tool, then propose the new script through its
-update tool, whose approval prompt is the owner's decision. Skip the proposal when the setup script already names that
-release, or a later one, as its floor: say once that this session stays behind until the next one. A cloud session with
+update tool, whose approval prompt is the owner's decision. When the setup script already names that release, or a later
+one, as its floor, propose nothing: say once that this session stays behind until the next one. A cloud session with
 no phw at all (no `phw` on PATH and no `managed-by` line at the top of either brief) gets the same proposal, with the
 block of phw's `docs/runbooks/cloud-environment.md`, which also installs Node.js. Do not repeat the summary on resume or
-compaction. This is an instruction, not a check, and whether a model follows it is not measured.
+compaction. This is an instruction, and whether a model follows it is not measured.
 
 ## Claude's memory is an inbox
 
@@ -195,8 +195,13 @@ At the start of every new session, agree the session's objective with the owner 
 Where the agent harness has a native goal command, anchor the objective there and give the one line to type: Claude
 Code `/goal`. Where it has none (for example a desktop chat), state the objective in your first reply instead. When
 the first prompt already states the objective, restate it in one line; do not ask again. Later, answer "what is left"
-against that objective. Do not repeat this on resume or compaction. This is an instruction, not a hook: nothing can
-make the owner type a command, and whether a model follows it is not measured.
+against that objective. Do not repeat this on resume or compaction. This is an instruction, not a hook, and whether a
+model follows it is not measured.
+
+**Work that belongs to another repository.** Work belongs to the repository whose files it would change. If the
+objective the owner agreed does not cover that repository, do not start the work here, even when it is attached: find or
+file its Issue there (`new-issue`), give the owner the link and stop. Put no decision about it to them here. Go on only
+if they ask for that change in this session.
 
 ## Session close
 
