@@ -12,7 +12,9 @@ The owner's first rule (2026-10-05, Issue #60): *"os agentes mergeiam no rc/next
 - **A slice** is a pull request into the integration branch `rc/next`. Agents merge it on their own
   once the review gate passes: every required check green, the independent lens the change needs
   posted, and the gate's verdict at the PR's current head. No repeated owner approval is needed for
-  this.
+  this. *(2026-12-28, #818: a verdict and a lens marker from an earlier head also count when only the base moved, by the
+  `github` skill, *When only the base moved*, and proposed [ADR-0085](../docs/adr/0085-a-review-stays-valid-when-only-the-base-moved.md),
+  in force once a release carries it to `main`.)*
 - **The release candidate** is the pull request `rc/next` → `main`. ~~It waits for the owner: no agent
   merges it without his explicit go.~~ *(Struck 2026-12-19, #699: PRD revision 5, decisions 2, 3, 6 and
   7.)* `quality-assurance` merges it too. **It decides a high-risk one too** (the owner's decision of 2026-12-26,
@@ -124,8 +126,9 @@ pending; a pause for questions publishes nothing.
    wins, so a later `REQUEST-CHANGES`, a later open lens or a later malformed header turns the status
    red. `quality-assurance` must open its comment with these four lines, the method's required verdict
    shape. Line 2 is `APPROVE-AND-MERGE`, the one clearance literal; any other literal refuses, and the
-   boundary literal retired at #134 is refused by name (a verdict is head-scoped, so a merge always
-   needs a fresh one). The verdict's whole shape, with what follows line 4, is in the `quality-gate` skill,
+   boundary literal retired at #134 is refused by name ~~(a verdict is head-scoped, so a merge always
+   needs a fresh one)~~ *(struck 2026-12-28, #818: a verdict also counts at a later head when only the base moved;
+   `quality-assurance`'s with no `authorization:` line, never on the release candidate or on a diff in `iac/`)*. The verdict's whole shape, with what follows line 4, is in the `quality-gate` skill,
    *The verdict*. Line 4 is `owner-check: none` or `owner-check:` followed by the one live act the
    owner should do after the merge; a verdict without it is malformed and refuses. Anything may follow
    line 4.
@@ -183,6 +186,10 @@ pending; a pause for questions publishes nothing.
    The diffs are read with `git diff -z`, so git quotes no path; a path that still starts with a
    double quote counts as a harness path. The release candidate gets no `review/harness-engineer`: the
    removed command did not gate it either.
+
+   *(2026-12-28, #818.)* There is one more way, for the marker and the only one for the verdict: the earlier commit is on
+   the head's own line, everything after it is a merge of `rc/next`, each side has one merge base, and the raw diff from it
+   is the same at every commit between them. `method/scripts/hold-2.mjs` decides it, and the status imports it.
 
    **When the workflow runs, and which copy.** ~~It runs on `pull_request_target` (a push, an edit, a
    reopen) from the **base** branch's copy and on `issue_comment` from the **default** branch's copy

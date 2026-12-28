@@ -14,7 +14,8 @@
 //   review/route              a slice comes from its own branch into rc/next; main accepts only rc/next;
 //                             a pull request from another repository is refused on both
 //   review/quality-assurance  the newest trusted gatekeeper-verdict, in its strict four-line header,
-//                             names this head and carries APPROVE-AND-MERGE
+//                             names this head and carries APPROVE-AND-MERGE, or names an earlier commit from which
+//                             it carries because only the base moved (Issue #818)
 //   review/harness-engineer        (base rc/next only) no harness path of hold 2's class changed, or the newest trusted lens
 //                             marker, in its strict three-line header, is CLOSED at this head or carries
 //                             forward to it
@@ -45,7 +46,9 @@
 //                      line 3 the lens is CLOSED   (anything else: the lens is open)
 // A CLOSED marker at an earlier commit carries forward when (a) that commit is an ancestor of the head,
 // (b) its merge-bases with the base branch equal the head's, and (c) the delta from it to the head touches
-// no harness path. Anything that cannot be read refuses.
+// no harness path. It also carries when the base did move and nothing but merges of the base followed it, with the
+// pull request's own diff from the merge base unchanged. A gate APPROVE-AND-MERGE carries only that second way, and
+// not with an authorization: line, on a release candidate or on a diff in iac/. Anything that cannot be read refuses.
 //
 // Which paths are harness paths is hold 2's class for the repository (Issue #719; hold 2 in
 // method/skills/github/SKILL.md, #521 and #522). A METHOD repository carries, at its root, the brief's
@@ -63,13 +66,13 @@ import { fileURLToPath } from 'node:url';
 import { toolRunner } from '../../src/lib/gh.js';
 import * as hold from '../../method/scripts/hold-2.mjs';
 import {
-  GATE_PREFIX, HARNESS_DIRS as HOLD_DIRS, REPO, Refusal, SHA, changedPaths, classifyRepo, fetchHead, gitHistory, header,
-  isDict, newestLens, run, strictLens, trusted,
+  GATE_HEADER, HARNESS_DIRS as HOLD_DIRS, HEAD_LINE, OWNER_CHECK_LINE, REPO, Refusal, SHA, carriedVerdict, changedPaths,
+  classifyRepo, eventsOf, fetchHead, gitHistory, header, isDict, newestGate, newestLens, run, strictLens,
 } from '../../method/scripts/hold-2.mjs';
 
 export {
-  GATE_PREFIX, HARNESS_FILES, LENS_CLOSED, LENS_PREFIX, METHOD_EXCLUDED, METHOD_MARKERS, REPO_CLASSES, Refusal,
-  TRUSTED_AUTHORS, classifyRepo, gitHistory, header, newestLens, nulNames, trusted,
+  GATE_HEADER, GATE_PREFIX, HARNESS_FILES, LENS_CLOSED, LENS_PREFIX, METHOD_EXCLUDED, METHOD_MARKERS, REPO_CLASSES, Refusal,
+  TRUSTED_AUTHORS, classifyRepo, gitHistory, header, newestGate, newestLens, nulNames, trusted,
 } from '../../method/scripts/hold-2.mjs';
 /** @typedef {hold.History} History */
 
@@ -81,7 +84,6 @@ export const CONTEXT = Object.freeze({
   gate: 'review/quality-assurance',
   lens: 'review/harness-engineer',
 });
-export const GATE_HEADER = '<!-- gatekeeper-verdict: quality-assurance -->';
 // The merge-authority contract (v3): one clearance literal; #134's boundary literal is retired.
 export const MERGE_LITERALS = Object.freeze(['APPROVE-AND-MERGE']);
 export const RETIRED_LITERALS = Object.freeze(['APPROVE-AND-MERGE-BOUNDARY']);
@@ -95,25 +97,13 @@ export const harnessPaths = (paths, repoClass) => hold.harnessPaths(paths, repoC
 /** @param {string} commit @param {string} head @param {History} history @param {string} [repoClass] */
 export const carryForward = (commit, head, history, repoClass) => hold.carryForward(commit, head, history, repoClass, HARNESS_DIRS);
 
-const OWNER_CHECK_LINE = /^owner-check: \S(?:.*\S)?$/;
-const HEAD_LINE = /^head: ([0-9a-f]{40})$/;
-
 /**
- * The newest trusted comment whose FIRST line opens with the gate envelope; a quoted one never counts.
- * @param {unknown[]} comments
- */
-export function newestGate(comments) {
-  const found = comments.filter((c) => trusted(c) && header(c, 1)[0].startsWith(GATE_PREFIX));
-  return found.length ? found[found.length - 1] : null;
-}
-
-/**
- * The quality-assurance status: the newest verdict must be well formed, name this head and authorize it.
- * Newest wins whatever it says, so a later REQUEST-CHANGES or a malformed verdict withdraws an approval.
- * @param {unknown[]} comments @param {string} head
+ * The quality-assurance status: the newest verdict must be well formed, name this head and authorize it, or carry to
+ * it because only the base moved. Newest wins whatever it says, so a later REQUEST-CHANGES or a malformed verdict withdraws an approval.
+ * @param {unknown[]} comments @param {string} head @param {History} [history] without it, nothing carries
  * @returns {string} the success description
  */
-export function gateDecision(comments, head) {
+export function gateDecision(comments, head, history) {
   const verdict = newestGate(comments);
   if (verdict === null) throw new Refusal('no quality-assurance gatekeeper-verdict on the PR', 'pending');
   const [envelope, literal, headLine, ownerCheck] = header(verdict, 4);
@@ -122,7 +112,11 @@ export function gateDecision(comments, head) {
   if (!OWNER_CHECK_LINE.test(ownerCheck)) {
     throw new Refusal('the newest gatekeeper-verdict has no owner-check line on line 4 (malformed)');
   }
-  if (named[1] !== head) throw new Refusal('the newest gatekeeper-verdict does not name the current head', 'pending');
+  if (named[1] !== head) {
+    const why = history ? carriedVerdict(verdict, head, history) : 'the history is not read';
+    if (why === null) return 'APPROVE-AND-MERGE at ' + named[1].slice(0, 12) + ', carried: only the base moved';
+    throw new Refusal('the newest gatekeeper-verdict does not name the current head, nor carry: ' + why, 'pending');
+  }
   if (RETIRED_LITERALS.includes(literal)) {
     throw new Refusal('the newest gatekeeper-verdict carries the retired literal ' + literal);
   }
@@ -200,7 +194,7 @@ export function evaluate({ pr, paths, history, repoClass = () => 'unclassified' 
   const head = pr.headRefOid;
   if (typeof head !== 'string' || !SHA.test(head)) throw new Error('the pull request has no readable head');
   const comments = Array.isArray(pr.comments) ? pr.comments : [];
-  const out = [judge(CONTEXT.route, () => routeDecision(pr)), judge(CONTEXT.gate, () => gateDecision(comments, head))];
+  const out = [judge(CONTEXT.route, () => routeDecision(pr)), judge(CONTEXT.gate, () => gateDecision(comments, head, history))];
   // Hold 2 is checked on slices, as the removed route checked it; the release candidate is not lens-gated.
   if (pr.baseRefName === INTEGRATION) out.push(judge(CONTEXT.lens, () => lensDecision(comments, head, paths(), history, repoClass())));
   return out;
@@ -364,7 +358,10 @@ function judgePr(o, exec, repo, number, dryRun, fromRun) {
   const statuses = evaluate({
     pr,
     paths: () => changedPaths(exec, pr.baseRefName, head),
-    history: gitHistory(exec, pr.baseRefName),
+    // Into main from rc/next in this repository is the release candidate, which carries nothing by a moved base.
+    history: gitHistory(exec, pr.baseRefName, {
+      release: pr.baseRefName === RELEASE && pr.headRefName === INTEGRATION, events: eventsOf(repo, t.number),
+    }),
     // Read from the base and head trees the fetch above brought in; nothing is checked out.
     repoClass: () => classifyRepo(exec, pr.baseRefName, head),
   });

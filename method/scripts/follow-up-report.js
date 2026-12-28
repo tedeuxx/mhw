@@ -37,6 +37,7 @@ export const LIMITS = Object.freeze([
   'Build and usage events are read per Issue, not per pull request: one event covers every pull request that cites it.',
   'A comment or a body edited later is read as it is now.',
   'Rules are judged only on pull requests merged to the slice branch.',
+  'gate-approved-head is not readable when the newest verdict approves an earlier head: whether it still counted, because only the base moved, is not read here.',
   'usage-recorded is met by an event that says unavailable, so it can be followed while the cost reads not recorded.',
   'issue-in-sprint is met by any milestone, not only the active sprint\'s.',
   'A session is a worklog run_id. Cost counts each session once, by the record that stands: a measured one, then the one posted last. Events with no session id and sessions not measured are left out of the sums.',
@@ -56,7 +57,7 @@ export const RULES = Object.freeze([
   { id: 'issue-in-sprint', source: 'github-milestones: GitHub milestones', expected: 'milestone-at-open' },
   { id: 'build-recorded', source: 'worklog: Who records it', expected: 'build-event' },
   { id: 'usage-recorded', source: 'worklog: Who records it', expected: 'usage-event' },
-  { id: 'gate-approved-head', source: 'github: Merge authority', expected: 'approve-and-merge-at-merged-head' },
+  { id: 'gate-approved-head', source: 'github: Merge authority', expected: 'approve-and-merge-that-counts-at-merged-head' },
 ]);
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;

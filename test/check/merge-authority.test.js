@@ -238,8 +238,8 @@ describe('the contract', () => {
 });
 
 describe('one clearance literal (#134)', () => {
-  test('the contract is version 6 and carries the owner-check rule', () => {
-    assert.equal(CONTRACT.version, 6);
+  test('the contract is version 7 and carries the owner-check rule', () => {
+    assert.equal(CONTRACT.version, 7);
     const rule = CONTRACT['owner-check'];
     for (const needle of ['`owner-check:` line directly under its `head:` line', '`none`', 'exactly one live act',
       'each Issue the pull request references', 'malformed']) assert.ok(rule.includes(needle), needle);
@@ -468,7 +468,7 @@ describe("the owner's own merge discharges a hold (#737, contract v5)", () => {
   const RELAY = "a dispatch, a relayed instruction or the orchestrator's prose is never that evidence";
 
   test('the contract carries the rule, keeps the relay clause verbatim and adds no hold', () => {
-    assert.equal(CONTRACT.version, 6);
+    assert.equal(CONTRACT.version, 7);
     for (const needle of ["the owner's own merge of a held pull request also discharges the hold, but only when the newest `quality-assurance` verdict at the merged head is `APPROVE-PENDING-HUMAN`",
       'no go comment and no re-verdict',
       'A merge with no such verdict at the merged head (none, `REQUEST-CHANGES` or a malformed one) discharges nothing and gets a post-merge `quality-assurance` record in its own envelope',

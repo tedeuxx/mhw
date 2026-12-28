@@ -48,7 +48,7 @@ is `gitflow-multi-env`; one, or none for a consumed artifact, is `trunk-single-e
 
 - **Work reaches `main` only through a pull request.** No direct push to the trunk (the deny floor passes a bare
   `git push`), and **no force-push** to it or to any shared branch.
-- **Merge commits only: never squash, never rebase.** Both replace the commits that a reviewer read.
+- **Merge commits only: never squash, never rebase.**
 
 ## Versions and releases
 
@@ -58,7 +58,7 @@ Every pull request carries exactly one `semver:major|minor|patch` label, and the
 ## Labels and issues
 
 - Issues live in their own repository; there is no central backlog. Review the open ones at session start, and open or
-  close the Issue of a plan item when you deliver it. The owner decides what the product is.
+  close the Issue of a plan item when you deliver it.
 - The labels are `product`, `content`, `loop`, `ready`, `blocked`, `reader-facing` and `sp:N` (see `/workflow`), and
   `semver:*` on a pull request. Add none that nothing queries.
 - **Everything published on the forge is in English.**
@@ -133,7 +133,7 @@ The block is the contract, and the sections below add to it: they do not repeat 
 ```merge-authority-contract
 {
   "contract": "merge-authority",
-  "version": 6,
+  "version": 7,
   "verdicts": ["APPROVE-AND-MERGE", "APPROVE-PENDING-HUMAN", "APPROVE-EXECUTOR-BLOCKED", "REQUEST-CHANGES"],
   "retired-verdicts": ["APPROVE-AND-MERGE-BOUNDARY"],
   "owner-check": "every gate verdict carries an `owner-check:` line directly under its `head:` line, valued `none` or exactly one live act the owner should perform after the merge; a value other than `none` is also posted, verbatim, on each Issue the pull request references. A verdict without the line is malformed",
@@ -228,7 +228,7 @@ trigger that fired, and its `owner-check:` line names what the owner should look
    - **A release candidate owes no marker** unless `rc/next` took a direct commit.
    - **Only the newest lens marker counts.** One in a gate verdict or code fence is quoted.
    - **A marker at an earlier commit carries forward** when that commit is an ancestor of the head, the pull request's
-     base has not moved since it, and nothing changed since it is a harness path.
+     base has not moved since it, and nothing changed since it is a harness path; or as *When only the base moved* says.
 
    Each result obliges:
 
@@ -309,7 +309,8 @@ Find it in this order:
    the merge rules*. If a page cannot be read, do not merge. Of the comments whose first line opens the gate's envelope,
    keep those that the forge reports as written by an `OWNER`, a `MEMBER` or a `COLLABORATOR` (`author_association`).
 2. Take the newest of them, **whatever head it names and however it is written**.
-3. It must be well formed, name the current head and say `APPROVE-AND-MERGE`. **If it does not, no older verdict takes
+3. It must be well formed, name the current head or carry to it (*When only the base moved*), and say
+   `APPROVE-AND-MERGE`. **If it does not, no older verdict takes
    its place**: do not merge.
 
 Another instance of the gate may have posted it. An instance dispatched only to merge **reads that verdict on the pull
@@ -328,6 +329,17 @@ request to the owner.
 **A refusal by the forge is another case, and never `APPROVE-EXECUTOR-BLOCKED`**: the head moved, a required
 status is red, a conflict. Read the conditions again (*Before the merge*), and give the verdict that what you find earns.
 
+#### When only the base moved
+
+**An `APPROVE-AND-MERGE` or a lens marker at commit A counts at head B** when A is on B's own line, only base merges followed and the
+diff from the merge base is the same. **Never judge it by eye:** hold 2's command reads it for the marker and, with
+`--verdict` last, for the verdict.
+
+- **`VERDICT: CARRIES`, exit 0**: that verdict is the one at B, `closes:` line included. Anything else: B needs its own.
+- **Never carried:** a verdict with an `authorization:` line, a changed base branch, and any review of a release candidate, of a merge that
+  publishes or of a diff in `iac/`.
+- **You check**: required checks green and an owed copy artifact at B, no publishing merge.
+
 #### Who executes a held merge
 
 **The owner's comment is his go; the act is the gate's**, on any branch, the trunk included.
@@ -345,8 +357,7 @@ status is red, a conflict. Read the conditions again (*Before the merge*), and g
 - **`quality-assurance` verdicts first.** Hand him the act (*"Merge #N: <url>"*) only while the newest verdict at that head
   is `APPROVE-PENDING-HUMAN`. Nobody asks him for a comment as well.
 - **When he merges without such a verdict at the merged head, the merge discharges nothing**: post the post-merge record.
-- **No agent merges a held pull request without an `APPROVE-AND-MERGE` at its head.** Nothing else tells an agent's merge
-  from his.
+- **No agent merges a held pull request without an `APPROVE-AND-MERGE` at its head.**
 
 **The post-merge record's template, and how it is judged, are in `post-merge`: load that skill to post one.**
 
@@ -363,8 +374,7 @@ status is red, a conflict. Read the conditions again (*Before the merge*), and g
 #### An owner act that takes effect at install
 
 **When a verdict leaves an act that only the owner can perform, once he installs the release that this merge publishes,
-post it on each Issue the pull request references.** Examples: a restart, trusting a hook registration again, a canary,
-checking the first record that a changed mechanism produces.
+post it on each Issue the pull request references.**
 
 - **The form is one line**: `Owner action after phw install: <the act>. <verdict comment URL>`. It carries no options.
   Where the verdict's line is a genuine question, keep it a question, still on one line.
@@ -415,9 +425,9 @@ statuses or review app.**
 
 ### Where this contract is stated
 
-**Here, and nowhere else in the method**: every other file points here. These programs read it or carry its literals, so
-change them with it: `.github/scripts/release-risk.js`, `.github/scripts/review-status.js` and
-`method/scripts/effectiveness-report.js`.
+**Here, and nowhere else in the method**: every other file points here. Change with it the programs that read it or
+carry its literals: `.github/scripts/release-risk.js`, `.github/scripts/review-status.js`,
+`method/scripts/effectiveness-report.js`, `method/scripts/hold-2.mjs`.
 
 ## Tool section — GitHub
 
@@ -464,8 +474,6 @@ comment whole.
 
 ### Merge a pull request: the delivery route on GitHub rulesets
 
-*Merge authority* decides whether a pull request may merge; this is how.
-
 #### The statuses the rulesets require
 
 | status | it is success when |
@@ -475,7 +483,7 @@ comment whole.
 | `semver-label` | the pull request carries exactly one `semver:major\|minor\|patch` label |
 | `SonarCloud Code Analysis` | the quality gate passed |
 | `review/route` | a slice comes from its own branch into `rc/next`; `main` accepts only `rc/next`; same repository only |
-| `review/quality-assurance` | the newest trusted gate verdict, in its strict four-line header, names this head and says `APPROVE-AND-MERGE` |
+| `review/quality-assurance` | the newest trusted gate verdict, in its strict four-line header, names this head or carries to it, and says `APPROVE-AND-MERGE` |
 | `review/harness-engineer` | (`rc/next` only) no harness path changed, or the newest lens marker is `the lens is CLOSED` at this head or carries forward to it |
 
 **Where no ruleset is applied, nothing requires a status: your own reading is the whole check.**
@@ -509,7 +517,7 @@ repository carries it, `node .github/scripts/review-status.js --pr N --dry-run` 
 
 #### One merge at a time
 
-**Reviews run side by side; merges do not.** The gate merges only with the turn, which the main session gives
+The gate merges only with the turn, which the main session gives
 (`workflow`, *The loop-mode contract*, rule 5). With it, right before the merge, read the base again, with both refs in
 full, because a clone of one branch leaves a short `origin/BASE` old:
 
@@ -520,7 +528,7 @@ git merge-base --is-ancestor refs/remotes/origin/BASE HEAD_SHA
 
 - **Exit 0**: the head contains the base as it is now. Merge.
 - **Anything else, a failed fetch included: do not merge.** Say which. If the base moved, the author takes it in, and
-  the merge waits for a verdict at the new head.
+  the merge waits for a verdict at the new head. One carried to it counts.
 - **Waiting for the turn is not a hold**, and it changes no verdict.
 - **The merge command pins the head, not the base.** Without the rulesets, nothing catches a base that moves
   between this read and the merge.
