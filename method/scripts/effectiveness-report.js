@@ -111,7 +111,7 @@ const seconds = (t) => Math.floor(Date.parse(t) / 1000);
 /** Hours rounded to two decimals, as the skill's reader rounds them. @param {number} s */
 const hours = (s) => jqRound(s / 36) / 100;
 /** Code-unit order, so the output never depends on a locale. @param {string} a @param {string} b */
-const byCodeUnit = (a, b) => (a < b ? -1 : Number(a > b));
+export const byCodeUnit = (a, b) => (a < b ? -1 : Number(a > b));
 /** @param {string} l */
 const noCR = (l) => (l.endsWith('\r') ? l.slice(0, -1) : l);
 

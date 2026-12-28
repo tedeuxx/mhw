@@ -5,13 +5,14 @@
 //                                           [--time-zone=IANA] [--slice-branch=BRANCH]
 //
 // Its only calls are `gh api <endpoint> -X GET`: a cloud session refuses `gh issue` and `gh pr`. It reads the
-// repository through the forge alone, never the current directory, so two people get the same figures. The
+// repository through the forge alone, never the current directory, so the figures do not depend on who runs it:
+// runs that read the same tracker give the same figures. The
 // readers of the tracker and of its markers are effectiveness-report.js's, imported.
 //
 // What is printed: numbers, booleans, null, fixed identifiers, dates, the repository's OWNER/REPO, the time
 // zone, the slice branch, URLs built from the repository and a number, the search queries built from these,
 // and each milestone's title, the only free text taken from the tracker. No body, comment, pull request title
-// or Issue title. A run id, a model or an agent name is printed only when it is a short identifier.
+// or Issue title. A session id, a model or an agent name is printed only when it is a short identifier.
 //
 // Each day's counts name the GitHub search that reproduces them; "had ready" has no search, so it lists its
 // pull requests. A day is the local day of --time-zone, given to the search with its offset.
@@ -22,7 +23,8 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { toolRunner } from '../../src/lib/gh.js';
 import {
-  GATE_ENVELOPE, ToolError, UsageError, cli, comments, gateLiteral, get, pages, referencedIssues, trusted, worklogEvents,
+  GATE_ENVELOPE, ToolError, UsageError, byCodeUnit, cli, comments, gateLiteral, get, pages, referencedIssues, trusted,
+  worklogEvents,
 } from './effectiveness-report.js';
 
 export const SCHEMA = 'phw-follow-up-report:v1';
@@ -30,13 +32,21 @@ export const SCHEMA = 'phw-follow-up-report:v1';
 /** The limits of the reading, printed in the document's header. */
 export const LIMITS = Object.freeze([
   'One account can author, label, comment and merge for the owner and for every agent: who did an act is not read.',
-  'An Issue is referenced only by refs, closes, fixes or resolves #N at the start of a line of the pull request body; a second number on that line is not read.',
+  'An Issue is cited by refs, closes, fixes or resolves #N. Each rule that rests on the Issue is judged on the citations that start a line, and again on every one anywhere in the body, lists included: where the two differ, it is not readable.',
+  'A citation with no such keyword before it is not read.',
+  'issue-first is not readable when some cited Issues opened before the pull request and some after: which one describes the change is not read.',
   'Build and usage events are read per Issue, not per pull request: one event covers every pull request that cites it.',
   'A comment or a body edited later is read as it is now.',
   'Rules are judged only on pull requests merged to the slice branch.',
-  'Cost is the sum of what worklog events carry; a list price is an estimate, not money spent.',
+  'usage-recorded is met by an event that says unavailable, so it can be followed while the cost reads not recorded.',
+  'issue-in-sprint is met by any milestone, not only the active sprint\'s.',
+  'A session is a worklog run_id. Cost counts each session once, by the record that stands: a measured one, then the one posted last. Events with no session id and sessions not measured are left out of the sums.',
+  'A session\'s cost is its total so far: two windows can hold the same tokens, so their costs are not added.',
+  'A session that worked several Issues posts its total on one of them: the cost of the active iteration, and the Issue of a by_session row, depend on which one.',
+  'A correction event is not applied: a wrong figure stands as it was first posted.',
+  'A list price is an estimate, not money spent.',
   'by_agent counts input tokens only, cache included, and can be partial.',
-  'A split or a list price is summed over the runs that carry it, never taken for the whole.',
+  'A split or a list price is summed over the sessions that carry it, never taken for the whole.',
 ]);
 
 /** The rules judged, each with the method/skills text that states it. */
@@ -44,7 +54,7 @@ export const RULES = Object.freeze([
   { id: 'issue-first', source: 'workflow: How work enters', expected: 'issue-opened-before-pull-request' },
   { id: 'issue-ready', source: 'workflow: How work enters', expected: 'ready-at-open' },
   { id: 'issue-estimated', source: 'workflow: The loop-mode contract', expected: 'estimate-at-open' },
-  { id: 'issue-in-sprint', source: 'github-milestones: A sprint is one milestone', expected: 'milestone-at-open' },
+  { id: 'issue-in-sprint', source: 'github-milestones: GitHub milestones', expected: 'milestone-at-open' },
   { id: 'build-recorded', source: 'worklog: Who records it', expected: 'build-event' },
   { id: 'usage-recorded', source: 'worklog: Who records it', expected: 'usage-event' },
   { id: 'gate-approved-head', source: 'github: Merge authority', expected: 'approve-and-merge-at-merged-head' },
@@ -60,6 +70,11 @@ const ESTIMATE = /^sp:(\d+)$/;
 const TYPES = Object.freeze(['product', 'loop', 'content']);
 const ARG_NAMES = new Set(['repo', 'since', 'until', 'time-zone', 'slice-branch']);
 const NOT_RECORDED = 'not recorded';
+// A keyword anywhere, and the run of numbers that follows it: "#1", "#1, #2", "#1 and #2". Each alternative
+// starts with its own character, so the pattern does not backtrack.
+const CITATION = /(?<![A-Za-z0-9])(?:refs?|close[sd]?|fix(?:e[sd])?|resolve[sd]?):?((?:[ \t`*_,&]|and|#\d+)*)/gi;
+/** The rules that rest on which Issue the pull request cites. */
+const ISSUE_RULES = Object.freeze(['issue-first', 'issue-ready', 'issue-estimated', 'issue-in-sprint', 'build-recorded', 'usage-recorded']);
 const HOUR = 3600000;
 
 /**
@@ -113,12 +128,8 @@ export function clock(timeZone) {
   return { local, startOfDay };
 }
 
-/**
- * Parse the command line, in the spaced and the attached form.
- * @param {string[]} argv
- * @returns {Options}
- */
-export function parseArgs(argv) {
+/** The command line's flags, in the spaced and the attached form. @param {string[]} argv */
+function flags(argv) {
   /** @type {Record<string, string>} */
   const o = { 'time-zone': 'UTC', 'slice-branch': 'rc/next' };
   for (let i = 0; i < argv.length; i++) {
@@ -131,23 +142,39 @@ export function parseArgs(argv) {
       o[m[1]] = argv[++i];
     }
   }
-  if (!REPO.test(o.repo || '')) throw new UsageError('--repo=OWNER/REPO is required');
-  for (const k of ['since', 'until']) {
-    const t = Date.parse(o[k] + 'T00:00:00Z');
-    if (!DATE.test(o[k] || '') || Number.isNaN(t) || new Date(t).toISOString().slice(0, 10) !== o[k]) {
-      throw new UsageError('--' + k + '=YYYY-MM-DD is required');
+  return o;
+}
+
+/** Whether a text is a real calendar date. @param {string | undefined} v */
+function isDay(v) {
+  const t = Date.parse(v + 'T00:00:00Z');
+  return DATE.test(v || '') && !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === v;
+}
+
+/** The canonical name of an IANA time zone; an offset is not one. @param {string} name */
+function zoneName(name) {
+  if (/^[A-Za-z]/.test(name)) {
+    try {
+      return new Intl.DateTimeFormat('en-US', { timeZone: name }).resolvedOptions().timeZone;
+    } catch {
+      // not a zone: refused below
     }
   }
+  throw new UsageError('--time-zone names an IANA time zone, such as America/Sao_Paulo');
+}
+
+/**
+ * Parse the command line.
+ * @param {string[]} argv
+ * @returns {Options}
+ */
+export function parseArgs(argv) {
+  const o = flags(argv);
+  if (!REPO.test(o.repo || '')) throw new UsageError('--repo=OWNER/REPO is required');
+  for (const k of ['since', 'until']) if (!isDay(o[k])) throw new UsageError('--' + k + '=YYYY-MM-DD is required');
   if (o.since > o.until) throw new UsageError('--since is after --until');
   if (!BRANCH.test(o['slice-branch'])) throw new UsageError('--slice-branch names a branch');
-  let timeZone;
-  try {
-    if (!/^[A-Za-z]/.test(o['time-zone'])) throw new RangeError();
-    timeZone = new Intl.DateTimeFormat('en-US', { timeZone: o['time-zone'] }).resolvedOptions().timeZone;
-  } catch {
-    throw new UsageError('--time-zone names an IANA time zone, such as America/Sao_Paulo');
-  }
-  return { repo: o.repo, since: o.since, until: o.until, timeZone, sliceBranch: o['slice-branch'] };
+  return { repo: o.repo, since: o.since, until: o.until, timeZone: zoneName(o['time-zone']), sliceBranch: o['slice-branch'] };
 }
 
 /** Each entry once: a repeated number means the listing moved while it was read. @template {{ number: number }} T @param {T[]} list @param {string} what */
@@ -268,36 +295,73 @@ export function gateAtMerge(list, head, merged) {
   return literal === 'REQUEST-CHANGES' ? 'request-changes' : 'retired-verdict';
 }
 
-/**
- * Each rule on one merged slice: null followed, 'not-readable', 'not-applicable', or what happened.
- * @param {{ pull: ReturnType<typeof readPulls>[number], refs: number[],
- *   issue: (n: number) => ReturnType<typeof readIssues>[number] | undefined,
- *   timeline: (n: number) => ReturnType<typeof readTimeline>, thread: (n: number) => ReturnType<typeof comments> }} input
- */
-export function judge({ pull, refs, issue, timeline, thread }) {
-  const found = refs.map(issue).filter((i) => i !== undefined && !i.isPull);
-  const issues = found.map((i) => /** @type {NonNullable<typeof i>} */ (i));
-  const before = issues.filter((i) => i.created < pull.created);
-  const missing = refs.length === 0 ? 'no-reference' : issues.length === 0 ? 'reference-is-not-an-issue' : null;
-  /** @type {Record<string, string | null>} */
-  const out = {};
-  out['issue-first'] = missing || (before.length ? null : 'issue-opened-after-pull-request');
+/** Every Issue number that follows a reference keyword anywhere in a body, without the pull request's own. @param {string} body @param {number} self */
+export function citedIssues(body, self) {
+  const found = new Set([...body.matchAll(CITATION)].flatMap((m) => [...m[1].matchAll(/#(\d+)/g)].map((n) => Number(n[1]))));
+  found.delete(self);
+  return [...found].sort(ascending);
+}
 
-  const at = before.map((i) => ({ ...stateAt(timeline(i.number), pull.created), number: i.number }));
+/**
+ * What one reading of the citations gives issue-first.
+ * @param {number[]} refs @param {number} issues how many of them are Issues @param {number} before how many opened before
+ */
+function issueFirst(refs, issues, before) {
+  if (!refs.length) return 'no-reference';
+  if (!issues) return 'reference-is-not-an-issue';
+  if (!before) return 'issue-opened-after-pull-request';
+  return before < issues ? 'not-readable' : null;
+}
+
+/**
+ * The rules that rest on the cited Issues, on one reading of the citations.
+ * @param {Reading} input @param {number[]} refs
+ */
+function onIssues({ pull, issue, timeline, thread }, refs) {
+  const issues = refs.map(issue).filter((i) => i !== undefined && !i.isPull)
+    .map((i) => /** @type {NonNullable<typeof i>} */ (i));
+  const before = issues.filter((i) => i.created < pull.created);
+  const first = issueFirst(refs, issues.length, before.length);
+  const missing = issues.length ? null : first;
+  const at = before.map((i) => stateAt(timeline(i.number), pull.created));
   const ready = at.filter((s) => s.ready);
-  const none = out['issue-first'] ? 'no-issue-before-pull-request' : null;
-  out['issue-ready'] = none || (ready.length ? null : notReady(before.map((i) => timeline(i.number)), pull.created));
   // Judged on the Issues that were ready; with none, on every Issue that existed.
   const subject = ready.length ? ready : at;
-  out['issue-estimated'] = none || (subject.some((s) => s.estimated) ? null : 'no-estimate-at-open');
-  const content = before.length > 0 && before.every((i) => i.labels.includes('content'));
-  out['issue-in-sprint'] = none || (content ? 'not-applicable' : subject.some((s) => s.milestone) ? null : 'no-milestone-at-open');
-
   const events = issues.flatMap((i) => thread(i.number).flatMap((c) => worklogEvents([c])));
-  out['build-recorded'] = missing || (events.some((e) => e.stage === 'build') ? null : 'no-build-event');
-  out['usage-recorded'] = missing || (events.some((e) => isDict(e.usage)) ? null : 'no-usage-event');
-  out['gate-approved-head'] = gateAtMerge(thread(pull.number), pull.head, /** @type {number} */ (pull.merged));
+  /** @type {Record<string, string | null>} */
+  const out = {
+    'issue-first': first,
+    'issue-ready': null,
+    'issue-estimated': subject.some((s) => s.estimated) ? null : 'no-estimate-at-open',
+    'issue-in-sprint': subject.some((s) => s.milestone) ? null : 'no-milestone-at-open',
+    'build-recorded': missing || (events.some((e) => e.stage === 'build') ? null : 'no-build-event'),
+    'usage-recorded': missing || (events.some((e) => isDict(e.usage)) ? null : 'no-usage-event'),
+  };
+  if (!ready.length && before.length) out['issue-ready'] = notReady(before.map((i) => timeline(i.number)), pull.created);
+  if (before.length && before.every((i) => i.labels.includes('content'))) out['issue-in-sprint'] = 'not-applicable';
+  if (!before.length) {
+    for (const id of ['issue-ready', 'issue-estimated', 'issue-in-sprint']) out[id] = 'no-issue-before-pull-request';
+  }
   return { issues: issues.map((i) => i.number), outcomes: out };
+}
+
+/**
+ * Each rule on one merged slice: null followed, 'not-readable', 'not-applicable', or what happened. A rule that
+ * rests on the cited Issues is judged twice, on the citations that start a line (`refs`) and on every one in the
+ * body (`cited`), and is not readable where the two differ.
+ * @typedef {{ pull: ReturnType<typeof readPulls>[number],
+ *   issue: (n: number) => ReturnType<typeof readIssues>[number] | undefined,
+ *   timeline: (n: number) => ReturnType<typeof readTimeline>, thread: (n: number) => ReturnType<typeof comments> }} Reading
+ * @param {Reading & { refs: number[], cited: number[] }} input
+ */
+export function judge(input) {
+  const { pull, thread, refs, cited } = input;
+  const strict = onIssues(input, refs);
+  const wide = onIssues(input, cited);
+  const outcomes = Object.fromEntries(ISSUE_RULES.map((id) =>
+    [id, strict.outcomes[id] === wide.outcomes[id] ? strict.outcomes[id] : 'not-readable']));
+  outcomes['gate-approved-head'] = gateAtMerge(thread(pull.number), pull.head, /** @type {number} */ (pull.merged));
+  return { issues: wide.issues, outcomes };
 }
 
 /** The usage events of one Issue's comments, each with its comment's time. @param {ReturnType<typeof comments>} list @param {number} issue */
@@ -332,13 +396,13 @@ function split(usages, list, name, fields) {
     }
   }
   if (!rows.size) return NOT_RECORDED;
-  return [...rows.keys()].sort().map((key) => ({ [name]: key,
+  return [...rows.keys()].sort(byCodeUnit).map((key) => ({ [name]: key,
     ...Object.fromEntries(fields.map((f) => [f, total(/** @type {Record<string, any>[]} */ (rows.get(key)).map((r) => r[f]))])) }));
 }
 
 /**
- * The cost over a set of usage events, each run counted once. The harness reports a running total of the
- * session, so of a run's records the one that stands is a measured one over an unmeasured one, then the one
+ * The cost over a set of usage events, each session (a worklog run_id) counted once. The harness reports a running
+ * total of the session, so of a session's records the one that stands is a measured one over an unmeasured one, then the one
  * posted last.
  * @param {ReturnType<typeof usageEvents>} events
  * @returns {Record<string, any>}
@@ -356,19 +420,19 @@ export function cost(events) {
     const held = runs.get(e.run);
     if (!held || measured(e) || !measured(held)) runs.set(e.run, e);
   }
-  // By Issue, then by run id, so the rows never follow the order of the reads.
+  // By Issue, then by session id, so the rows never follow the order of the reads.
   const standing = [...runs.entries()].filter(([, e]) => measured(e))
-    .sort(([a, x], [b, y]) => x.issue - y.issue || (a < b ? -1 : Number(a > b)));
+    .sort(([a, x], [b, y]) => x.issue - y.issue || byCodeUnit(a, b));
   const usages = standing.map(([, e]) => e.usage);
   const byModel = (/** @type {Record<string, any>[]} */ u) => split(u, 'by_model', 'model', MODEL_FIELDS);
   const byAgent = (/** @type {Record<string, any>[]} */ u) => split(u, 'by_agent', 'agent', AGENT_FIELDS);
-  // What by_agent covers is compared over the same runs: those that carry it and their own tokens_input.
+  // What by_agent covers is compared over the same sessions: those that carry it and their own tokens_input.
   const withAgent = usages.filter((u) => rowsOf(u, 'by_agent').length);
   const compared = withAgent.filter((u) => amount(u.tokens_input) !== null);
   const tokensInput = total(usages.map((u) => u.tokens_input));
   const tokensOutput = total(usages.map((u) => u.tokens_output));
   const price = total(usages.map((u) => u.list_price_usd_estimate));
-  const counts = { events: events.length, events_without_run_id: unnamed, runs: runs.size, runs_measured: usages.length };
+  const counts = { events: events.length, events_without_session_id: unnamed, sessions: runs.size, sessions_measured: usages.length };
   if ([tokensInput, tokensOutput, price].every((v) => v === NOT_RECORDED)) return { state: NOT_RECORDED, ...counts };
   return {
     state: 'recorded',
@@ -376,17 +440,17 @@ export function cost(events) {
     tokens_input: tokensInput,
     tokens_output: tokensOutput,
     list_price_usd_estimate: price,
-    runs_with_list_price: usages.filter((u) => amount(u.list_price_usd_estimate) !== null).length,
-    runs_with_by_model: usages.filter((u) => rowsOf(u, 'by_model').length).length,
-    runs_with_by_agent: withAgent.length,
+    sessions_with_list_price: usages.filter((u) => amount(u.list_price_usd_estimate) !== null).length,
+    sessions_with_by_model: usages.filter((u) => rowsOf(u, 'by_model').length).length,
+    sessions_with_by_agent: withAgent.length,
     by_model: byModel(usages),
     by_agent: byAgent(usages),
     by_agent_coverage: compared.length ? {
       tokens_input_in_by_agent: total(compared.flatMap((u) => rowsOf(u, 'by_agent').map((r) => r.tokens_input))),
-      tokens_input_of_those_runs: total(compared.map((u) => u.tokens_input)),
+      tokens_input_of_those_sessions: total(compared.map((u) => u.tokens_input)),
     } : NOT_RECORDED,
     by_session: standing.map(([run, e]) => ({
-      run_id: identifier(run),
+      session_id: identifier(run),
       issue: e.issue,
       tokens_input: total([e.usage.tokens_input]),
       tokens_output: total([e.usage.tokens_output]),
@@ -436,12 +500,13 @@ export function report(o, run, now) {
   }
   const within = (/** @type {number | null} */ at, /** @type {{ start: number, next: number }} */ d) => at !== null && at >= d.start && at < d.next;
   const first = days[0].start;
-  const end = days[days.length - 1].next;
+  const end = /** @type {typeof days[number]} */ (days.at(-1)).next;
 
   const merged = pulls.filter((p) => p.merged !== null && within(p.merged, { start: first, next: end }))
     .sort((a, b) => a.number - b.number);
   const judged = merged.filter((p) => p.base === o.sliceBranch).map((pull) => ({ pull,
-    ...judge({ pull, refs: referencedIssues(pull.body, pull.number), issue: (n) => byNumber.get(n), timeline, thread }) }));
+    ...judge({ pull, refs: referencedIssues(pull.body, pull.number), cited: citedIssues(pull.body, pull.number),
+      issue: (n) => byNumber.get(n), timeline, thread }) }));
 
   const dayRows = days.map((d) => {
     const on = merged.filter((p) => within(p.merged, d));
@@ -449,7 +514,10 @@ export function report(o, run, now) {
     const others = on.filter((p) => p.base !== o.sliceBranch).map((p) => p.number);
     const opened = tracked.filter((i) => within(i.created, d)).map((i) => i.number).sort(ascending);
     const closed = tracked.filter((i) => within(i.closed, d)).map((i) => i.number).sort(ascending);
-    const ready = judged.filter((j) => slices.includes(j.pull.number) && j.outcomes['issue-ready'] === null).map((j) => j.pull.number);
+    const readyAs = (/** @type {string | null} */ outcome) => judged
+      .filter((j) => slices.includes(j.pull.number) && j.outcomes['issue-ready'] === outcome).map((j) => j.pull.number);
+    const ready = readyAs(null);
+    const unread = readyAs('not-readable');
     const counted = (/** @type {number[]} */ numbers, /** @type {string} */ query) => ({ count: numbers.length,
       search: 'repo:' + o.repo + ' ' + query + d.range, numbers });
     return {
@@ -459,7 +527,8 @@ export function report(o, run, now) {
       other_merged: counted(others, 'is:pr -base:' + o.sliceBranch + ' merged:'),
       issues_opened: counted(opened, 'is:issue created:'),
       issues_closed: counted(closed, 'is:issue closed:'),
-      slices_with_ready: { count: ready.length, of: slices.length, numbers: ready },
+      slices_with_ready: { count: ready.length, of: slices.length, numbers: ready,
+        not_readable: unread.length, not_readable_numbers: unread },
     };
   });
 
@@ -515,7 +584,7 @@ export function report(o, run, now) {
     },
     backlog: {
       in_iteration: active ? open.filter((i) => i.milestone === active.number).map(item) : noActive,
-      outside_iteration: open.filter((i) => !active || i.milestone !== active.number).map(item),
+      outside_iteration: open.filter((i) => i.milestone !== active?.number).map(item),
     },
     days: dayRows,
     rules,
@@ -534,8 +603,8 @@ export const USAGE = [
   '                                               [--time-zone=IANA] [--slice-branch=BRANCH]',
   '',
   'Prints one JSON document on stdout: the iterations, the open backlog in and out of the active one, each local',
-  'day\'s counts with the GitHub search that reproduces each, the rules followed on the merged slices with each',
-  'departure, and the cost that worklog events record, split by run, model and agent. --time-zone defaults to UTC, --slice-branch to rc/next.',
+  'day\'s counts with the GitHub search that reproduces each but "had ready", which lists its pull requests, the rules followed on the merged slices with each',
+  'departure, and the cost that worklog events record, split by session, model and agent. --time-zone defaults to UTC, --slice-branch to rc/next.',
   'Read-only: it runs gh api with -X GET and writes nothing. No body, comment or Issue title is printed.',
   'Exit codes: 0 printed; 1 a listing reached its limit (nothing printed); 2 a usage error, or a read failed.',
 ].join('\n');

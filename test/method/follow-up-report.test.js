@@ -6,7 +6,8 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { main, clock, cost, stateAt, gateAtMerge, SCHEMA } from '../../method/scripts/follow-up-report.js';
+import { main, clock, cost, stateAt, gateAtMerge, citedIssues, SCHEMA } from '../../method/scripts/follow-up-report.js';
+import { byCodeUnit } from '../../method/scripts/effectiveness-report.js';
 
 const SCRIPT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'method', 'scripts', 'follow-up-report.js');
 const REPO = 'acme/widgets';
@@ -112,7 +113,7 @@ test('a slice that follows every rule: one count each, no departure, and the hea
   assert.equal(day.partial, false);
   assert.deepEqual(day.slices_merged, { count: 1, search: 'repo:acme/widgets is:pr base:rc/next merged:2026-11-02T00:00:00+00:00..2026-11-02T23:59:59+00:00', numbers: [10] });
   assert.equal(day.other_merged.search, 'repo:acme/widgets is:pr -base:rc/next merged:2026-11-02T00:00:00+00:00..2026-11-02T23:59:59+00:00');
-  assert.deepEqual(day.slices_with_ready, { count: 1, of: 1, numbers: [10] });
+  assert.deepEqual(day.slices_with_ready, { count: 1, of: 1, numbers: [10], not_readable: 0, not_readable_numbers: [] });
 });
 
 test('nothing from a body, a comment or a title is printed, but a milestone\'s title', () => {
@@ -171,7 +172,7 @@ test('cost that no event measured reads "not recorded", with no number to take f
   const w = world();
   w.threads[1] = [comment(worklog({ usage: { usage_provenance: 'unavailable', tokens_input: null, tokens_output: null } }))];
   const d = doc(w);
-  assert.deepEqual(d.cost.window, { state: 'not recorded', events: 1, events_without_run_id: 0, runs: 1, runs_measured: 0 });
+  assert.deepEqual(d.cost.window, { state: 'not recorded', events: 1, events_without_session_id: 0, sessions: 1, sessions_measured: 0 });
   w.threads[1] = [comment(worklog())];
   const c = doc(w).cost.window;
   assert.deepEqual([c.state, c.tokens_input, c.list_price_usd_estimate, c.by_model, c.by_agent],
@@ -189,10 +190,86 @@ test('a run counts once: the measured record posted last stands, across Issues a
     event('2026-11-02T13:00:00Z', 3, usage(7, { list_price_usd_estimate: -1 }), 's'),
     event('2026-11-02T13:00:00Z', 3, usage(1000), ''),
   ]);
-  assert.deepEqual([c.events, c.events_without_run_id, c.runs, c.runs_measured, c.tokens_input, c.tokens_output, c.list_price_usd_estimate, c.runs_with_list_price],
+  assert.deepEqual([c.events, c.events_without_session_id, c.sessions, c.sessions_measured, c.tokens_input, c.tokens_output, c.list_price_usd_estimate, c.sessions_with_list_price],
     [6, 1, 2, 2, 307, 2, 0.3, 1]);
   assert.deepEqual(c.by_model, [{ model: 'm', tokens_input: 300, tokens_output: 1, list_price_usd_estimate: 0.3 }]);
   assert.deepEqual(c.by_agent, [{ agent: 'qa', tokens_input: 200 }]);
+});
+
+test('a citation is every number after a keyword, anywhere, lists included', () => {
+  const body = 'Text (Refs #849). `Refs` #850, #842 and #3 & #4\n**Closes:** #5 #6\nfixes#7, #1\nsuffix #8 referring #9 see #11\nRefs acme/x#12';
+  assert.deepEqual(citedIssues(body, 1), [3, 4, 5, 6, 7, 842, 849, 850]);
+});
+
+/** A world whose slice #10 has this body; Issues 1 and 2 opened before it, 3 after it. Only Issue 2 is ready. */
+function cites(/** @type {string} */ body) {
+  const w = world();
+  w.issues = [issue(1), issue(2), issue(3, { created_at: '2026-11-02T10:05:00Z' })];
+  w.pulls = [pull(10, { body })];
+  w.timelines = { 1: [], 2: [ready(), sized, placed], 3: [] };
+  return doc(w);
+}
+const outcome = (/** @type {any} */ d, /** @type {string} */ id) => (rule(d, id).not_readable ? 'not-readable' : happened(d, id)[0] ?? null);
+const outcomes = (/** @type {any} */ d) => ['issue-first', 'issue-ready', 'issue-estimated', 'issue-in-sprint'].map((id) => outcome(d, id));
+
+test('citations inside a line, both ready: nothing is published as a departure', () => {
+  const d = cites('- cloud first (Refs #2).\n- other work (Refs #2).');
+  assert.deepEqual(outcomes(d), Array(4).fill('not-readable'));
+  assert.deepEqual(d.departures, []);
+});
+
+test('a list on one line whose second Issue was ready', () => {
+  const d = cites('Refs #1, #2');
+  assert.deepEqual(outcomes(d), [null, 'not-readable', 'not-readable', 'not-readable']);
+  assert.deepEqual(d.days[0].slices_with_ready, { count: 0, of: 1, numbers: [], not_readable: 1, not_readable_numbers: [10] });
+});
+
+test('an older Issue cited inside a line: no-reference is not published', () => {
+  const d = cites('It changes a name. Refs #1. The record is elsewhere.');
+  assert.equal(outcome(d, 'issue-first'), 'not-readable');
+  assert.deepEqual(happened(d, 'issue-first'), []);
+});
+
+test('an older and a newer Issue cited: which one describes the change is not read', () => {
+  for (const body of ['Refs #1\nRefs #3', 'Refs #1\nand (Refs #3)', 'Refs #3\nRefs #1']) {
+    const d = cites(body);
+    assert.equal(outcome(d, 'issue-first'), 'not-readable', body);
+    assert.deepEqual(happened(d, 'issue-first'), []);
+  }
+  // Only a newer one: a departure, as before.
+  assert.deepEqual(happened(cites('Refs #3'), 'issue-first'), ['issue-opened-after-pull-request']);
+});
+
+test('both readings agree: the departure stands, with every cited Issue', () => {
+  const d = cites('Refs #1\nSee also (Refs #999).');
+  assert.deepEqual(happened(d, 'issue-ready'), ['never-labelled']);
+  assert.deepEqual(d.departures.find((/** @type {any} */ x) => x.rule === 'issue-ready').issues, [1]);
+});
+
+test('a departure both readings give lists every cited Issue, one cited inside a line included', () => {
+  const w = world();
+  w.issues = [issue(1), issue(4)];
+  w.pulls = [pull(10, { body: 'Refs #1\nSee also (Refs #4).' })];
+  w.timelines = { 1: [], 4: [] };
+  const found = doc(w).departures.find((/** @type {any} */ x) => x.rule === 'issue-ready');
+  assert.deepEqual([found.happened, found.issues], ['never-labelled', [1, 4]]);
+});
+
+test('the build and usage rules take the second reading too', () => {
+  const w = world();
+  w.issues = [issue(1), issue(2)];
+  w.pulls = [pull(10, { body: 'Refs #1, #2' })];
+  w.threads = { 2: [comment(worklog())], 10: [comment(gate())] };
+  const d = doc(w);
+  for (const id of ['build-recorded', 'usage-recorded']) assert.equal(outcome(d, id), 'not-readable', id);
+});
+
+test('the header states what the figures cannot tell', () => {
+  const { limits } = doc(world());
+  for (const part of ['their costs are not added', 'posts its total on one of them', 'correction event is not applied',
+    'not only the active sprint', 'can be followed while the cost reads not recorded', 'counts each session once']) {
+    assert.ok(limits.some((/** @type {string} */ l) => l.includes(part)), part);
+  }
 });
 
 test('by_session has one row per measured run, in a fixed order, and a partial split shows', () => {
@@ -210,15 +287,15 @@ test('by_session has one row per measured run, in a fixed order, and a partial s
     event('2026-11-02T10:00:00Z', 1, { usage_provenance: 'unavailable', by_agent: agents }, 'u'),
   ];
   const c = cost(events);
-  assert.deepEqual([c.runs, c.runs_measured, c.runs_with_list_price, c.runs_with_by_model, c.runs_with_by_agent, c.tokens_input],
+  assert.deepEqual([c.sessions, c.sessions_measured, c.sessions_with_list_price, c.sessions_with_by_model, c.sessions_with_by_agent, c.tokens_input],
     [4, 3, 1, 1, 1, 600]);
   assert.deepEqual(c.by_agent, [{ agent: 'custom', tokens_input: 50 }, { agent: 'qa', tokens_input: 100 }]);
-  assert.deepEqual(c.by_agent_coverage, { tokens_input_in_by_agent: 150, tokens_input_of_those_runs: 500 });
+  assert.deepEqual(c.by_agent_coverage, { tokens_input_in_by_agent: 150, tokens_input_of_those_sessions: 500 });
   assert.deepEqual(c.by_model, [{ model: 'm', tokens_input: 500, tokens_output: 1, list_price_usd_estimate: 'not recorded' }]);
   assert.deepEqual(c.by_session, [
-    { run_id: 'other', issue: 2, tokens_input: 30, tokens_output: 1, list_price_usd_estimate: 'not recorded', by_model: 'not recorded', by_agent: 'not recorded' },
-    { run_id: 'b', issue: 2, tokens_input: 500, tokens_output: 1, list_price_usd_estimate: 2, by_model: c.by_model, by_agent: c.by_agent },
-    { run_id: 'zz', issue: 9, tokens_input: 70, tokens_output: 1, list_price_usd_estimate: 'not recorded', by_model: 'not recorded', by_agent: 'not recorded' },
+    { session_id: 'other', issue: 2, tokens_input: 30, tokens_output: 1, list_price_usd_estimate: 'not recorded', by_model: 'not recorded', by_agent: 'not recorded' },
+    { session_id: 'b', issue: 2, tokens_input: 500, tokens_output: 1, list_price_usd_estimate: 2, by_model: c.by_model, by_agent: c.by_agent },
+    { session_id: 'zz', issue: 9, tokens_input: 70, tokens_output: 1, list_price_usd_estimate: 'not recorded', by_model: 'not recorded', by_agent: 'not recorded' },
   ]);
   assert.deepEqual(cost([...events].reverse()).by_session, c.by_session);
   assert.equal(cost([event('2026-11-02T10:00:00Z', 9, usage(70), 'zz')]).by_agent_coverage, 'not recorded');
@@ -241,7 +318,7 @@ test('an untrusted comment counts for nothing: no cost, no build event, no verdi
 
 test('the window cost leaves out what was posted outside the window', () => {
   const w = world();
-  w.threads[1] = [comment(worklog(), '2026-11-01T23:59:59Z'), comment(worklog({ run_id: 'b' }), '2026-11-03T00:00:00Z')];
+  w.threads[1] = [comment(worklog(), '2026-11-01T23:59:59Z'), comment(worklog({ session_id: 'b' }), '2026-11-03T00:00:00Z')];
   assert.equal(doc(w).cost.window.events, 0);
 });
 
@@ -393,7 +470,7 @@ test('a failed read, a malformed page or a cut listing prints nothing and exits 
   const calls = [];
   assert.equal(read(w, ARGS, {}, calls).code, 0);
   const endpoints = [...new Set(calls.map((c) => c.split(' ')[1].replace('repos/' + REPO + '/', '')))];
-  assert.deepEqual(endpoints.sort(), ['contents', 'contents/docs', 'contents/docs/loop-mode.md', 'issues', 'issues/1/comments',
+  assert.deepEqual(endpoints.sort(byCodeUnit), ['contents', 'contents/docs', 'contents/docs/loop-mode.md', 'issues', 'issues/1/comments',
     'issues/1/timeline', 'issues/10/comments', 'issues/comments', 'milestones', 'pulls']);
   for (const endpoint of endpoints) {
     for (const broken of [{ fail: endpoint }, { junk: endpoint }, { junk: endpoint, text: 'cut{' }, { junk: endpoint, text: '[null]' }, { junk: endpoint, text: '[{"x":"' + SECRET + '"}]' }]) {
