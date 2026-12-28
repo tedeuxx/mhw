@@ -152,7 +152,7 @@ between the two is a defect.
   method skill. The rulesets in `global/github-repo-settings.json` require, on `rc/next` and `main`, `delivery-ci`, `scan`,
   `semver-label`, Sonar, `review/route` and `review/quality-assurance`, and on `rc/next` also
   `review/harness-engineer`, a pull request, merge commits only and an up-to-date head. `.github/workflows/review-status.yml`
-  posts the three `review/` statuses from the strict-header verdict comments: a `quality-assurance` verdict approving that exact
+  posts the three `review/` statuses from the strict-header verdict comments: an approving `quality-assurance` verdict that counts at that
   head and, on harness paths, the `harness-engineer` lens CLOSED at that head or carried forward to it (templates in
   `workspace/README.md`); a PR into `main` from any branch but `rc/next` is refused.
 - The executor merges with `gh pr merge N --merge --match-head-commit SHA`, or, where a cloud session refuses that,

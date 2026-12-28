@@ -98,7 +98,7 @@ one item at a time, never a list, as `escalation`, *How to ask the owner*, says,
   set is empty: any answer empties it.
 - **When the block exits 4, *not read***, **report that once as a finding and do not block entry on it**. Any other non-zero exit is a failed
   read: report it as a failure, never as an empty set, and do not enter on it.
-- **This is not a check for the middle of a drain.** An item being worked that turns out to need the owner escalates immediately, through
+- **Not a mid-drain check.** An item being worked that turns out to need the owner escalates immediately, through
   `scrum-master` (the `escalation` skill, *The route*); the item is parked and the others continue.
 
 ## Decisions first, then work
@@ -124,7 +124,7 @@ Follow `/workflow`. Nothing here relaxes it.
 - **Reviews run in parallel and merges one at a time**: you give the turn to merge (`workflow`, *The loop-mode contract*, rules 5 and 6).
 - **Every gate green, with real evidence.** A skipped job counts only when the repository's aggregate check accepts that skip for the pull request's
   base branch.
-- **`quality-assurance` on every pull request**; green CI does not replace it. It merges the safe and the boundary class, and escalates only
+- **`quality-assurance` on every pull request**; green CI does not replace it, and only `github`, *When only the base moved*, carries it on. It merges the safe and the boundary class, and escalates only
   the four holds in `github`, *Merge authority*, and a production merge, left open. At a break, say **what went live**.
 - **The copy review, before you dispatch `quality-assurance`:** load `copy-review` and, where it says one is owed, check that `product-lead`'s verdict
   is on the pull request.
@@ -193,7 +193,7 @@ Take hygiene only when it blocks a product slice, or in one bounded batch.
 
 **On the first one only, and in `scrum` only, run the closing rites**, in the order of `sprint-coordination`, *The closing rites*:
 `/sprint-review <iteration>`, `/sprint-retrospective <iteration>`, then `/sprint-planning <iteration>`, whose composition the owner confirms. They run
-against the iteration, not the snapshot, so late arrivals are in it. In `kanban`, report that the snapshot is exhausted and stop: **never key a rite on
+against the whole iteration. In `kanban`, report that the snapshot is exhausted and stop: **never key a rite on
 an empty pool**.
 
 # Mode: `off`

@@ -166,7 +166,7 @@ export function lensState(header) {
 
 /**
  * What the newest trusted gate verdict before the merge says of the merged head: null when it approves it,
- * 'not-readable' when it leaves the merge to the owner (who merged cannot be read), else what happened.
+ * 'not-readable' when it leaves the merge to the owner (who merged cannot be read) or approves an earlier head, else what happened.
  * @param {{ body: any, createdAt: string, authorAssociation: any }[]} list @param {string} head @param {number} merged
  */
 export function gateAtMerge(list, head, merged) {
@@ -177,7 +177,10 @@ export function gateAtMerge(list, head, merged) {
   const header = newest.body.split('\n').slice(0, 3).map((/** @type {string} */ l) => l.replace(/\r$/, ''));
   const literal = gateLiteral(header);
   if (literal === 'MALFORMED' || literal === 'OTHER') return 'malformed-verdict';
-  if (header[2] !== 'head: ' + head) return 'verdict-for-another-head';
+  if (header[2] !== 'head: ' + head) {
+    // It may have counted at the merged head because only the base moved, which takes the clone's history to tell.
+    return literal === 'APPROVE-AND-MERGE' ? 'not-readable' : 'verdict-for-another-head';
+  }
   if (literal === 'APPROVE-AND-MERGE') return null;
   if (literal === 'APPROVE-PENDING-HUMAN' || literal === 'APPROVE-EXECUTOR-BLOCKED') return 'not-readable';
   return literal === 'REQUEST-CHANGES' ? 'request-changes' : 'retired-verdict';

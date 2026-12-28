@@ -102,7 +102,8 @@ no `git push --delete`, no branch deletion on the forge.
 merge into the default branch, so this merge closes nothing by itself.
 
 1. **The Issues are exactly the `closes:` line of the `APPROVE-AND-MERGE` verdict at the merged head**, the verdict whose
-   `head:` line equals the `head.sha` the merge was pinned to. **When the owner merged a held slice himself**, read it
+   `head:` line equals the `head.sha` the merge was pinned to. A verdict that carries to it
+   counts too (`github`, *When only the base moved*: its command reads a merged pull request). **When the owner merged a held slice himself**, read it
    from the newest `APPROVE-PENDING-HUMAN` verdict at the merged head instead, or from the post-merge record. With no
    `closes:` line, close nothing and report that. Never widen the set from the PR body: a `Refs #N` there may name an
    Issue the pull request does not deliver.
