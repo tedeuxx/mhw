@@ -1,5 +1,5 @@
 // The follow-up reader (#858): method/scripts/follow-up-report.js. Every gh answer is synthetic (a function).
-// Nothing reads the real tracker. Its mutation calibration was run once by hand and is listed in the PR body.
+// Nothing reads the real tracker.
 import '../helpers/isolate.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -7,8 +7,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
-import { main, clock, cost, stateAt, gateAtMerge, citedIssues, SCHEMA } from '../../method/scripts/follow-up-report.js';
-import { byCodeUnit } from '../../method/scripts/effectiveness-report.js';
+import { main, clock, cost, stateAt, citedIssues, SCHEMA } from '../../method/scripts/follow-up-report.js';
+import { byCodeUnit, gateAtMerge } from '../../method/scripts/effectiveness-report.js';
 import { validate } from '../helpers/json-schema.js';
 
 const SCRIPT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'method', 'scripts', 'follow-up-report.js');
@@ -561,6 +561,20 @@ test('a bad argument is a usage error, and no read is made', () => {
 test('a label set at the very instant the pull request opened counts', () => {
   const at = Date.parse('2026-11-02T10:00:00Z');
   assert.equal(stateAt([{ event: 'labeled', label: 'ready', at }], at).ready, true);
+});
+
+test('every program that carries a verdict literal is named where the merge-authority contract lists them', () => {
+  const root = path.resolve(path.dirname(SCRIPT), '..', '..');
+  const literals = /'(?:APPROVE-AND-MERGE|APPROVE-PENDING-HUMAN|APPROVE-EXECUTOR-BLOCKED|REQUEST-CHANGES)'/;
+  const carriers = ['src', 'method/scripts', '.github/scripts']
+    .flatMap((dir) => fs.readdirSync(path.join(root, dir), { recursive: true, encoding: 'utf8' }).map((f) => dir + '/' + f.split(path.sep).join('/')))
+    .filter((f) => fs.statSync(path.join(root, f)).isFile() && literals.test(fs.readFileSync(path.join(root, f), 'utf8')));
+  assert.ok(carriers.includes('method/scripts/effectiveness-report.js'), 'the scope is dead');
+  const skill = fs.readFileSync(path.join(root, 'method', 'skills', 'github', 'SKILL.md'), 'utf8').replace(/\r\n/g, '\n');
+  const from = skill.indexOf('### Where this contract is stated');
+  assert.ok(from >= 0, 'the section is gone');
+  const section = skill.slice(from, skill.indexOf('\n## ', from));
+  for (const file of carriers) assert.ok(section.includes('`' + file + '`'), file + ' carries a verdict literal and is not listed');
 });
 
 test('the script runs from the command line', () => {

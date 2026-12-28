@@ -186,6 +186,11 @@ test('usage: summed, untrusted records ignored, coverage complete, partial or no
   assert.equal(usageSum([]).coverage, 'none');
 });
 
+test('usage records leave out an event that carries no usage', () => {
+  const bare = comment('<!-- worklog-event:v1 -->\n```json\n{"stage":"build"}\n```', '2026-11-02T00:00:00Z');
+  assert.deepEqual(usageRecords([bare, worklog(NATIVE)]), [NATIVE]);
+});
+
 test('revertMap counts the reverters of a commit from git log output', () => {
   const b = 'b'.repeat(40);
   const log = SHA + '\x00Revert "x"\n\nThis reverts commit ' + b + ', reversing\nchanges.\n\x1e\n' + b + '\x00Merge\n\x1e\n';

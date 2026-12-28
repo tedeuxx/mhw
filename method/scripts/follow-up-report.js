@@ -23,8 +23,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { toolRunner } from '../../src/lib/gh.js';
 import {
-  GATE_ENVELOPE, ToolError, UsageError, byCodeUnit, cli, comments, gateLiteral, get, pages, referencedIssues, trusted,
-  worklogEvents,
+  ToolError, UsageError, byCodeUnit, cli, comments, gateAtMerge, get, pages, referencedIssues, worklogEvents,
 } from './effectiveness-report.js';
 
 export const SCHEMA = 'phw-follow-up-report:v1';
@@ -275,25 +274,6 @@ function notReady(timelines, at) {
   const ready = timelines.flat().filter((e) => e.label === 'ready');
   if (ready.some((e) => e.at <= at)) return 'removed-before-open';
   return ready.some((e) => e.event === 'labeled') ? 'labelled-after-open' : 'never-labelled';
-}
-
-/**
- * What the newest trusted gate verdict before the merge says of the merged head: null when it approves it,
- * 'not-readable' when it leaves the merge to the owner (who merged cannot be read), else what happened.
- * @param {ReturnType<typeof comments>} list @param {string} head @param {number} merged
- */
-export function gateAtMerge(list, head, merged) {
-  const verdicts = list.filter((c) => trusted(c) && typeof c.body === 'string' && c.body.startsWith(GATE_ENVELOPE)
-    && Date.parse(c.createdAt) <= merged);
-  const newest = verdicts.at(-1);
-  if (!newest) return 'no-verdict';
-  const header = newest.body.split('\n').slice(0, 3).map((/** @type {string} */ l) => l.replace(/\r$/, ''));
-  const literal = gateLiteral(header);
-  if (literal === 'MALFORMED' || literal === 'OTHER') return 'malformed-verdict';
-  if (header[2] !== 'head: ' + head) return 'verdict-for-another-head';
-  if (literal === 'APPROVE-AND-MERGE') return null;
-  if (literal === 'APPROVE-PENDING-HUMAN' || literal === 'APPROVE-EXECUTOR-BLOCKED') return 'not-readable';
-  return literal === 'REQUEST-CHANGES' ? 'request-changes' : 'retired-verdict';
 }
 
 /** Every Issue number that follows a reference keyword anywhere in a body, without the pull request's own. @param {string} body @param {number} self */
@@ -617,7 +597,7 @@ export const USAGE = [
   '                                               [--time-zone=IANA] [--slice-branch=BRANCH]',
   '',
   'Prints one JSON document on stdout: the iterations, the open backlog in and out of the active one, each local',
-  'day\'s counts, the rules followed on the merged slices with each departure and each rule\'s number of not readable ones,',
+  'day\'s counts, the rules followed on the merged slices with each departure and each rule\'s number of results that are not readable,',
   'and the cost that worklog events record, split by session, model and agent. Each day\'s count names the GitHub',
   'search that reproduces it. The one exception is "had ready", which lists its pull requests instead.',
   '--time-zone defaults to UTC, --slice-branch to rc/next.',

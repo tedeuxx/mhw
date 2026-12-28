@@ -165,6 +165,25 @@ export function lensState(header) {
 }
 
 /**
+ * What the newest trusted gate verdict before the merge says of the merged head: null when it approves it,
+ * 'not-readable' when it leaves the merge to the owner (who merged cannot be read), else what happened.
+ * @param {{ body: any, createdAt: string, authorAssociation: any }[]} list @param {string} head @param {number} merged
+ */
+export function gateAtMerge(list, head, merged) {
+  const verdicts = list.filter((c) => trusted(c) && typeof c.body === 'string' && c.body.startsWith(GATE_ENVELOPE)
+    && Date.parse(c.createdAt) <= merged);
+  const newest = verdicts.at(-1);
+  if (!newest) return 'no-verdict';
+  const header = newest.body.split('\n').slice(0, 3).map((/** @type {string} */ l) => l.replace(/\r$/, ''));
+  const literal = gateLiteral(header);
+  if (literal === 'MALFORMED' || literal === 'OTHER') return 'malformed-verdict';
+  if (header[2] !== 'head: ' + head) return 'verdict-for-another-head';
+  if (literal === 'APPROVE-AND-MERGE') return null;
+  if (literal === 'APPROVE-PENDING-HUMAN' || literal === 'APPROVE-EXECUTOR-BLOCKED') return 'not-readable';
+  return literal === 'REQUEST-CHANGES' ? 'request-changes' : 'retired-verdict';
+}
+
+/**
  * `authorization:` lines at column 0, outside a fence, in one gate round's body.
  * @param {string} body @param {string} repo
  * @returns {{ urls: string[], unrecognised: number }}
