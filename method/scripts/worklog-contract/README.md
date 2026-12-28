@@ -86,11 +86,11 @@ prompt, an output, a summary or a note.
 
 | field | what goes in it | bound |
 |---|---|---|
-| `usage_provenance` | `native` when the numbers come from the harness's own report, `unavailable` when the harness exposes none for the session, or when the session's total is recorded on another Issue, so none is attributable to this one; one of the two values | required |
+| `usage_provenance` | `native` when the numbers come from the harness's own report, `unavailable` when the harness exposes none for the session, when the session's total is recorded on another Issue, so none is attributable to this one, or when the session also served another project; one of the two values | required |
 | `model` · `effort` | the model and effort identifiers the harness shows | a fixed identifier (letters, digits, `.`, `_`, `:`, `-`; at most 64 characters, no spaces) or null |
 | `tokens_input` · `tokens_output` | token counts | a non-negative integer or null |
 | `credits` | the harness's credit count | a non-negative number or null |
-| `list_price_usd_estimate` | **list price, not money spent**: what the tokens cost at the published price, as the harness estimates it. It is not a bill | a non-negative number or null |
+| `list_price_usd_estimate` | **list price, not money spent**: what the tokens cost at the published price, as the harness estimates it, and only where the record's `costBasis` is `list` for every model. It is not a bill | a non-negative number or null |
 | `by_model` | one entry for each model: `model`, `tokens_input`, `tokens_output` and its own `list_price_usd_estimate` | a fixed identifier, two non-negative integers, a non-negative number or null |
 | `by_agent` | one entry for each agent: `agent` and `tokens_input`, cache included. It has no output and no cost, which the record does not split by agent | a fixed identifier and a non-negative integer |
 
@@ -99,12 +99,13 @@ The last three are optional: absent or null means not measured. A model's traili
 up to `tokens_input`, or `evidence` says `by_agent partial`.** The schema cannot say either; the skill's check block holds both.
 
 The estimate and `by_agent` are published only for a repository whose root `AGENTS.md` carries the line `worklog-cost: public`; elsewhere the
-record holds tokens only. A thread's record stops at its last finished turn, so its `evidence` says `lower bound`. A session that also served
+record holds tokens, in total and by model, with a null estimate. A thread's record stops at its last finished turn, so its `evidence` says `lower bound`. A session that also served
 another project records `unavailable`.
 
 **`unavailable` carries no numbers and none of the three optional fields; `native` carries at least one number.** An `unavailable` record with null values is the honest record. A count the
-harness did not show is never estimated, and never written as zero. Two reasons give `unavailable`, a harness that showed no number and a session total recorded
-on another Issue; only the event's `evidence`, which names the Issue that holds the total, tells them apart. An event with no `usage` is valid.
+harness did not show is never estimated, and never written as zero. Three reasons give `unavailable`: a harness that showed no number, a session total recorded
+on another Issue, and a session that also served another project. Only the event's `evidence` tells them apart: it names the Issue that holds the
+total, or says `mixed session`. An event with no `usage` is valid.
 
 **One record per run.** A run (`run_id`) on an Issue carries at most one `usage` object, on the event that ends its work there. A harness report is
 usually a running total for the session, so two records on one run could be two totals or two parts, and nobody could tell which. A correction repairs it.

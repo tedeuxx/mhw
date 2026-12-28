@@ -311,7 +311,7 @@ test('phw worklog is an unknown command', () => {
 const OPT_IN = 'worklog-cost: public';
 
 /** A copied model entry. @param {number} i @param {number} o @param {number} w @param {number} r @param {number} [usd] */
-const modelRow = (i, o, w, r, usd) => ({ inputTokens: i, outputTokens: o, cacheCreationInputTokens: w, cacheReadInputTokens: r, ...(usd === undefined ? {} : { costUSD: usd }) });
+const modelRow = (i, o, w, r, usd) => ({ inputTokens: i, outputTokens: o, cacheCreationInputTokens: w, cacheReadInputTokens: r, ...(usd === undefined ? {} : { costUSD: usd }), costBasis: 'list' });
 /** A copied message row. @param {string} id @param {string} agent @param {number} n */
 const messageRow = (id, agent, n) => ({ id, agent, input_tokens: n, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 });
 
@@ -364,9 +364,27 @@ test('a thread: two models, suffix merged, sums by model and by agent, other age
 });
 
 test('a thread: the other keys of a model entry are ignored', { skip: NEED }, () => {
-  const extra = { costBasis: 'list', contextWindow: 200000, maxOutputTokens: 64000, webSearchRequests: 3 };
+  const extra = { contextWindow: 200000, maxOutputTokens: 64000, webSearchRequests: 3 };
   const modelUsage = Object.fromEntries(Object.entries(RECORD.modelUsage).map(([k, v]) => [k, { ...v, ...extra }]));
   assert.deepEqual(threadUsage({ ...RECORD, modelUsage }, OPT_IN + '\n'), threadUsage(RECORD, OPT_IN + '\n'));
+});
+
+test('a thread: the estimate is published only when every model is priced at list', { skip: NEED }, () => {
+  const priced = (/** @type {unknown} */ basis, /** @type {number[]} */ cost) => {
+    const usd = cost[0];
+    const { costBasis, ...row } = modelRow(1, 1, 0, 0, usd);
+    return { modelUsage: { a: modelRow(1, 1, 0, 0, usd), b: basis === undefined ? row : { ...row, costBasis: basis } }, total_cost_usd: 0.5 };
+  };
+  // With a cost for each model the estimate is their sum; with none it is the record's total.
+  for (const [cost, total] of /** @type {Array<[number[], number]>} */ ([[[0.1], 0.2], [[], 0.5]])) {
+    assert.equal(threadUsage(priced('list', cost), OPT_IN + '\n').list_price_usd_estimate, total);
+    for (const basis of ['contract', 'List', undefined]) {
+      const usage = threadUsage(priced(basis, cost), OPT_IN + '\n');
+      assert.equal(usage.list_price_usd_estimate, null, String(basis));
+      assert.deepEqual(usage.by_model.map((/** @type {any} */ m) => [m.tokens_input, m.list_price_usd_estimate]), [[1, null], [1, null]], String(basis));
+      assert.deepEqual(validate(SCHEMA, withUsage(usage)), []);
+    }
+  }
 });
 
 test('a thread: with no opt-in line the record holds tokens only', { skip: NEED }, () => {
@@ -476,6 +494,10 @@ test('the check block reads the posted comment: unknown keys and figures that do
     ['a private string nested in evidence', { ...posted(), evidence: ['lower bound', ['/home/' + SECRET]] }],
     ['by_model input off', posted({ by_model: [{ ...FULL.by_model[0], tokens_input: 9 }] })],
     ['by_model output off', posted({ by_model: [{ ...FULL.by_model[0], tokens_output: 9 }] })],
+    ['an estimate that is text', posted({ list_price_usd_estimate: SECRET, by_model: [{ ...FULL.by_model[0], list_price_usd_estimate: null }] })],
+    ['an estimate that is text, with no by_model', posted({ list_price_usd_estimate: SECRET, by_model: undefined })],
+    ['a negative estimate', posted({ list_price_usd_estimate: -1, by_model: undefined })],
+    ['an estimate in by_model that is text', posted({ by_model: [{ ...FULL.by_model[0], list_price_usd_estimate: SECRET }] })],
     ['by_model estimate off', posted({ list_price_usd_estimate: 0.4 })],
     ['by_model estimate with no total', posted({ list_price_usd_estimate: null })],
     ['by_model with no lower bound', posted({}, [SECRET])],

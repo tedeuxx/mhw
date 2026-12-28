@@ -1,7 +1,7 @@
 ---
 # managed-by: personal-multi-harness-workstation-configuration; source: method/skills/worklog/SKILL.md; plugin phw; do not edit, re-run the installer
 name: "worklog"
-description: "Record one worklog event on an Issue: tokens, model and effort, read from the session's log or a thread's record, never estimated. Use when your work on an Issue ends (a checkpoint, a handoff or the outcome), when the owner asks what an Issue cost, or when a rite sums consumption per Issue. It posts one comment on the Issue and nothing else."
+description: "Record one worklog event on an Issue: tokens, model, effort and list-price estimate, read from the session's log or a thread's record, never guessed. Use when your work on an Issue ends (a checkpoint, a handoff or the outcome), when the owner asks what an Issue cost, or when a rite sums consumption per Issue. It posts one comment on the Issue and nothing else."
 user-invocable: false
 metadata:
   purpose: "track agent harness consumption per Issue (commandment 8) from the harness's native usage data, recorded on the issue tracker, with no CLI in the path"
@@ -77,7 +77,7 @@ value is the thread's session id and the event's `run_id`. **Read only that sess
 1. **The totals.** Call `list_events` with that id, `kinds` `["result"]` and `limit` 100. The filter runs after a page is read, so a page may
    hold none: while there is none and `has_more` is true, call again with `before_id` set to `first_id`. Take the newest `result` event, and
    from its `result.internal_anthropic_catchall` copy `total_cost_usd` and, for each model of `modelUsage`, only `inputTokens`, `outputTokens`,
-   `cacheCreationInputTokens`, `cacheReadInputTokens` and `costUSD`. **Never copy its `result`, which is reply text.**
+   `cacheCreationInputTokens`, `cacheReadInputTokens`, `costUSD` and `costBasis`. **Never copy its `result`, which is reply text.**
 2. **The agents**, only where the project publishes cost (below). Read the `assistant` events older than that one, the same way. Write one row
    for each: its `message.id`, the three input counts of `message.usage`, and as `agent` `main` when `parent_tool_use_id` is null, or else its
    `subagent_type`. A message comes as several events: the block counts each id once. Rows left unread make `by_agent` partial.
@@ -88,7 +88,7 @@ value is the thread's session id and the event's `run_id`. **Read only that sess
 Write what you copied, numbers and identifiers only, with the `Write` tool, in the session scratchpad, as `worklog-thread.json`:
 
 ```
-{"modelUsage": {"<model>": {"inputTokens": 0, "outputTokens": 0, "cacheCreationInputTokens": 0, "cacheReadInputTokens": 0, "costUSD": 0}},
+{"modelUsage": {"<model>": {"inputTokens": 0, "outputTokens": 0, "cacheCreationInputTokens": 0, "cacheReadInputTokens": 0, "costUSD": 0, "costBasis": "list"}},
  "total_cost_usd": <copied>,
  "messages": [{"id": "<message id>", "agent": "<name>", "input_tokens": 0, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 0}]}
 ```
@@ -104,12 +104,13 @@ a record that shows no token yet. It stops on a count that is missing.
   def agent: if type == "string" and (test("^phw:[a-z0-9-]+$") or IN("main", "general-purpose", "Explore", "Plan", "claude", "claude-code-guide", "statusline-setup", "fork")) then . else "custom" end;
   any(.[]; .public == true) as $public
   | (map(select(has("modelUsage")))[0] // {}) as $r
+  | (($r.modelUsage // {}) | all(.[]; .costBasis == "list")) as $list
   | [($r.modelUsage // {}) | to_entries[] | .value as $v
      | { model: (.key | sub("\\[[^\\]]*\\]$"; "")), cost: $v.costUSD, tokens_output: ($v.outputTokens | n),
          tokens_input: (($v.inputTokens | n) + ($v.cacheCreationInputTokens | n) + ($v.cacheReadInputTokens | n)) }]
   | group_by(.model)
   | map({ model: .[0].model, tokens_input: (map(.tokens_input) | add), tokens_output: (map(.tokens_output) | add),
-          list_price_usd_estimate: (if $public and all(.[]; .cost != null) then (map(.cost) | add | usd) else null end) }) as $m
+          list_price_usd_estimate: (if $public and $list and all(.[]; .cost != null) then (map(.cost) | add | usd) else null end) }) as $m
   | (($m | map(.tokens_input + .tokens_output) | add // 0) > 0) as $any
   | [$r.messages[]?] | unique_by(.id | if type == "string" then . else error("worklog: a message id is missing") end)
   | map({ agent: (.agent | agent), tokens_input: ((.input_tokens | n) + (.cache_creation_input_tokens | n) + (.cache_read_input_tokens | n)) })
@@ -122,16 +123,16 @@ a record that shows no token yet. It stops on a count that is missing.
       credits: null }
     + (if $any then { by_model: $m } else {} end)
     + (if $any and $public then { list_price_usd_estimate: (if all($m[]; .list_price_usd_estimate != null) then ($m | map(.list_price_usd_estimate) | add | usd)
-                                  elif ($r.total_cost_usd // 0) > 0 then ($r.total_cost_usd | usd) else null end) } else {} end)
+                                  elif $list and ($r.total_cost_usd // 0) > 0 then ($r.total_cost_usd | usd) else null end) } else {} end)
     + (if $any and $public and ($a | length) > 0 then { by_agent: $a } else {} end)'
 ```
 
 - **`list_price_usd_estimate` is list price, not money spent**: what the tokens cost at the published price. What a person pays depends on their
-  plan. Never write it as `credits`.
+  plan. The block gives it only where `costBasis` is `list` for every model, and null otherwise. Never write it as `credits`.
 - **The record stops at the last finished turn**, so say in `evidence` that the usage is a `lower bound`.
 - **When `by_agent` adds to less than `tokens_input`**, say `by_agent partial` in `evidence`.
 - **Cost and agents are published only where the project says so**: a line `worklog-cost: public`, alone, in its root `AGENTS.md`. Without it the
-  block gives tokens only: no estimate, and no `by_agent`.
+  block gives tokens, in total and by model: no estimate, and no `by_agent`.
 - With no such tool or `result` event, keep the `unavailable` record and say in `evidence` that the usage was not measured. Never copy a number
   from the app's screen.
 
@@ -208,6 +209,8 @@ jq -Rse '
     def figures: [.evidence[]? | strings] as $ev | .usage // {} | . as $u
       | (select(.usage_provenance == "unavailable" and (has("list_price_usd_estimate") or has("by_model") or has("by_agent")))
           | "an unavailable record carries no new field"),
+        ((., (.by_model // [] | .[])) | .list_price_usd_estimate | select(. != null and (type != "number" or . < 0))
+          | "an estimate is not a number of 0 or more"),
         (.by_model // [] | select(length > 0) | . as $m
           | (select((map(.tokens_input) | add) != $u.tokens_input or (map(.tokens_output) | add) != $u.tokens_output
                or (all(.[]; .list_price_usd_estimate != null) and ($u.list_price_usd_estimate == null
