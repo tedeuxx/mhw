@@ -335,14 +335,14 @@ status is red, a conflict. Read the conditions again (*Before the merge*), and g
 
 #### When only the base moved
 
-**An `APPROVE-AND-MERGE` or a lens marker at commit A counts at head B** when A is on B's own line, only base merges followed it and the
-diff from the merge base is the same. **Never work it out by eye:** hold 2's command reads it for the marker and, with
-`--verdict` added at the end, for the verdict.
+**An `APPROVE-AND-MERGE` or a lens marker at commit A counts at head B** when A is on B's own line, only base merges followed and the
+diff from the merge base is the same. **Never judge it by eye:** hold 2's command reads it for the marker and, with
+`--verdict` last, for the verdict.
 
 - **`VERDICT: CARRIES`, exit 0**: that verdict is the one at B, `closes:` line included. Anything else: B needs its own.
 - **Never carried:** a verdict with an `authorization:` line, and any review of a release candidate, of a merge that
   publishes or of a diff in `iac/`.
-- **You check** that every required check is green at B, an owed copy artifact is at B and the merge does not publish.
+- **You check**: required checks green and an owed copy artifact at B, the same base branch since A, no publishing merge.
 
 #### Who executes a held merge
 
@@ -429,9 +429,9 @@ statuses or review app.**
 
 ### Where this contract is stated
 
-**Here, and nowhere else in the method**: every other file points here. These programs read it or carry its literals, so
-change them with it: `.github/scripts/release-risk.js`, `.github/scripts/review-status.js` and
-`method/scripts/effectiveness-report.js`.
+**Here, and nowhere else in the method**: every other file points here. Change with it the programs that read it or
+carry its literals: `.github/scripts/release-risk.js`, `.github/scripts/review-status.js`,
+`method/scripts/effectiveness-report.js`, `method/scripts/hold-2.mjs`.
 
 ## Tool section — GitHub
 

@@ -1,7 +1,7 @@
 # ADR-0085: A review stays valid when only the base moved
 
-- **Status:** proposed (the owner chose to build [#818](https://github.com/tedeuxx/phw/issues/818); his approval of the pull
-  request, which the gate's own-authority hold asks for, is not given yet)
+- **Status:** proposed (the pull request merges only with the owner's approval, recorded there; the owner chose to build
+  [#818](https://github.com/tedeuxx/phw/issues/818)). In force once a release carries it to `main`.
 - **Deciders:** the owner; written by Claude
 - **Date:** 2026-12-28
 - **Amends:** [ADR-0045](0045-delivery-route-on-github-rulesets-and-a-skill.md), on what turns a review status green, and the
@@ -25,7 +25,8 @@ The lens marker already carried over later commits that touch no harness path, b
 
 1. **Carry when only base merges followed and the raw diff from the merge base is the same (chosen).** The reviewed commit is
    on the head's own line, everything after it is a merge of the base branch, each side has one merge base, and
-   `git diff --raw --no-renames --abbrev=40 --ignore-submodules=none` from it prints the same. Trade-off: the diff names the
+   `git diff --raw --no-renames --abbrev=40 --ignore-submodules=none` from it prints the same. The pull request's own diff is
+   the same at every commit since the review, not only at the last one. An empty diff refuses. Trade-off: the diff names the
    objects before and after, so a base that touched a file of the pull request refuses, even in another part of that file.
 2. **Compare with `git patch-id`.** Rejected: it ignores line numbers and whitespace, so two different changes can read alike.
 3. **Keep a new review for every head.** Rejected: it spends a review on an unchanged change, once for each merge ahead of it.
@@ -35,8 +36,10 @@ The lens marker already carried over later commits that touch no harness path, b
 An `APPROVE-AND-MERGE` and a `harness-engineer` marker given at commit A count at head B as option 1 says. For the marker it
 is one more way to carry. For the verdict it is the only one.
 
-**Never carried:** a verdict with an `authorization:` line, and any review of a release candidate, of a merge that publishes
-to production or of a diff in `iac/`. Where a copy review is owed, its artifact is required at B. Every required check is
+**Never carried by this rule:** a verdict with an `authorization:` line, and any review of a release candidate, of a merge that publishes
+to production or of a diff in `iac/`. The older way for a lens marker, over an unmoved base, does not have these exclusions.
+
+Where a copy review is owed, its artifact is required at B. Every required check is
 green at B. A shallow clone gets no answer.
 
 `method/scripts/hold-2.mjs` holds the rule, prints whether a verdict carries (`--verdict`), and is imported by
@@ -44,7 +47,8 @@ green at B. A shallow clone gets no answer.
 base branch then holds the head and every diff against it would be empty.
 
 The script reads the `**Production:**` line of the base branch's `AGENTS.md`. It does not read workflows or deployments, the
-checks, or whether a copy review is owed: the gate reads those.
+checks, or whether a copy review is owed: the gate reads those. The script does not see that the pull request's base branch
+was changed after the review. The gate checks it.
 
 ## Consequences
 

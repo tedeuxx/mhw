@@ -2003,3 +2003,8 @@ for the owner. It is in force once a release carries it to `main`.
 - **phw still names it where a machine may have it on**: `phw status` reports the two copies as `DUPLICATE`.
 
 *Evidence level:* the archive was read through GitHub's API on 2026-12-27.
+
+## Amendment 2026-12-28: a review stays valid when only the base moved (#818)
+
+**Status of this amendment: proposed**, with [ADR-0085](0085-a-review-stays-valid-when-only-the-base-moved.md), which takes the
+merge contract from version 6 to 7. In force once a release carries it to `main`.

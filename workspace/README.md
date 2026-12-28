@@ -13,7 +13,8 @@ The owner's first rule (2026-10-05, Issue #60): *"os agentes mergeiam no rc/next
   once the review gate passes: every required check green, the independent lens the change needs
   posted, and the gate's verdict at the PR's current head. No repeated owner approval is needed for
   this. *(2026-12-28, #818: a verdict and a lens marker from an earlier head also count when only the base moved, by the
-  `github` skill, *When only the base moved*, and proposed [ADR-0085](../docs/adr/0085-a-review-stays-valid-when-only-the-base-moved.md).)*
+  `github` skill, *When only the base moved*, and proposed [ADR-0085](../docs/adr/0085-a-review-stays-valid-when-only-the-base-moved.md),
+  in force once a release carries it to `main`.)*
 - **The release candidate** is the pull request `rc/next` → `main`. ~~It waits for the owner: no agent
   merges it without his explicit go.~~ *(Struck 2026-12-19, #699: PRD revision 5, decisions 2, 3, 6 and
   7.)* `quality-assurance` merges it too. **It decides a high-risk one too** (the owner's decision of 2026-12-26,
@@ -188,7 +189,7 @@ pending; a pause for questions publishes nothing.
 
    *(2026-12-28, #818.)* There is one more way, for the marker and the only one for the verdict: the earlier commit is on
    the head's own line, everything after it is a merge of `rc/next`, each side has one merge base, and the raw diff from it
-   is the same. `method/scripts/hold-2.mjs` decides it, and the status imports it.
+   is the same at every commit between them. `method/scripts/hold-2.mjs` decides it, and the status imports it.
 
    **When the workflow runs, and which copy.** ~~It runs on `pull_request_target` (a push, an edit, a
    reopen) from the **base** branch's copy and on `issue_comment` from the **default** branch's copy

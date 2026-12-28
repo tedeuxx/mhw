@@ -447,6 +447,29 @@ describe('a review given before the base moved (Issue #818)', () => {
     stays(both, both.publish(), /the diff from the merge base is not the same/);
   });
 
+  test('an edit that one merge brings in and a later merge takes out again refuses', () => {
+    const { f } = moved('in-and-out');
+    f.base(['src/more.js'], 'the base moves again');
+    git(f.dir, 'merge', '-q', '--no-ff', '--no-commit', BASE);
+    f.commit(['src/smuggled.js'], 'merge with an edit of its own');
+    f.base(['src/last.js'], 'the base moves once more');
+    git(f.dir, 'merge', '-q', '--no-ff', '--no-commit', BASE);
+    fs.rmSync(path.join(f.dir, 'src/smuggled.js'));
+    f.commit([], 'merge that drops the edit');
+    stays(f, f.publish(), /the diff from the merge base is not the same/);
+  });
+
+  test('a pull request with no diff of its own carries nothing', () => {
+    const f = new Fixture('empty', [QA]);
+    git(f.dir, 'commit', '-q', '--allow-empty', '-m', 'reviewed');
+    const at = git(f.dir, 'rev-parse', 'HEAD');
+    f.base(['src/other.js'], 'the base moves');
+    git(f.dir, 'merge', '-q', '--no-ff', '-m', 'merge the base', BASE);
+    const head = f.publish();
+    f.comments = [gate(at)];
+    assert.match(f.verdict(head).text, /the diff from the merge base is empty/);
+  });
+
   test('several merge bases refuse, although the first of them would agree', () => {
     const f = new Fixture('criss-cross', [QA]);
     git(f.dir, 'checkout', '-q', '-b', 'left', BASE);
@@ -577,6 +600,21 @@ describe('a review given before the base moved (Issue #818)', () => {
     const yes = run(['--head=' + head]);
     assert.deepEqual([yes.status, yes.stdout.split('\n')[0]], [0, 'VERDICT: CARRIES'], yes.stdout + yes.stderr);
     assert.match(yes.stdout, /^newest verdict: https:\/\/github\.com\/o\/r\/pull\/1#issuecomment-2$/m);
+    // A replace ref in the clone would show git another commit under the same name.
+    f.base(['src/more.js'], 'the base moves again');
+    git(f.dir, 'merge', '-q', '--no-ff', '--no-commit', BASE);
+    const evil = f.commit(['src/smuggled.js'], 'merge with an edit of its own');
+    git(f.dir, 'reset', '-q', '--hard', head);
+    git(f.dir, 'merge', '-q', '--no-ff', '-m', 'merge the base', BASE);
+    const clean = git(f.dir, 'rev-parse', 'HEAD');
+    git(f.dir, 'reset', '-q', '--hard', evil);
+    f.publish();
+    git(f.dir, 'replace', evil, clean);
+    fs.writeFileSync(path.join(answers, 'pull'), JSON.stringify({ base: { ref: BASE }, head: { sha: evil } }));
+    const replaced = run(['--head=' + evil]);
+    assert.deepEqual([replaced.status, replaced.stdout.split('\n')[0]], [1, 'VERDICT: DOES NOT CARRY'], replaced.stdout);
+    assert.match(replaced.stdout, /the diff from the merge base is not the same/);
+    fs.writeFileSync(path.join(answers, 'pull'), JSON.stringify({ base: { ref: BASE }, head: { sha: head } }));
     const no = run(['--head=' + at]);
     assert.deepEqual([no.status, no.stdout.split('\n')[0]], [1, 'VERDICT: DOES NOT CARRY'], no.stdout);
     const usage = run([]);

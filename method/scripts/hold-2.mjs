@@ -61,7 +61,7 @@ export const GATE_HEADER = '<!-- gatekeeper-verdict: quality-assurance -->';
 export const OWNER_CHECK_LINE = /^owner-check: \S(?:.*\S)?$/;
 export const HEAD_LINE = /^head: ([0-9a-f]{40})$/;
 // Markup before the word is tolerated: a line that may record an authorization counts as one.
-const AUTHORIZATION = /^[\s>`*_-]*authorization[`*_]*:/im;
+const AUTHORIZATION = /^[\s>`*_-]*authorization[`*_]*:/i;
 const CLOSES_LINE = /^closes:(?: \d+)+(?=\r?$)/m;
 const PRODUCTION = '**Production:**';
 const IAC = /(?:^|\/)iac(?:\/|$)/;
@@ -198,8 +198,7 @@ export function classifyRepo(exec, base, head) {
  * @param {unknown[]} comments
  */
 export function newestGate(comments) {
-  const found = comments.filter((c) => trusted(c) && header(c, 1)[0].startsWith(GATE_PREFIX));
-  return found.length ? found[found.length - 1] : null;
+  return comments.findLast((c) => trusted(c) && header(c, 1)[0].startsWith(GATE_PREFIX)) ?? null;
 }
 
 /**
@@ -211,14 +210,45 @@ export function carriedVerdict(verdict, head, history) {
   const named = HEAD_LINE.exec(headLine);
   if (envelope !== GATE_HEADER || !named || !OWNER_CHECK_LINE.test(ownerCheck)) return 'it is not in the strict header format';
   if (literal !== 'APPROVE-AND-MERGE') return 'only APPROVE-AND-MERGE carries';
-  if (AUTHORIZATION.test(bodyOf(verdict))) return 'it has an authorization: line, which covers one head';
+  if (bodyOf(verdict).split(/[\r\n\u2028\u2029]/).some((l) => AUTHORIZATION.test(l))) return 'it has an authorization: line, which covers one head';
   return history.baseOnly ? history.baseOnly(named[1], head) : 'the history is not read';
 }
 
+/** Whether the brief on the base says that a merge into it publishes. @param {ToolRunner} exec @param {string} base @param {string} at */
+function publishes(exec, base, at) {
+  if (run(exec, 'git', ['ls-tree', '--name-only', at, '--', 'AGENTS.md']).trim() === '') return false;
+  const brief = run(exec, 'git', ['show', at + ':AGENTS.md']).split('\n');
+  return brief.some((l) => l.includes(PRODUCTION) && l.includes('`' + base + '`'));
+}
+
 /**
- * Whether the head differs from commit only by merges of the base branch that leave the pull request's own diff as it
- * was; null when so, else the reason. Anything it cannot read refuses, and so does a shallow clone, which cannot show
- * the whole history. `at` is the base as the pull request is compared with it.
+ * The commits from the reviewed one to the head, newest first, when every later one only merges the base; else why not.
+ * @param {ToolRunner} exec @param {string} commit @param {string} head @param {string} at @returns {string[] | string}
+ */
+function baseMerges(exec, commit, head, at) {
+  const line = run(exec, 'git', ['rev-list', '--first-parent', '--parents', commit + '..' + head]).split('\n').filter(Boolean)
+    .map((l) => l.trim().split(' '));
+  if (line.at(-1)?.[1] !== commit) return "its commit is not an ancestor on the head's own line";
+  if (line.some((l) => l.length < 3)) return 'a commit made since it is not a merge';
+  const merged = line.flatMap((l) => l.slice(2));
+  if (merged.some((p) => exec('git', ['merge-base', '--is-ancestor', p, at]).code !== 0)) {
+    return 'a merge made since it brought in something that is not on the base branch';
+  }
+  return [...line.map((l) => l[0]), commit];
+}
+
+/** The raw diff of one commit from its only merge base with the base, or null. @param {ToolRunner} exec @param {string} at @param {string} ref */
+function ownDiff(exec, at, ref) {
+  const from = run(exec, 'git', ['merge-base', '--all', at, ref]).split('\n').filter(Boolean);
+  return from.length === 1
+    ? run(exec, 'git', ['diff', '--raw', '-z', '--no-renames', '--abbrev=40', '--ignore-submodules=none', from[0], ref]) : null;
+}
+
+/**
+ * Whether the head differs from commit only by merges of the base branch, and the pull request's own diff is the same at
+ * every commit between them; null when so, else the reason. Anything it cannot read refuses, and so does a shallow clone,
+ * which cannot show the whole history. `at` is the base as the pull request is compared with it. It does not see that the
+ * pull request pointed at another base when it was reviewed.
  * @param {ToolRunner} exec
  * @param {{ base: string, commit: string, head: string, release?: boolean, at?: string }} o
  * @returns {string | null}
@@ -227,27 +257,17 @@ export function baseOnly(exec, { base, commit, head, release = false, at = baseR
   try {
     if (release) return 'a release candidate carries nothing';
     if (run(exec, 'git', ['rev-parse', '--is-shallow-repository']).trim() !== 'false') return 'cannot answer: the clone is shallow';
-    if (run(exec, 'git', ['ls-tree', '--name-only', at, '--', 'AGENTS.md']).trim() !== '') {
-      const brief = run(exec, 'git', ['show', at + ':AGENTS.md']).split('\n');
-      if (brief.some((l) => l.includes(PRODUCTION) && l.includes('`' + base + '`'))) return 'a merge into ' + base + ' publishes';
-    }
-    // The head's own line, newest first: each commit on it is a merge of the base, and the oldest sits on commit.
-    const line = run(exec, 'git', ['rev-list', '--first-parent', '--parents', commit + '..' + head]).split('\n').filter(Boolean)
-      .map((l) => l.trim().split(' ').slice(1));
-    if (line.at(-1)?.[0] !== commit) return "its commit is not an ancestor on the head's own line";
-    if (line.some((parents) => parents.length < 2)) return 'a commit made since it is not a merge';
-    if (line.some((parents) => parents.slice(1).some((p) => exec('git', ['merge-base', '--is-ancestor', p, at]).code !== 0))) {
-      return 'a merge made since it brought in something that is not on the base branch';
-    }
-    const diffs = [];
-    for (const ref of [commit, head]) {
-      const from = run(exec, 'git', ['merge-base', '--all', at, ref]).split('\n').filter(Boolean);
-      if (from.length !== 1) return 'there is not exactly one merge base with the base branch';
-      diffs.push(run(exec, 'git', ['diff', '--raw', '-z', '--no-renames', '--abbrev=40', '--ignore-submodules=none', from[0], ref]));
-    }
+    if (publishes(exec, base, at)) return 'a merge into ' + base + ' publishes';
+    const commits = baseMerges(exec, commit, head, at);
+    if (typeof commits === 'string') return commits;
+    const diffs = commits.map((ref) => ownDiff(exec, at, ref));
+    if (diffs.includes(null)) return 'there is not exactly one merge base with the base branch';
+    // At every commit, not only the two ends: a merge can bring an edit in and a later one take it out again.
+    if (new Set(diffs).size !== 1) return 'the diff from the merge base is not the same';
     // With -z a raw diff is a list of pairs: the modes and objects, then the path.
-    if (diffs.some((d) => nulNames(d).some((path, i) => i % 2 === 1 && IAC.test(path)))) return 'the diff touches iac/';
-    return diffs[0] === diffs[1] ? null : 'the diff from the merge base is not the same';
+    const parts = nulNames(diffs[0] ?? '');
+    if (!parts.length) return 'the diff from the merge base is empty';
+    return parts.some((path, i) => i % 2 === 1 && IAC.test(path)) ? 'the diff touches iac/' : null;
   } catch (e) {
     return 'cannot tell: ' + (e instanceof Error ? e.message : 'failed');
   }
@@ -368,8 +388,8 @@ function comparedWith(exec, pull, base, head) {
   if (pull.merged !== true) return baseRef(base);
   const commit = pull.merge_commit_sha;
   if (typeof commit === 'string' && SHA.test(commit)) {
-    const [, first, second, more] = run(exec, 'git', ['rev-list', '--parents', '-n', '1', commit]).trim().split(' ');
-    if (second === head && more === undefined) return first;
+    const parents = run(exec, 'git', ['rev-list', '--parents', '-n', '1', commit]).trim().split(' ').slice(1);
+    if (parents.length === 2 && parents[1] === head) return parents[0];
   }
   throw new Error('the merge of this pull request cannot be read');
 }
@@ -566,7 +586,7 @@ function tools(dir) {
       return { code: r.status ?? 2, stdout: r.stdout ?? '', stderr: r.stderr ?? '', error: r.error };
     };
     if (tool !== 'git') return spawn(words, process.env);
-    const base = { ...process.env, GIT_NO_LAZY_FETCH: '1' };
+    const base = { ...process.env, GIT_NO_LAZY_FETCH: '1', GIT_NO_REPLACE_OBJECTS: '1' };
     const git = (/** @type {string[]} */ args, /** @type {Record<string, string | undefined>} */ env) =>
       spawn([...NO_PROGRAMS.flatMap((c) => ['-c', c]), ...args], env);
     // In a partial clone a read fetches the objects it misses, and that fetch runs the clone's own upload-pack
@@ -601,9 +621,13 @@ export function main(argv) {
   const root = top.stdout.replace(/\r?\n$/, '');
   if (top.error || top.code || !root) return { code: 1, lines: [no, 'why: cannot tell: --dir is not a git clone'] };
   const pr = { repo: o.repo, number: o.pr, head: o.head };
-  const { ok, lines } = verdict ? (({ carries, lines }) => ({ ok: carries, lines }))(verdictCarry(tools(root), pr))
-    : (({ clear, lines }) => ({ ok: clear, lines }))(hold2(tools(root), pr));
-  return { code: ok ? 0 : 1, lines: [ok ? yes : no, ...lines] };
+  const answer = (/** @type {boolean} */ ok, /** @type {string[]} */ lines) => ({ code: ok ? 0 : 1, lines: [ok ? yes : no, ...lines] });
+  if (verdict) {
+    const carry = verdictCarry(tools(root), pr);
+    return answer(carry.carries, carry.lines);
+  }
+  const hold = hold2(tools(root), pr);
+  return answer(hold.clear, hold.lines);
 }
 
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url))) {

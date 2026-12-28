@@ -343,7 +343,8 @@ was let the admin credential, which agents share, merge past the required checks
 
 ## Amendment 2026-12-28: a review stays valid when only the base moved (#818)
 
-**Status of this amendment:** proposed, with [ADR-0085](0085-a-review-stays-valid-when-only-the-base-moved.md).
+**Status of this amendment:** proposed, with [ADR-0085](0085-a-review-stays-valid-when-only-the-base-moved.md). In force once
+a release carries it to `main`.
 
 `review/quality-assurance` also succeeds when the newest `APPROVE-AND-MERGE` names an earlier commit and only the base
 moved since it, and `review/harness-engineer` takes that as one more way to carry a CLOSED marker. The record above says
