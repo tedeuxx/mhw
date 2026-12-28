@@ -617,7 +617,7 @@ export const USAGE = [
   '                                               [--time-zone=IANA] [--slice-branch=BRANCH]',
   '',
   'Prints one JSON document on stdout: the iterations, the open backlog in and out of the active one, each local',
-  'day\'s counts, the rules followed on the merged slices with each departure and each result that is not readable,',
+  'day\'s counts, the rules followed on the merged slices with each departure and each rule\'s number of not readable ones,',
   'and the cost that worklog events record, split by session, model and agent. Each day\'s count names the GitHub',
   'search that reproduces it. The one exception is "had ready", which lists its pull requests instead.',
   '--time-zone defaults to UTC, --slice-branch to rc/next.',
