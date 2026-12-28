@@ -164,16 +164,25 @@ test('referenced Issues: anchored Refs and closing keywords, mid-line ignored', 
 const worklog = (usage, who = 'OWNER') => comment('<!-- worklog-event:v1 -->\n```json\n'
   + JSON.stringify({ schema_version: 1, attribution: { plugin: { version: '1' } }, usage }, null, 2) + '\n```\n', '2026-11-02T00:00:00Z', who);
 const NATIVE = { usage_provenance: 'native', model: 'm', effort: null, tokens_input: 100, tokens_output: 10, credits: null };
+const NO_USD = { list_price_usd_estimate: null, estimate_records: 0 };
 const UNAVAILABLE = { usage_provenance: 'unavailable', model: null, effort: null, tokens_input: null, tokens_output: null, credits: null };
+
+test('usage: the estimate is summed without a binary tail, and the records that carry it are counted', () => {
+  const usd = (/** @type {number | null} */ v) => usageRecords([worklog({ ...NATIVE, list_price_usd_estimate: v })]);
+  const sum = usageSum([usd(0.1), usd(0.2), usd(null), usageRecords([worklog(NATIVE)])]);
+  assert.equal(sum.records, 4);
+  assert.equal(sum.list_price_usd_estimate, 0.3);
+  assert.equal(sum.estimate_records, 2);
+});
 
 test('usage: summed, untrusted records ignored, coverage complete, partial or none', () => {
   const a = usageRecords([worklog(NATIVE), worklog(NATIVE, 'NONE'), comment('no event', '2026-11-02T00:00:00Z')]);
   assert.equal(a.length, 1);
-  assert.deepEqual(usageSum([a, a]), { records: 2, native: 2, tokens_input: 200, tokens_output: 20, credits: null, coverage: 'complete' });
+  assert.deepEqual(usageSum([a, a]), { records: 2, native: 2, tokens_input: 200, tokens_output: 20, credits: null, ...NO_USD, coverage: 'complete' });
   assert.equal(usageSum([a, []]).coverage, 'partial');
   assert.equal(usageSum([a, null]).coverage, 'partial');
   assert.equal(usageSum([usageRecords([worklog(UNAVAILABLE)])]).coverage, 'partial');
-  assert.deepEqual(usageSum([[], null]), { records: 0, native: 0, tokens_input: null, tokens_output: null, credits: null, coverage: 'none' });
+  assert.deepEqual(usageSum([[], null]), { records: 0, native: 0, tokens_input: null, tokens_output: null, credits: null, ...NO_USD, coverage: 'none' });
   assert.equal(usageSum([]).coverage, 'none');
 });
 
@@ -305,7 +314,7 @@ test('the report: per-PR figures, provenance named, reverts from git, reopens un
   assert.equal(p11.metrics.merge_reverts, null, 'a merge commit outside the history is unknown, not 0');
   for (const p of r.pull_requests) assert.deepEqual([p.metrics.reopened, p.metrics.reopened_source], [null, 'unavailable']);
   assert.deepEqual(p10.metrics.owner_authorization_urls, ['https://github.com/acme/widgets/issues/20#issuecomment-5']);
-  assert.deepEqual(p10.metrics.usage, { records: 2, native: 1, tokens_input: 100, tokens_output: 10, credits: null, coverage: 'partial' });
+  assert.deepEqual(p10.metrics.usage, { records: 2, native: 1, tokens_input: 100, tokens_output: 10, credits: null, ...NO_USD, coverage: 'partial' });
   assert.equal(p11.metrics.usage.coverage, 'none');
   const i20 = r.issues.find((/** @type {any} */ i) => i.number === 20);
   assert.deepEqual([i20.metrics.reopened, i20.metrics.reopened_source], [null, 'unavailable']);
