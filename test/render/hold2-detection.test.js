@@ -82,7 +82,7 @@ class Fixture {
   /**
    * hold2 with real git and a stand-in forge. `forge` may replace an answer; `tool` may replace a git call.
    * @param {string} head
-   * @param {{ pull?: unknown, comments?: unknown, tool?: (args: string[]) => hold.ToolResult | null }} [o]
+   * @param {{ pull?: unknown, comments?: unknown, events?: unknown, tool?: (args: string[]) => hold.ToolResult | null }} [o]
    */
   judge(head, o = {}) {
     const r = hold.hold2(this.exec(head, o), { repo: 'o/r', number: '1', head });
@@ -106,6 +106,9 @@ class Fixture {
       const page = /^repos\/o\/r\/issues\/1\/comments\?per_page=100&page=(\d+)$/.exec(args[1]);
       if (args.length === 2 && args[1] === 'repos/o/r/pulls/1') {
         return o.pull === null ? { code: 1, stdout: '', stderr: '' } : ok(o.pull ?? { base: { ref: BASE }, head: { sha: head } });
+      }
+      if (args.length === 2 && args[1].startsWith('repos/o/r/issues/1/events?')) {
+        return o.events === null ? { code: 1, stdout: '', stderr: '' } : ok(o.events ?? [{ event: 'labeled' }]);
       }
       if (args.length === 2 && page) {
         if (o.comments === null) return { code: 1, stdout: '', stderr: '' };
@@ -459,6 +462,19 @@ describe('a review given before the base moved (Issue #818)', () => {
     stays(f, f.publish(), /the diff from the merge base is not the same/);
   });
 
+  test('a pull request whose base branch was ever changed carries nothing, nor one whose events cannot be read', () => {
+    const { f, head } = moved('retargeted');
+    for (const event of ['base_ref_changed', 'automatic_base_change_succeeded']) {
+      const o = { events: [{ event: 'labeled' }, { event }] };
+      assert.match(f.verdict(head, o).text, /base branch was changed/);
+      applies(f.judge(head, o), /base branch was changed/);
+    }
+    for (const events of [null, {}, ['x']]) {
+      assert.match(f.verdict(head, { events }).text, /cannot tell/);
+      applies(f.judge(head, { events }), /cannot tell/);
+    }
+  });
+
   test('a pull request with no diff of its own carries nothing', () => {
     const f = new Fixture('empty', [QA]);
     git(f.dir, 'commit', '-q', '--allow-empty', '-m', 'reviewed');
@@ -517,7 +533,7 @@ describe('a review given before the base moved (Issue #818)', () => {
     // A direct commit is what makes a candidate owe a marker at all.
     applies(f.judge(head, { pull }), /a release candidate carries nothing/);
     // Calibration: the same commits as a slice carry.
-    assert.equal(hold.baseOnly(f.exec(head), { base: BASE, commit: at, head }), null);
+    assert.equal(hold.baseOnly(f.exec(head), { base: BASE, commit: at, head, events: hold.eventsOf('o/r', '1') }), null);
   });
 
   test('only a well-formed APPROVE-AND-MERGE with no authorization line carries, and the newest verdict decides', () => {
@@ -592,7 +608,7 @@ describe('a review given before the base moved (Issue #818)', () => {
     const { f, at, head } = moved('command');
     const bin = tempDir('hold2-bin');
     const answers = tempDir('hold2-answers');
-    fs.writeFileSync(path.join(bin, 'gh'), '#!/bin/sh\ncase "$2" in */pulls/1) cat "' + answers + '/pull";; *) cat "' + answers + '/comments";; esac\n', { mode: 0o755 });
+    fs.writeFileSync(path.join(bin, 'gh'), '#!/bin/sh\ncase "$2" in */pulls/1) cat "' + answers + '/pull";; */events*) echo "[]";; *) cat "' + answers + '/comments";; esac\n', { mode: 0o755 });
     fs.writeFileSync(path.join(answers, 'pull'), JSON.stringify({ base: { ref: BASE }, head: { sha: head } }));
     fs.writeFileSync(path.join(answers, 'comments'), JSON.stringify([{ ...gate(at), html_url: 'https://github.com/o/r/pull/1#issuecomment-2' }]));
     const run = (/** @type {string[]} */ extra) => spawnSync(process.execPath, [SCRIPT, '--verdict', '--dir=' + f.dir, '--repo=o/r', '--pr=1', ...extra],
@@ -777,7 +793,7 @@ describe('the installed copy', { skip: !POSIX && 'the stand-in gh is a shell scr
     const head = f.publish();
     const bin = tempDir('hold2-bin');
     const answers = tempDir('hold2-answers');
-    fs.writeFileSync(path.join(bin, 'gh'), '#!/bin/sh\ncase "$2" in */pulls/1) cat "' + answers + '/pull";; *) cat "' + answers + '/comments";; esac\n', { mode: 0o755 });
+    fs.writeFileSync(path.join(bin, 'gh'), '#!/bin/sh\ncase "$2" in */pulls/1) cat "' + answers + '/pull";; */events*) echo "[]";; *) cat "' + answers + '/comments";; esac\n', { mode: 0o755 });
     fs.writeFileSync(path.join(answers, 'pull'), JSON.stringify({ base: { ref: BASE }, head: { sha: head } }));
     const env = { ...ENV, PATH: bin + path.delimiter + process.env.PATH };
     const run = (/** @type {string[]} */ args, e = env) => {

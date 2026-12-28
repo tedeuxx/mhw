@@ -67,7 +67,7 @@ import { toolRunner } from '../../src/lib/gh.js';
 import * as hold from '../../method/scripts/hold-2.mjs';
 import {
   GATE_HEADER, HARNESS_DIRS as HOLD_DIRS, HEAD_LINE, OWNER_CHECK_LINE, REPO, Refusal, SHA, carriedVerdict, changedPaths,
-  classifyRepo, fetchHead, gitHistory, header, isDict, newestGate, newestLens, run, strictLens,
+  classifyRepo, eventsOf, fetchHead, gitHistory, header, isDict, newestGate, newestLens, run, strictLens,
 } from '../../method/scripts/hold-2.mjs';
 
 export {
@@ -359,7 +359,9 @@ function judgePr(o, exec, repo, number, dryRun, fromRun) {
     pr,
     paths: () => changedPaths(exec, pr.baseRefName, head),
     // Into main from rc/next in this repository is the release candidate, which carries nothing by a moved base.
-    history: gitHistory(exec, pr.baseRefName, { release: pr.baseRefName === RELEASE && pr.headRefName === INTEGRATION }),
+    history: gitHistory(exec, pr.baseRefName, {
+      release: pr.baseRefName === RELEASE && pr.headRefName === INTEGRATION, events: eventsOf(repo, t.number),
+    }),
     // Read from the base and head trees the fetch above brought in; nothing is checked out.
     repoClass: () => classifyRepo(exec, pr.baseRefName, head),
   });

@@ -123,7 +123,7 @@ refused by name. Where a record and this contract disagree, this contract wins, 
      instance of the gate posted it. The gate reads that verdict itself, and reads the base again before it merges
      (`github`, *One merge at a time*). One that carries to the head counts as posted there.
 6. **The later pull request merges its base, keeps both sides and re-runs every gate before it merges.** Its author resolves each conflict by
-   the intent of both sides, generates generated files again instead of merging them by hand, and runs the tests and CI again; then the review gate rechecks that head. Files in
+   the intent of both sides, generates generated files again instead of merging them by hand, and runs the tests and CI again; then the review gate rechecks that head, unless its verdict carries (`github`, *When only the base moved*). Files in
    common never bar parallel work. Never a rebase: it rewrites the commits a reviewer read. **A conflict whose two intents cannot both
    survive is not merged: raise it as `escalation` says.**
 7. **Inside an iteration there is no approval for each item.** `product-lead` proposes the order, and the main session opens a worktree for

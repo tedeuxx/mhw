@@ -336,9 +336,9 @@ diff from the merge base is the same. **Never judge it by eye:** hold 2's comman
 `--verdict` last, for the verdict.
 
 - **`VERDICT: CARRIES`, exit 0**: that verdict is the one at B, `closes:` line included. Anything else: B needs its own.
-- **Never carried:** a verdict with an `authorization:` line, and any review of a release candidate, of a merge that
+- **Never carried:** a verdict with an `authorization:` line, a changed base branch, and any review of a release candidate, of a merge that
   publishes or of a diff in `iac/`.
-- **You check**: required checks green and an owed copy artifact at B, the same base branch since A, no publishing merge.
+- **You check**: required checks green and an owed copy artifact at B, no publishing merge.
 
 #### Who executes a held merge
 

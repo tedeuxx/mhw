@@ -333,7 +333,7 @@ describe('orchestration owns the blocks', () => {
   test('shared files bar no parallel slice; the later one merges its base and merges run one at a time', () => {
     // Issue #438 (PRD section 3.2, the owner's answer: maximal parallelism).
     const contract = liveText(ORCHESTRATION);
-    for (const clause of ['Its author resolves each conflict by the intent of both sides, generates generated files again instead of merging them by hand, and runs the tests and CI again; then the review gate rechecks that head.',
+    for (const clause of ['Its author resolves each conflict by the intent of both sides, generates generated files again instead of merging them by hand, and runs the tests and CI again; then the review gate rechecks that head, unless its verdict carries (`github`, *When only the base moved*).',
       'is not merged: raise it as `escalation` says.', 'Files in common never bar parallel work.', 'Never a rebase']) {
       assert.ok(contract.includes(clause), clause);
     }

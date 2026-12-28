@@ -123,10 +123,10 @@ const PARALLEL = [
   [WORKFLOW, 'The loop-mode contract', ['Each pull request has its own `quality-assurance`, in a context of its own, and several may review at once.',
     '**The main session gives the turn to merge, to one pull request at a time**', 'A gate without the turn posts its verdict and does not merge.',
     '**The turn passes on when that pull request has merged, was sent back, or waits for the owner.**', '**After a merge, only the next in line takes in the base**',
-    '**With the turn, an approval already posted at the current head stands** while the base has not moved, whichever instance of the gate posted it. The gate reads that verdict itself', 'then the review gate rechecks that head.', 'Never a rebase']],
+    '**With the turn, an approval already posted at the current head stands** while the base has not moved, whichever instance of the gate posted it. The gate reads that verdict itself', 'then the review gate rechecks that head, unless its verdict carries (`github`, *When only the base moved*).', 'Never a rebase']],
   [HOME, 'One merge at a time', ['The gate merges only with the turn, which the main session gives', '**Anything else, a failed fetch included: do not merge.**',
     'the merge waits for a verdict at the new head.', '**Waiting for the turn is not a hold**, and it changes no verdict.', '**The merge command pins the head, not the base.**']],
-  [GATE, 'A recheck after the base moved', ['the head is new, and so is the verdict.', 'CI, hold 2, and the copy artifact where one is owed.',
+  [GATE, 'A recheck after the base moved', ['the head is new, and so is the verdict, unless the earlier one carries (`github`, *When only the base moved*).', 'CI, hold 2, and the copy artifact where one is owed.',
     '**Keep an earlier line only when nothing that changed touches it**', 'The new verdict is whole: every criterion has its line.']],
   [GATE, 'Rounds, and when to stop', ['A recheck after the base moved is not a round.']],
 ];

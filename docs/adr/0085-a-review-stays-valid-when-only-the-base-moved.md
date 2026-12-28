@@ -47,8 +47,8 @@ green at B. A shallow clone gets no answer.
 base branch then holds the head and every diff against it would be empty.
 
 The script reads the `**Production:**` line of the base branch's `AGENTS.md`. It does not read workflows or deployments, the
-checks, or whether a copy review is owed: the gate reads those. The script does not see that the pull request's base branch
-was changed after the review. The gate checks it.
+checks, or whether a copy review is owed: the gate reads those. A pull request whose base branch was ever changed carries
+nothing: the script reads that from GitHub's list of events, and refuses when it cannot.
 
 ## Consequences
 

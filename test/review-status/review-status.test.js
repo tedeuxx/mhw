@@ -178,6 +178,11 @@ test('a run posts a carried verdict on a slice, and never on the release candida
     return [status && field(status, 'state'), status && field(status, 'description')];
   };
   assert.deepEqual(posted('rc/next', 'loop/1'), ['success', 'APPROVE-AND-MERGE at ' + OLD.slice(0, 12) + ', carried: only the base moved']);
+  const changed = fakeExec({ pr: { ...base, baseRefName: 'rc/next', headRefName: 'loop/1' }, changed: ['docs/x.md'], events: [{ event: 'base_ref_changed' }] });
+  runEvent({ issue: { number: 7, pull_request: {} } }, changed);
+  const held = posts(changed.calls).find((c) => field(c, 'context') === 'review/quality-assurance');
+  assert.equal(held && field(held, 'state'), 'pending');
+  assert.match(String(held && field(held, 'description')), /base branch was changed$/);
   const [state, description] = posted('main', 'rc/next');
   assert.equal(state, 'pending');
   assert.match(String(description), /nor carry: a release candidate carries nothing$/);
@@ -318,7 +323,7 @@ test('evaluate: three statuses on a slice, two on the release candidate (no lens
 
 /**
  * A synthetic gh and git for main(): calls are recorded; the PR view and the fetched head are set here.
- * @param {{ pr?: Record<string, any>, fetched?: string, changed?: string[], lsTree?: number | string, pulls?: unknown[], onFetch?: () => void }} [o]
+ * @param {{ pr?: Record<string, any>, fetched?: string, changed?: string[], lsTree?: number | string, pulls?: unknown[], events?: unknown[], onFetch?: () => void }} [o]
  *   lsTree: what `git ls-tree` prints (a string, exit 0) or its exit code; consumer (prints nothing) by default
  *   onFetch: runs once, inside the first `git fetch`: after the pull request was read, before anything is posted
  *   pulls: what `gh api repos/o/r/commits/<sha>/pulls` returns (a workflow_run with no pull_requests[])
@@ -333,6 +338,7 @@ function fakeExec(o = {}) {
     const ok = (/** @type {string} */ stdout) => ({ code: 0, stdout, stderr: '' });
     if (tool === 'gh' && args[0] === 'pr') return ok(JSON.stringify(pr));
     if (tool === 'gh' && args[0] === 'api' && /^repos\/o\/r\/commits\/[0-9a-f]{40}\/pulls$/.test(args[1])) return ok(JSON.stringify(o.pulls ?? []));
+    if (tool === 'gh' && args[0] === 'api' && args[1].startsWith('repos/o/r/issues/7/events?')) return ok(JSON.stringify(o.events ?? []));
     if (tool === 'gh' && args[0] === 'api') return ok('{}');
     if (tool === 'git' && args[0] === 'fetch') {
       const meanwhile = o.onFetch;
