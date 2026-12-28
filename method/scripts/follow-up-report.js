@@ -70,9 +70,10 @@ const ESTIMATE = /^sp:(\d+)$/;
 const TYPES = Object.freeze(['product', 'loop', 'content']);
 const ARG_NAMES = new Set(['repo', 'since', 'until', 'time-zone', 'slice-branch']);
 const NOT_RECORDED = 'not recorded';
-// A keyword anywhere, and the run of numbers that follows it: "#1", "#1, #2", "#1 and #2". Each alternative
-// starts with its own character, so the pattern does not backtrack.
-const CITATION = /(?<![A-Za-z0-9])(?:refs?|close[sd]?|fix(?:e[sd])?|resolve[sd]?):?((?:[ \t`*_,&]|and|#\d+)*)/gi;
+// A citation anywhere is a keyword, then the run of numbers that follows it: "#1", "#1, #2", "#1 and #2". Each
+// alternative of the run starts with its own character, so it does not backtrack.
+const KEYWORD = /(?<![a-z0-9])(?:refs?|close[sd]?|fix(?:e[sd])?|resolve[sd]?):?/gi;
+const NUMBERS = /(?:[ \t`*_,&]|and|#\d+)*/iy;
 /** The rules that rest on which Issue the pull request cites. */
 const ISSUE_RULES = Object.freeze(['issue-first', 'issue-ready', 'issue-estimated', 'issue-in-sprint', 'build-recorded', 'usage-recorded']);
 const HOUR = 3600000;
@@ -297,7 +298,11 @@ export function gateAtMerge(list, head, merged) {
 
 /** Every Issue number that follows a reference keyword anywhere in a body, without the pull request's own. @param {string} body @param {number} self */
 export function citedIssues(body, self) {
-  const found = new Set([...body.matchAll(CITATION)].flatMap((m) => [...m[1].matchAll(/#(\d+)/g)].map((n) => Number(n[1]))));
+  const runs = [...body.matchAll(KEYWORD)].map((keyword) => {
+    NUMBERS.lastIndex = keyword.index + keyword[0].length;
+    return NUMBERS.exec(body)?.[0] ?? '';
+  });
+  const found = new Set(runs.flatMap((r) => [...r.matchAll(/#(\d+)/g)].map((n) => Number(n[1]))));
   found.delete(self);
   return [...found].sort(ascending);
 }
@@ -402,9 +407,9 @@ function split(usages, list, name, fields) {
       rows.set(key, [...(rows.get(key) || []), row]);
     }
   }
-  if (!rows.size) return NOT_RECORDED;
-  return [...rows.keys()].sort(byCodeUnit).map((key) => ({ [name]: key,
+  const summed = [...rows.keys()].sort(byCodeUnit).map((key) => ({ [name]: key,
     ...Object.fromEntries(fields.map((f) => [f, total(/** @type {Record<string, any>[]} */ (rows.get(key)).map((r) => r[f]))])) }));
+  return summed.length ? summed : NOT_RECORDED;
 }
 
 /**
@@ -559,6 +564,8 @@ export function report(o, run, now) {
       ready: i.labels.includes('ready'), blocked: i.labels.includes('blocked'), estimate: estimate ? Number(estimate[1]) : null };
   };
   const open = tracked.filter((i) => i.open).sort((a, b) => a.number - b.number);
+  // With no active iteration nothing is inside it, an Issue with no milestone included.
+  const inside = new Set(active ? open.filter((i) => i.milestone === active.number) : []);
   const noActive = { state: 'no-active-iteration' };
 
   // Window cost: the events posted in the window, on any Issue. Every comment updated since it began is listed.
@@ -590,8 +597,8 @@ export function report(o, run, now) {
       }),
     },
     backlog: {
-      in_iteration: active ? open.filter((i) => i.milestone === active.number).map(item) : noActive,
-      outside_iteration: open.filter((i) => i.milestone !== active?.number).map(item),
+      in_iteration: active ? [...inside].map(item) : noActive,
+      outside_iteration: open.filter((i) => !inside.has(i)).map(item),
     },
     days: dayRows,
     rules,
@@ -610,8 +617,10 @@ export const USAGE = [
   '                                               [--time-zone=IANA] [--slice-branch=BRANCH]',
   '',
   'Prints one JSON document on stdout: the iterations, the open backlog in and out of the active one, each local',
-  'day\'s counts with the GitHub search that reproduces each but "had ready", which lists its pull requests, the rules followed on the merged slices with each',
-  'departure, and the cost that worklog events record, split by session, model and agent. --time-zone defaults to UTC, --slice-branch to rc/next.',
+  'day\'s counts, the rules followed on the merged slices with each departure and each result that is not readable,',
+  'and the cost that worklog events record, split by session, model and agent. Each day\'s count names the GitHub',
+  'search that reproduces it. The one exception is "had ready", which lists its pull requests instead.',
+  '--time-zone defaults to UTC, --slice-branch to rc/next.',
   'Read-only: it runs gh api with -X GET and writes nothing. No body, comment or Issue title is printed.',
   'Exit codes: 0 printed; 1 a listing reached its limit (nothing printed); 2 a usage error, or a read failed.',
 ].join('\n');

@@ -6,11 +6,14 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
 import { main, clock, cost, stateAt, gateAtMerge, citedIssues, SCHEMA } from '../../method/scripts/follow-up-report.js';
 import { byCodeUnit } from '../../method/scripts/effectiveness-report.js';
+import { validate } from '../helpers/json-schema.js';
 
 const SCRIPT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'method', 'scripts', 'follow-up-report.js');
 const REPO = 'acme/widgets';
+const EVENT_SCHEMA = JSON.parse(fs.readFileSync(path.join(path.dirname(SCRIPT), 'worklog-contract', 'event.schema.json'), 'utf8'));
 const HEAD = 'a'.repeat(40);
 const NOW = new Date('2026-11-05T12:00:00Z');
 const SECRET = 'SENTINEL-TEXT';
@@ -139,6 +142,17 @@ test('with no milestone the iterations and the backlog say so, never an empty it
   assert.deepEqual(d.backlog.in_iteration, { state: 'no-active-iteration' });
   assert.deepEqual(d.backlog.outside_iteration.map((/** @type {any} */ i) => i.number), [1]);
   assert.deepEqual(d.cost.active_iteration, { state: 'no-active-iteration' });
+});
+
+test('with no active iteration, an Issue with no milestone is listed as outside it', () => {
+  const w = world();
+  w.milestones = [milestone(1)];
+  // Milestone 1 holds no ready Issue, so no iteration is active.
+  w.issues = [issue(1, { milestone: { number: 1 } }), issue(2), issue(3)];
+  const d = doc(w);
+  assert.deepEqual(d.iterations.active, { state: 'no-active-iteration' });
+  assert.deepEqual(d.backlog.in_iteration, { state: 'no-active-iteration' });
+  assert.deepEqual(d.backlog.outside_iteration.map((/** @type {any} */ i) => i.number), [1, 2, 3]);
 });
 
 test('the active iteration is the lowest open milestone holding an eligible Issue; no due date is "not set"', () => {
@@ -334,9 +348,33 @@ test('an untrusted comment counts for nothing: no cost, no build event, no verdi
   assert.deepEqual(happened(d, 'gate-approved-head'), ['no-verdict']);
 });
 
+test('an event of the shape a project thread posts is read whole, split by model and agent', () => {
+  // The usage a thread records, as method/skills/worklog states it: held to the contract's own schema.
+  const usage = { usage_provenance: 'native', model: null, effort: 'medium', tokens_input: 1120, tokens_output: 28, credits: null,
+    list_price_usd_estimate: 0.300001,
+    by_model: [{ model: 'claude-haiku-4-5', tokens_input: 10, tokens_output: 3, list_price_usd_estimate: 0.000001 },
+      { model: 'claude-opus-5-5', tokens_input: 1110, tokens_output: 25, list_price_usd_estimate: 0.3 }],
+    by_agent: [{ agent: 'custom', tokens_input: 20 }, { agent: 'main', tokens_input: 1000 }, { agent: 'phw:software-engineer', tokens_input: 100 }] };
+  const event = { schema_version: 1, event_id: 'widgets-1-checkpoint-20261102t103000z', issue: REPO + '#1',
+    timestamp: '2026-11-02T10:30:00Z', event_type: 'checkpoint', stage: 'build', run_id: 'sess-1', attempt_id: 'initial',
+    attribution: { harness: 'Claude Code', runtime_version: '1', plugin: { version: 'unknown', source_revision: 'unknown' },
+      persona: 'orchestrator', provenance: 'declared' },
+    revision: { repository: REPO, branch: 'b', commit: HEAD }, evidence: ['lower bound'], handoff: { state: 'open', to: null }, usage };
+  assert.deepEqual(validate(EVENT_SCHEMA, event), []);
+  const w = world();
+  w.threads[1] = [comment('<!-- worklog-event:v1 -->\n```json\n' + JSON.stringify(event, null, 2) + '\n```')];
+  const c = doc(w).cost.window;
+  assert.deepEqual([c.state, c.sessions_measured, c.tokens_input, c.tokens_output, c.list_price_usd_estimate], ['recorded', 1, 1120, 28, 0.300001]);
+  assert.deepEqual(c.by_model, usage.by_model);
+  assert.deepEqual(c.by_agent, usage.by_agent);
+  assert.deepEqual(c.by_agent_coverage, { tokens_input_in_by_agent: 1120, tokens_input_of_those_sessions: 1120 });
+  assert.deepEqual(c.by_session, [{ session_id: 'sess-1', issue: 1, tokens_input: 1120, tokens_output: 28, list_price_usd_estimate: 0.300001,
+    by_model: usage.by_model, by_agent: usage.by_agent }]);
+});
+
 test('the window cost leaves out what was posted outside the window', () => {
   const w = world();
-  w.threads[1] = [comment(worklog(), '2026-11-01T23:59:59Z'), comment(worklog({ session_id: 'b' }), '2026-11-03T00:00:00Z')];
+  w.threads[1] = [comment(worklog(), '2026-11-01T23:59:59Z'), comment(worklog({ run_id: 'b' }), '2026-11-03T00:00:00Z')];
   assert.equal(doc(w).cost.window.events, 0);
 });
 
