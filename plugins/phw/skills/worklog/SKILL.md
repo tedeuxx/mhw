@@ -76,15 +76,20 @@ value is the thread's session id and the event's `run_id`. **Read only that sess
 
 1. **The totals.** Call `list_events` with that id, `kinds` `["result"]` and `limit` 100. The filter runs after a page is read, so a page may
    hold none: while there is none and `has_more` is true, call again with `before_id` set to `first_id`. Take the newest `result` event, and
-   from its `result.internal_anthropic_catchall` copy `modelUsage` and `total_cost_usd`. **Never copy its `result`, which is reply text.**
+   from its `result.internal_anthropic_catchall` copy `total_cost_usd` and, for each model of `modelUsage`, only `inputTokens`, `outputTokens`,
+   `cacheCreationInputTokens`, `cacheReadInputTokens` and `costUSD`. **Never copy its `result`, which is reply text.**
 2. **The agents**, only where the project publishes cost (below). Read the `assistant` events older than that one, the same way. Write one row
    for each: its `message.id`, the three input counts of `message.usage`, and as `agent` `main` when `parent_tool_use_id` is null, or else its
    `subagent_type`. A message comes as several events: the block counts each id once. Rows left unread make `by_agent` partial.
+   **`by_agent` is optional, and each page you read costs context**: the events carry the conversation, and a dozen can take thousands of
+   tokens. In a long thread, leave `messages` empty, which gives no `by_agent`, or stop early and keep it partial. Do not spend much to measure
+   what was spent.
 
 Write what you copied, numbers and identifiers only, with the `Write` tool, in the session scratchpad, as `worklog-thread.json`:
 
 ```
-{"modelUsage": <copied whole>, "total_cost_usd": <copied>,
+{"modelUsage": {"<model>": {"inputTokens": 0, "outputTokens": 0, "cacheCreationInputTokens": 0, "cacheReadInputTokens": 0, "costUSD": 0}},
+ "total_cost_usd": <copied>,
  "messages": [{"id": "<message id>", "agent": "<name>", "input_tokens": 0, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 0}]}
 ```
 

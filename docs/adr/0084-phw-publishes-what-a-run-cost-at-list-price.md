@@ -17,7 +17,7 @@ installs phw.
 - phw is a proof of a thesis. The owner: «eu entendo o phw como uma prova de tese então faz mais sentido deixarmos tudo público das nossas
   métricas de avaliação de eficácia da configuração de harness».
 - A number is published only as what it is.
-- Another developer installs phw without publishing anything he did not choose.
+- Another developer installs phw without publishing anything they did not choose.
 
 ## Considered options
 
@@ -48,6 +48,7 @@ installs phw.
 - Bad: the record stops at the last finished turn, so every figure from a thread is a lower bound.
 - Bad: the record is the vendor's undocumented data and can change.
 - Bad: a published figure cannot be taken back.
+- Bad: `by_agent` is expensive to read, because the events carry the conversation, so it will often be missing or partial.
 
 ## Links
 

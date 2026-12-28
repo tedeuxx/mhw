@@ -363,6 +363,12 @@ test('a thread: two models, suffix merged, sums by model and by agent, other age
   assert.deepEqual(validate(SCHEMA, withUsage(usage)), []);
 });
 
+test('a thread: the other keys of a model entry are ignored', { skip: NEED }, () => {
+  const extra = { costBasis: 'list', contextWindow: 200000, maxOutputTokens: 64000, webSearchRequests: 3 };
+  const modelUsage = Object.fromEntries(Object.entries(RECORD.modelUsage).map(([k, v]) => [k, { ...v, ...extra }]));
+  assert.deepEqual(threadUsage({ ...RECORD, modelUsage }, OPT_IN + '\n'), threadUsage(RECORD, OPT_IN + '\n'));
+});
+
 test('a thread: with no opt-in line the record holds tokens only', { skip: NEED }, () => {
   for (const brief of [null, '# brief\n', 'see `' + OPT_IN + '` in the skill\n', OPT_IN + ' not yet\n']) {
     const usage = threadUsage(RECORD, brief);
