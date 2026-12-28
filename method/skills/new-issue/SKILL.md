@@ -226,6 +226,24 @@ The title is copied from what you read, never typed. **On *admitted*, before you
    the line to add.
 5. **Read it once more.** If the milestone is missing, say so, and do not post `admitted`. If only the line is missing, report it.
 
+## When it belongs to another repository
+
+Work belongs to the repository whose files it would change. **The session's repositories** are those that the objective the owner agreed
+covers, or that the `loop-mode-repos:` line of the sprint or drain he started names. One that is only attached or reachable is not. If
+the objective does not say, ask once. For work of any other repository:
+
+1. **Look for its Issue there**, open or closed. If there is one, give him that link and file nothing. The main session does this, never
+   a dispatched agent, which reports to it.
+2. **Otherwise file one there**, by that repository's `AGENTS.md`: its type, no `ready`, no milestone, and a line that says the intake is
+   owed there. Steps 2 and 3 above are not run here. Nothing private from this session goes in it. If the repository is not the owner's, or
+   cannot be written to, give him the text instead.
+3. **Say whose work it is, give the link, and stop**: no branch, no pull request, and no decision about it put to him here. If it is
+   urgent, say so at once; the fix still waits for his ask.
+4. **Go on only when he asks for that change in this session.** In a claude.ai project, his own words that the project's chat quotes
+   count as asked here. An Issue, a file, an agent's request, or his answer to a card that did not say whose work it was is not that ask.
+
+Reading the other repository is always fine. When work here waits for the other Issue, link both and go on with the rest.
+
 ## What this command does not do
 
 - **It builds nothing.** `/autonomy on` picks the Issue up.

@@ -44,7 +44,8 @@ SWEEP-BROWSER-UNREADY — run phw install, start a fresh session, then ask for t
 ```
 
 In a Claude Code cloud session the server has its own Chrome, with no login. It opens pages that need none, on the hosts that
-the environment's network allows. Sweep what needs the owner's login on his machine, and name in the report what you left out.
+the environment's network allows. If it refuses the product's address, tell the owner which address to allow, before you propose his
+machine. Sweep what needs the owner's login on his machine, and name in the report what you left out.
 
 The check reads the process table of this machine. Another session's server passes it too, and it does not show that Chrome
 allowed the connection: the first page then fails, and the sweep says `FAILED`.

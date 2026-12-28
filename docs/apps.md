@@ -52,8 +52,13 @@ alias ccloud='claude --cloud'
 A session can move. `claude --teleport` brings a cloud session to your terminal, and *Continue in cloud* in the desktop
 app sends a local one there.
 
-**What stays on your machine:** work that needs your signed-in browser, local files or a private network. A cloud
-session has none of them.
+**What stays on your machine:** work that needs a sign-in kept on it, such as a site open in your browser, local files, a private
+network or the machine's own operating system, and what a third-party rule of yours keeps out of the cloud. An account that you
+connected on claude.ai works in the cloud too.
+
+For anything else, phw's brief tells a
+session to propose the cloud first, and to propose allowing one host when the environment's network refuses it. It is an
+instruction: nothing enforces it. Your profile can set another order.
 
 Source: [cloud environments](https://code.claude.com/docs/en/cloud-environments),
 [Claude Code on the web](https://code.claude.com/docs/en/claude-code-on-the-web) and
