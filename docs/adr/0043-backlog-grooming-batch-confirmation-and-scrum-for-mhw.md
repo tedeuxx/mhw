@@ -1,6 +1,6 @@
 # ADR-0043: Backlog grooming closes and rewrites the owner's Issues on one batch confirmation, and mhw runs scrum
 
-- **Status:** ~~proposed~~ accepted (2026-11-20; the owner's ratification, «Ratificar», recorded on
+- **Status:** ~~proposed~~ accepted; amended 2026-12-28: the scrum sprint gets a due date (ADR-0087). (2026-11-20; the owner's ratification, «Ratificar», recorded on
   [Issue #522](https://github.com/tedeuxx/mhw/issues/522#issuecomment-7050932440))
 - **Date:** 2026-11-20
 - **Deciders:** the owner (the request for the command, and the switch to `scrum`); written by the
@@ -131,6 +131,12 @@ record.
 - `scrum` adds rites and a planning activation per sprint to this repository.
 - The first run cannot use the installed command, which installs only after the release candidate and a
   fresh session; it runs from the branch source, and that run is the probe.
+
+## Amendment 2026-12-28 (#859): the sprint has a date
+
+Accepted on 2026-12-29 with ADR-0087. The `scrum` sprint of decision 2 gets a due date, seven days after its planning by
+default, and ends on it or when no item in it can be worked, whichever comes first
+([ADR-0087](0087-a-scrum-sprint-runs-week-by-week.md)).
 
 ## Links
 

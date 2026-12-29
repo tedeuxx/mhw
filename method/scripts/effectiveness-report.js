@@ -36,9 +36,12 @@
 //                          event timeline, which is not read. Unknown, never a false 0.
 //   owner authorizations   `authorization: <URL>` lines at column 0 of the gate rounds; only a URL to a
 //                          comment on this repository's Issues or PRs is kept, any other is counted.
-//   usage                  the worklog skill's events (<!-- worklog-event:v1 --> and a json fence) on the
+//   usage                  list_price_usd_estimate is list price, not money spent, summed over the estimate_records
+//                          records that carry it. From the worklog skill's events (<!-- worklog-event:v1 --> and a json fence) on the
 //                          Issues a PR references, from trusted authors, summed; coverage is complete, partial
 //                          or none, never a silent 0.
+// .github/scripts/review-status.js imports its readers (references, comments, worklog events) for review/issue.
+//
 // Which Issues a PR references: the github skill's anchored selector (Refs, closes, fixes or
 // resolves #N at a line start, leading backtick, * or _ allowed). An Issue linked to a PR by hand on the forge is
 // not seen.
@@ -111,7 +114,7 @@ const seconds = (t) => Math.floor(Date.parse(t) / 1000);
 /** Hours rounded to two decimals, as the skill's reader rounds them. @param {number} s */
 const hours = (s) => jqRound(s / 36) / 100;
 /** Code-unit order, so the output never depends on a locale. @param {string} a @param {string} b */
-const byCodeUnit = (a, b) => (a < b ? -1 : Number(a > b));
+export const byCodeUnit = (a, b) => (a < b ? -1 : Number(a > b));
 /** @param {string} l */
 const noCR = (l) => (l.endsWith('\r') ? l.slice(0, -1) : l);
 
@@ -161,6 +164,28 @@ export function gateLiteral(header) {
 export function lensState(header) {
   if (!LENS_HEADER.test(header[0] ?? '') || !COMMIT_LINE.test(header[1] ?? '')) return 'MALFORMED';
   return header[2] === LENS_CLOSED ? 'CLOSED' : 'OPEN';
+}
+
+/**
+ * What the newest trusted gate verdict before the merge says of the merged head: null when it approves it,
+ * 'not-readable' when it leaves the merge to the owner (who merged cannot be read) or approves an earlier head, else what happened.
+ * @param {{ body: any, createdAt: string, authorAssociation: any }[]} list @param {string} head @param {number} merged
+ */
+export function gateAtMerge(list, head, merged) {
+  const verdicts = list.filter((c) => trusted(c) && typeof c.body === 'string' && c.body.startsWith(GATE_ENVELOPE)
+    && Date.parse(c.createdAt) <= merged);
+  const newest = verdicts.at(-1);
+  if (!newest) return 'no-verdict';
+  const header = newest.body.split('\n').slice(0, 3).map((/** @type {string} */ l) => l.replace(/\r$/, ''));
+  const literal = gateLiteral(header);
+  if (literal === 'MALFORMED' || literal === 'OTHER') return 'malformed-verdict';
+  if (header[2] !== 'head: ' + head) {
+    // It may have counted at the merged head because only the base moved, which takes the clone's history to tell.
+    return literal === 'APPROVE-AND-MERGE' ? 'not-readable' : 'verdict-for-another-head';
+  }
+  if (literal === 'APPROVE-AND-MERGE') return null;
+  if (literal === 'APPROVE-PENDING-HUMAN' || literal === 'APPROVE-EXECUTOR-BLOCKED') return 'not-readable';
+  return literal === 'REQUEST-CHANGES' ? 'request-changes' : 'retired-verdict';
 }
 
 /**
@@ -238,11 +263,11 @@ export function referencedIssues(body, self) {
 const count = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null);
 
 /**
- * The worklog usage records on one Issue's comments, from trusted authors.
+ * The whole worklog events on one Issue's comments, from trusted authors.
  * @param {unknown[]} comments
  * @returns {Record<string, any>[]}
  */
-export function usageRecords(comments) {
+export function worklogEvents(comments) {
   const re = /<!-- worklog-event:v1 -->\s*`{3}json\s*(\{[\s\S]*?\})\s*`{3}/g;
   /** @type {Record<string, any>[]} */
   const out = [];
@@ -255,10 +280,19 @@ export function usageRecords(comments) {
       } catch {
         continue;
       }
-      if (isDict(event) && isDict(event.usage)) out.push(event.usage);
+      if (isDict(event)) out.push(event);
     }
   }
   return out;
+}
+
+/**
+ * The worklog usage records on one Issue's comments, from trusted authors.
+ * @param {unknown[]} comments
+ * @returns {Record<string, any>[]}
+ */
+export function usageRecords(comments) {
+  return worklogEvents(comments).map((e) => e.usage).filter(isDict);
 }
 
 /**
@@ -277,12 +311,16 @@ export function usageSum(perIssue) {
   let coverage = 'complete';
   if (records.length === 0) coverage = 'none';
   else if (perIssue.some((r) => !r || r.length === 0) || native.length !== records.length) coverage = 'partial';
+  const usd = sum('list_price_usd_estimate');
   return {
     records: records.length,
     native: native.length,
     tokens_input: sum('tokens_input'),
     tokens_output: sum('tokens_output'),
     credits: sum('credits'),
+    // List price, not money spent; rounded so that adding fractions of a dollar leaves no binary tail.
+    list_price_usd_estimate: usd === null ? null : Math.round(usd * 1e6) / 1e6,
+    estimate_records: records.filter((u) => count(u.list_price_usd_estimate) !== null).length,
     coverage,
   };
 }
@@ -353,7 +391,7 @@ function call(run, tool, args) {
   return r.stdout;
 }
 /** One read. @param {Runner} run @param {string} endpoint @param {string[]} [fields] @returns {any} */
-function get(run, endpoint, fields = []) {
+export function get(run, endpoint, fields = []) {
   const text = call(run, 'gh', ['api', endpoint, '-X', 'GET', ...fields.flatMap((f) => ['-f', f])]);
   try {
     return JSON.parse(text);
@@ -363,7 +401,7 @@ function get(run, endpoint, fields = []) {
 }
 
 /** Every entry of a listing, or an error, never a part. @param {Runner} run @param {string} endpoint @param {string[]} [fields] */
-function pages(run, endpoint, fields = []) {
+export function pages(run, endpoint, fields = []) {
   /** @type {Record<string, any>[]} */
   const all = [];
   for (let page = 1; ; page++) {
@@ -376,7 +414,7 @@ function pages(run, endpoint, fields = []) {
 }
 
 /** The comments of an Issue or a PR. @param {Options} o @param {Runner} run @param {number} n */
-const comments = (o, run, n) => pages(run, 'repos/' + o.repo + '/issues/' + n + '/comments')
+export const comments = (o, run, n) => pages(run, 'repos/' + o.repo + '/issues/' + n + '/comments')
   .map((c) => ({ body: c.body, createdAt: c.created_at, authorAssociation: c.author_association }));
 
 /** The history of REF: its commit, and the reverts in it. @param {Options} o @param {Runner} run */

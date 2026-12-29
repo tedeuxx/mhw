@@ -323,7 +323,7 @@ describe('orchestration owns the blocks', () => {
   test('the loop-mode contract keeps every untouchable', () => {
     const section = orchestrationSection('The loop-mode contract');
     for (const clause of ['**A mode never touches** the permission floor, the gate and its lenses, verdicts tied to a head, who opens work, the readiness bar (`sp:N` in both modes), the type labels, or the existence of the milestone.',
-      '`content` is never in the pool', '**In `scrum`, the exhausted sprint triggers the rites.**', '**Read it before any pool query, and never infer it from a result**',
+      '`content` is never in the pool', "**In `scrum`, the sprint's end triggers the rites**", '**Read it before any pool query, and never infer it from a result**',
       'Development and review run in parallel; merges run one at a time.', 'The later pull request merges its base, keeps both sides and re-runs every gate before it merges.', '`docs/loop-mode.md`', 'this contract wins',
       'One Issue, one git worktree, one pull request; no count bounds development.', 'only the next in line takes in the base',
       'Remove the worktree after its merge.', '**Nothing enters a running iteration by itself**']) {
@@ -333,7 +333,7 @@ describe('orchestration owns the blocks', () => {
   test('shared files bar no parallel slice; the later one merges its base and merges run one at a time', () => {
     // Issue #438 (PRD section 3.2, the owner's answer: maximal parallelism).
     const contract = liveText(ORCHESTRATION);
-    for (const clause of ['Its author resolves each conflict by the intent of both sides, generates generated files again instead of merging them by hand, and runs the tests and CI again; then the review gate rechecks that head.',
+    for (const clause of ['Its author resolves each conflict by the intent of both sides, generates generated files again instead of merging them by hand, and runs the tests and CI again; then the review gate rechecks that head, unless its verdict carries (`github`, *When only the base moved*).',
       'is not merged: raise it as `escalation` says.', 'Files in common never bar parallel work.', 'Never a rebase']) {
       assert.ok(contract.includes(clause), clause);
     }

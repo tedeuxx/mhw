@@ -12,7 +12,9 @@ The owner's first rule (2026-10-05, Issue #60): *"os agentes mergeiam no rc/next
 - **A slice** is a pull request into the integration branch `rc/next`. Agents merge it on their own
   once the review gate passes: every required check green, the independent lens the change needs
   posted, and the gate's verdict at the PR's current head. No repeated owner approval is needed for
-  this.
+  this. *(2026-12-28, #818: a verdict and a lens marker from an earlier head also count when only the base moved, by the
+  `github` skill, *When only the base moved*, and [ADR-0085](../docs/adr/0085-a-review-stays-valid-when-only-the-base-moved.md),
+  in force once a release carries it to `main`.)*
 - **The release candidate** is the pull request `rc/next` → `main`. ~~It waits for the owner: no agent
   merges it without his explicit go.~~ *(Struck 2026-12-19, #699: PRD revision 5, decisions 2, 3, 6 and
   7.)* `quality-assurance` merges it too. **It decides a high-risk one too** (the owner's decision of 2026-12-26,
@@ -116,7 +118,7 @@ pending; a pause for questions publishes nothing.
    **The three review statuses** are posted on the PR's current head by
    `.github/workflows/review-status.yml`, which runs `.github/scripts/review-status.js`: `review/route`
    (a slice from its own branch into `rc/next`; into `main` only from `rc/next`; never from another
-   repository), `review/quality-assurance` and, on `rc/next`, `review/harness-engineer`. They read the
+   repository), `review/quality-assurance` and, on `rc/next`, `review/harness-engineer`. The last two read the
    review gate from the PR's comments. Only a strict header at the very top of a comment counts: the
    **first four lines** of the gate's verdict, the **first three lines** of the lens marker. Lines are
    compared whole, and nothing below the header is read, so text in a fence, a blockquote or the prose
@@ -124,8 +126,9 @@ pending; a pause for questions publishes nothing.
    wins, so a later `REQUEST-CHANGES`, a later open lens or a later malformed header turns the status
    red. `quality-assurance` must open its comment with these four lines, the method's required verdict
    shape. Line 2 is `APPROVE-AND-MERGE`, the one clearance literal; any other literal refuses, and the
-   boundary literal retired at #134 is refused by name (a verdict is head-scoped, so a merge always
-   needs a fresh one). The verdict's whole shape, with what follows line 4, is in the `quality-gate` skill,
+   boundary literal retired at #134 is refused by name ~~(a verdict is head-scoped, so a merge always
+   needs a fresh one)~~ *(struck 2026-12-28, #818: a verdict also counts at a later head when only the base moved;
+   `quality-assurance`'s with no `authorization:` line, never on the release candidate or on a diff in `iac/`)*. The verdict's whole shape, with what follows line 4, is in the `quality-gate` skill,
    *The verdict*. Line 4 is `owner-check: none` or `owner-check:` followed by the one live act the
    owner should do after the merge; a verdict without it is malformed and refuses. Anything may follow
    line 4.
@@ -136,6 +139,17 @@ pending; a pause for questions publishes nothing.
    head: <the full 40-character head SHA>
    owner-check: none
    ```
+
+   **`review/issue`** (#852, ADR-0086) is posted by the same script, on a pull request into `rc/next`
+   only. It is success when one Issue the pull request references (the selector of the `github` skill) is an
+   open Issue of this repository, carries `ready`, and holds a trusted `worklog-event:v1` for that Issue,
+   stage `build`, of type `checkpoint`, `handoff` or `outcome`, whose `evidence` has the pull request's whole
+   URL. `usage` is never read. When no Issue qualifies, it is `failure` if the body references none, or each
+   number it references is closed, a pull request or in another repository; otherwise it is `pending`: a label
+   or the event is missing, or something cannot be read. No ruleset lists it, so nothing requires it and nothing
+   pins it to the GitHub Actions app. Whoever builds posts that checkpoint once the pull request is open. A label added or removed, a close, a reopen and a comment on the
+   Issue post this status again on the open pull requests that reference it. It proves that someone with write
+   access labelled the Issue and posted such an event, not who did the work or that the event is true.
 
    When the diff from the merge base touches a harness path, `harness-engineer` must also open a
    comment with these three lines. Which paths are harness paths is the gate's hold 2 class for the
@@ -184,6 +198,10 @@ pending; a pause for questions publishes nothing.
    double quote counts as a harness path. The release candidate gets no `review/harness-engineer`: the
    removed command did not gate it either.
 
+   *(2026-12-28, #818.)* There is one more way, for the marker and the only one for the verdict: the earlier commit is on
+   the head's own line, everything after it is a merge of `rc/next`, each side has one merge base, and the raw diff from it
+   is the same at every commit between them. `method/scripts/hold-2.mjs` decides it, and the status imports it.
+
    **When the workflow runs, and which copy.** ~~It runs on `pull_request_target` (a push, an edit, a
    reopen) from the **base** branch's copy and on `issue_comment` from the **default** branch's copy
    (`main`), so a PR can never change the evaluator that judges it; nothing from the PR is checked
@@ -191,20 +209,21 @@ pending; a pause for questions publishes nothing.
    status until the next run: head-scoped by construction. Consequence: comment events act only once
    the workflow is on `main`, and push events only once it is on the base.~~ *(Struck 2026-12-20, #720:
    every `pull_request_target` run ended in `startup_failure`, cause not read; ADR-0045's amendment of
-   that date.)* It runs on `workflow_run`, when the `tests` run of a pull request completes (a push, an
-   opening, a reopen) or its `pr-edited` run completes (an edit, a retarget of the base above all:
-   `pr-edited.yml` runs no test and exists only to start this one), and on `issue_comment`, both from the **default** branch's copy (`main`), so a
-   PR can never change the evaluator that judges it; nothing from the PR is checked out or run. A
-   `workflow_run` posts only while the run's commit is still the PR's head, and only for a PR from this
-   repository; otherwise it posts nothing. A status is posted on the head the forge reports at run
-   time, so a moved head has no status until the next run: head-scoped by construction. A retarget keeps
-   the head, so its old status stands until the `pr-edited` run completes and the route is judged
-   against the new base. Consequence:
-   both events act only once the workflow is on `main`, so a push refreshes the statuses only after
-   the release that carries this trigger. Until then, after a verdict
-   is posted, re-run the newest `review-status` run for the head (`gh run rerun ID`), or run the
-   evaluator's dry run from a checkout, which prints the same decisions and posts nothing:
-   `node .github/scripts/review-status.js --pr N --dry-run`.
+   that date.)* It runs on three triggers, each from the **default** branch's copy (`main`), so a PR can never
+   change the evaluator that judges it; nothing from the PR is checked out or run. The triggers are
+   `workflow_run`, when the `tests` run of a pull request completes (a push, an opening, a reopen) or its
+   `pr-edited` run completes (an edit, a retarget of the base above all: `pr-edited.yml` runs no test and
+   exists only to start this one); `issue_comment`, a comment on a pull request or on an Issue; and `issues`,
+   a label added or removed, a close or a reopen. Every run judges the pull request's current head, also a
+   `workflow_run` of an older one, and a `workflow_run` posts only for a PR from this repository. A status is
+   posted on the head the forge reports at run time, so a moved head has no status until the next run:
+   head-scoped by construction. A retarget keeps the head, so its old status stands until the `pr-edited` run
+   completes and the route is judged against the new base. Consequence: a new trigger or a change to the
+   evaluator acts only once a release carries it to `main`. Until then `review/issue`, the `issues` trigger and
+   the reading of a comment on an Issue do not act; `node .github/scripts/review-status.js --pr N --dry-run`,
+   from a checkout that holds the change, prints every status and posts nothing. When a review status is
+   missing although its comment is there, re-run the newest `review-status` run for the head
+   (`gh run rerun ID`).
 
    **Trust: who can make a status green.** "Trusted author" means `OWNER`, `MEMBER` or `COLLABORATOR`,
    that is anyone with write access; every persona posts through the owner's account, so authorship by
@@ -266,7 +285,10 @@ docker (`CONTAINER_RUNTIME`).
    The merge is a real merge commit and changes no file, because `main` holds only what `rc/next` sent it.
    (The first one also brings the version lines the old workflow pushed to `main`.)
    `prepare` counts from `origin/main`'s version, commits `.bumpversion.toml`, `package.json` and `npm-shrinkwrap.json`, prints
-   the tag the release will get, and makes no tag. Push, and open a PR into `rc/next` labelled
+   the tag the release will get, and makes no tag. Its commit names no Issue: add a
+   `Refs #N` line for the release's `ready` Issue to it (`git commit --amend`), because the plugin's push hook, once a release
+   carries it, refuses the push unless another commit names a `ready` Issue. Then push, and open a PR into `rc/next` that
+   references the same Issue, labelled
    `semver:patch` (its own label; it does not raise the candidate's). `package.json` is a harness path in a method
    repository, so the slice needs the `harness-engineer` marker as well as the gate's verdict.
 

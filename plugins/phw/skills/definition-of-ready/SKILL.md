@@ -47,7 +47,8 @@ description; do not add estimation rounds. How to estimate is `planning-poker`.
 ## This loop's list
 
 **`ready` says that the description is closed on the item's lane.** An item without it is not built. Who acts at each step, and what records it, is
-in `workflow`. The list:
+in `workflow`. A slice whose Issue lacks the label fails *Traceability* (`definition-of-done`). Where the repository posts `review/issue`,
+that status reads the label, not this list:
 
 - **A clear statement of what is added or changed.** Not "improve X".
 - **Acceptance criteria**, each stated as an artifact one can observe or a check that passes.
@@ -57,6 +58,7 @@ in `workflow`. The list:
 - **On a `loop` Issue, a `native:` line**: the native feature of the agent harness that covers the need, with its source and its evidence level, or why
   none does. `new-issue` says how to write it.
 
-**Nothing enforces this list.** No hook stops a build. `/autonomy on` refuses to enter while an item of the iteration has no `ready` or no `sp:N`, and
-`workflow`'s end-of-turn checks report an Issue closed with an unmet `invocable:` line: both are steps a session follows. Whether the description is
+**Nothing enforces this list.** No hook stops a build. With phw's plugin, in a repository that its `docs/loop-mode.md` names on
+`loop-mode-repos:`, a push whose commits name no open `ready` Issue is stopped: that checks the label, never the list. In `scrum`, `/autonomy on` has the agents estimate first, then skips an
+item with no `ready` or still no `sp:N`; in `kanban` it refuses to enter while one is in the iteration, and `workflow`'s end-of-turn checks report an Issue closed with an unmet `invocable:` line: both are steps a session follows. Whether the description is
 really closed, whether the criteria can be observed and whether the seam was read are checked by nobody, so say that you checked them.

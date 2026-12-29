@@ -96,7 +96,7 @@ const RULES = {
     '**A meeting never changes** a criterion, a verdict, a hold, the `ready` label, the order of work or what the sprint contains.', 'A criterion not met is rework on the same pull request, not an impediment.'],
   'The parallelism plan': ['**`scrum-master` assesses it when a sprint or a drain starts, and again when an item merges or stops.**', '**It then presses the leads to agree a plan, in a meeting**',
     "It is the leads' plan: `product-lead` keeps the order of work, and rules 5 and 6 of `workflow`, *The loop-mode contract*, apply unchanged."],
-  'The closing rites': ['**In `scrum`, the sprint ends when the work that a drain took at its start is exhausted.**', '1. `sprint-review`', '3. `sprint-retrospective`', '4. `sprint-planning`',
+  'The closing rites': ['**In `scrum`, they run when the sprint ends**', '1. `sprint-review`', '3. `sprint-retrospective`', '4. `sprint-planning`',
     '**The main session runs each rite; `scrum-master` names the one that is owed.** Nothing starts them.', 'In `kanban` none runs at a boundary.'],
   'What it watches': ['a closing rite that is owed', 'an eligible Issue nobody started', 'the main session doing work it should have dispatched',
     '**A planned date is never a reason to wait, and finishing early is never a reason to cut a criterion.**', "Which item comes next stays `product-lead`'s."],

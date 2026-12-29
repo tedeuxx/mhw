@@ -1,7 +1,7 @@
 ---
 # managed-by: personal-multi-harness-workstation-configuration; source: method/skills/sprint-coordination/SKILL.md; plugin phw; do not edit, re-run the installer
 name: "sprint-coordination"
-description: "Keep a sprint moving: what can run in parallel and the plan the leads agree, what to watch for, the closing rites and their order, and the process record. Use when a sprint or a drain starts, when an item merges or stops, and when the sprint's work is exhausted. Not for the order of the work (see work-selection)."
+description: "Keep a sprint moving: what can run in parallel and the plan the leads agree, what to watch for, the closing rites and their order, and the process record. Use when a sprint or a drain starts, when an item merges or stops, and when the sprint ends. Not for the order of the work (see work-selection)."
 user-invocable: false
 metadata:
   purpose: "give `scrum-master` one procedure for looking at a sprint, so that work that could run is never left waiting unseen"
@@ -29,7 +29,7 @@ For each of these it names what must happen and whose act it is:
 
 - a closing rite that is owed and did not run, or ran out of order (*The closing rites*, below);
 - an eligible Issue nobody started, or a branch or pull request that stopped;
-- a pull request with no gate verdict at its current head;
+- a pull request with no gate verdict that counts at its current head (`github`, *When only the base moved*);
 - an Issue whose work merged and which is still open, or one still `blocked` after its cause is gone;
 - eligible `loop` items left behind;
 - the main session doing work it should have dispatched.
@@ -37,10 +37,31 @@ For each of these it names what must happen and whose act it is:
 **A planned date is never a reason to wait, and finishing early is never a reason to cut a criterion.** Which item
 comes next stays `product-lead`'s. A defect in the machinery goes to `harness-engineer`.
 
+## The end of the sprint
+
+**In `scrum`, the sprint ends when no item in it can be worked, or on its due date, whichever comes first.** An item cannot be worked when
+it is `blocked`, when the drain skips it (`autonomy`, *Preflight*), or when nothing in the session's reach moves it. A `blocked` item does not
+hold the sprint open. **One whose pull request holds a verdict for the owner is not such an item**, whatever its labels: the sprint waits for
+him, until its date. **From the date on, nothing new starts.** A sprint that runs out earlier ends then: nothing waits for the date. **A
+failed read ends nothing.**
+
+At the end, the main session does this, in every repository of the record, in this order:
+
+1. **Note the milestone's number and title before any item leaves it.** With no eligible item left, it is no longer found as the active one,
+   and each rite needs the title.
+2. **Finish the work in flight**: an open pull request, or a build under way. A pull request that waits for the owner is not in flight: it
+   stays open and held, and its item leaves with the others.
+3. **Return every other open item to the pool**, one call each:
+   `gh api repos/<owner>/<repo>/issues/<n> -X PATCH -F milestone=null`. Its labels stay, `blocked` and `ready` included. Name each one to the
+   owner, and add the line `Returned to the pool <YYYY-MM-DD>: #<n> #<n>` to the milestone's description, before `## Rites ran`
+   (`github-milestones`, *Update a description*).
+4. **Run the closing rites at once.** The next planning follows them, without waiting for a date.
+
+**Nothing fires the date or the rites by itself.**
+
 ## The closing rites
 
-**In `scrum`, the sprint ends when the work that a drain took at its start is exhausted.** The drain works that set, not what arrived later:
-`autonomy` holds it. The rites then run, in this order:
+**In `scrum`, they run when the sprint ends**, in this order:
 
 1. `sprint-review`: `product-lead` sweeps the running product.
 2. The project's own audience review, where the project carries a content lane.

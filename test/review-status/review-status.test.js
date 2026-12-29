@@ -156,6 +156,38 @@ test('the harness-engineer status: CLOSED at this head, OPEN, absent, malformed'
   }
 });
 
+test('a verdict at an earlier commit is success only when the history says that only the base moved (#818)', () => {
+  /** @type {string[]} */
+  const asked = [];
+  const carries = { ...history(), baseOnly: (/** @type {string} */ commit) => { asked.push(commit); return null; } };
+  assert.equal(r.gateDecision([gate({ head: OLD })], HEAD, carries), 'APPROVE-AND-MERGE at ' + OLD.slice(0, 12) + ', carried: only the base moved');
+  assert.deepEqual(asked, [OLD]);
+  refuses(() => r.gateDecision([gate({ head: OLD })], HEAD, { ...history(), baseOnly: () => 'the diff touches iac/' }), 'pending',
+    /does not name the current head, nor carry: the diff touches iac/);
+  refuses(() => r.gateDecision([gate({ head: OLD, literal: 'APPROVE-PENDING-HUMAN' })], HEAD, carries), 'pending', /only APPROVE-AND-MERGE carries/);
+  refuses(() => r.gateDecision([gate({ head: OLD })], HEAD, history()), 'pending', /the history is not read/);
+});
+
+test('a run posts a carried verdict on a slice, and never on the release candidate (#818)', () => {
+  const base = { headRefOid: HEAD, isCrossRepository: false, state: 'OPEN', comments: [gate({ head: OLD })] };
+  /** @param {string} baseRefName @param {string} headRefName */
+  const posted = (baseRefName, headRefName) => {
+    const fake = fakeExec({ pr: { ...base, baseRefName, headRefName }, changed: ['docs/x.md'] });
+    runEvent({ issue: { number: 7, pull_request: {} } }, fake);
+    const status = posts(fake.calls).find((c) => field(c, 'context') === 'review/quality-assurance');
+    return [status && field(status, 'state'), status && field(status, 'description')];
+  };
+  assert.deepEqual(posted('rc/next', 'loop/1'), ['success', 'APPROVE-AND-MERGE at ' + OLD.slice(0, 12) + ', carried: only the base moved']);
+  const changed = fakeExec({ pr: { ...base, baseRefName: 'rc/next', headRefName: 'loop/1' }, changed: ['docs/x.md'], events: [{ event: 'base_ref_changed' }] });
+  runEvent({ issue: { number: 7, pull_request: {} } }, changed);
+  const held = posts(changed.calls).find((c) => field(c, 'context') === 'review/quality-assurance');
+  assert.equal(held && field(held, 'state'), 'pending');
+  assert.match(String(held && field(held, 'description')), /base branch was changed$/);
+  const [state, description] = posted('main', 'rc/next');
+  assert.equal(state, 'pending');
+  assert.match(String(description), /nor carry: a release candidate carries nothing$/);
+});
+
 test('carry-forward: a CLOSED lens at an earlier commit is success only when (a), (b) and (c) hold', () => {
   const paths = ['.github/workflows/x.yml'];
   const old = [lens({ commit: OLD })];
@@ -291,7 +323,7 @@ test('evaluate: three statuses on a slice, two on the release candidate (no lens
 
 /**
  * A synthetic gh and git for main(): calls are recorded; the PR view and the fetched head are set here.
- * @param {{ pr?: Record<string, any>, fetched?: string, changed?: string[], lsTree?: number | string, pulls?: unknown[], onFetch?: () => void }} [o]
+ * @param {{ pr?: Record<string, any>, fetched?: string, changed?: string[], lsTree?: number | string, pulls?: unknown[], events?: unknown[], onFetch?: () => void }} [o]
  *   lsTree: what `git ls-tree` prints (a string, exit 0) or its exit code; consumer (prints nothing) by default
  *   onFetch: runs once, inside the first `git fetch`: after the pull request was read, before anything is posted
  *   pulls: what `gh api repos/o/r/commits/<sha>/pulls` returns (a workflow_run with no pull_requests[])
@@ -300,12 +332,26 @@ function fakeExec(o = {}) {
   /** @type {string[][]} */
   const calls = [];
   const pr = o.pr ?? { headRefOid: HEAD, headRefName: 'loop/1', baseRefName: 'rc/next', isCrossRepository: false, state: 'OPEN', comments: [gate()] };
+  // Every pull request here references a ready Issue with its build event, so review/issue is success (#852).
+  // test/review-status/review-issue.test.js holds that status; here it is only counted.
+  pr.body ??= 'Refs #1';
+  pr.createdAt ??= '2026-01-02T00:00:00Z';
   /** @type {import('../../src/lib/gh.js').ToolRunner} */
   const exec = (tool, args) => {
     calls.push([tool, ...args]);
     const ok = (/** @type {string} */ stdout) => ({ code: 0, stdout, stderr: '' });
     if (tool === 'gh' && args[0] === 'pr') return ok(JSON.stringify(pr));
     if (tool === 'gh' && args[0] === 'api' && /^repos\/o\/r\/commits\/[0-9a-f]{40}\/pulls$/.test(args[1])) return ok(JSON.stringify(o.pulls ?? []));
+    if (tool === 'gh' && args[0] === 'api' && args[1].startsWith('repos/o/r/issues/7/events?')) return ok(JSON.stringify(o.events ?? []));
+    if (tool === 'gh' && args[1] === 'repos/o/r/issues/1') {
+      return ok(JSON.stringify({ state: 'open', labels: [{ name: 'ready' }], repository_url: 'https://api.example.invalid/repos/o/r' }));
+    }
+    if (tool === 'gh' && args[1] === 'repos/o/r/issues/1/comments') {
+      const event = { issue: 'o/r#1', stage: 'build', event_type: 'checkpoint', evidence: ['https://github.com/o/r/pull/7'] };
+      return ok(JSON.stringify([{ author_association: 'OWNER', body: '<!-- worklog-event:v1 -->\n```json\n' + JSON.stringify(event) + '\n```' }]));
+    }
+    if (tool === 'gh' && args[1] === 'repos/o/r/issues/1/events') return ok('[]');
+    if (tool === 'gh' && args[0] === 'api' && args[1] === 'repos/o/r/pulls') return ok('[]');
     if (tool === 'gh' && args[0] === 'api') return ok('{}');
     if (tool === 'git' && args[0] === 'fetch') {
       const meanwhile = o.onFetch;
@@ -313,6 +359,8 @@ function fakeExec(o = {}) {
       meanwhile?.();
       return ok('');
     }
+    if (tool === 'git' && args[1] === '--is-shallow-repository') return ok('false\n');
+    if (tool === 'git' && args[0] === 'rev-list') return ok(HEAD + ' ' + OLD + ' ' + BASE_SHA + '\n');
     if (tool === 'git' && args[0] === 'rev-parse') return ok((o.fetched ?? pr.headRefOid) + '\n');
     if (tool === 'git' && args[0] === 'diff') return ok((o.changed ?? ['src/x.js']).map((p) => p + '\0').join(''));
     if (tool === 'git' && args[0] === 'merge-base') return args[1] === '--is-ancestor' ? { code: 0, stdout: '', stderr: '' } : ok(BASE_SHA + '\n');
@@ -334,7 +382,7 @@ function runEvent(event, fake, argv = []) {
   });
 }
 /** @param {string[][]} calls */
-const posts = (calls) => calls.filter((c) => c[0] === 'gh' && c[1] === 'api');
+const posts = (calls) => calls.filter((c) => c[0] === 'gh' && c[1] === 'api' && c[2] === '--method');
 /** @param {string[]} call @param {string} key */
 const field = (call, key) => {
   const at = call.findIndex((a, i) => call[i - 1] === '-f' && a.startsWith(key + '='));
@@ -346,7 +394,7 @@ test('a pull_request payload (a dry run\'s shape; no trigger delivers it since #
   const res = runEvent({ pull_request: { number: 7, head: { sha: OLD } } }, fake);
   assert.equal(res.code, 0, res.lines.join('\n'));
   const p = posts(fake.calls);
-  assert.deepEqual(p.map((c) => field(c, 'context')), ['review/route', 'review/quality-assurance', 'review/harness-engineer']);
+  assert.deepEqual(p.map((c) => field(c, 'context')), ['review/route', 'review/quality-assurance', 'review/harness-engineer', 'review/issue']);
   for (const c of p) {
     assert.deepEqual(c.slice(1, 5), ['api', '--method', 'POST', 'repos/o/r/statuses/' + HEAD]);
     assert.equal(field(c, 'state'), 'success');
@@ -359,7 +407,7 @@ test('a pull_request payload (a dry run\'s shape; no trigger delivers it since #
   assert.ok(!fake.calls.some((c) => c[1] === 'checkout' || c[1] === 'switch'));
 });
 
-test('an issue_comment on a pull request re-judges; one on an Issue and a closed PR post nothing', () => {
+test('an issue_comment on a pull request re-judges; one on an unreferenced Issue and a closed PR post nothing', () => {
   const fake = fakeExec({ pr: { headRefOid: HEAD, headRefName: 'loop/1', baseRefName: 'rc/next', isCrossRepository: false, state: 'OPEN',
     comments: [gate(), gate({ literal: 'REQUEST-CHANGES' })] } });
   const res = runEvent({ issue: { number: 7, pull_request: { url: 'https://example.invalid' } }, comment: { body: 'x' } }, fake);
@@ -367,7 +415,8 @@ test('an issue_comment on a pull request re-judges; one on an Issue and a closed
   assert.equal(field(posts(fake.calls)[1], 'state'), 'failure');
   const issue = fakeExec();
   assert.equal(runEvent({ issue: { number: 7 }, comment: { body: gate().body } }, issue).code, 0);
-  assert.deepEqual(issue.calls, [], 'an Issue comment reads nothing');
+  assert.deepEqual(posts(issue.calls), []);
+  assert.ok(!issue.calls.some((c) => c[1] === 'pr'), 'no pull request references it, so none is read');
   const closed = fakeExec({ pr: { headRefOid: HEAD, baseRefName: 'rc/next', state: 'MERGED', comments: [] } });
   runEvent({ pull_request: { number: 7 } }, closed);
   assert.deepEqual(posts(closed.calls), []);
@@ -401,7 +450,7 @@ test('a run that read the comments before a new verdict posts nothing over the r
   } });
   const stale = runEvent(wrEvent({ prs: [] }), forge);
   assert.match(fresh.join('\n'), /review\/quality-assurance failure/, 'the fresh run saw the new verdict');
-  assert.equal(posts(forge.calls).filter((c) => c[2] === '--method').length, 3, 'only the fresh run posted: ' + stale.lines.join('\n'));
+  assert.equal(posts(forge.calls).filter((c) => c[2] === '--method').length, 4, 'only the fresh run posted: ' + stale.lines.join('\n'));
   assert.equal(standing(forge.calls)['review/quality-assurance'], 'failure');
   assert.match(stale.lines.join('\n'), /changed while it was judged; nothing is posted/);
 });
@@ -419,9 +468,9 @@ test('whatever a status is judged from is read again before the post; any other 
     ['the verdict was edited in place', (pr) => { pr.comments = [comment(lens(), 'L1'), comment(gate({ literal: 'REQUEST-CHANGES' }), 'G1')]; }, 0],
     ['the verdict was deleted', (pr) => { pr.comments = [comment(lens(), 'L1')]; }, 0],
     ['a newer open lens', (pr) => { pr.comments = [...before(), comment(lens({ state: 'the lens is OPEN' }), 'L2')]; }, 0],
-    ['nothing changed', () => {}, 3],
-    ['a comment that is neither', (pr) => { pr.comments = [...before(), comment(raw('thanks'), 'C1')]; }, 3],
-    ['an untrusted verdict', (pr) => { pr.comments = [...before(), comment(gate({ literal: 'REQUEST-CHANGES', author: 'NONE' }), 'G2')]; }, 3],
+    ['nothing changed', () => {}, 4],
+    ['a comment that is neither', (pr) => { pr.comments = [...before(), comment(raw('thanks'), 'C1')]; }, 4],
+    ['an untrusted verdict', (pr) => { pr.comments = [...before(), comment(gate({ literal: 'REQUEST-CHANGES', author: 'NONE' }), 'G2')]; }, 4],
   ];
   for (const [name, change, want] of table) {
     const pr = livePr(before());
@@ -470,11 +519,12 @@ test('the dry run judges from a checkout and posts nothing', () => {
     'review/quality-assurance success: APPROVE-AND-MERGE at this head',
     'review/harness-engineer pending: harness paths changed and no harness-engineer lens marker is on the PR',
   ]);
-  assert.equal(res.lines[3], 'dry run, nothing posted: ' + HEAD);
+  assert.match(res.lines[3], /^review\/issue success: /);
+  assert.equal(res.lines[4], 'dry run, nothing posted: ' + HEAD);
   // It reads once: a change while it runs withholds nothing, because nothing is posted.
   const pr = livePr();
   const moving = fakeExec({ pr, onFetch: () => { pr.comments = []; } });
-  assert.equal(r.main({ argv: ['--pr', '7', '--dry-run'], cwd: ROOT, exec: moving.exec, env: {} }).lines.length, 4);
+  assert.equal(r.main({ argv: ['--pr', '7', '--dry-run'], cwd: ROOT, exec: moving.exec, env: {} }).lines.length, 5);
   assert.throws(() => r.main({ argv: ['--pr', '0'], cwd: ROOT, exec: fake.exec, env: {} }), /--pr needs/);
 });
 
@@ -495,7 +545,7 @@ test('a workflow_run of tests posts the three statuses on the pull request head 
   const res = runEvent(wrEvent(), fake);
   assert.equal(res.code, 0, res.lines.join('\n'));
   const p = posts(fake.calls).filter((c) => c[2] === '--method');
-  assert.deepEqual(p.map((c) => field(c, 'context')), ['review/route', 'review/quality-assurance', 'review/harness-engineer']);
+  assert.deepEqual(p.map((c) => field(c, 'context')), ['review/route', 'review/quality-assurance', 'review/harness-engineer', 'review/issue']);
   for (const c of p) assert.equal(c[4], 'repos/o/r/statuses/' + HEAD);
   assert.deepEqual(fake.calls.find((c) => c[1] === 'pr')?.slice(0, 4), ['gh', 'pr', 'view', '7']);
   assert.ok(!fake.calls.some((c) => c[1] === 'api' && String(c[2]).includes('/commits/')), 'pull_requests[] was enough');
@@ -503,7 +553,7 @@ test('a workflow_run of tests posts the three statuses on the pull request head 
   const fallback = fakeExec({ pulls: [commitPull(HEAD, 'o/r')] });
   assert.equal(runEvent(wrEvent({ prs: [] }), fallback).code, 0);
   assert.ok(fallback.calls.some((c) => c[1] === 'api' && c[2] === 'repos/o/r/commits/' + HEAD + '/pulls'));
-  assert.equal(posts(fallback.calls).filter((c) => c[2] === '--method').length, 3);
+  assert.equal(posts(fallback.calls).filter((c) => c[2] === '--method').length, 4);
 });
 
 test('a late run of an old head posts the new verdict of the waiting run it replaced (#743)', () => {
@@ -575,7 +625,7 @@ test('the workflow runs the default branch copy of the evaluator, never the pull
   assert.match(live, /^on:\n {2}workflow_run:\n {4}workflows: \[tests, pr-edited\]\n {4}types: \[completed\]\n/m);
   assert.match(live, /^ {2}issue_comment:\n {4}types: \[created, edited, deleted\]$/m);
   const triggers = [...live.split('\npermissions:')[0].matchAll(/^ {2}([a-z_]+):/gm)].map((m) => m[1]);
-  assert.deepEqual(triggers, ['workflow_run', 'issue_comment'], 'no pull_request or pull_request_target trigger');
+  assert.deepEqual(triggers, ['workflow_run', 'issue_comment', 'issues'], 'no pull_request or pull_request_target trigger');
   assert.ok(!wf.includes('pull_request_target:'), 'pull_request_target never started (#720)');
   // The tests workflow this one follows is named exactly so.
   const tests = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'tests.yml'), 'utf8').replaceAll('\r\n', '\n');
@@ -589,7 +639,7 @@ test('the workflow runs the default branch copy of the evaluator, never the pull
   assert.match(live, /^permissions: \{\}$/m);
   assert.match(live, / {6}statuses: write\n/);
   assert.ok(!/contents: write|pull-requests: write|id-token|actions: write/.test(live));
-  assert.match(live, /if: \(github\.event_name == 'workflow_run' && github\.event\.workflow_run\.event == 'pull_request'\) \|\| github\.event\.issue\.pull_request$/m);
+  assert.match(live, /^ {4}if: github\.event_name != 'workflow_run' \|\| github\.event\.workflow_run\.event == 'pull_request'$/m);
   assert.match(live, /run: node \.github\/scripts\/review-status\.js$/m);
   for (const u of live.match(/- uses: \S+/g) || []) assert.match(u, /@[0-9a-f]{40}$/, u);
   // The script fetches the head as objects into a review ref and never checks one out.

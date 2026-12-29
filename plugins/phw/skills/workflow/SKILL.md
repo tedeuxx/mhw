@@ -11,7 +11,8 @@ The phw plugin loaded this skill: dispatch an agent that it names as `phw:<name>
 
 # Workflow
 
-Every rule here is an instruction: no hook, permission rule or check reads it. If you skip a step, say so.
+Every rule here is an instruction. Checks read some of what it asks for, such as the `ready` label and the review verdicts:
+`definition-of-ready` and `github` say which. If you skip a step, say so.
 
 **Load each part before you need it:** `escalation` before you raise or put anything to the owner; `github-milestones` to find, read or
 write a sprint; `github` before you merge, classify a change, read a gate verdict, or tell the owner that a merge waits for him;
@@ -50,7 +51,7 @@ session files it.
 | `loop` | how the work is done | `harness-engineer`, alone. `tech-lead` never co-signs, with no exception | the owner decides; the main session applies the label |
 
 **No `ready`, no work.** `definition-of-ready` says what the label asserts. What the leads cannot settle goes to the owner; it never goes to
-the builder as two demands.
+the builder as two demands. A slice also needs its builder's `build` worklog event (`worklog`).
 
 **A change to the loop goes to `harness-engineer` before it is built, and how work is decided is the owner's.** For each rule that it adds,
 answer: which types, which states, who acts, and **what a reader can look at to see that it was applied**. A rule with no such answer is
@@ -96,7 +97,7 @@ is proposed to the owner with its reason: `backlog-grooming` lists the four.
 | `ready` | the description is closed | the table above | the pool; the builder refuses an Issue without it |
 | `blocked` | it waits on the owner, or on something outside the loop | anyone | the list of what waits for him |
 | `reader-facing` | the change shows words or images to a reader | the owner or the leads | the copy review: a signal, never a gate |
-| `sp:N` | the estimate | `planning-poker` says who | the drain, which does not start without it |
+| `sp:N` | the estimate | `planning-poker` says who | the drain: without it `scrum` skips the item, and `kanban` does not start |
 
 **A label needs something that queries it.** Do not add one that nobody reads.
 
@@ -107,13 +108,14 @@ empty sprint ends the iteration in one mode and means nothing in the other, and 
 refused by name. Where a record and this contract disagree, this contract wins, and you report it.
 
 1. **A mode fixes only what the iteration's milestone means and which rites run at its edges.**
-   - `scrum`: the milestone is a commitment. The pool is what it holds, ranked at planning, and exhausting it ends the iteration and starts
-     the closing rites.
+   - `scrum`: the milestone is a commitment with a due date. The pool is what it holds, ranked at planning. The iteration ends when no
+     item in it can be worked, or on its date, whichever comes first, and the closing rites start then.
    - `kanban`: the milestone names a period and bounds nothing. No rite runs at a boundary, and work is taken in arrival order, with `loop`
      first.
 2. **A mode never touches** the permission floor, the gate and its lenses, verdicts tied to a head, who opens work, the readiness bar (`sp:N`
    in both modes), the type labels, or the existence of the milestone. `content` is never in the pool: the owner selects each one.
-3. **In `scrum`, the exhausted sprint triggers the rites.** The date only reports that one is late.
+3. **In `scrum`, the sprint's end triggers the rites**: no item in it can be worked, or its date has come. A `blocked` item does not hold it
+   open; a verdict that waits for the owner does, until the date (`sprint-coordination`, *The end of the sprint*).
 4. **A mechanism that needs the mode is reviewed before it is written.**
 5. **Development and review run in parallel; merges run one at a time.** **One Issue, one git worktree, one pull request; no count bounds
    development.** Each pull request has its own `quality-assurance`, in a context of its own, and several may review at once.
@@ -122,12 +124,12 @@ refused by name. Where a record and this contract disagree, this contract wins, 
    - **The turn passes on when that pull request has merged, was sent back, or waits for the owner.** A held one asks
      for the turn again once the owner's act discharged the hold.
    - **After a merge, only the next in line takes in the base** (rule 6). The others wait for their turn, because
-     every update costs a CI run, the lens marker or the copy artifact where one is owed, and a new verdict.
+     every update costs a CI run, the copy artifact where one is owed, and a new lens marker and verdict where none carries.
    - **With the turn, an approval already posted at the current head stands** while the base has not moved, whichever
      instance of the gate posted it. The gate reads that verdict itself, and reads the base again before it merges
-     (`github`, *One merge at a time*).
+     (`github`, *One merge at a time*). One that carries to the head counts as posted there.
 6. **The later pull request merges its base, keeps both sides and re-runs every gate before it merges.** Its author resolves each conflict by
-   the intent of both sides, generates generated files again instead of merging them by hand, and runs the tests and CI again; then the review gate rechecks that head. Files in
+   the intent of both sides, generates generated files again instead of merging them by hand, and runs the tests and CI again; then the review gate rechecks that head, unless its verdict carries (`github`, *When only the base moved*). Files in
    common never bar parallel work. Never a rebase: it rewrites the commits a reviewer read. **A conflict whose two intents cannot both
    survive is not merged: raise it as `escalation` says.**
 7. **Inside an iteration there is no approval for each item.** `product-lead` proposes the order, and the main session opens a worktree for
@@ -137,7 +139,8 @@ refused by name. Where a record and this contract disagree, this contract wins, 
    sign. The order of record is the milestone's description. If its reads fail, run them yourself exactly as `shell`, *A shell limited to
    a list*, spells them, and hand it the output unedited.
 
-**Nothing enters a running iteration by itself**, and composing one is the owner's act.
+**Nothing enters a running iteration by itself**, and composing one is the owner's act. In `scrum`, an Issue filed or made `ready` while one
+runs waits for the next planning, and nobody asks; the owner can still place it by naming it (`new-issue`).
 
 ## In a claude.ai project
 
@@ -154,13 +157,13 @@ owner's machine through Remote Control uses that machine's install. The project'
 - **The chat opens a thread with all that it needs**: the Issue's URL, the objective, the branch it targets, and what waits for it.
   A thread reads neither the chat nor another thread by itself.
 - **While a drain is on, when a thread finishes the chat reads the state again and opens the next Issue of the drain's snapshot** by the
-  parallelism plan, without being asked. With no drain, or after `/autonomy off`, it opens none by itself.
+  parallelism plan, without being asked, unless `autonomy`, *Preflight*, stopped it. With no drain, or after `/autonomy off`, it opens none by itself.
 - **The turn to merge covers every pull request to the branch that slices target**, also one from outside the sprint. A thread asks the chat for it once
   its lenses are posted and its checks are green.
 - **There, `quality-assurance` starts with the turn, on the current base.** `harness-engineer` and `product-lead` review before it, in parallel.
   With the turn, if the base moved, the thread takes it in, waits for CI and has the lens marker and the copy verdict renewed where they
-  are owed; then the gate starts. A gate that ran earlier is work lost each time another thread merges.
-- **In `scrum`, when the snapshot is exhausted, the chat opens one closing thread** for the rites (`sprint-coordination`, *The closing rites*). None starts by itself.
+  are owed and do not carry (`github`, *When only the base moved*); then the gate starts. A gate that ran earlier is work lost each time another thread merges.
+- **In `scrum`, when the sprint ends, the chat opens one closing thread** for the rites (`sprint-coordination`, *The closing rites*). None starts by itself.
 - **Before a long step, the thread names it in the progress list**, and tells the chat when a step ends: a thread that waits for a
   reviewer shows nothing else.
 
@@ -212,7 +215,7 @@ is owed, check that `product-lead`'s verdict is on the pull request. Check the h
 ### After the gate: its verdict is on the pull request
 
 **The round is complete only when the pull request carries a `gatekeeper-verdict` comment whose `head:` line names
-the current full head.** Returned text alone completes nothing. Never post the gate's verdict yourself;
+the current full head.** One that carries to it counts too (`github`, *When only the base moved*). Returned text alone completes nothing. Never post the gate's verdict yourself;
 re-dispatch it or report the failure.
 
 ## A criterion not met
@@ -243,15 +246,16 @@ comment. The one exception is an `ESCALATE` that the gate decides (`github`, *Wh
 
 **At session start, in a git repository:**
 
-1. **The open pull requests.** Name each one whose newest gate verdict is `REQUEST-CHANGES`, or is for a head that is no longer the current one.
+1. **The open pull requests.** Name each one whose newest gate verdict is `REQUEST-CHANGES`, or is for an earlier head and does not carry to the current one.
+2. **The sprint's date.** In `scrum`, say each open sprint's due date, whether it has passed, and whether a sprint has ended and still owes
+   its closing rites (`github-milestones`, *The due date*). Nothing fires on the date: this check only reports.
 3. **The rites.** In `scrum`, say when each one last ran: `github-milestones`, *Rites ran*.
 4. **Finished worktrees.** Name each one whose branch is merged. Remove one only as part of its own work; `/cleanup` clears the rest.
 5. **Tools.** If `git`, `gh` or `jq` is missing, say so before the first command that needs it.
-10. **Sprint admission candidates.** In `scrum`, run the block in `github-milestones`, *Sprint admission candidates*.
 
 **At the end of a turn:**
 
-6. **A verdict not acted on.** If an open pull request of this session carries `REQUEST-CHANGES`, or a verdict for an old head, say so.
+6. **A verdict not acted on.** If an open pull request of this session carries `REQUEST-CHANGES`, or a verdict for an old head that does not carry, say so.
 7. **The link to a pull request.** Give the owner one only when every check is green and the gate's verdict leaves the act to him. **Never unless
    the newest verdict at that head is `APPROVE-PENDING-HUMAN`**, where the decision is his, **or `APPROVE-EXECUTOR-BLOCKED`**, where only the
    act is. A skipped job is green only when the repository's aggregate check accepts it.

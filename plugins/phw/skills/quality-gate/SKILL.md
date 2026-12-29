@@ -44,7 +44,7 @@ The criteria are in `definition-of-done`. This skill says how to establish each 
 **A green pipeline is not a met Definition of Done.** For each criterion of `definition-of-done`, by name:
 
 - **Scope, traceability, decision recorded, history**: read the diff, the Issue, the pull request body and
-  the commits. No check proves these.
+  the commits. No check proves it all.
 - **Tests**: CI proves that the suite is green, and the coverage where the repository measures it. Nothing
   proves that a regression was added for this feature: look for it.
 - **Gates**: CI proves lint, typecheck, build and the scans. Only pasted output shows the local validation.
@@ -233,10 +233,11 @@ relationship, a dependency with a risky tree) goes to `tech-lead`.
 
 ### A recheck after the base moved
 
-When the branch took in its base after a verdict, the head is new, and so is the verdict.
+When the branch took in its base after a verdict, the head is new, and so is the verdict, unless the
+earlier one carries (`github`, *When only the base moved*).
 
 - **Read what changed since the head of the last verdict**: how each conflict was resolved, and what the base brought
-  that meets this diff. The two sides can be right apart and wrong together, with no conflict to show it.
+  that meets this diff. Two right sides can be wrong together, with no conflict.
 - **Read again, at the new head, everything a head decides**: CI, hold 2, and the copy artifact where one is owed.
 - **Keep an earlier line only when nothing that changed touches it**, and say in the verdict which lines you kept and
   the URL of the verdict they come from. The new verdict is whole: every criterion has its line.
@@ -286,7 +287,7 @@ configuration, a path filter that matched nothing, and ordering or concurrency.
 
 **"Flaky" is a symptom, not a diagnosis**: an intermittent test has a hidden input, and retrying hides it.
 **"Not determined" is an acceptable answer**, with the strongest hypothesis, its confidence and the
-evidence that would settle it.  The cause goes in the verdict with
+evidence that would settle it. The cause goes in the verdict with
 the regression test the fix must bring; you do not fix it.
 
 ### The verdict
@@ -310,8 +311,8 @@ authorization: <URL of the owner's own comment> — <the criterion or hold it di
 …then your verdict and the per-criterion table.
 ```
 
-The arrows are notes to you: never post them. The literal is exactly one of the four, and no other word is
-a verdict. A verdict is about the commit it read, so one that names an older head reviews nothing at this one.
+The arrows are notes: never post them. The literal is exactly one of the four. A verdict
+that names an older head reviews nothing at this one, unless it carries.
 
 - **`ADVISORY` labels a finding and is never a verdict.** A review whose findings are all advisory is still
   `APPROVE-AND-MERGE`.

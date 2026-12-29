@@ -1,12 +1,13 @@
 ---
 name: "sprint-review"
-description: "Sweep every route of the running product when an iteration closes, and report what a reader would meet. Use when the drain is exhausted, or when the owner asks, by iteration title, named in the request. It advises and gates nothing."
+description: "Sweep every route of the running product when an iteration closes, and report what a reader would meet. Use when the sprint ends, or when the owner asks, by iteration title, named in the request. It advises and gates nothing."
 user-invocable: false
 purpose: "give the closing of an iteration a look at the running product, because every gate in this loop reads a diff and none of them can see a page that renders wrong"
 ---
 
-Run the sprint review for the iteration the owner names, or for the active one. `github-milestones` says how the active one is found:
-read it, never type a milestone's name from memory.
+Run the sprint review for the iteration the owner names. Without one, use the open milestone whose sprint ended and has no line of this rite
+under `## Rites ran` (`sprint-coordination`, *The end of the sprint*), or else the active one, found as `github-milestones` says. Read it, never
+type a milestone's name from memory.
 
 > `/sprint-review` does nothing. The owner asks in his own words, or `autonomy` reaches this rite.
 
@@ -21,7 +22,7 @@ badly on a phone.
 
 ## The trigger, and where it sits among the three rites
 
-It runs when the drain has finished the items it started with, or when the owner asks. It is the first of the three:
+It runs when the sprint ends, or when the owner asks. It is the first of the three:
 `sprint-review`, then `sprint-retrospective`, which reads this report, then `sprint-planning`. Nothing fires it and nothing
 notices that it was skipped.
 
@@ -44,7 +45,8 @@ SWEEP-BROWSER-UNREADY — run phw install, start a fresh session, then ask for t
 ```
 
 In a Claude Code cloud session the server has its own Chrome, with no login. It opens pages that need none, on the hosts that
-the environment's network allows. Sweep what needs the owner's login on his machine, and name in the report what you left out.
+the environment's network allows. If it refuses the product's address, tell the owner which address to allow, before you propose his
+machine. Sweep what needs the owner's login on his machine, and name in the report what you left out.
 
 The check reads the process table of this machine. Another session's server passes it too, and it does not show that Chrome
 allowed the connection: the first page then fails, and the sweep says `FAILED`.

@@ -68,6 +68,9 @@ measured: the throwaway home has no Kiro login, and copying the owner's login wa
   evidence per cell, is in the [CLI native baseline PRD](mhw-product-requirements-document-cli-native-baseline.md#10-open-questions),
   open question 1. Measured there: Claude Code's log carries tokens and model and the session carries
   `CLAUDE_EFFORT`; Codex's rollout carries tokens, model and effort; Kiro's log carries credits and model.
+- *Amended 2026-12-28 ([#857](https://github.com/tedeuxx/phw/issues/857)):* a claude.ai project thread has no session log in its shell. It
+  reads its own session record with the `list_events` tool of the `claude-code-remote` server, whose `result` event carries tokens per model and an
+  estimated cost at list price (**measured** once). The record is not a documented interface.
 
 ### Native `/goal` (session goal anchor, `/what-else` [#74](https://github.com/tedeuxx/phw/issues/74), [#11](https://github.com/tedeuxx/phw/issues/11))
 

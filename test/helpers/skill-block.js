@@ -1,5 +1,5 @@
 // Shared by the suites that run a method skill's own shell block under sh and jq with a stub gh first on
-// PATH (rite-record, sprint-admission): read a repository file with LF line ends, cut a fenced block out of
+// PATH (rite-record and others): read a repository file with LF line ends, cut a fenced block out of
 // it by its first line, and run that block in a throwaway directory. Tests only; no network, no real gh.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

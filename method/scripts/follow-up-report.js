@@ -1,0 +1,624 @@
+// The follow-up panel's reader (#858): the iterations, the backlog in and out of the active one, each day's
+// figures, cost, and the rules followed, as one JSON document. Read-only, and it writes no file:
+//
+//   node method/scripts/follow-up-report.js --repo=OWNER/REPO --since=YYYY-MM-DD --until=YYYY-MM-DD
+//                                           [--time-zone=IANA] [--slice-branch=BRANCH]
+//
+// Its only calls are `gh api <endpoint> -X GET`: a cloud session refuses `gh issue` and `gh pr`. It reads the
+// repository through the forge alone, never the current directory, so the figures do not depend on who runs it:
+// runs that read the same tracker give the same figures. The
+// readers of the tracker and of its markers are effectiveness-report.js's, imported.
+//
+// What is printed: numbers, booleans, null, fixed identifiers, dates, the repository's OWNER/REPO, the time
+// zone, the slice branch, URLs built from the repository and a number, the search queries built from these,
+// and each milestone's title, the only free text taken from the tracker. No body, comment, pull request title
+// or Issue title. A session id, a model or an agent name is printed only when it is a short identifier.
+//
+// Each day's counts name the GitHub search that reproduces them; "had ready" has no search, so it lists its
+// pull requests. A day is the local day of --time-zone, given to the search with its offset.
+//
+// Exit codes, as effectiveness-report.js: 0 printed; 1 a listing reached its limit; 2 a usage error, or a
+// read failed. Nothing is printed on stdout unless every read succeeded. node: modules only, plus src/lib/gh.js.
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { toolRunner } from '../../src/lib/gh.js';
+import {
+  ToolError, UsageError, byCodeUnit, cli, comments, gateAtMerge, get, pages, referencedIssues, worklogEvents,
+} from './effectiveness-report.js';
+
+export const SCHEMA = 'phw-follow-up-report:v1';
+
+/** The limits of the reading, printed in the document's header. */
+export const LIMITS = Object.freeze([
+  'One account can author, label, comment and merge for the owner and for every agent: who did an act is not read.',
+  'An Issue is cited by refs, closes, fixes or resolves #N. Each rule that rests on the Issue is judged on the citations that start a line, and again on every one anywhere in the body, lists included: where one reading follows the rule and the other does not, it is not readable; where both depart, it is a departure, described by the wider reading.',
+  'A citation with no such keyword before it is not read.',
+  'issue-first is not readable when some cited Issues opened before the pull request and some after: which one describes the change is not read.',
+  'Build and usage events are read per Issue, not per pull request: one event covers every pull request that cites it.',
+  'A comment or a body edited later is read as it is now.',
+  'Rules are judged only on pull requests merged to the slice branch.',
+  'gate-approved-head is not readable when the newest verdict approves an earlier head: whether it still counted, because only the base moved, is not read here.',
+  'usage-recorded is met by an event that says unavailable, so it can be followed while the cost reads not recorded.',
+  'issue-in-sprint is met by any milestone, not only the active sprint\'s.',
+  'A session is a worklog run_id. Cost counts each session once, by the record that stands: a measured one, then the one posted last. Events with no session id and sessions not measured are left out of the sums.',
+  'A session\'s cost is its total so far: two windows can hold the same tokens, so their costs are not added.',
+  'A session that worked several Issues posts its total on one of them: the cost of the active iteration, and the Issue of a by_session row, depend on which one.',
+  'A correction event is not applied: a wrong figure stands as it was first posted.',
+  'A list price is an estimate, not money spent.',
+  'by_agent counts input tokens only, cache included, and can be partial.',
+  'A split or a list price is summed over the sessions that carry it, never taken for the whole.',
+]);
+
+/** The rules judged, each with the method/skills text that states it. */
+export const RULES = Object.freeze([
+  { id: 'issue-first', source: 'workflow: How work enters', expected: 'issue-opened-before-pull-request' },
+  { id: 'issue-ready', source: 'workflow: How work enters', expected: 'ready-at-open' },
+  { id: 'issue-estimated', source: 'workflow: The loop-mode contract', expected: 'estimate-at-open' },
+  { id: 'issue-in-sprint', source: 'github-milestones: GitHub milestones', expected: 'milestone-at-open' },
+  { id: 'build-recorded', source: 'worklog: Who records it', expected: 'build-event' },
+  { id: 'usage-recorded', source: 'worklog: Who records it', expected: 'usage-event' },
+  { id: 'gate-approved-head', source: 'github: Merge authority', expected: 'approve-and-merge-that-counts-at-merged-head' },
+]);
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const STAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
+const REPO = /^[\w.-]+\/[\w.-]+$/;
+const SHA = /^[0-9a-f]{40}$/;
+const BRANCH = /^[A-Za-z0-9][A-Za-z0-9._/-]*$/;
+const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/;
+const ESTIMATE = /^sp:(\d+)$/;
+const TYPES = Object.freeze(['product', 'loop', 'content']);
+const ARG_NAMES = new Set(['repo', 'since', 'until', 'time-zone', 'slice-branch']);
+const NOT_RECORDED = 'not recorded';
+// A citation anywhere is a keyword, then the run of numbers that follows it: "#1", "#1, #2", "#1 and #2". Each
+// alternative of the run starts with its own character, so it does not backtrack.
+const KEYWORD = /(?<![a-z0-9])(?:refs?|close[sd]?|fix(?:e[sd])?|resolve[sd]?):?/gi;
+const NUMBERS = /(?:[ \t`*_,&]|and|#\d+)*/iy;
+/** The rules that rest on which Issue the pull request cites. */
+const ISSUE_RULES = Object.freeze(['issue-first', 'issue-ready', 'issue-estimated', 'issue-in-sprint', 'build-recorded', 'usage-recorded']);
+const HOUR = 3600000;
+
+/**
+ * @typedef {{ repo: string, since: string, until: string, timeZone: string, sliceBranch: string }} Options
+ * @typedef {import('./effectiveness-report.js').Runner} Runner
+ */
+
+/** @param {unknown} v @returns {v is Record<string, any>} */
+const isDict = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
+/** @param {unknown} v @returns {v is string} */
+const isStamp = (v) => typeof v === 'string' && STAMP.test(v) && !Number.isNaN(Date.parse(v));
+/** @param {unknown} v */
+const isNumber = (v) => Number.isInteger(v) && /** @type {number} */ (v) > 0;
+/** @param {boolean} ok @param {string} what */
+function shape(ok, what) {
+  if (!ok) throw new ToolError('gh api printed a malformed ' + what);
+}
+/** @param {number} a @param {number} b */
+const ascending = (a, b) => a - b;
+
+/** @param {string} day @param {number} n */
+const addDays = (day, n) => new Date(Date.parse(day + 'T00:00:00Z') + n * 24 * HOUR).toISOString().slice(0, 10);
+
+/**
+ * The wall clock of an instant in a zone, and its offset.
+ * @param {string} timeZone
+ */
+export function clock(timeZone) {
+  const format = new Intl.DateTimeFormat('en-US', { timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit',
+    day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  /** @param {number} ms */
+  const local = (ms) => {
+    const p = Object.fromEntries(format.formatToParts(ms).map((x) => [x.type, x.value]));
+    const wall = p.year + '-' + p.month + '-' + p.day + 'T' + p.hour + ':' + p.minute + ':' + p.second;
+    const minutes = Math.round((Date.parse(wall + 'Z') - Math.floor(ms / 1000) * 1000) / 60000);
+    const two = (/** @type {number} */ n) => String(n).padStart(2, '0');
+    const offset = (minutes < 0 ? '-' : '+') + two(Math.floor(Math.abs(minutes) / 60)) + ':' + two(Math.abs(minutes) % 60);
+    return { date: wall.slice(0, 10), stamp: wall + offset };
+  };
+  /** The first instant of a local day: midnight, or what follows it where the clocks skip midnight. @param {string} day */
+  const startOfDay = (day) => {
+    let low = Math.floor(Date.parse(day + 'T00:00:00Z') / 1000) - 48 * 3600;
+    let high = low + 96 * 3600;
+    while (low < high) {
+      const middle = Math.floor((low + high) / 2);
+      if (local(middle * 1000).date >= day) high = middle;
+      else low = middle + 1;
+    }
+    return low * 1000;
+  };
+  return { local, startOfDay };
+}
+
+/** The command line's flags, in the spaced and the attached form. @param {string[]} argv */
+function flags(argv) {
+  /** @type {Record<string, string>} */
+  const o = { 'time-zone': 'UTC', 'slice-branch': 'rc/next' };
+  for (let i = 0; i < argv.length; i++) {
+    const m = /^--([a-z-]+)(=[\s\S]*)?$/.exec(argv[i]);
+    if (!m || !ARG_NAMES.has(m[1])) throw new UsageError('unknown argument: ' + argv[i]);
+    if (m[2]) {
+      o[m[1]] = m[2].slice(1);
+    } else {
+      if (i + 1 >= argv.length) throw new UsageError('--' + m[1] + ' needs a value');
+      o[m[1]] = argv[++i];
+    }
+  }
+  return o;
+}
+
+/** Whether a text is a real calendar date. @param {string | undefined} v */
+function isDay(v) {
+  const t = Date.parse(v + 'T00:00:00Z');
+  return DATE.test(v || '') && !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === v;
+}
+
+/** The canonical name of an IANA time zone; an offset is not one. @param {string} name */
+function zoneName(name) {
+  if (/^[A-Za-z]/.test(name)) {
+    try {
+      return new Intl.DateTimeFormat('en-US', { timeZone: name }).resolvedOptions().timeZone;
+    } catch {
+      // not a zone: refused below
+    }
+  }
+  throw new UsageError('--time-zone names an IANA time zone, such as America/Sao_Paulo');
+}
+
+/**
+ * Parse the command line.
+ * @param {string[]} argv
+ * @returns {Options}
+ */
+export function parseArgs(argv) {
+  const o = flags(argv);
+  if (!REPO.test(o.repo || '')) throw new UsageError('--repo=OWNER/REPO is required');
+  for (const k of ['since', 'until']) if (!isDay(o[k])) throw new UsageError('--' + k + '=YYYY-MM-DD is required');
+  if (o.since > o.until) throw new UsageError('--since is after --until');
+  if (!BRANCH.test(o['slice-branch'])) throw new UsageError('--slice-branch names a branch');
+  return { repo: o.repo, since: o.since, until: o.until, timeZone: zoneName(o['time-zone']), sliceBranch: o['slice-branch'] };
+}
+
+/** Each entry once: a repeated number means the listing moved while it was read. @template {{ number: number }} T @param {T[]} list @param {string} what */
+function unique(list, what) {
+  if (new Set(list.map((x) => x.number)).size !== list.length) throw new ToolError('the ' + what + ' listing repeats an entry; read again');
+  return list;
+}
+
+/** Every closed pull request. @param {Options} o @param {Runner} run */
+function readPulls(o, run) {
+  const list = pages(run, 'repos/' + o.repo + '/pulls', ['state=closed', 'sort=created', 'direction=asc']).map((p) => {
+    shape(isNumber(p.number) && isStamp(p.created_at) && (p.merged_at === null || isStamp(p.merged_at))
+      && isDict(p.base) && typeof p.base.ref === 'string' && isDict(p.head) && SHA.test(p.head.sha || ''), 'pull request');
+    return { number: /** @type {number} */ (p.number), created: Date.parse(p.created_at),
+      merged: p.merged_at === null ? null : Date.parse(p.merged_at), base: String(p.base.ref), head: String(p.head.sha),
+      body: typeof p.body === 'string' ? p.body : '' };
+  });
+  return unique(list, 'pull request');
+}
+
+/** Every Issue and pull request, as the Issues listing holds them. @param {Options} o @param {Runner} run */
+function readIssues(o, run) {
+  const list = pages(run, 'repos/' + o.repo + '/issues', ['state=all', 'sort=created', 'direction=asc']).map((i) => {
+    shape(isNumber(i.number) && isStamp(i.created_at) && (i.state === 'open' || i.state === 'closed')
+      && (i.closed_at === null || isStamp(i.closed_at)) && Array.isArray(i.labels)
+      && i.labels.every((/** @type {unknown} */ l) => isDict(l) && typeof l.name === 'string')
+      && (i.milestone === null || (isDict(i.milestone) && isNumber(i.milestone.number))), 'Issue');
+    return { number: /** @type {number} */ (i.number), isPull: isDict(i.pull_request), open: i.state === 'open',
+      created: Date.parse(i.created_at), closed: i.closed_at === null ? null : Date.parse(i.closed_at),
+      labels: /** @type {string[]} */ (i.labels.map((/** @type {any} */ l) => l.name)),
+      milestone: i.milestone === null ? null : /** @type {number} */ (i.milestone.number) };
+  });
+  return unique(list, 'Issue');
+}
+
+/** @param {Options} o @param {Runner} run */
+function readMilestones(o, run) {
+  const stampOrNull = (/** @type {unknown} */ v) => v === null || isStamp(v);
+  const list = pages(run, 'repos/' + o.repo + '/milestones', ['state=all']).map((m) => {
+    shape(isNumber(m.number) && typeof m.title === 'string' && (m.state === 'open' || m.state === 'closed')
+      && isStamp(m.created_at) && stampOrNull(m.due_on) && stampOrNull(m.closed_at), 'milestone');
+    return { number: /** @type {number} */ (m.number), title: String(m.title), state: String(m.state),
+      created_at: String(m.created_at), due_on: m.due_on === null ? 'not set' : String(m.due_on),
+      closed_at: /** @type {string | null} */ (m.closed_at) };
+  });
+  return unique(list, 'milestone').sort((a, b) => a.number - b.number);
+}
+
+/**
+ * The loop mode of the default branch's docs/loop-mode.md: scrum, kanban, missing or unknown. The folders are
+ * listed first, so an absent record is told apart from a failed read.
+ * @param {Options} o @param {Runner} run
+ */
+function readMode(o, run) {
+  const base = 'repos/' + o.repo + '/contents';
+  const holds = (/** @type {string} */ dir, /** @type {string} */ name) => {
+    const list = get(run, dir);
+    shape(Array.isArray(list) && list.every(isDict), 'folder');
+    return list.some((/** @type {any} */ e) => e.name === name);
+  };
+  if (!holds(base, 'docs') || !holds(base + '/docs', 'loop-mode.md')) return 'missing';
+  const file = get(run, base + '/docs/loop-mode.md');
+  shape(isDict(file) && file.encoding === 'base64' && typeof file.content === 'string', 'file');
+  const line = /^loop-mode: (.*?)\r?$/m.exec(Buffer.from(file.content, 'base64').toString('utf8'));
+  if (!line) return 'missing';
+  return line[1] === 'scrum' || line[1] === 'kanban' ? line[1] : 'unknown';
+}
+
+/** One Issue's label and milestone events, oldest first. @param {Options} o @param {Runner} run @param {number} n */
+function readTimeline(o, run, n) {
+  return pages(run, 'repos/' + o.repo + '/issues/' + n + '/timeline')
+    .filter((e) => ['labeled', 'unlabeled', 'milestoned', 'demilestoned'].includes(e.event))
+    .map((e) => {
+      const label = e.event === 'labeled' || e.event === 'unlabeled';
+      shape(isStamp(e.created_at) && (!label || (isDict(e.label) && typeof e.label.name === 'string')), 'timeline event');
+      return { event: String(e.event), at: Date.parse(e.created_at), label: label ? String(e.label.name) : '' };
+    })
+    .sort((a, b) => a.at - b.at);
+}
+
+/** An Issue's labels and whether it was in a milestone, at one instant. @param {ReturnType<typeof readTimeline>} events @param {number} at */
+export function stateAt(events, at) {
+  /** @type {Set<string>} */
+  const labels = new Set();
+  let milestone = false;
+  for (const e of events) {
+    if (e.at > at) continue;
+    if (e.event === 'labeled') labels.add(e.label);
+    else if (e.event === 'unlabeled') labels.delete(e.label);
+    else milestone = e.event === 'milestoned';
+  }
+  return { ready: labels.has('ready'), estimated: [...labels].some((l) => ESTIMATE.test(l)), milestone };
+}
+
+/** Why no referenced Issue was ready when the pull request opened. @param {ReturnType<typeof readTimeline>[]} timelines @param {number} at */
+function notReady(timelines, at) {
+  const ready = timelines.flat().filter((e) => e.label === 'ready');
+  if (ready.some((e) => e.at <= at)) return 'removed-before-open';
+  return ready.some((e) => e.event === 'labeled') ? 'labelled-after-open' : 'never-labelled';
+}
+
+/** Every Issue number that follows a reference keyword anywhere in a body, without the pull request's own. @param {string} body @param {number} self */
+export function citedIssues(body, self) {
+  const runs = [...body.matchAll(KEYWORD)].map((keyword) => {
+    NUMBERS.lastIndex = keyword.index + keyword[0].length;
+    return NUMBERS.exec(body)?.[0] ?? '';
+  });
+  const found = new Set(runs.flatMap((r) => [...r.matchAll(/#(\d+)/g)].map((n) => Number(n[1]))));
+  found.delete(self);
+  return [...found].sort(ascending);
+}
+
+/**
+ * What one reading of the citations gives issue-first.
+ * @param {number[]} refs @param {number} issues how many of them are Issues @param {number} before how many opened before
+ */
+function issueFirst(refs, issues, before) {
+  if (!refs.length) return 'no-reference';
+  if (!issues) return 'reference-is-not-an-issue';
+  if (!before) return 'issue-opened-after-pull-request';
+  return before < issues ? 'not-readable' : null;
+}
+
+/** Whether an outcome says the rule was not met. @param {string | null} outcome */
+const departs = (outcome) => outcome !== null && outcome !== 'not-readable' && outcome !== 'not-applicable';
+
+/**
+ * The rules that rest on the cited Issues, on one reading of the citations.
+ * @param {Reading} input @param {number[]} refs
+ */
+function onIssues({ pull, issue, timeline, thread }, refs) {
+  const issues = refs.map(issue).filter((i) => i !== undefined && !i.isPull)
+    .map((i) => /** @type {NonNullable<typeof i>} */ (i));
+  const before = issues.filter((i) => i.created < pull.created);
+  const first = issueFirst(refs, issues.length, before.length);
+  const missing = issues.length ? null : first;
+  const at = before.map((i) => stateAt(timeline(i.number), pull.created));
+  const ready = at.filter((s) => s.ready);
+  // Judged on the Issues that were ready; with none, on every Issue that existed.
+  const subject = ready.length ? ready : at;
+  const events = issues.flatMap((i) => thread(i.number).flatMap((c) => worklogEvents([c])));
+  /** @type {Record<string, string | null>} */
+  const out = {
+    'issue-first': first,
+    'issue-ready': null,
+    'issue-estimated': subject.some((s) => s.estimated) ? null : 'no-estimate-at-open',
+    'issue-in-sprint': subject.some((s) => s.milestone) ? null : 'no-milestone-at-open',
+    'build-recorded': missing || (events.some((e) => e.stage === 'build') ? null : 'no-build-event'),
+    'usage-recorded': missing || (events.some((e) => isDict(e.usage)) ? null : 'no-usage-event'),
+  };
+  if (!ready.length && before.length) out['issue-ready'] = notReady(before.map((i) => timeline(i.number)), pull.created);
+  if (before.length && before.every((i) => i.labels.includes('content'))) out['issue-in-sprint'] = 'not-applicable';
+  if (!before.length) {
+    for (const id of ['issue-ready', 'issue-estimated', 'issue-in-sprint']) out[id] = 'no-issue-before-pull-request';
+  }
+  return { issues: issues.map((i) => i.number), outcomes: out };
+}
+
+/**
+ * Each rule on one merged slice: null followed, 'not-readable', 'not-applicable', or what happened. A rule that
+ * rests on the cited Issues is judged twice, on the citations that start a line (`refs`) and on every one in the
+ * body (`cited`). Where both depart it is a departure, with what the wider reading says; where they differ
+ * otherwise it is not readable.
+ * @typedef {{ pull: ReturnType<typeof readPulls>[number],
+ *   issue: (n: number) => ReturnType<typeof readIssues>[number] | undefined,
+ *   timeline: (n: number) => ReturnType<typeof readTimeline>, thread: (n: number) => ReturnType<typeof comments> }} Reading
+ * @param {Reading & { refs: number[], cited: number[] }} input
+ */
+export function judge(input) {
+  const { pull, thread, refs, cited } = input;
+  const strict = onIssues(input, refs);
+  const wide = onIssues(input, cited);
+  const outcomes = Object.fromEntries(ISSUE_RULES.map((id) => {
+    const a = strict.outcomes[id];
+    const b = wide.outcomes[id];
+    return [id, a === b || (departs(a) && departs(b)) ? b : 'not-readable'];
+  }));
+  outcomes['gate-approved-head'] = gateAtMerge(thread(pull.number), pull.head, /** @type {number} */ (pull.merged));
+  return { issues: wide.issues, outcomes };
+}
+
+/** The usage events of one Issue's comments, each with its comment's time. @param {ReturnType<typeof comments>} list @param {number} issue */
+function usageEvents(list, issue) {
+  return list.flatMap((c) => worklogEvents([c]).filter((e) => isDict(e.usage))
+    .map((e) => ({ issue, at: Date.parse(c.createdAt), run: e.run_id, usage: /** @type {Record<string, any>} */ (e.usage) })));
+}
+
+/** @param {unknown} v */
+const amount = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null);
+/** The sum of the values that are numbers, or "not recorded": never a zero for nothing. @param {unknown[]} values */
+function total(values) {
+  const v = /** @type {number[]} */ (values.map(amount).filter((x) => x !== null));
+  return v.length ? Math.round(v.reduce((a, b) => a + b, 0) * 1e6) / 1e6 : NOT_RECORDED;
+}
+
+/** The rows of one record's by_model or by_agent. @param {Record<string, any>} u @param {string} list @returns {Record<string, any>[]} */
+const rowsOf = (u, list) => (Array.isArray(u[list]) ? u[list].filter(isDict) : []);
+/** @param {unknown} v */
+const identifier = (v) => (typeof v === 'string' && IDENTIFIER.test(v) ? v : 'other');
+const MODEL_FIELDS = Object.freeze(['tokens_input', 'tokens_output', 'list_price_usd_estimate']);
+const AGENT_FIELDS = Object.freeze(['tokens_input']);
+
+/** The rows of by_model or by_agent, summed by name. @param {Record<string, any>[]} usages @param {string} list @param {string} name @param {readonly string[]} fields */
+function split(usages, list, name, fields) {
+  /** @type {Map<string, Record<string, any>[]>} */
+  const rows = new Map();
+  for (const u of usages) {
+    for (const row of rowsOf(u, list)) {
+      const key = identifier(row[name]);
+      rows.set(key, [...(rows.get(key) || []), row]);
+    }
+  }
+  const summed = [...rows.keys()].sort(byCodeUnit).map((key) => ({ [name]: key,
+    ...Object.fromEntries(fields.map((f) => [f, total(/** @type {Record<string, any>[]} */ (rows.get(key)).map((r) => r[f]))])) }));
+  return summed.length ? summed : NOT_RECORDED;
+}
+
+/**
+ * The cost over a set of usage events, each session (a worklog run_id) counted once. The harness reports a running
+ * total of the session, so of a session's records the one that stands is a measured one over an unmeasured one, then the one
+ * posted last.
+ * @param {ReturnType<typeof usageEvents>} events
+ * @returns {Record<string, any>}
+ */
+export function cost(events) {
+  /** @type {Map<string, ReturnType<typeof usageEvents>[number]>} */
+  const runs = new Map();
+  const measured = (/** @type {{ usage: Record<string, any> }} */ e) => e.usage.usage_provenance === 'native';
+  let unnamed = 0;
+  for (const e of [...events].sort((a, b) => a.at - b.at || a.issue - b.issue)) {
+    if (typeof e.run !== 'string' || !e.run) {
+      unnamed++;
+      continue;
+    }
+    const held = runs.get(e.run);
+    if (!held || measured(e) || !measured(held)) runs.set(e.run, e);
+  }
+  // By Issue, then by session id, so the rows never follow the order of the reads.
+  const standing = [...runs.entries()].filter(([, e]) => measured(e))
+    .sort(([a, x], [b, y]) => x.issue - y.issue || byCodeUnit(a, b));
+  const usages = standing.map(([, e]) => e.usage);
+  const byModel = (/** @type {Record<string, any>[]} */ u) => split(u, 'by_model', 'model', MODEL_FIELDS);
+  const byAgent = (/** @type {Record<string, any>[]} */ u) => split(u, 'by_agent', 'agent', AGENT_FIELDS);
+  // What by_agent covers is compared over the same sessions: those that carry it and their own tokens_input.
+  const withAgent = usages.filter((u) => rowsOf(u, 'by_agent').length);
+  const compared = withAgent.filter((u) => amount(u.tokens_input) !== null);
+  const tokensInput = total(usages.map((u) => u.tokens_input));
+  const tokensOutput = total(usages.map((u) => u.tokens_output));
+  const price = total(usages.map((u) => u.list_price_usd_estimate));
+  const counts = { events: events.length, events_without_session_id: unnamed, sessions: runs.size, sessions_measured: usages.length };
+  if ([tokensInput, tokensOutput, price].every((v) => v === NOT_RECORDED)) return { state: NOT_RECORDED, ...counts };
+  return {
+    state: 'recorded',
+    ...counts,
+    tokens_input: tokensInput,
+    tokens_output: tokensOutput,
+    list_price_usd_estimate: price,
+    sessions_with_list_price: usages.filter((u) => amount(u.list_price_usd_estimate) !== null).length,
+    sessions_with_by_model: usages.filter((u) => rowsOf(u, 'by_model').length).length,
+    sessions_with_by_agent: withAgent.length,
+    by_model: byModel(usages),
+    by_agent: byAgent(usages),
+    by_agent_coverage: compared.length ? {
+      tokens_input_in_by_agent: total(compared.flatMap((u) => rowsOf(u, 'by_agent').map((r) => r.tokens_input))),
+      tokens_input_of_those_sessions: total(compared.map((u) => u.tokens_input)),
+    } : NOT_RECORDED,
+    by_session: standing.map(([run, e]) => ({
+      session_id: identifier(run),
+      issue: e.issue,
+      tokens_input: total([e.usage.tokens_input]),
+      tokens_output: total([e.usage.tokens_output]),
+      list_price_usd_estimate: total([e.usage.list_price_usd_estimate]),
+      by_model: byModel([e.usage]),
+      by_agent: byAgent([e.usage]),
+    })),
+  };
+}
+
+/** A memo of one read per number. @template T @param {(n: number) => T} read */
+function once(read) {
+  /** @type {Map<number, T>} */
+  const seen = new Map();
+  return (/** @type {number} */ n) => {
+    if (!seen.has(n)) seen.set(n, read(n));
+    return /** @type {T} */ (seen.get(n));
+  };
+}
+
+/**
+ * The report. Read-only: every call is a read.
+ * @param {Options} o @param {Runner} run @param {Date} now
+ */
+export function report(o, run, now) {
+  const { local, startOfDay } = clock(o.timeZone);
+  if (o.until > local(now.getTime()).date) throw new UsageError('--until is after today in ' + o.timeZone);
+  const url = (/** @type {string} */ kind, /** @type {number} */ n) => 'https://github.com/' + o.repo + '/' + kind + '/' + n;
+
+  const mode = readMode(o, run);
+  const milestones = readMilestones(o, run);
+  // Pull requests first: one that the later Issues listing does not hold means that listing was cut.
+  const pulls = readPulls(o, run);
+  const issues = readIssues(o, run);
+  const byNumber = new Map(issues.map((i) => [i.number, i]));
+  if (!pulls.every((p) => byNumber.get(p.number)?.isPull)) throw new ToolError('the Issue listing does not hold every pull request; read again');
+  const tracked = issues.filter((i) => !i.isPull);
+
+  const thread = once((n) => comments(/** @type {any} */ (o), run, n));
+  const timeline = once((n) => readTimeline(o, run, n));
+
+  const days = [];
+  for (let date = o.since; date <= o.until; date = addDays(date, 1)) {
+    const start = startOfDay(date);
+    const next = startOfDay(addDays(date, 1));
+    days.push({ date, start, next, range: local(start).stamp + '..' + local(next - 1000).stamp });
+  }
+  const within = (/** @type {number | null} */ at, /** @type {{ start: number, next: number }} */ d) => at !== null && at >= d.start && at < d.next;
+  const first = days[0].start;
+  const end = /** @type {typeof days[number]} */ (days.at(-1)).next;
+
+  const merged = pulls.filter((p) => p.merged !== null && within(p.merged, { start: first, next: end }))
+    .sort((a, b) => a.number - b.number);
+  const judged = merged.filter((p) => p.base === o.sliceBranch).map((pull) => ({ pull,
+    ...judge({ pull, refs: referencedIssues(pull.body, pull.number), cited: citedIssues(pull.body, pull.number),
+      issue: (n) => byNumber.get(n), timeline, thread }) }));
+
+  const dayRows = days.map((d) => {
+    const on = merged.filter((p) => within(p.merged, d));
+    const slices = on.filter((p) => p.base === o.sliceBranch).map((p) => p.number);
+    const others = on.filter((p) => p.base !== o.sliceBranch).map((p) => p.number);
+    const opened = tracked.filter((i) => within(i.created, d)).map((i) => i.number).sort(ascending);
+    const closed = tracked.filter((i) => within(i.closed, d)).map((i) => i.number).sort(ascending);
+    const readyAs = (/** @type {string | null} */ outcome) => judged
+      .filter((j) => slices.includes(j.pull.number) && j.outcomes['issue-ready'] === outcome).map((j) => j.pull.number);
+    const ready = readyAs(null);
+    const unread = readyAs('not-readable');
+    const counted = (/** @type {number[]} */ numbers, /** @type {string} */ query) => ({ count: numbers.length,
+      search: 'repo:' + o.repo + ' ' + query + d.range, numbers });
+    return {
+      date: d.date,
+      partial: d.next > now.getTime(),
+      slices_merged: counted(slices, 'is:pr base:' + o.sliceBranch + ' merged:'),
+      other_merged: counted(others, 'is:pr -base:' + o.sliceBranch + ' merged:'),
+      issues_opened: counted(opened, 'is:issue created:'),
+      issues_closed: counted(closed, 'is:issue closed:'),
+      slices_with_ready: { count: ready.length, of: slices.length, numbers: ready,
+        not_readable: unread.length, not_readable_numbers: unread },
+    };
+  });
+
+  const rules = RULES.map(({ id, source }) => {
+    const results = judged.map((j) => j.outcomes[id]).filter((r) => r !== 'not-applicable');
+    return { id, source, followed: results.filter((r) => r === null).length, total: results.length,
+      not_readable: results.filter((r) => r === 'not-readable').length };
+  });
+  const departures = RULES.flatMap(({ id, expected }) => judged
+    .filter((j) => departs(j.outcomes[id]))
+    .map((j) => ({ rule: id, pull: j.pull.number, url: url('pull', j.pull.number), issues: j.issues, expected,
+      happened: j.outcomes[id] })));
+
+  const eligible = (/** @type {typeof tracked[number]} */ i) => i.open && i.labels.includes('ready')
+    && (i.labels.includes('product') || i.labels.includes('loop'));
+  const active = milestones.find((m) => m.state === 'open' && tracked.some((i) => i.milestone === m.number && eligible(i)));
+  const item = (/** @type {typeof tracked[number]} */ i) => {
+    const types = TYPES.filter((t) => i.labels.includes(t));
+    const estimate = i.labels.map((/** @type {string} */ l) => ESTIMATE.exec(l)).find(Boolean);
+    return { number: i.number, url: url('issues', i.number), type: types.length > 1 ? 'several' : types[0] ?? 'none',
+      ready: i.labels.includes('ready'), blocked: i.labels.includes('blocked'), estimate: estimate ? Number(estimate[1]) : null };
+  };
+  const open = tracked.filter((i) => i.open).sort((a, b) => a.number - b.number);
+  // With no active iteration nothing is inside it, an Issue with no milestone included.
+  const inside = new Set(active ? open.filter((i) => i.milestone === active.number) : []);
+  const noActive = { state: 'no-active-iteration' };
+
+  // Window cost: the events posted in the window, on any Issue. Every comment updated since it began is listed.
+  const posted = pages(run, 'repos/' + o.repo + '/issues/comments',
+    ['since=' + new Date(first).toISOString(), 'sort=created', 'direction=asc'])
+    .flatMap((c) => {
+      const n = Number(String(c.issue_url).split('/').pop());
+      shape(isNumber(n) && isStamp(c.created_at), 'comment');
+      if (!within(Date.parse(c.created_at), { start: first, next: end })) return [];
+      return usageEvents([{ body: c.body, createdAt: c.created_at, authorAssociation: c.author_association }], n);
+    });
+
+  return {
+    schema: SCHEMA,
+    repo: o.repo,
+    read_at: now.toISOString(),
+    time_zone: o.timeZone,
+    window: { since: o.since, until: o.until },
+    slice_branch: o.sliceBranch,
+    limits: LIMITS,
+    loop_mode: mode,
+    iterations: {
+      state: milestones.length ? 'listed' : 'no-milestones',
+      active: active ? { state: 'active', number: active.number, title: active.title } : noActive,
+      list: milestones.map((m) => {
+        const held = tracked.filter((i) => i.milestone === m.number);
+        return { number: m.number, title: m.title, state: m.state, created_at: m.created_at, due_on: m.due_on,
+          closed_at: m.closed_at, issues_open: held.filter((i) => i.open).length, issues_closed: held.filter((i) => !i.open).length };
+      }),
+    },
+    backlog: {
+      in_iteration: active ? [...inside].map(item) : noActive,
+      outside_iteration: open.filter((i) => !inside.has(i)).map(item),
+    },
+    days: dayRows,
+    rules,
+    departures,
+    cost: {
+      window: cost(posted),
+      active_iteration: active
+        ? cost(tracked.filter((i) => i.milestone === active.number).flatMap((i) => usageEvents(thread(i.number), i.number)))
+        : noActive,
+    },
+  };
+}
+
+export const USAGE = [
+  'usage: node method/scripts/follow-up-report.js --repo=OWNER/REPO --since=YYYY-MM-DD --until=YYYY-MM-DD',
+  '                                               [--time-zone=IANA] [--slice-branch=BRANCH]',
+  '',
+  'Prints one JSON document on stdout: the iterations, the open backlog in and out of the active one, each local',
+  'day\'s counts, the rules followed on the merged slices with each departure and each rule\'s number of results that are not readable,',
+  'and the cost that worklog events record, split by session, model and agent. Each day\'s count names the GitHub',
+  'search that reproduces it. The one exception is "had ready", which lists its pull requests instead.',
+  '--time-zone defaults to UTC, --slice-branch to rc/next.',
+  'Read-only: it runs gh api with -X GET and writes nothing. No body, comment or Issue title is printed.',
+  'Exit codes: 0 printed; 1 a listing reached its limit (nothing printed); 2 a usage error, or a read failed.',
+].join('\n');
+
+/**
+ * @param {string[]} argv @param {Record<string, string | undefined>} env
+ * @param {{ run?: Runner, now?: Date, write?: (s: string) => void, error?: (s: string) => void }} [io]
+ * @returns {number}
+ */
+export function main(argv, env, io = {}) {
+  return cli(argv, 'follow-up-report', USAGE, io, () => {
+    const o = parseArgs(argv);
+    const run = io.run || toolRunner(process.cwd(), env, process.platform);
+    return JSON.stringify(report(o, run, io.now || new Date()), null, 2) + '\n';
+  });
+}
+
+if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url) {
+  process.exitCode = main(process.argv.slice(2), process.env);
+}
