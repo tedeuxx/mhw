@@ -42,7 +42,7 @@ try {
       fs.writeSync(2, r.stderr);
       process.exitCode = r.code;
     } catch {
-      // It never blocks: the pull request's status holds what this would have said early.
+      // It never blocks.
     }
   }
 } catch (e) {

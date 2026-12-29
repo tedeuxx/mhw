@@ -8,7 +8,7 @@ with this plugin, in the account's preferences or in the project's instructions.
 reaches another person, publishes or deletes. A second hook stops a `git push` or a pull request that would send a credential or
 personal data in a fixed format (from the command's text alone when it cannot see the checkout), and a third stops a prompt that holds a credential. Where a repository
 names itself on `loop-mode-repos:` in its `docs/loop-mode.md`, the second hook also stops a push whose commits name no open Issue with `ready`: put
-`Refs #N` in a commit. Everything else here is an instruction. A line at
+`Refs #N`, at the start of a line, in a commit. Everything else here is an instruction. A line at
 session start says whether these checks run in full; when it says `reduced`, tell the owner once. When a
 hook refuses something, do not look for another way to do the same: tell the owner what you needed.
 

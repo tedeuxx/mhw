@@ -1,7 +1,7 @@
 // The plugin's early warning at a `git push`: the commits must name an open Issue that carries `ready`. push-check.js loads it
 // only after the credential check passed. It acts only where the repository's own docs/loop-mode.md, as committed in the
 // revision being pushed, names that repository on `loop-mode-repos:`. It refuses only what it has read: whatever it cannot
-// read passes, with one line that says so. The lock that counts is the pull request's `review/issue` status.
+// read passes, with one line that says so.
 //
 // It reads real `git push` commands alone, as the fixed-pattern check's word reading parses them: a push inside `bash -c`,
 // `eval`, a script file or a here-document is not judged.
@@ -23,7 +23,14 @@ export const REFERENCE = /^[`*_]*(?:refs?|close[sd]?|fix(?:e[sd])?|resolve[sd]?)
 /** git's push options that take the next word (git-push(1)). */
 const PUSH_VALUE = new Set(['--repo', '--receive-pack', '--exec', '-o', '--push-option']);
 /** git commands that can change, in the same call, what a later push sends or where. */
-const MOVES = new Set(['checkout', 'switch', 'reset', 'rebase', 'pull', 'branch', 'update-ref', 'symbolic-ref', 'remote', 'config', 'worktree']);
+const MOVES = new Set(['checkout', 'switch', 'reset', 'rebase', 'pull', 'update-ref']);
+/** git's global options that take the next word. */
+const GIT_VALUE = new Set(['-C', '-c', '--git-dir', '--work-tree', '--namespace', '--config-env']);
+/** `git branch` options that only list or name. */
+const BRANCH_READS = /^(?:-[arv]+|--(?:all|remotes|verbose|show-current|list|no-color|color(?:=.*)?))$/;
+/** `git config` options that do not write by themselves, and those among them that only read. */
+const CONFIG_OPTION = /^(?:-z|-l|--(?:get|get-all|get-regexp|list|null|global|local|system|worktree|show-origin|show-scope|includes|bool|int|path|type=.*))$/;
+const CONFIG_READ = /^(?:-l|--(?:get|get-all|get-regexp|list))$/;
 /** Shell words that can stand before a command. */
 const KEYWORDS = new Set(['if', 'then', 'elif', 'else', 'while', 'until', 'do', '!', '{']);
 /** The same words at the start of a command's text. */
@@ -119,13 +126,25 @@ export function segments(text) {
   return out;
 }
 
-/** The git subcommand of a command's words, or ''. @param {string[]} words */
-function subcommand(words) {
+/** True when a command is a git one that can change what a later push sends. Unsure forms count. @param {string[]} words */
+function moves(words) {
   const i = programIndex(words);
-  if (path.basename(words[i] || '') !== 'git') return '';
+  if (path.basename(words[i] || '') !== 'git') return false;
   let j = i + 1;
-  while (j < words.length && words[j].startsWith('-')) j += words[j] === '-C' || words[j] === '-c' ? 2 : 1;
-  return words[j] ?? '';
+  while (j < words.length && words[j].startsWith('-')) j += GIT_VALUE.has(words[j]) ? 2 : 1;
+  const sub = words[j] ?? '';
+  if (MOVES.has(sub)) return true;
+  const rest = words.slice(j + 1);
+  const options = rest.filter((w) => w.startsWith('-'));
+  const values = rest.filter((w) => !w.startsWith('-'));
+  if (sub === 'remote') return !(options.every((w) => w === '-v' || w === '--verbose' || (values[0] === 'get-url' && /^--(?:push|all)$/.test(w)))
+    && (!values.length || values[0] === 'get-url' || values[0] === 'show'));
+  if (sub === 'branch') return !(options.every((w) => BRANCH_READS.test(w)) && (!values.length || options.includes('--list')));
+  if (sub === 'config') return !(options.every((w) => CONFIG_OPTION.test(w))
+    && (options.some((w) => CONFIG_READ.test(w)) || values[0] === 'get' || values[0] === 'list' || (values.length === 1 && values[0].includes('.'))));
+  if (sub === 'symbolic-ref') return !(options.every((w) => /^(?:-q|--quiet|--short)$/.test(w)) && values.length <= 1);
+  if (sub === 'worktree') return values[0] !== 'list';
+  return false;
 }
 
 /**
@@ -162,7 +181,7 @@ export function pushesOf(text, cwd) {
       dir = plain && dir !== null ? path.resolve(dir, cmd[1]) : null;
       continue;
     }
-    if (MOVES.has(subcommand(cmd))) moved = true;
+    if (moves(cmd)) moved = true;
     for (const a of parsedActionsOf(all[k].text.replace(LEADING, ''), dir ?? cwd)) {
       if (a.kind !== 'push') continue;
       const elsewhere = cmd.slice(0, programIndex(cmd)).some((w) => w.startsWith('GIT_'));
@@ -190,7 +209,13 @@ export function pushArgs(args) {
     else if (PUSH_VALUE.has(a)) {
       if (a === '--repo') repo = args[k + 1] ?? null;
       k++;
-    } else for (const f of /^-[a-z]+$/i.test(a) ? [...a.slice(1)].map((c) => '-' + c) : [a]) has.add(f);
+    } else if (a.startsWith('--')) has.add(a);
+    else {
+      // Short options in one word end at `o`, which takes the rest of the word, or the next one, as its value.
+      const o = a.indexOf('o');
+      for (const c of a.slice(1, o < 0 ? undefined : o)) has.add('-' + c);
+      if (o === a.length - 1) k++;
+    }
   }
   return { remote: positional[0] ?? repo, specs: positional.slice(1), has };
 }
@@ -297,18 +322,21 @@ function read(ctx, push, wanted) {
     dest = dest.replace(/^refs\/heads\//, '');
 
     // Outgoing: what this remote's tracking refs do not hold yet. Only merges, such as taking in the base, is nothing to judge.
-    const outgoing = git('rev-list', '-n', '1', '--no-merges', rev, '--not', names.includes(remote) ? '--remotes=' + remote : '--remotes', '--');
+    const absent = ['--not', names.includes(remote) ? '--remotes=' + remote : '--remotes', '--'];
+    const outgoing = git('rev-list', '-n', '1', '--no-merges', rev, ...absent);
     if (outgoing.code !== 0) throw new Unreadable();
     if (!outgoing.out.trim()) continue;
-    // The branch's own commits: those no remote-tracking ref holds but the destination's own, in any remote of the same
-    // repository. So a later small fix passes when the branch already named its Issue. With --remotes, an --exclude
+    // The references are read from the outgoing commits and from the branch's own: those no remote-tracking ref holds but
+    // the destination's own, in any remote of the same repository. So a later small fix passes when the branch already
+    // named its Issue, and a commit that another remote holds still counts when it is sent. With --remotes, an --exclude
     // pattern is written without refs/remotes/.
     const same = names.filter((n) => n === remote || slugOf(pushUrl(git, n))?.toLowerCase() === slug.toLowerCase());
-    const log = git('log', '-n', String(MAX_COMMITS), '--no-show-signature', '--format=%B', rev, '--not',
-      ...same.map((n) => '--exclude=' + n + '/' + dest), '--remotes', '--');
-    if (log.code !== 0) throw new Unreadable();
     const numbers = wanted.get(slug) ?? new Set();
-    for (const n of issueNumbers(log.out)) numbers.add(n);
+    for (const not of [absent, ['--not', ...same.map((n) => '--exclude=' + n + '/' + dest), '--remotes', '--']]) {
+      const log = git('log', '-n', String(MAX_COMMITS), '--no-show-signature', '--format=%B', rev, ...not);
+      if (log.code !== 0) throw new Unreadable();
+      for (const n of issueNumbers(log.out)) numbers.add(n);
+    }
     wanted.set(slug, numbers);
   }
 }
@@ -330,8 +358,8 @@ const refusal = (slug, why) => 'Blocked by phw: the commits of this push name no
   + 'Put `Refs #N`, at the start of a line, in a commit message, for the Issue this work belongs to. `ready` is given as the '
   + 'definition-of-ready skill says: never add the label to get past this check.\n';
 
-const SKIPPED = 'phw: the check for a `ready` Issue did not run at this push, because the checkout or GitHub could not be read. '
-  + 'The pull request\'s `review/issue` status still holds.';
+const SKIPPED = 'phw did not check this push for a `ready` Issue: it could not tell what the push sends, or could not read all it needs '
+  + 'from the checkout or GitHub. This check does not stop the push.';
 
 const skipped = () => ({ code: 0, stderr: '', stdout: JSON.stringify({ systemMessage: SKIPPED, hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: SKIPPED } }) + '\n' });
 

@@ -11,12 +11,14 @@
 
 A session can push work for hours before anything says that its Issue is not ready. The pull request's `review/issue` status
 ([ADR-0086](0086-a-status-for-a-ready-issue-and-a-build-worklog.md)) says it only when a pull request exists. The owner's goal
-was «fail fast eh o goal»: the push fails early, the pull request holds the lock that counts, and a commit stays free.
+was «fail fast eh o goal»: the push is to fail early, the pull request is to hold the lock that counts, and a commit stays free.
 
 ## Decision drivers
 
 - Fail at the first push, not at the merge.
-- A false refusal costs more than a miss here, because the pull request's status still holds what the hook lets through.
+- A false refusal costs more than a miss here: a miss leaves things as they were before this check. `review/issue` is not yet
+  such a lock: no ruleset requires it (requiring it is [#854](https://github.com/tedeuxx/phw/issues/854) and the owner's act),
+  and it does not run until a release carries it to `main`.
 - Nothing changes for a repository that did not ask for it.
 - The credential check at the push must not be weakened.
 
@@ -34,16 +36,20 @@ was «fail fast eh o goal»: the push fails early, the pull request holds the lo
 In the plugin only, after the credential check passed, `src/plugin/ready-check.js` judges a `git push` of the Bash tool.
 
 - **Declared repositories only.** `docs/loop-mode.md`, as committed in the revision pushed, names on its first
-  `loop-mode-repos:` line at column 0 the owner/name of the push URL, whatever the host. Elsewhere there is no output and no
-  GitHub call.
+  `loop-mode-repos:` line at column 0 the owner/name of the push URL, whatever the host. Elsewhere there is no GitHub call,
+  and no output but the line where the declaration cannot be known: after a `cd` that cannot be followed, with a `GIT_`
+  prefix, or in a directory that cannot be read as a checkout.
 - **What is judged.** Nothing when the push sends no commit but merges, deletes, is a dry run or pushes only tags. Otherwise
-  the references of the branch's own commits: those that no remote-tracking ref holds except the destination branch's own, in
-  any remote of the same repository. So a later small fix passes when the branch already named its Issue.
-- **What qualifies.** One referenced Issue that is open, is not a pull request and carries `ready`. The references are the ones
-  `review/issue` reads.
+  the references of two sets together: the outgoing commits, and the branch's own, which are those that no remote-tracking
+  ref holds except the destination branch's own, in any remote of the same repository. So a later small fix passes when the
+  branch already named its Issue.
+- **What qualifies.** One referenced Issue that is open, is not a pull request and carries `ready`. A reference is spelled as
+  `review/issue` reads it, but the hook reads commit messages and the status reads the pull request's body, so one can pass
+  where the other fails.
 - **Refused (exit 2)** only when every reference was read and none qualifies, or there is none.
-- **Passes with one line** when the checkout or GitHub cannot be read, when the call moves what is sent before the push
-  (`git checkout`, `rebase`, `config` and the like), for `--all`, `--mirror` and `--prune`, and when a `cd` cannot be followed.
+- **Passes with one line** when the checkout or GitHub cannot be read, when the call changes what is sent before the push
+  (`git checkout`, `reset`, `rebase`, `pull`, and the writing forms of `config`, `remote`, `branch`, `symbolic-ref` and
+  `worktree`), for `--all`, `--mirror` and `--prune`, and when a `cd` cannot be followed.
   The line goes in `systemMessage` and `additionalContext`, with no permission decision.
 - **Time.** At most 6 s, and never past the 25th second of the hook's 30.
 - **The second exception to *Hooks only for existential risk*:** in this plugin, the push hook may refuse a push for the
@@ -54,8 +60,14 @@ In the plugin only, after the credential check passed, `src/plugin/ready-check.j
 - Good: work with no ready Issue is stopped at its first push, and the message says which Issue and what to do.
 - Good: an error of this check never blocks, and the credential check keeps its order and its behaviour.
 - Bad: every repository that declares `loop-mode-repos:` for its loop gets this check, with no switch of its own.
-- Bad: not judged: a push inside `bash -c`, `eval`, a script, an alias or a here-document, `gh pr create` pushing the branch,
-  and a push from a terminal or through an API or a connector.
+- Bad: not judged: a push inside `bash -c`, `eval`, a script, an alias or a here-document, a push behind `timeout` (as in
+  `timeout 60 git push`), `gh pr create` pushing the branch, and a push from a terminal or through an API or a connector.
+- Bad: refused, though a person might expect a pass, until a commit has a `Refs #N` line: a branch stacked on another pushed
+  branch, with no reference of its own; a small fix while a fetched pull request ref, such as `refs/remotes/origin/pr/1`,
+  holds the branch, which is an exception to the later small fix above; and a revert or another commit that writes the
+  reference as `Refs: #4` or `Refs o/r#4`.
+- Bad: a clone with no tracking ref for the base counts old commits as the branch's own. An old reference to a `ready` Issue
+  then lets the push pass, and more than ten old references give the line.
 - Bad: a repository renamed on GitHub and still pushed to under its old name is not recognised.
 - Bad: the declaration is read from the branch pushed, so the branch can edit itself out.
 - Bad: a branch that names another Issue that happens to be ready passes. Whether it is the right Issue stays with the gate.
@@ -65,6 +77,7 @@ In the plugin only, after the credential check passed, `src/plugin/ready-check.j
   API that only calls Bash, and the real hook, git, `gh` and GitHub. A push that named an Issue without `ready` was refused and
   no branch was created; a push that named #853 passed in silence; a push from a folder that is not a repository put the line
   in the next request to the model.
+- The reading of the commits and the line's wording have changed since `97a076e9`.
 - Not measured: the plugin installed in an account and loaded by claude.ai in a thread, which needs a release, and what the
   app shows a person for `systemMessage`.
 

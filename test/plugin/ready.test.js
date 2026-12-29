@@ -67,7 +67,8 @@ function didNotRun(/** @type {{ status: number | null, stdout: string, stderr: s
   assert.equal(r.status, 0, what + r.stderr);
   assert.equal(r.stderr, '', what);
   const out = JSON.parse(r.stdout);
-  assert.match(out.systemMessage, /did not run.*`review\/issue` status still holds/, what);
+  assert.match(out.systemMessage, /^phw did not check this push for a `ready` Issue: .*This check does not stop the push\.$/, what);
+  assert.ok(!out.systemMessage.includes('review/issue'), what);
   assert.deepEqual(out.hookSpecificOutput, { hookEventName: 'PreToolUse', additionalContext: out.systemMessage }, what);
   assert.ok(!out.systemMessage.includes('\n'), what);
 }
@@ -255,6 +256,38 @@ test('a later small fix passes when the branch already named its Issue, and anot
   refused(w.push('git push origin other'), /no Issue/, 'under a new name, what feat named is not its own: ');
 });
 
+test('a reference in a commit that is sent counts, though another remote already holds the commit', { skip }, (t) => {
+  const w = world(t);
+  w.issue(4);
+  w.commit('work\n\nRefs #4');
+  w.git('remote', 'add', 'fork', 'https://github.com/me/r');
+  w.git('update-ref', 'refs/remotes/fork/feat', 'HEAD');
+  silent(w.push(PUSH));
+  assert.deepEqual(w.asked(), ['api repos/o/r/issues/4 -X GET']);
+  w.git('checkout', '-q', '-b', 'stacked');
+  w.git('update-ref', 'refs/remotes/origin/feat', 'HEAD');
+  w.commit('no reference');
+  refused(w.push('git push origin stacked'), /no Issue/, 'what the target already holds under another name does not count: ');
+});
+
+test('a git command that only reads leaves the check on, and one that may write turns it off', { skip }, (t) => {
+  const w = world(t);
+  w.commit('no reference');
+  for (const read of ['git remote -v', 'git remote', 'git remote get-url --push origin', 'git remote show origin', 'git branch --show-current', 'git branch -v', 'git branch -vv',
+    'git branch -a', 'git branch --list feat', 'git config --get user.name', 'git config user.name', 'git config --global --list', 'git config get user.name',
+    'git symbolic-ref --short HEAD', 'git worktree list', 'git -c a.b=c log -1', 'git fetch -q origin']) refused(w.push(read + ' && ' + PUSH), /no Issue/, read + ': ');
+  for (const write of ['git remote add x https://github.com/o/r', 'git remote set-url origin x', 'git remote update', 'git branch -f feat HEAD', 'git branch other', 'git branch -D other', 'git branch --unset-upstream',
+    'git config user.name x', 'git config --unset user.name', 'git config --global --add a.b c', 'git config --edit', 'git symbolic-ref HEAD refs/heads/main', 'git update-ref refs/heads/x HEAD',
+    'git worktree add ../x', 'git --git-dir .git checkout main', 'git -C . switch main', 'git pull']) didNotRun(w.push(write + ' && ' + PUSH), write + ': ');
+});
+
+test('an option value attached to -o is not read as options', { skip }, (t) => {
+  const w = world(t);
+  w.commit('no reference');
+  for (const command of ['git push -onotify origin feat', 'git push -odeploy origin feat', 'git push -uodry origin feat', 'git push -uo notify origin feat']) refused(w.push(command), /no Issue/, command + ': ');
+  silent(w.push('git push -no x origin feat'), 'a -n before the o is still a dry run');
+});
+
 test('the directory of the push is the one its cd or -C gives', { skip }, (t) => {
   const w = world(t);
   w.commit('no reference');
@@ -320,6 +353,7 @@ test('the readers of the command and of the URL', () => {
   const read = (/** @type {string[]} */ args) => { const r = pushArgs(args); return [r.remote, r.specs, [...r.has]]; };
   assert.deepEqual(read(['-fu', '-o', 'ci.skip', '--signed', 'o', 'a', 'b:c']), ['o', ['a', 'b:c'], ['-f', '-u', '--signed']]);
   assert.deepEqual(read(['--repo', 'o']), ['o', [], []]);
+  assert.deepEqual(read(['-onotify', '-uo', 'x', 'o', 'a']), ['o', ['a'], ['-u']]);
   assert.deepEqual(read(['--repo=o']), ['o', [], []]);
   for (const url of ['https://github.com/o/r', 'https://t' + '@' + 'github.com:443/o/r.git/', 'ssh://git@github.com/o/r.git', 'git@github.com:o/r.git', 'http://p@127.0.0.1:1/git/o/r']) assert.equal(slugOf(url), 'o/r', url);
   for (const url of ['https://github.com', 'https://github.com/r', '.', '', 'https://h/o/r?x=1', 'h:..']) assert.equal(slugOf(url), null, url);
