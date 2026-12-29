@@ -18,7 +18,7 @@ was «fail fast eh o goal»: the push is to fail early, the pull request is to h
 - Fail at the first push, not at the merge.
 - A false refusal costs more than a miss here: a miss leaves things as they were before this check. `review/issue` is not yet
   such a lock: no ruleset requires it (requiring it is [#854](https://github.com/tedeuxx/phw/issues/854) and the owner's act),
-  and it does not run until a release carries it to `main`.
+  and when this was decided it did not run yet: a release had to carry it to `main`.
 - Nothing changes for a repository that did not ask for it, except that it can get the line where the hook cannot tell
   which checkout is pushed, or cannot read it.
 - The credential check at the push must not be weakened.
@@ -95,8 +95,9 @@ In the plugin only, after the credential check passed, `src/plugin/ready-check.j
   in the next request to the model.
 - The reading of the commits and the line's wording have changed since `97a076e9`. The refused push was repeated at `9ef6026d`
   with the same result.
-- Not measured: the plugin installed in an account and loaded by claude.ai in a thread, which needs a release, and what the
-  app shows a person for `systemMessage`.
+- With v13.3.0 loaded from the account's plugin, a new project thread's push that named only #856, open and not `ready`, was
+  refused on 2026-12-29 and nothing reached GitHub ([record](https://github.com/tedeuxx/phw/issues/853#issuecomment-8195623029)).
+- Not measured: a push that should pass in such a thread, and what the app shows a person for `systemMessage`.
 
 ## Links
 
