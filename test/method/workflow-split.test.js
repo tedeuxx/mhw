@@ -52,7 +52,7 @@ const RULES = [
   ['github-milestones', 'The active sprint', ['**The active sprint is the open milestone with the lowest number that holds an eligible Issue**', 'A date never selects it.', '**Never type a title into a query.**']],
   ['github-milestones', 'Create, read and close', ['**List before you create.**', '**Write the description to a scratchpad file and pass its path.**', '**If the new milestone is not printed, it does not exist.**', '**An Issue is filed with no milestone**']],
   ['github-milestones', 'Update a description', ['**Read it again just before you write. If it changed in any way, do not write**', 'A write between your last read and yours is still lost.']],
-  ['github-milestones', 'Rites ran', ['**Each rite writes its own line once its report is committed and pushed**', 'A second run replaces the line.']],
+  ['github-milestones', 'Rites ran', ['**Each rite writes its own line when it ends**', 'any other rite its report, committed and pushed, at its commit.', 'A second run replaces the line.']],
   ['github-milestones', 'The due date', ['**The milestone read back after its creation must show it**', 'it ends only when no item in it can be worked.']],
 ];
 test('each rule is in its section, and no other method file repeats it', () => {

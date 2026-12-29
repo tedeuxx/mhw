@@ -54,7 +54,7 @@ test('the brief states what the gate decides and each limit', () => {
   const brief = flatten(BRIEF);
   for (const words of ['**You are the only gate on a pull request.', '**You merge only when your dispatch gives you the turn.** Without it, post your verdict and return.',
     '**If you cannot load one that you need, do not review or merge: return that.** Never rebuild a rule from memory.', 'Loading a skill grants you nothing',
-    '**`Write` is for the bodies of your verdict and that event, in the session scratchpad.** You write in the repository only on a retrospective dispatch, and only your own file.']) {
+    '**`Write` is for the bodies of your verdict and that event, in the session scratchpad.** You write in the repository on no dispatch.']) {
     assert.ok(brief.includes(words), words);
   }
   assert.match(FRONT, /^tools: "Read, Grep, Glob, Write, Bash, Skill"$/m);
@@ -113,8 +113,6 @@ test('each rule that left the brief is in one skill, and in no agent', () => {
     assert.equal(live(text(rel)).split(words).length, 2, 'once: ' + words);
     for (const body of agents) assert.ok(!body.includes(words), 'in an agent: ' + words);
   }
-  assert.ok(live(text('method/skills/sprint-retrospective/SKILL.md')).includes(
-    'On a review dispatch, a `Write` to any path of the repository is a defect in the review.'));
   assert.ok(live(text('workspace/README.md')).includes('`quality-assurance` does not pass the flag'), 'the evaluation step');
 });
 

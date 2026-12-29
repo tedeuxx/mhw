@@ -1,6 +1,6 @@
 ---
 name: "sprint-retrospective"
-description: "Run the iteration retrospective as a rite — consult each persona that ran, one at a time and in isolation, on what should change in how we work, each reasoning from its own artifacts rather than from memory. Use when the sprint ends, or when the owner asks for it against an iteration that was worked by hand. Produces a proposal he rules on at planning, never an Issue and never a change. It takes an optional iteration title, named in the request; without one it uses the sprint that ended and still owes its rites, or else the active iteration."
+description: "Run the iteration retrospective as a rite — consult each persona that ran, one at a time and in isolation, on what should change in how we work, each reasoning from its own artifacts rather than from memory. Use when the sprint ends, or when the owner asks for it against an iteration that was worked by hand. Files the findings that the agents agree on as Issues, and writes no file. It takes an optional iteration title, named in the request; without one it uses the sprint that ended and still owes its rites, or else the active iteration."
 user-invocable: false
 purpose: "give the closing of an iteration an object, so improvement stops being invented by the one role that saw the whole iteration and is therefore the least able to see its own bias in the list it produces"
 ---
@@ -12,7 +12,7 @@ Run the retrospective for the iteration the owner named in his request. Without 
 of this rite under `## Rites ran` (`sprint-coordination`, *The end of the sprint*), or else the active iteration: list the milestones, and
 never type a name from memory.
 
-**It is a consultation, not a report.** Each agent that worked in the iteration is dispatched once, alone, with the artifacts it produced
+**It is a consultation, not a report.** Each agent that worked in the iteration is first dispatched alone, with the artifacts it produced
 itself, and is asked one question: *here is what you produced; what does it say should change in how we work?* The main session saw the
 whole iteration, so it is the one least able to see its own bias, and it writes no finding.
 
@@ -21,11 +21,12 @@ whole iteration, so it is the one least able to see its own bias, and it writes 
 - **The sprint ended** (`sprint-coordination`, *The end of the sprint*): use the title noted there, because its open items have left it.
 - **The owner asks for it**, for an iteration worked by hand.
 
-**The scope is the iteration as it stands at that moment. The output is a proposal.** The milestone is closed after all the closing rites, as
-`/sprint-planning` says. Nothing fires the rite, and it may be asked for twice: a file that already exists is left as it is.
+**The scope is the iteration as it stands at that moment.** The milestone is closed after all the closing rites, as
+`/sprint-planning` says. Nothing fires the rite, and it may be asked for twice.
 
-**The order of the closing rites matters**, because each one's report is evidence for the next. A report written after the consultation is
-evidence the
+**The rite writes no file**, and it changes nothing: what it leaves is Issues and the milestone's lines.
+
+**The order of the closing rites matters**: a report that comes after the consultation is evidence the
 consultation could not read. The full order is `/sprint-review` → `/funnel-review` (where the project
 carries a content lane) → `/sprint-retrospective` → `/sprint-planning`.
 
@@ -42,21 +43,12 @@ Elsewhere there is no `/funnel-review` to run: skip it, say so in the report, an
 - It is a rite of its own: it reads the audience, and this one reads the method.
 - **An unreachable browser is a blocker for the owner.** `/funnel-review` asks him first. Do not start step 1 while that question is open. A
   not-collected report stands only after he skipped it or confirmed that the route cannot be made reachable.
-- A report that reads `FUNNEL-REVIEW-NOT-COLLECTED` is not a finding about the funnel. Never give it to step 3 as one.
+- A report that reads `FUNNEL-REVIEW-NOT-COLLECTED` is not a finding about the funnel. Never give it to step 2 as one.
 
-## Step 1 — the scope record
+## Step 1 — who ran, and what each review cost
 
-**`harness-engineer` writes `docs/retrospective/<iteration>/00-scope.md` before any consultation.** It holds the output of queries only, each
-with the command that produced it:
-
-- the iteration in every repository that `loop-mode-repos:` names, what is still **open** in it, and what its
-  description lists as returned to the pool;
-- how many `loop` items carry **no milestone**: the backlog that waits for planning;
-- the consult set from step 2, with who was added or taken out, and why;
-- the review cost of each merged pull request, from step 2;
-- the words **"this is a lower bound: at least these ran"**.
-
-## Step 2 — who ran, and what each review cost
+The main session reads, in every repository that `loop-mode-repos:` names, what is still **open** in the iteration, what its description lists
+as returned to the pool, and how many `loop` items carry **no milestone**.
 
 **Derive the set; never consult a fixed one.** List the pull requests merged in the iteration:
 
@@ -98,65 +90,46 @@ verdict that quotes a lens line is a gate round.
 
 - **A gate round means that `quality-assurance` ran, and a lens round that `harness-engineer` did.** No other agent leaves a marker that this
   reads. Add `product-lead` when its copy verdict is there, and any other when the pull requests or the owner show that it ran. Say in the
-  scope record that you did.
+  executive report that you did.
 - **The ceiling is work plus waiting, never effort**: it runs from the opening to the last marker, and a gap includes the build, the review
   and the time nobody worked.
 - **The figures are a lower bound.** A review that never posted is invisible, and so is a verdict posted anywhere but in the conversation.
   Rounds are not tokens: consumption is in the worklog.
 
 In the workstation repository, `method/scripts/effectiveness-report.js` gives the same figures for a window of dates, and
-`method/scripts/effectiveness-aggregate.js` writes them to `docs/effectiveness/<since>_<until>.json`.
+`method/scripts/effectiveness-aggregate.js` makes the file that `docs/effectiveness/` keeps, which is no part of this rite.
 
-**Take out every agent that has no `Write`**, today `scrum-master`, and name it in the scope record. Each agent writes its own file. **Never
-write one for it from what it returned**: nothing in the file would say that the answer passed through you.
+**Ask every agent that ran, one with no `Write` too.** The set is a lower bound: in the executive report, say **"at least these ran"**.
 
-## Step 3 — one dispatch for each agent, with its own artifacts
+## Step 2 — the first question, each agent alone
 
 One at a time. Each dispatch carries, for that agent and that iteration only:
 
 - the pull requests and Issues it touched;
-- for the gate and the machinery lens, their verdicts and step 2's figures on the pull requests they reviewed;
+- for the gate and the machinery lens, their verdicts and step 1's figures on the pull requests they reviewed;
 - for the content pair, its sections of `docs/content-review/<slug>.md`;
-- for the agent that drove `/sprint-review`, `docs/iteration-sweep/<iteration>.md` in the consuming repository. If it is missing, say so as a
-  finding about the handoff.
+- for the agent that drove `/sprint-review`, what it returned. If that is lost, say so as a finding about the handoff.
 
-**Never put in another agent's artifacts, and never summarise the iteration.** Give the artifacts, not the argument.
+**Never put in another agent's artifacts, and never summarise the iteration.** Give the artifacts, not the argument. The `Not filed` lines
+of past milestones are not in this dispatch.
 
-## Step 4 — one file for each agent
+**Each agent returns its findings as text, and writes no file.** At most two each: what it saw, the artifact that shows it, what it costs,
+and the change it proposes, or the price of leaving it. Two is the ceiling, not a quota.
 
-**Each one writes exactly one file: `docs/retrospective/<iteration>/<persona>.md`.** Never one shared file: whoever adds to it reads the
-earlier answers. There is no index in that directory.
+## Step 3 — the second question, and the agreement
 
-```
-# <iteration> — retrospective · <persona>
+**Every agent asked gets all the findings, word for word**, with the `Not filed` lines (`sprint-coordination`, *What a closing rite
+files*), and answers each finding: **file**, **do not file**, with why, or **already covered by `#n`**. If only one agent ran,
+`harness-engineer` joins to answer, or `tech-lead` when that one is `harness-engineer`.
 
-commit: <the SHA of the repo state this persona read>
-fed-with: <the artifacts this dispatch carried, listed>
+- **A finding is filed when at least one agent besides its author agrees and none objects.**
+- **An objection gets one more round.** If it stands, the finding is not filed, and the executive report names it with the objection.
 
-## Finding 1 — <one line>
-what I saw · the artifact that shows it · what it costs · the change I propose, or the price of
-leaving it
+## Step 4 — file, then record
 
-## Finding 2 — <one line>
-(optional: two is the ceiling, not a quota)
-
-## What I would leave alone
-```
-
-**At most two findings each.** Every finding that becomes a `loop` item is composed ahead of the `product` items at the next planning, and
-needs its own estimate.
-
-**`quality-assurance` writes a file here, and nowhere else in a repository.** On a review dispatch, a `Write` to any path of the
-repository is a defect in the review.
-
-The files go through a pull request like any other change.
-
-### Step 4a — record the run in the milestone
-
-Once every file is committed and pushed, write this rite's line in the milestone of the iteration that is closing:
-`github-milestones`, *Rites ran*, with `sprint-retrospective` as the rite, today's UTC date, and the link of the directory at its commit
-(`https://github.com/<owner>/<repo>/tree/<commit>/docs/retrospective/<iteration>`). **If the update fails, say so to the owner**: until the
-line is there, the rite reads as not run.
+**File the agreed findings as `sprint-coordination`, *What a closing rite files*, says.** Then write, in the milestone of the iteration that
+is closing, the result, the findings not filed and the rite's line: `github-milestones`, *Rites ran*. A run that failed is recorded too.
+**If the update fails, say so to the owner**: until the line is there, the rite reads as not run.
 
 ## Step 5 — read the memory, and propose what to promote
 
@@ -169,18 +142,13 @@ line is there, the rite reads as not run.
 
 **Never remove a note without the owner's yes.**
 
-## Step 6 — the output is a proposal
+## Step 6 — one executive report, reviewed by three leads
 
-**Nothing here files an Issue, and nothing here changes anything.** The owner decides at planning what becomes an Issue. It is filed then, with
-no milestone.
+The three closing rites end in one report for the owner. `/sprint-planning` is not part of it.
 
-## Step 7 — one executive report, reviewed by three leads
-
-The three closing rites end in one report for the owner. `/sprint-planning` is not part of it: it is where he rules on it.
-
-1. **The main session drafts it** from the rites' own artifacts: the sweep report, the funnel report or why there is none, the files of step
-   4 and the proposals of step 5. It says what was delivered, what the audience did, what the method should change, and which decisions wait
-   for him, each with its source. It adds no finding of its own.
+1. **The main session drafts it** from the rites' answers and the filed Issues, the funnel report or why there is none, and the proposals
+   of step 5. It says what was delivered, what the audience did, what the method should change, and which decisions wait for him, each with
+   its source. It adds no finding of its own.
 2. **`tech-lead`, `product-lead` and `harness-engineer` each review the draft**, in separate dispatches, against the same sources: the system
    and its cost; the reader, and the market where the project's root brief gives `product-lead` that side; the machinery. Each returns
    corrections, not a rewrite. **Apply them before he sees anything.** Where two leads disagree, the report gives him the disagreement as a
@@ -188,7 +156,7 @@ The three closing rites end in one report for the owner. `/sprint-planning` is n
 3. **The report names the leads who reviewed it**, and any who did not.
 4. **Deliver it as a Claude Artifact**, or, where there is none, on the nearest rendered surface, and say which and why. Chat text or links to
    files do not count.
-5. **Write it in the language the owner overlay sets.** The files of step 4 are public text, and stay in English.
+5. **Write it in the language the owner overlay sets.**
 
 ## What this cannot catch
 
@@ -196,4 +164,5 @@ The three closing rites end in one report for the owner. `/sprint-planning` is n
 - **What an agent that left no marker saw**, unless you added it.
 - **What a reader would meet**: that is `/sprint-review`'s.
 
-Nothing checks any step of this rite. Skipped, run on the wrong iteration, or run with half its agents, it looks the same from the tracker.
+Nothing checks any step of this rite, the agreement included. Skipped, run on the wrong iteration, or run with half its agents, it looks the
+same from the tracker.

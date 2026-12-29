@@ -61,12 +61,30 @@ At the end, the main session does this, in every repository of the record, in th
 
 1. `sprint-review`: `product-lead` sweeps the running product.
 2. The project's own audience review, where the project carries a content lane.
-3. `sprint-retrospective`: the agents that ran are asked, each one alone. It reads the two reports before it.
-4. `sprint-planning`: it reads the retrospective, and the owner confirms the next sprint.
+3. `sprint-retrospective`: the agents that ran are asked, each one alone first. It reads the two reports before it.
+4. `sprint-planning`: its pool holds what the rites filed, and the owner confirms the next sprint.
 
 **The main session runs each rite; `scrum-master` names the one that is owed.** Nothing starts them. In a claude.ai project the chat opens
 one closing thread, which runs them all. In `kanban` none runs at a boundary.
 `github-milestones`, *Rites ran*, shows which ones ran.
+
+## What a closing rite files
+
+**`sprint-review` and `sprint-retrospective` write no file.** Each agent returns its findings as text, and figures and screenshots stay in
+the session scratchpad. **The main session files what the agents agree on**, by the agreement that each of the two defines. This is the one
+exception to `workflow`, *Review does not open work*; a dispatched agent still files nothing.
+
+- **File through `new-issue`**, the intake included; one dispatch may close several descriptions.
+- **No milestone and no `ready`, whatever the type**: the owner gives it.
+- A finding that an open Issue covers becomes a comment there. One whose Issue the owner closed as not planned counts as declined.
+- Work of another repository follows `new-issue`, *When it belongs to another repository*.
+- **The text is public, the milestone's lines included**: no personal data, nothing about third parties. A confidentiality or safety
+  finding goes to the owner and is written in neither.
+
+**A declined finding stays declined.** The main session reads the `Not filed` lines of every milestone, open and closed
+(`github-milestones`, *The declined findings*). It gives them to `product-lead` with the sweep, and to the agents with the retrospective's
+second question, never with the first. A declined finding comes back only if it got worse or the reason no longer holds, and the agent says
+which. One that breaks the product is always reported.
 
 ## The process record
 

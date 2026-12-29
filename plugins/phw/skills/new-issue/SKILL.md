@@ -5,7 +5,7 @@ description: "Capture a request as a GitHub Issue — search for the decision th
 argument-hint: "<what you want, in your own words>"
 user-invocable: true
 metadata:
-  purpose: "make filing the cheap path, because the owner is the only origin of work and untracked requests were the standing cost of that rule"
+  purpose: "make filing the cheap path, because nothing is worked without an Issue, and requests that nobody filed were the standing cost of that rule"
 ---
 
 The phw plugin loaded this skill: dispatch an agent that it names as `phw:<name>`.
@@ -110,6 +110,7 @@ only if something concrete is in the way, and **name what**.
 
 **`ready`** means that the description is closed by whoever closes it on that lane (the bar is in `definition-of-ready`):
 
+- **Filed by a closing rite, whatever the type**: do not apply it. The owner gives it.
 - **`product`**: both leads closed it, and neither says stop. Apply it.
 - **`content`**: `product-lead` closed it, and does not say stop. Apply it. It is not a queue: the owner selects content one piece at a
   time.
@@ -189,7 +190,9 @@ Reading the other repository is always fine. When work here waits for the other 
 
 - **It builds nothing.** `/autonomy on` picks the Issue up.
 - **It decides nothing.** The intake advises, and the owner decides.
-- **It opens no work that nobody asked for.** That the owner asked is the authorization.
+- **It opens no work that nobody asked for.** That the owner asked is the authorization. The one exception is what the agents of a closing
+  rite agreed on: it gets no `ready` and no milestone (`sprint-coordination`, *What a closing rite files*). A dispatched agent still files
+  nothing.
 
 Every rule here is an instruction: no check sees an interview that was skipped, a question that was not asked, a wrong label or a
 milestone set at filing.

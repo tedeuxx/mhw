@@ -40,7 +40,7 @@ regression is required for every merge, with no bypass.
 ## How work enters
 
 **Nothing is worked that is not in the issue tracker.** No exception, and no size threshold. The owner decides what enters, and the main
-session files it.
+session files it (one exception: *Review does not open work*).
 
 **Who closes a description, and who says it is ready:**
 
@@ -62,8 +62,9 @@ that `product-lead` gives.
 
 ## Review does not open work
 
-**Only the owner decides what enters the queue.** A review names its findings, in its verdict and on the pull request, and he decides whether
-one becomes an Issue. **A dispatched agent files no Issue.** **The one exception: `software-engineer` splits a story into tasks**, on three conditions:
+**Only the owner decides what enters the queue.** A closing rite is the exception: the main session files what its agents agree on, with no
+`ready` (`sprint-coordination`, *What a closing rite files*). Any other review names its findings, and he decides whether one becomes an
+Issue. **A dispatched agent files no Issue.** **The one exception: `software-engineer` splits a story into tasks**, on three conditions:
 
 - the story carries `ready`: check it with `gh api repos/<owner>/<repo>/issues/<n> -X GET --jq '.labels[].name'`. With no `ready`, or no
   story, there is no task;

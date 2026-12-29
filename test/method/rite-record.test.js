@@ -42,6 +42,7 @@ after(() => cleanups.forEach((c) => c()));
 
 const HOME = 'github-milestones';
 const READ = () => block(skillText(HOME), '# rite-cadence: read');
+const DECLINED = () => block(skillText(HOME), '# rite-declined: read');
 /** The one write block, filled for a rite. @param {string} rite */
 const WRITE = (rite) => block(skillText(HOME), '# rite-record: write').split('<rite> ').join(rite + ' ');
 
@@ -58,6 +59,7 @@ const STUB = `#!/bin/sh
 printf '%s\\n' "$*" >> "$GH_LOG"
 if [ -n "$GH_EXIT" ]; then printf '%s' "$GH_FAIL_TEXT"; exit "$GH_EXIT"; fi
 a="$*"; p=\${a##* page=}
+if [ "$p" = "$GH_FAIL_PAGE" ]; then exit 1; fi
 case "$2" in
   */milestones/[0-9]*) cat "$GH_ONE" ;;
   */milestones) case " $* " in *" state=all "*) f=$GH_ALL ;; *) f=$GH_OPEN ;; esac; jq --argjson p "$p" '.[$p - 1] // []' "$f" ;;
@@ -67,7 +69,7 @@ esac
 
 /**
  * Run a skill block under sh with the stub gh first on PATH.
- * @param {string} script @param {{ all?: unknown[][], open?: unknown[][], one?: unknown, exit?: string, failText?: string }} world
+ * @param {string} script @param {{ all?: unknown[][], open?: unknown[][], one?: unknown, exit?: string, failText?: string, failPage?: string }} world
  */
 function run(script, world) {
   const dir = fresh();
@@ -75,7 +77,7 @@ function run(script, world) {
   fs.writeFileSync(path.join(dir, 'all.json'), pages(world.all));
   fs.writeFileSync(path.join(dir, 'open.json'), pages(world.open));
   fs.writeFileSync(path.join(dir, 'one.json'), JSON.stringify(world.one ?? {}) + '\n');
-  const env = { GH_ALL: path.join(dir, 'all.json'), GH_OPEN: path.join(dir, 'open.json'), GH_ONE: path.join(dir, 'one.json') };
+  const env = { GH_ALL: path.join(dir, 'all.json'), GH_OPEN: path.join(dir, 'open.json'), GH_ONE: path.join(dir, 'one.json'), GH_FAIL_PAGE: world.failPage || '' };
   return runWithStubGh(dir, STUB, script, { env, exit: world.exit, failText: world.failText });
 }
 
@@ -287,4 +289,49 @@ test('no method text runs phw rite-cadence outside a struck passage', () => {
     // An invocation, not a note that names the command (the strike notes say it left the CLI).
     assert.ok(!/phw rite-cadence --repo/.test(text), path.relative(ROOT, file));
   }
+});
+
+// The record of a review and a retrospective (#881): the milestone holds the result and each finding not filed,
+// above the rite's line, which links to the milestone's page.
+const PAGE = 'https://github.com/acme/site/milestone/7';
+const RESULT = 'Result of sprint-retrospective 2026-12-05: 4 asked, 2 findings, filed #12, 1 not filed';
+const NOT_FILED = 'Not filed, sprint-retrospective 2026-12-05: a slower build (no artifact shows it)';
+
+test('a rite line that links to a milestone page, with a result and a Not filed line above it, is found and kept', { skip: NEED }, () => {
+  const values = { '<number>': '7', '<date>': '2026-12-05', '<report-link>': PAGE };
+  const composed = run(fill(WRITE('sprint-retrospective'), values), { one: { number: 7, title: 'sprint-04', description: 'Ranked body:\n1. #10' } });
+  assert.equal(composed.status, 0, composed.stderr);
+  const description = composed.stdout.replace('## Rites ran', `${RESULT}\n${NOT_FILED}\n\n## Rites ran`);
+  const back = run(fill(READ()), { all: [[{ title: 'sprint-04', description }]] });
+  assert.ok(back.stdout.includes(`sprint-retrospective: last ran 2026-12-05 (sprint-04, ${PAGE})\n`), back.stdout + back.stderr);
+  // The next rite composes over them: every line stays.
+  const next = run(fill(WRITE('sprint-planning'), { ...values, '<report-link>': 'https://e.x/p' }), { one: { number: 7, title: 'sprint-04', description } });
+  assert.equal(next.status, 0, next.stderr);
+  assert.equal(next.stdout, description.replace(/\n$/, '') + '\n' + row('sprint-planning', '2026-12-05', 'https://e.x/p') + '\n');
+});
+
+test('the declined read: each Not filed line of every milestone, open and closed, over every page', { skip: NEED }, () => {
+  const first = Array.from({ length: 100 }, (_, i) => ({ title: 'empty-' + i, description: null }));
+  first[0] = /** @type {any} */ ({ title: 'sprint-02', description: `Body.\r\n${RESULT}\r\n${NOT_FILED}\r\n\r\n## Rites ran` });
+  const later = 'Not filed, sprint-review 2026-11-02: a bar with no link (taste)';
+  const r = run(fill(DECLINED()), { all: [first, [{ title: 'sprint-01', description: later }]], open: [[]] });
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.stdout, `sprint-02: ${NOT_FILED}\nsprint-01: ${later}\n`);
+  assert.equal(run(fill(DECLINED()), { all: [[{ title: 's', description: RESULT }]] }).stdout, 'no declined finding in any milestone\n');
+});
+
+test('the declined read: a failed read, on any page, is an error and never "none declined"', { skip: NEED }, () => {
+  const full = JSON.stringify(Array.from({ length: 100 }, () => ({ title: 's', description: NOT_FILED })));
+  for (const world of [{ exit: '1', failText: '{"message":"Server Error"}' }, { all: /** @type {any} */ ([JSON.parse(full), { message: 'Bad Gateway' }]) }]) {
+    const r = run(fill(DECLINED()), world);
+    assert.notEqual(r.status, 0, r.stdout);
+    assert.equal(r.stdout, '');
+    assert.match(r.stderr, /declined findings: the milestone read failed/);
+  }
+  // Two full pages, then a failed third one: only the sentinel tells them from the whole answer.
+  const good = JSON.parse(full);
+  const cut = run(fill(DECLINED()), { all: [good, good], failPage: '3' });
+  assert.match(cut.log, / -f page=3\n/);
+  assert.notEqual(cut.status, 0, cut.stdout);
+  assert.equal(cut.stdout, '');
 });
