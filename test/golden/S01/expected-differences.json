@@ -576,5 +576,15 @@
           "export function profileField(line) {"
       ],
       "why": "#842: clipboard.conf's marker line gained the profile field too, so the record is there when the brief could not be written. Compared by kind and mode only while the base lacks the field; test/install/profile-memory.test.js holds it."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "pattern-check/src/hooks/pattern-check\\.js$",
+    "whenBaseLacksLine": [
+      "src/hooks/pattern-check.js",
+      "const COMMAND_ATTRIBUTION = new RegExp(String.raw`(?<![^\\n\"'])(` + core.ci('co-authored-by') + String.raw`:([^<>\\n]*)<)(?:`"
+    ],
+    "why": "#877: the fixed-pattern check also exempts the attribution address of a Co-Authored-By: trailer that starts right after a quote, so the installed copy of src/hooks/pattern-check.js differs. Compared by kind and mode only while the base's script lacks the new COMMAND_ATTRIBUTION line; test/hooks/pattern-check.test.js holds the behaviour, mutation-checked."
   }
 ]

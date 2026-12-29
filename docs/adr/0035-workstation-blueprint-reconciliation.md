@@ -508,13 +508,23 @@ allow list.*
 
 *Amended 2026-12-20 ([#724](https://github.com/tedeuxx/mhw/issues/724)):* the same two vendor
 addresses are also exempt in the command text the `PreToolUse(Bash)` check scans, such as a
-~~`git commit -m` argument,~~ a heredoc or a `bash -lc` string. Only the address itself is exempt, and only
-on a line that starts with `Co-Authored-By:` (the key in any case) and carries a non-blank name, then
+~~`git commit -m` argument,~~ a heredoc or a `bash -lc` string. Only the address itself is exempt, and ~~only
+on a line that starts with~~ *(struck 2026-12-29, #877, below)* `Co-Authored-By:` (the key in any case) and carries a non-blank name, then
 exactly one of the two addresses inside `<…>`, followed by optional spaces or tabs and then a quote, a
 `)` or the end of the line. The name and everything else on the line and in the command are still
 scanned. It is still no general email allow list. ~~A commit message the command text does not carry,
 such as `git commit -F <file>` when the commit and the push share one call, remains the residual hole,
 tracked in [#725](https://github.com/tedeuxx/mhw/issues/725).~~
+
+*Amended 2026-12-29 ([#877](https://github.com/tedeuxx/phw/issues/877)):* in the command text, the
+`Co-Authored-By:` of the #724 exemption starts a line **or comes right after a `"` or a `'`**, so the
+trailer passes as the first thing inside its own `-m`, `--message=` or `--trailer`. The struck sentence
+stopped being true: a session writes the mandated trailer that way, and the check refused it. Nothing else
+of #724 moves: the two addresses, the non-blank name, what may follow the address, and the name still
+scanned. A quote inside a message counts too (`-m "a 'b'<trailer>"`), which is accepted because only a
+listed vendor address leaves the scan. The trailer in the middle of a text or indented is still scanned.
+When the text is scanned and which calls count as only quoting are unchanged. *Written and tested*; not
+probed in a session.
 
 *Amended 2026-12-20 ([#725](https://github.com/tedeuxx/mhw/issues/725), option B, the owner's
 [choice](https://github.com/tedeuxx/mhw/issues/725#issuecomment-7877840494)):* the `PreToolUse(Bash)`
