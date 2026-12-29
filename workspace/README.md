@@ -13,7 +13,7 @@ The owner's first rule (2026-10-05, Issue #60): *"os agentes mergeiam no rc/next
   once the review gate passes: every required check green, the independent lens the change needs
   posted, and the gate's verdict at the PR's current head. No repeated owner approval is needed for
   this. *(2026-12-28, #818: a verdict and a lens marker from an earlier head also count when only the base moved, by the
-  `github` skill, *When only the base moved*, and proposed [ADR-0085](../docs/adr/0085-a-review-stays-valid-when-only-the-base-moved.md),
+  `github` skill, *When only the base moved*, and [ADR-0085](../docs/adr/0085-a-review-stays-valid-when-only-the-base-moved.md),
   in force once a release carries it to `main`.)*
 - **The release candidate** is the pull request `rc/next` → `main`. ~~It waits for the owner: no agent
   merges it without his explicit go.~~ *(Struck 2026-12-19, #699: PRD revision 5, decisions 2, 3, 6 and
