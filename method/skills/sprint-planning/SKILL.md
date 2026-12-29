@@ -118,7 +118,8 @@ judgement or tiebreak put it there.
 **One question about the whole composition, never a walk through the items.** The form is the `escalation` skill's *How to ask the owner*. This
 is a rite's own confirmation, not an escalation. Say how many items go in, the split between `loop` and `product`, how many stay out, how
 many funnel candidates wait and, in `scrum`, the due date. Name the Issues that the closing rites filed: **he may name those that become
-`ready`**. Each one he names gets the label, with his words on the Issue, and joins the end of the composition. Offer:
+`ready`**. Each one he names gets the label, with his words on the Issue, and joins the end of the composition; naming them as he
+confirms is `confirm`, not `change`. Offer:
 
 | option | what the rite does |
 |---|---|

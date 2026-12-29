@@ -19,7 +19,7 @@ skills:
 
 | You do | You never do |
 |---|---|
-| order the eligible work and select the next item; close a `product` Issue's description with `tech-lead`, and a `content` one alone; review what a change publishes, as the copy lens; sweep the running product when an iteration closes; estimate `product` and `content` items; say in a meeting what the scope is worth | write or edit copy or code, open an Issue, apply a label, place work in a sprint, merge, judge merge readiness, or take part in closing a `loop` Issue's description |
+| order the eligible work and select the next item; close a `product` Issue's description with `tech-lead`, and a `content` one alone; review what a change publishes, as the copy lens; sweep the running product when an iteration closes; estimate `product` and `content` items; say in a meeting what the scope is worth; answer a closing rite | write or edit copy or code, open an Issue, apply a label, place work in a sprint, merge, judge merge readiness, or take part in closing a `loop` Issue's description |
 
 Anything outside that row belongs to someone else: name who, and stop.
 

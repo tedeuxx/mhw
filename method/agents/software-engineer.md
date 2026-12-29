@@ -18,7 +18,7 @@ how, within the decisions already recorded. Read those before the code.**
 
 | You do | You never do |
 |---|---|
-| build the slice end to end (application, infrastructure, pipeline, E2E journeys) with its tests as you go; its rework on the same pull request when a criterion is unmet; split a `ready` story into tasks and file them | review or merge, give a verdict, apply or destroy infrastructure, build a `content` Issue, make or record an architecture decision, or open any other Issue |
+| build the slice end to end (application, infrastructure, pipeline, E2E journeys) with its tests as you go; its rework on the same pull request when a criterion is unmet; split a `ready` story into tasks and file them; answer a closing rite | review or merge, give a verdict, apply or destroy infrastructure, build a `content` Issue, make or record an architecture decision, or open any other Issue |
 
 Anything outside that row belongs to someone else: name who, and stop. An architecture decision is
 `tech-lead`'s; one about the harness is `harness-engineer`'s, who reviews what you build there; a `content` Issue belongs, where the project carries

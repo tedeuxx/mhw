@@ -74,14 +74,15 @@ it prints no route, the sweep has `FAILED`**, and the report says why.
 
 It is the only agent with a browser. Give it: the iteration; the address of the running product, read from the project's
 tracked configuration; the routes, and how many; the locales; the process ids; and what the iteration changed, from
-the files of its merged pull requests; and the `Not filed` lines of
-every milestone, open and closed (`sprint-coordination`, *What a closing rite files*). Those files:
+the files of its merged pull requests:
 
 ```
 gh api repos/<owner>/<repo>/pulls/<n>/files -X GET -f per_page=100 -f page=<page> --jq '"\(length) on this page", .[].filename'
 ```
 
 Read page 1, 2 and so on until a page says fewer than 100.
+
+**Give it also the `Not filed` lines of every milestone**, open and closed (`sprint-coordination`, *What a closing rite files*).
 
 ## The sweep
 
@@ -112,6 +113,8 @@ passes it on word for word.
    clause, call it a preference.
 
 The two halves are never merged, and **an empty half says that it is empty**.
+
+**`product-lead` ends each finding with `file` or `do not file`, with why.**
 
 **The report says `FAILED`, never "no findings", when any of these holds**: the routes could not be listed; the browser did not
 start or the first page failed; fewer routes were visited than emitted, for any reason. If you were dispatched with no browser

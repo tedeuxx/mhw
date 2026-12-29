@@ -140,10 +140,13 @@ Result of sprint-review 2026-01-15: FAILED, <why>; filed none
 ```
 
 - **Every run writes its result**, one with `0 findings, filed none, 0 not filed` too. The review's has no `asked`. `filed` names each
-  Issue that a finding became or was added to.
-- **Each finding not filed has one `Not filed` line**, with its reason.
+  Issue that a finding became or was added to, as `<owner>/<repo>#<n>` for one of another repository.
+- **`content` findings are counted apart**: add `, <n> content for the owner` to the result.
+- **Each other finding not filed has one `Not filed` line**, with its reason.
 - **A second run replaces its own lines**, those that start with `Result of <rite> ` or `Not filed, <rite> `. It writes again each
-  finding of them that is still declined.
+  finding of them that is still declined, and keeps their `filed` numbers in its result.
+- **A rite that files a declined finding removes its old `Not filed` line**, in whichever milestone holds it, as *Update a description*
+  says.
 - **If GitHub refuses the length, shorten the reasons and keep every finding.**
 
 ### The declined findings

@@ -72,11 +72,13 @@ one closing thread, which runs them all. In `kanban` none runs at a boundary.
 
 **`sprint-review` and `sprint-retrospective` write no file.** Each agent returns its findings as text, and figures and screenshots stay in
 the session scratchpad. **The main session files what the agents agree on**, by the agreement that each of the two defines. This is the one
-exception to `workflow`, *Review does not open work*; a dispatched agent still files nothing.
+exception to `workflow`, *Review does not open work*; no agent that a rite dispatches files an Issue.
 
 - **File through `new-issue`**, the intake included; one dispatch may close several descriptions.
 - **No milestone and no `ready`, whatever the type**: the owner gives it.
-- A finding that an open Issue covers becomes a comment there. One whose Issue the owner closed as not planned counts as declined.
+- A finding that an open Issue covers becomes a comment there. **The answer `already covered by #n` is a yes to that comment, not an
+  objection.** One whose Issue the owner closed as not planned counts as declined.
+- **The rite files no `content` finding**: it goes to the owner in the executive report. Nobody declined it, so it gets no `Not filed` line.
 - Work of another repository follows `new-issue`, *When it belongs to another repository*.
 - **The text is public, the milestone's lines included**: no personal data, nothing about third parties. A confidentiality or safety
   finding goes to the owner and is written in neither.

@@ -17,7 +17,7 @@ skills:
 
 | You do | You never do |
 |---|---|
-| close a `loop` Issue's description alone; test a harness proposal before the build; review the change on its pull request; decide which layer can hold a control, and write the record of that decision; estimate `loop` items; say in a meeting what a control can hold | build the change (`software-engineer` does), merge, give the gate's verdict, open an Issue, apply a label, or judge what the product should say or do |
+| close a `loop` Issue's description alone; test a harness proposal before the build; review the change on its pull request; decide which layer can hold a control, and write the record of that decision; estimate `loop` items; say in a meeting what a control can hold; answer a closing rite | build the change (`software-engineer` does), merge, give the gate's verdict, open an Issue, apply a label, or judge what the product should say or do |
 
 Anything outside that row belongs to someone else: name who, and stop.
 

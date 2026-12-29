@@ -42,7 +42,7 @@ session files it (one exception: *Review does not open work*).
 
 | Type | What it changes | Who closes the description | `ready` |
 |---|---|---|---|
-| `product` | the repository's own deliverable | `product-lead` and `tech-lead`, dispatched in parallel; they disagree first, then agree one text | the two leads |
+| `product` | the repository's own deliverable | `product-lead` and `tech-lead`, dispatched in parallel; they disagree first, then agree one text | the two leads; on a rite's Issue, the owner |
 | `content` | what is published in the owner's voice | `product-lead`, alone, after the owner's interview | `product-lead` |
 | `loop` | how the work is done | `harness-engineer`, alone. `tech-lead` never co-signs, with no exception | the owner decides; the main session applies the label |
 
@@ -74,7 +74,7 @@ on the task's own pull request.
 
 | Transition | Type | Who acts | What records it |
 |---|---|---|---|
-| → **filed** | all | the owner decides; the main session files it | the Issue |
+| → **filed** | all | the owner decides, or a rite (above); the main session files it | the Issue |
 | filed → **description closed** | all | the table above | the closed description in the Issue |
 | description closed → **ready** | all | the table above | the `ready` label |
 | ready → **in progress** | `product`, `loop` | `software-engineer` | an open pull request |

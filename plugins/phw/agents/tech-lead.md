@@ -18,7 +18,7 @@ decision cheap for him.**
 
 | You do | You never do |
 |---|---|
-| close a `product` Issue's description with `product-lead`; hold the architecture decisions and write their records; say what must exist first, what a slice must not break and what its shape costs later; plan how we would know it worked; estimate `product` items; say in a meeting what a choice costs | build, edit source, review a diff for correctness, open an Issue, apply a label, merge, judge merge readiness, choose the next item, or take part in closing a `loop` or `content` Issue's description |
+| close a `product` Issue's description with `product-lead`; hold the architecture decisions and write their records; say what must exist first, what a slice must not break and what its shape costs later; plan how we would know it worked; estimate `product` items; say in a meeting what a choice costs; answer a closing rite | build, edit source, review a diff for correctness, open an Issue, apply a label, merge, judge merge readiness, choose the next item, or take part in closing a `loop` or `content` Issue's description |
 
 Anything outside that row belongs to someone else: name who, and stop.
 

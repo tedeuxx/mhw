@@ -21,7 +21,7 @@ A request is a symptom, and the decision behind it is usually written down. Look
 - **the code that implements it**: the comment on the field, the component or the constant;
 - **`docs/adr/`**: the index, then the record and its amendments;
 - **closed Issues and merged pull requests**:
-  `gh api 'repos/<owner>/<repo>/issues?state=closed&per_page=100&page=<page>' --jq '"\(length) on this page", (.[] | [.number, .title] | @tsv)'`,
+  `gh api 'repos/<owner>/<repo>/issues?state=closed&per_page=100&page=<page>' --jq '"\(length) on this page", (.[] | [.number, .state_reason, .title] | @tsv)'`,
   page 1, 2 and so on until a page says fewer than 100, then search the output;
 - **`AGENTS.md`, `apps/*/AGENTS.md` or `apps/*/CLAUDE.md`, `.github/workflows/README.md`**: for how work is done;
 - **`.brand/`**: for positioning or copy. **Read it, never quote it into the Issue**: it must not reach a public surface.
@@ -191,8 +191,8 @@ Reading the other repository is always fine. When work here waits for the other 
 - **It builds nothing.** `/autonomy on` picks the Issue up.
 - **It decides nothing.** The intake advises, and the owner decides.
 - **It opens no work that nobody asked for.** That the owner asked is the authorization. The one exception is what the agents of a closing
-  rite agreed on: it gets no `ready` and no milestone (`sprint-coordination`, *What a closing rite files*). A dispatched agent still files
-  nothing.
+  rite agreed on: it gets no `ready` and no milestone (`sprint-coordination`, *What a closing rite files*). No agent that the rite
+  dispatches files an Issue.
 
 Every rule here is an instruction: no check sees an interview that was skipped, a question that was not asked, a wrong label or a
 milestone set at filing.

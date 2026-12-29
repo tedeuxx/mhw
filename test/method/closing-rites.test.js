@@ -5,7 +5,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ROOT, readRepo } from '../helpers/skill-block.js';
+import { spawnSync } from 'node:child_process';
+import { JQ, NEED, ROOT, readRepo } from '../helpers/skill-block.js';
 
 const flat = (/** @type {string} */ s) => s.replace(/\s+/g, ' ');
 const skill = (/** @type {string} */ name) => readRepo(path.join('method', 'skills', name, 'SKILL.md'));
@@ -59,7 +60,7 @@ test('a finding is filed only by agreement, in each rite', () => {
 
 test('what a rite files has no ready and no milestone, and its text is public', () => {
   has(part(skill('sprint-coordination'), 'What a closing rite files'), ['**`sprint-review` and `sprint-retrospective` write no file.**',
-    '**The main session files what the agents agree on**', 'a dispatched agent still files nothing.', '**File through `new-issue`**, the intake included',
+    '**The main session files what the agents agree on**', 'no agent that a rite dispatches files an Issue.', '**File through `new-issue`**, the intake included',
     '**No milestone and no `ready`, whatever the type**: the owner gives it.', 'A finding that an open Issue covers becomes a comment there.',
     'closed as not planned counts as declined.', '`new-issue`, *When it belongs to another repository*.', 'no personal data, nothing about third parties.',
     'A confidentiality or safety finding goes to the owner and is written in neither.']);
@@ -75,21 +76,49 @@ test('the result line is written by every run, one with no finding and a failed 
 
 test('each finding not filed keeps a line with its reason, and the next rites read every milestone', () => {
   has(part(skill('github-milestones'), 'The result of a review or a retrospective'), [
-    'Not filed, sprint-retrospective 2026-01-15: <the finding> (<the reason, in a few words>)', '**Each finding not filed has one `Not filed` line**, with its reason.',
-    'It writes again each finding of them that is still declined.', '**If GitHub refuses the length, shorten the reasons and keep every finding.**']);
+    'Not filed, sprint-retrospective 2026-01-15: <the finding> (<the reason, in a few words>)', '**Each other finding not filed has one `Not filed` line**, with its reason.',
+    'It writes again each finding of them that is still declined, and keeps their `filed` numbers in its result.', '**If GitHub refuses the length, shorten the reasons and keep every finding.**']);
   has(part(skill('sprint-coordination'), 'What a closing rite files'), ['**A declined finding stays declined.** The main session reads the `Not filed` lines of every milestone, open and closed',
     "to `product-lead` with the sweep, and to the agents with the retrospective's second question, never with the first.",
     'only if it got worse or the reason no longer holds, and the agent says which. One that breaks the product is always reported.']);
-  has(part(skill('sprint-review'), '3. Dispatch `product-lead`, once'), ['and the `Not filed` lines of every milestone, open and closed']);
+  has(part(skill('sprint-review'), '3. Dispatch `product-lead`, once'), ['**Give it also the `Not filed` lines of every milestone**, open and closed']);
+  has(part(skill('github-milestones'), 'The result of a review or a retrospective'), ['keeps their `filed` numbers in its result.',
+    '**A rite that files a declined finding removes its old `Not filed` line**, in whichever milestone holds it', 'as `<owner>/<repo>#<n>` for one of another repository.']);
 });
 
 test('the three places that say who opens work name the one exception, and a dispatched agent still files nothing', () => {
   has(part(skill('workflow'), 'Review does not open work'), ['**Only the owner decides what enters the queue.** A closing rite is the exception: the main session files what its agents agree on',
     'with no `ready` (`sprint-coordination`, *What a closing rite files*).', '**A dispatched agent files no Issue.**']);
   has(flat(skill('new-issue')), ['**Filed by a closing rite, whatever the type**: do not apply it. The owner gives it.',
-    'The one exception is what the agents of a closing rite agreed on: it gets no `ready` and no milestone', 'A dispatched agent still files nothing.']);
+    'The one exception is what the agents of a closing rite agreed on: it gets no `ready` and no milestone', 'No agent that the rite dispatches files an Issue.']);
   has(part(skill('sprint-planning'), 'What the closing rites filed'), ['as awaiting the owner**: no `ready`, no milestone', 'That filing by agreement is the one exception to who opens work.']);
-  has(part(skill('sprint-planning'), '3b · activate'), ['**he may name those that become `ready`**', 'joins the end of the composition.']);
+  has(part(skill('sprint-planning'), '3b · activate'), ['**he may name those that become `ready`**', 'joins the end of the composition; naming them as he confirms is `confirm`, not `change`.']);
+});
+
+test('both leads answer each finding of the review, and a covered one is a yes', () => {
+  has(part(skill('sprint-review'), 'The report'), ['**`product-lead` ends each finding with `file` or `do not file`, with why.**']);
+  has(part(skill('sprint-coordination'), 'What a closing rite files'), ['**The answer `already covered by #n` is a yes to that comment, not an objection.**']);
+});
+
+test('a content finding goes to the owner, is not filed, is not declined, and is counted', () => {
+  has(part(skill('sprint-coordination'), 'What a closing rite files'), [
+    '**The rite files no `content` finding**: it goes to the owner in the executive report. Nobody declined it, so it gets no `Not filed` line.']);
+  has(part(skill('github-milestones'), 'The result of a review or a retrospective'), [
+    '**`content` findings are counted apart**: add `, <n> content for the owner` to the result.', '**Each other finding not filed has one `Not filed` line**']);
+});
+
+test('the search of closed Issues shows how each one was closed', { skip: NEED }, () => {
+  const program = /issues\?state=closed&[^\n]*--jq '([^\n]*)'`/.exec(skill('new-issue'));
+  assert.ok(program, 'no closed-Issue read');
+  const issues = [{ number: 4, state_reason: 'not_planned', title: 'refused' }, { number: 5, state_reason: 'completed', title: 'delivered' }];
+  const r = spawnSync(/** @type {string} */ (JQ), ['-r', program[1]], { input: JSON.stringify(issues), encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.stdout, '2 on this page\n4\tnot_planned\trefused\n5\tcompleted\tdelivered\n');
+});
+
+test('each agent brief says that it answers a closing rite', () => {
+  const dir = path.join(ROOT, 'method', 'agents');
+  for (const f of fs.readdirSync(dir)) has(flat(readRepo(path.join('method', 'agents', f))), ['; answer a closing rite | ']);
 });
 
 test('quality-assurance writes in the repository on no dispatch', () => {

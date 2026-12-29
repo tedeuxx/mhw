@@ -41,9 +41,10 @@ Option 1. The wording in force is in the skills: `sprint-coordination`, *What a 
 open work*.
 
 - **The exception.** The main session files what the agents of a closing rite agree on, with no milestone and no `ready`,
-  whatever the type. A dispatched agent still files nothing.
+  whatever the type. No agent that a rite dispatches files an Issue. A `content` finding is not filed: it goes to
+  the owner in the executive report.
 - **No files.** Each agent returns text.
-- **The record** is the milestone's description: a result line, one `Not filed` line for each finding not filed, and the
+- **The record** is the milestone's description: a result line, one `Not filed` line for each finding declined, and the
   rite's line. A declined finding comes back only if it got worse or its reason no longer holds.
 
 The `Not filed` lines, and reading them in the next rites, were not decided by the owner: the project's coordinator, a
@@ -53,11 +54,11 @@ Claude session, chose them on the recommendation of `harness-engineer`, recorded
 ## Consequences
 
 - Good: what the agents agree on reaches the backlog at once, and the owner still gives `ready`.
-- Good: a closing needs no pull request.
+- Good: the review and the retrospective need no pull request. Planning, the fourth closing rite, still has one.
 - Bad: a session that dies before filing loses the answers, and the rite runs again.
 - Bad: the length a milestone description accepts is not known; reasons may have to be shortened.
 - Bad: nothing enforces the agreement, the record or the reading of declined findings. They are instructions.
-- Bad: no real closing has run this way yet.
+- Bad: this record was written before any closing ran this way; the last criterion of #881 is that proof.
 
 ## Links
 
