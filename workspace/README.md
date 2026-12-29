@@ -309,7 +309,7 @@ docker (`CONTAINER_RUNTIME`).
    session**, and its result only informs.~~ *Struck 2026-12-24
    ([ADR-0062](../docs/adr/0062-the-model-graded-skills-eval-runs-locally-before-the-release-candidate.md)'s
    amendment of that date, #758; the full step is in this file's git history):* CI runs the behaviour evals on a pull request that changes a skill or an agent once its tests pass, in the default branch's
-   `skills-eval` workflow, and posts `evals/method`, red when a case is worse than the version in force. Since ADR-0062's amendment of 2026-12-29 some cases only report. **Until the owner makes the environment
+   `skills-eval` workflow, and posts `evals/method`, red when a case is worse than the version in force. **Until the owner makes the environment
    `skills-eval` and stores the token `CLAUDE_CODE_OAUTH_TOKEN` in it, nothing is evaluated**: `skills-eval` is skipped, and the verdict
    says that this layer did not run. *(Both exist since 2026-12-26: [the first comparison of a release
    candidate](https://github.com/tedeuxx/phw/actions/runs/52024971117). Until a release carries ADR-0062's amendment of 2026-12-26 to `main`,
@@ -390,7 +390,6 @@ It is not a required check yet. The status says why, and its link opens the run.
 | The status says | Do this |
 | --- | --- |
 | A case is worse | Change the text of the skill or agent. A re-run keeps the result. |
-| Success, but a case that only reports is worse | Nothing stops. Read the run. Which cases, and why, is `REPORTS_ONLY` in the script. |
 | Allowance used up | Wait for the reset, then "Re-run failed jobs" on the run. |
 | Token refused or unset | Run `claude setup-token` on a computer, store the token as `CLAUDE_CODE_OAUTH_TOKEN` in Settings > Environments > `skills-eval`, then re-run. |
 | Another `error` | Read the run, fix what it names, then "Re-run all jobs". |

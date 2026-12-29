@@ -202,7 +202,7 @@ required waits for the token. The skills without a case are not evaluated.
 ## Amendment 2026-12-26: only when a skill or an agent changes, on a fixed sample, and a result is final
 
 Two choices are the owner's, made on 2026-12-26 in the project's chat ([record](https://github.com/tedeuxx/phw/issues/816#issuecomment-8110587447)): the evals run **only when a rule or a skill changes**, and a case that gets
-worse **blocks at once**, rather than being repeated first or only reported. *(Since 2026-12-29 some cases only report: see the amendment of that date.)* The sample and the limit are the builder's: he was not asked about them. This amendment
+worse **blocks at once**, rather than being repeated first or only reported. The sample and the limit are the builder's: he was not asked about them. This amendment
 takes effect when the owner or the gate merges the pull request that carries it, and acts once it is on `main`.
 
 - **No change of a skill or an agent, no model.** The pull request's method is compared with that of its merge base, not with the tip of its
@@ -262,11 +262,6 @@ success or a failure is final. The concurrency group moved from the workflow to 
 (Claude Code 2.1.355 ends with `auth_failed`), the allowance ran out (each run ends on "You've hit your ... limit", with no
 `partialReason`), or the cost ceiling was reached. Both shapes were measured against a local stand-in for the API. After the first two, the
 version in force is not run. Any other reason, an overloaded API among them, which was not measured, reads as "read the run".
-
-**A case blocks only once its noise is measured and low.** Seven are run and printed, and a worse one does not make the result red; the
-success then says that one that only reports got worse. They are `quality-gate-prescribe-not-apply`, which varies without a change of text,
-and the six `brief-cloud-first-*` and `brief-other-repository-*` cases, which are not measured. All cases must still run whole. The list is
-in the script and is part of the pair's key. This replaces part of the owner's choice of 2026-12-26, that a worse case blocks at once.
 
 **The ceiling is USD 30 for each version**, up from 15: nine cases used about USD 12.40 of it, and `main` has 15.
 

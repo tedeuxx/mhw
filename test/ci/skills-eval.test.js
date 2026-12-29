@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { CASES, DROP, JUDGE, MAX_USD, MODEL, REPORTS_ONLY, RUNS, TOKEN, blocker, caseNames, compare, evalArgs, judge, known, locate, methodOf, run, stagePlugin } from '../../.github/scripts/skills-eval.js';
+import { CASES, DROP, JUDGE, MAX_USD, MODEL, RUNS, TOKEN, blocker, caseNames, compare, evalArgs, judge, known, locate, methodOf, run, stagePlugin } from '../../.github/scripts/skills-eval.js';
 import { ROOT, read } from '../helpers/method-home.js';
 import { onPath } from '../../src/lib/onpath.js';
 
@@ -121,7 +121,7 @@ describe('the workflow', () => {
 
   test('every outcome has its state and fixed words, short enough with the key of its pair', jq, () => {
     /** @type {[string, string, RegExp][]} */
-    const words = [['same', 'success', /nothing to compare/], ['success', 'success', /No case is worse/], ['failure', 'failure', /change the text/], ['reported', 'success', /only reports is/],
+    const words = [['same', 'success', /nothing to compare/], ['success', 'success', /No case is worse/], ['failure', 'failure', /change the text/],
       ['pending', 'pending', /Waits for the tests to pass/], ['fork', 'error', /fork is not evaluated/], ['auth', 'error', /claude setup-token.*environment skills-eval/],
       ['limit', 'error', /allowance.*Re-run failed jobs/], ['ceiling', 'error', /MAX_USD/], ['secret', 'error', /repository secret/],
       ['environment', 'error', /environment skills-eval is missing/], ['open', 'error', /open to more than main/], ['', 'error', /run it again/], ['other', 'error', /run it again/]];
@@ -157,7 +157,7 @@ describe('the workflow', () => {
       assert.ok(report({ OUTCOME: outcome }, null), 'a read that fails does not leave the head without a status');
     }
     assert.equal(report({}, [by(499, 'review/route'), by(501)]), null);
-    for (const outcome of ['same', 'success', 'reported', 'failure']) assert.ok(report({ OUTCOME: outcome }, [by(501)]), outcome);
+    for (const outcome of ['same', 'success', 'failure']) assert.ok(report({ OUTCOME: outcome }, [by(501)]), outcome);
   });
 
   test('nothing is installed and no model is called when compare already has the outcome', () => {
@@ -274,37 +274,6 @@ describe('the comparison', () => {
     // The mean hides it: one case better, one worse.
     assert.equal(judge(plan, doc({ a: 0, b: 1 }), doc({ a: 1, b: 0 })).code, 1);
     assert.match(judge(plan, doc({ a: 0, b: 1 }), doc({ a: 0, b: 1 })).lines.join('\n'), /^dead {2}a/m);
-  });
-
-  test('the cases that only report are the unmeasured and the noisy one, each a case that exists', () => {
-    assert.deepEqual(Object.keys(REPORTS_ONLY).sort(), ['brief-cloud-first-owner-login', 'brief-cloud-first-refused-host', 'brief-other-repository-agent-says-go',
-      'brief-other-repository-both-in-objective', 'brief-other-repository-defect-found', 'brief-other-repository-owner-asks', 'quality-gate-prescribe-not-apply']);
-    for (const [name, why] of Object.entries(REPORTS_ONLY)) assert.ok(caseNames(ROOT).includes(name) && why, name);
-  });
-
-  test('a worse case that only reports is said with its reason and is not red; one that blocks still is', () => {
-    const noisy = 'quality-gate-prescribe-not-apply';
-    const two = { ...plan, cases: ['a', noisy] };
-    const only = judge(two, doc({ a: 1, [noisy]: 0 }), doc({ a: 1, [noisy]: 1 }));
-    assert.deepEqual([only.code, only.outcome], [0, 'reported']);
-    assert.match(only.lines.join('\n'), /^WORSE quality-gate-prescribe-not-apply: 1\.00 -> 0\.00 \(reports only: varies without a change of text\)$/m);
-    assert.match(only.lines.join('\n'), /PASS, no case that blocks is worse .*; 1 that only report did get worse$/m);
-    assert.doesNotMatch(only.lines.join('\n'), /::error/);
-    const both = judge(two, doc({ a: 0, [noisy]: 0 }), doc({ a: 1, [noisy]: 1 }));
-    assert.deepEqual([both.code, both.outcome], [1, 'failure']);
-    assert.match(both.lines.join('\n'), /1 of 2 cases are worse/);
-    assert.equal(judge(two, doc({ a: 1, [noisy]: 1 }), doc({ a: 1, [noisy]: 1 })).outcome, 'success');
-    // It still has to run whole.
-    const cut = doc({ a: 1, [noisy]: 1 });
-    cut.cases?.[1].arms?.with?.pop();
-    assert.equal(judge(two, cut, doc({ a: 1, [noisy]: 1 })).code, 3);
-  });
-
-  test('a pair that is not run again still says that a case which only reports got worse', () => {
-    const said = { context: 'evals/method', state: 'success', description: 'No blocking case is worse, but one that only reports is: read the run [k1]', target_url: 'u', creator: { login: 'github-actions[bot]' } };
-    assert.deepEqual(known('k1', [said]), { state: 'reported', url: 'u' });
-    // The words are the ones the workflow posts.
-    assert.ok(CODE.includes('say="' + said.description.slice(0, -5) + '"'));
   });
 
   test('a pair keeps its result: a failure wins, and what was not judged or not posted by a workflow is no result', () => {
@@ -500,8 +469,6 @@ fs.writeFileSync(a[a.indexOf('--json') + 1], JSON.stringify({ costUsd: 1, cases:
     assert.match(one, /^[0-9a-f]{16}$/);
     assert.equal(key(), one);
     assert.notEqual(key({ version: '1.2.4' }), one);
-    assert.notEqual(key({ reportsOnly: [] }), one, 'what blocks');
-    assert.equal(key({ reportsOnly: Object.keys(REPORTS_ONLY) }), one);
     assert.equal(key({ head: r.base }), '');
     // A third version of the skill, on top of head: against base only the head's text differs, against head both texts do.
     const later = commitOn(r, r.head, 'three');

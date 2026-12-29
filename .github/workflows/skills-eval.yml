@@ -18,8 +18,6 @@
 # A model is called only when the pull request changes a skill or an agent, and once for each pair of texts: with no such change
 # the result is green at once, and a pair that was judged keeps its result, on a new push and on a re-run (the script's header).
 #
-# Some cases only report until their noise is measured and low: a worse one is said and is not red (the script's REPORTS_ONLY).
-#
 # The result is the commit status `evals/method` on the pull request's head, with the key of the pair. It is not in the rulesets.
 # Every open pull request of this repository into rc/next or main gets one once its `tests` run completes: a result, `pending`
 # while the tests have not passed, or `error` saying why nothing was judged, a fork included. A run whose head has moved posts
@@ -172,7 +170,6 @@ jobs:
           case "$OUTCOME" in
             same) state=success; say="No skill or agent changed: nothing to compare" ;;
             success) state=success; say="No case is worse than the version in force" ;;
-            reported) state=success; say="No blocking case is worse, but one that only reports is: read the run" ;;
             failure) state=failure; say="A case is worse: change the text, a re-run keeps this result" ;;
             pending) state=pending; say="Waits for the tests to pass" ;;
             fork) say="NOT JUDGED: a pull request from a fork is not evaluated" ;;
