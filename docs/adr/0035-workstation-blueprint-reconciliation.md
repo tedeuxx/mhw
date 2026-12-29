@@ -518,17 +518,14 @@ tracked in [#725](https://github.com/tedeuxx/mhw/issues/725).~~
 
 *Amended 2026-12-29 ([#877](https://github.com/tedeuxx/phw/issues/877)):* in the command text, the
 `Co-Authored-By:` of the #724 exemption starts a line **or comes right after a `"` or a `'`**, so the
-trailer passes as the first thing inside its own `-m`, `--message=` or `--trailer`. The struck sentence
-stopped being true: a session writes the mandated trailer that way, and the check refused it. The two
-addresses, the non-blank name, what may follow the address, and the name still scanned do not move. One
-thing narrows: the name stops before another `Co-Authored-By:`, so a trailer whose name holds the key is
-scanned whole and refused, at the start of a line too, which is the safe side; a trailer quoted inside
-such a name is still read by itself. Without that stop every quote read to the end of its line, the time
-grew with the square of the line, and about 1 MB took the check to the hook's 30 s timeout, after which
-the harness lets the call through (the vendor's documentation, not measured here). A quote inside a message counts too (`-m "a 'b'<trailer>"`), which is accepted because only a
-listed vendor address leaves the scan. The trailer in the middle of a text or indented is still scanned.
-When the text is scanned and which calls count as only quoting are unchanged. *Written and tested*; not
-probed in a session.
+trailer passes as the first thing inside its own `-m`, `--message=` or `--trailer`, or after a quote
+inside a message; only a listed vendor address leaves the scan. The struck sentence decided the old
+refusal; a session now writes the mandated trailer that way, so this changes the rule. The name stops
+before another `Co-Authored-By:`, so a trailer whose name holds the key is refused, at the start of a
+line too. That keeps the scan linear: a name read to the end of the line from every quote took about
+1 MB to the hook's 30 s timeout. Still scanned: the trailer mid-text or indented, and in
+`bash -lc "…"` with escaped quotes around it. When the text is scanned and which calls count as only
+quoting are unchanged. *Written and tested*; not probed in a session.
 
 *Amended 2026-12-20 ([#725](https://github.com/tedeuxx/mhw/issues/725), option B, the owner's
 [choice](https://github.com/tedeuxx/mhw/issues/725#issuecomment-7877840494)):* the `PreToolUse(Bash)`
