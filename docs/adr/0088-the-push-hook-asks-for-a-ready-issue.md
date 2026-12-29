@@ -77,7 +77,7 @@ In the plugin only, after the credential check passed, `src/plugin/ready-check.j
   reference as `Refs: #4` or `Refs o/r#4`.
 - Bad: the release step of this repository (`workspace/README.md`, *Releasing the candidate*) commits a `bump:` whose message
   `src/commands/release-bump.js` writes from `.bumpversion.toml`, with no reference. A push of a release branch that holds
-  no other commit with a `Refs #N` line to a `ready` Issue is refused.
+  no other commit with a `Refs #N` line to a `ready` Issue is refused, so that step now says to add the line by hand.
 - Bad: a clone with no tracking ref for the base counts old commits as the branch's own. An old reference to a `ready` Issue
   then lets the push pass, and more than ten old references give the line.
 - Bad: a repository renamed on GitHub and still pushed to under its old name is not recognised.
