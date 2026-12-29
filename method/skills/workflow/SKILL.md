@@ -7,7 +7,8 @@ purpose: "give the main session and every agent one short text on who acts next 
 
 # Workflow
 
-Every rule here is an instruction: no hook, permission rule or check reads it. If you skip a step, say so.
+Every rule here is an instruction. Checks read some of what it asks for, such as the `ready` label and the review verdicts:
+`definition-of-ready` and `github` say which. If you skip a step, say so.
 
 **Load each part before you need it:** `escalation` before you raise or put anything to the owner; `github-milestones` to find, read or
 write a sprint; `github` before you merge, classify a change, read a gate verdict, or tell the owner that a merge waits for him;

@@ -17,7 +17,9 @@ column 0 (`grep -m1 '^loop-mode: '`), so a struck line is history. The skills th
 
 - `loop-mode:` is read by `autonomy`, `backlog-grooming` and `sprint-planning`.
 - `loop-mode-repos:` is read by the same three, by `new-issue` and by `sprint-retrospective`. It names the repositories that a drain or
-  a planning run covers, and here that is this repository alone.
+  a planning run covers, and here that is this repository alone. phw's plugin reads it too, from the revision that a
+  `git push` sends: a repository that names itself there has the push stopped when its commits name no open Issue with
+  `ready`.
 - `loop-mode-since:` is read by none. `sprint-planning` sets its date when a planning changes the mode.
 - `loop-mode-enum:` is read by none. It lists the values the mode can take.
 
@@ -30,7 +32,8 @@ Nothing mechanical enforces the worktree rule or the turn to merge.
 **Correction, 2026-12-26 (#803):** the dated section below is kept as written, except its query (#805), and its last
 paragraph says that nothing mechanical reads this record. That is no longer true. The status block of `autonomy` and
 the admission block of `github-milestones` are commands that parse it, and `test/render/method-commands.test.js` checks
-three of its lines. No hook and no CI workflow file reads it, and nothing makes a session follow the mode.
+three of its lines. ~~No hook and no CI workflow file reads it~~ *(2026-12-29, #853: the plugin's push hook reads
+`loop-mode-repos:`; the block of `github-milestones` is gone since #859)*, no CI workflow file reads it, and nothing makes a session follow the mode.
 
 ## 2026-12-28: the sprint has a date (#859)
 

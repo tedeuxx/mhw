@@ -285,7 +285,10 @@ docker (`CONTAINER_RUNTIME`).
    The merge is a real merge commit and changes no file, because `main` holds only what `rc/next` sent it.
    (The first one also brings the version lines the old workflow pushed to `main`.)
    `prepare` counts from `origin/main`'s version, commits `.bumpversion.toml`, `package.json` and `npm-shrinkwrap.json`, prints
-   the tag the release will get, and makes no tag. Push, and open a PR into `rc/next` labelled
+   the tag the release will get, and makes no tag. Its commit names no Issue: add a
+   `Refs #N` line for the release's `ready` Issue to it (`git commit --amend`), because the plugin's push hook, once a release
+   carries it, refuses the push unless another commit names a `ready` Issue. Then push, and open a PR into `rc/next` that
+   references the same Issue, labelled
    `semver:patch` (its own label; it does not raise the candidate's). `package.json` is a harness path in a method
    repository, so the slice needs the `harness-engineer` marker as well as the gate's verdict.
 
