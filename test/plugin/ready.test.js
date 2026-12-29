@@ -167,6 +167,28 @@ test('a repository that does not declare itself sees nothing, and GitHub is not 
   }
 });
 
+// The record names another repository: silent wherever the destination is known, the line only where it is not.
+for (const [destination, line, remotes] of /** @type {Array<[string, boolean, string[][]?]>} */ ([
+  ['a remote at a relative path', false, [['local', '../mirror.git']]],
+  ['a remote whose URL has one path segment', false, [['bare1', 'https://git.example/solo.git']]],
+  ['../mirror.git', false],
+  ['https://git.example/solo.git', false],
+  ['"$REMOTE"', true],
+  ['"$HOST/r"', true],
+  ['"`cat where`/r"', true],
+  ['no-such-remote', true],
+])) {
+  test('an undeclared repository, pushing to ' + destination + ', gets ' + (line ? 'the line' : 'nothing'), { skip }, (t) => {
+    const w = world(t, { record: 'loop-mode-repos: o/other\n' });
+    w.commit('no reference');
+    for (const [name, url] of remotes ?? []) w.git('remote', 'add', name, url);
+    const r = w.push('git push ' + (remotes ? remotes[0][0] : destination) + ' feat');
+    if (line) didNotRun(r);
+    else silent(r);
+    assert.deepEqual(w.asked(), []);
+  });
+}
+
 test('the declaration is the one committed in the revision pushed', { skip }, (t) => {
   const w = world(t, { record: '' });
   w.commit('no reference');

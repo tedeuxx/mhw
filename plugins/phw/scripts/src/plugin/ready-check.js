@@ -35,7 +35,7 @@ const CONFIG_READ = /^(?:-l|--(?:get|get-all|get-regexp|list))$/;
 const KEYWORDS = new Set(['if', 'then', 'elif', 'else', 'while', 'until', 'do', '!', '{']);
 /** The same words at the start of a command's text. */
 const LEADING = /^\s*(?:(?:if|then|elif|else|while|until|do|!|\{)\s+)+/;
-/** A word the shell would change before `cd` reads it. */
+/** A word the shell would change before the command reads it. */
 const EXPANDS = /[$`*?[~]|^-/;
 
 class Unreadable extends Error {}
@@ -289,7 +289,10 @@ function read(ctx, push, wanted) {
   const names = git('remote').out.split('\n').filter(Boolean);
   const remote = named ?? ((branch && config('branch.' + branch + '.pushRemote')) || config('remote.pushDefault')
     || (branch && config('branch.' + branch + '.remote')) || (names.length === 1 ? names[0] : 'origin'));
-  const slug = slugOf(pushUrl(git, remote));
+  // A remote that the shell would still change is not a destination yet, though git would echo it back as one.
+  const url = EXPANDS.test(remote) ? '' : pushUrl(git, remote);
+  const slug = slugOf(url);
+  if (url && !slug) return; // a known destination with no owner/name is one that no record can name
   /** Passes silently where the current checkout declares nothing that this push could go to. */
   const cannot = () => {
     const at = line(git, 'rev-parse', '--verify', '-q', 'HEAD^{commit}');

@@ -36,9 +36,18 @@ was «fail fast eh o goal»: the push is to fail early, the pull request is to h
 In the plugin only, after the credential check passed, `src/plugin/ready-check.js` judges a `git push` of the Bash tool.
 
 - **Declared repositories only.** `docs/loop-mode.md`, as committed in the revision pushed, names on its first
-  `loop-mode-repos:` line at column 0 the owner/name of the push URL, whatever the host. Elsewhere there is no GitHub call,
-  and no output but the line where the declaration cannot be known: after a `cd` that cannot be followed, with a `GIT_`
-  prefix, or in a directory that cannot be read as a checkout.
+  `loop-mode-repos:` line at column 0 the owner/name of the push URL, whatever the host. A push URL with no owner/name is
+  one that no record can name.
+- **Elsewhere** there is no GitHub call, and no output but the line, which is printed only in these cases, where no
+  declaration that settles the push could be read:
+  - the directory of the push cannot be known: a `cd`, `pushd` or `popd` that cannot be followed, or a `GIT_` prefix;
+  - that directory cannot be read as a checkout;
+  - git is not found, fails at a read, or does not answer within the time the check has;
+  - the destination cannot be resolved (shell text left unexpanded, or a remote that does not exist) and the record at the
+    current `HEAD` names any repository, another one included;
+  - what is sent cannot be told (the call changes it first, `--all`, `--mirror`, `--prune`, `:`, the `tag <name>` form, or a
+    refspec that names no commit) and the record at the current `HEAD` names the destination, even where the branch sent does not;
+  - the check itself fails with an error.
 - **What is judged.** Nothing when the push sends no commit but merges, deletes, is a dry run or pushes only tags. Otherwise
   the references of two sets together: the outgoing commits, and the branch's own, which are those that no remote-tracking
   ref holds except the destination branch's own, in any remote of the same repository. So a later small fix passes when the
@@ -66,6 +75,9 @@ In the plugin only, after the credential check passed, `src/plugin/ready-check.j
   branch, with no reference of its own; a small fix while a fetched pull request ref, such as `refs/remotes/origin/pr/1`,
   holds the branch, which is an exception to the later small fix above; and a revert or another commit that writes the
   reference as `Refs: #4` or `Refs o/r#4`.
+- Bad: the release step of this repository (`workspace/README.md`, *Releasing the candidate*) commits a `bump:` whose message
+  `src/commands/release-bump.js` writes from `.bumpversion.toml`, with no reference. A push of a release branch that holds
+  no other commit with a `Refs #N` line to a `ready` Issue is refused.
 - Bad: a clone with no tracking ref for the base counts old commits as the branch's own. An old reference to a `ready` Issue
   then lets the push pass, and more than ten old references give the line.
 - Bad: a repository renamed on GitHub and still pushed to under its old name is not recognised.
