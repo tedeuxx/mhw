@@ -1,9 +1,8 @@
 # ADR-0084: phw publishes what each run cost at list price, and other projects publish no cost and no split by agent
 
-- **Status:** proposed; the owner decided that the figures are public ([#857](https://github.com/tedeuxx/phw/issues/857)), and the record as a
-  whole waits for his ratification
-- **Deciders:** the owner, on publishing every figure of this repository's effectiveness; Claude, on the fields, the meaning given to the
-  estimate and the default for other projects
+- **Status:** accepted (the owner's [choice on #857](https://github.com/tedeuxx/phw/issues/857#issuecomment-8157976439), 2026-12-28)
+- **Deciders:** the owner, on publishing every figure of this repository's effectiveness and on the default for other projects; Claude, on the
+  fields and the meaning given to the estimate
 - **Date:** 2026-12-28
 
 ## Context and problem
