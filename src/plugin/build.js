@@ -116,10 +116,9 @@ phw's working rules and protections for a session where phw is not installed, su
 - **Asked early:** where a repository's \`docs/loop-mode.md\`, as committed, names it on \`loop-mode-repos:\`, a \`git push\` whose
   commits name no open Issue with the \`ready\` label is stopped. Put \`Refs #N\`, at the start of a line, in a commit. Where the
   check cannot tell where the push goes or what it sends, or cannot read the checkout or GitHub, the push passes and one line
-  says so. A repository whose record names neither itself nor the destination gets no GitHub call, and gets that line only
-  where its declaration cannot be read:
-  the directory or the checkout cannot be known or read, git is missing, fails or is late, or the check errors. A push inside
-  \`bash -c\` or a script, or behind \`timeout\`, is not judged.
+  says so. A push to a repository that the record does not name makes no GitHub call. It can get that line too, for example
+  where the hook cannot tell which checkout is pushed, or cannot read it. A push inside \`bash -c\` or a script, or behind a
+  wrapper such as \`timeout\`, is not judged.
 - **Loaded:** the working rules, when a session starts. They are instructions, and they can arrive after the first action.
 - **Commands:** \`/need-me\`, \`/what-else\`, \`/new-issue\` and the other owner commands, with the skills and agents they use. An agent answers to
   \`phw:<name>\`. \`/cleanup\` is not here: it clears an installed machine.

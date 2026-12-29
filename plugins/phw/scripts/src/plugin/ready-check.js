@@ -35,6 +35,8 @@ const CONFIG_READ = /^(?:-l|--(?:get|get-all|get-regexp|list))$/;
 const KEYWORDS = new Set(['if', 'then', 'elif', 'else', 'while', 'until', 'do', '!', '{']);
 /** The same words at the start of a command's text. */
 const LEADING = /^\s*(?:(?:if|then|elif|else|while|until|do|!|\{)\s+)+/;
+/** The GIT_ variables that cannot change which repository a push reads or where it goes. Any other one may. */
+const GIT_HARMLESS = /^GIT_(?:TERMINAL_PROMPT|ASKPASS|SSH|SSH_COMMAND|SSH_VARIANT|TRACE\w*|CURL_VERBOSE|PROGRESS_DELAY|PAGER|EDITOR|HTTP_LOW_SPEED_\w+)=/;
 /** A word the shell would change before `cd` reads it. */
 const EXPANDS = /[$`*?[~]|^-/;
 
@@ -184,7 +186,7 @@ export function pushesOf(text, cwd) {
     if (moves(cmd)) moved = true;
     for (const a of parsedActionsOf(all[k].text.replace(LEADING, ''), dir ?? cwd)) {
       if (a.kind !== 'push') continue;
-      const elsewhere = cmd.slice(0, programIndex(cmd)).some((w) => w.startsWith('GIT_'));
+      const elsewhere = cmd.slice(0, programIndex(cmd)).some((w) => w.startsWith('GIT_') && !GIT_HARMLESS.test(w));
       out.push({ dir: dir === null || elsewhere ? null : a.dir, gitDir: a.gitDir, args: a.args, moved });
     }
   }

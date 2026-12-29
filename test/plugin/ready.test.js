@@ -365,6 +365,9 @@ test('the directory of the push is the one its cd or -C gives', { skip }, (t) =>
   // Where the push goes is not known, so the directory of the session is not judged in its place.
   for (const command of ['cd "$X/.." && ' + PUSH, 'GIT_DIR=/elsewhere/.git ' + PUSH]) didNotRun(w.push(command), command + ': ');
   silent(w.push('cd "$X" && git push origin :feat'), 'a deletion needs no checkout');
+  // A variable that cannot move the push leaves the check on; one that may gives the line.
+  for (const v of ['GIT_TERMINAL_PROMPT=0', "GIT_SSH_COMMAND='ssh -v'", 'env GIT_TRACE=1', 'GIT_TRACE_CURL=1 GIT_ASKPASS=true']) refused(w.push(v + ' ' + PUSH), /no Issue/, v + ': ');
+  for (const v of ['GIT_CONFIG_GLOBAL=/x', 'GIT_WORK_TREE=/x', 'GIT_NAMESPACE=x', 'GIT_TRACE=1 GIT_DIR=/x', 'GIT_SSHX=1']) didNotRun(w.push(v + ' ' + PUSH), v + ': ');
 });
 
 test('where the same call moves what is sent, or names what cannot be read, a declared repository gets the line', { skip }, (t) => {
