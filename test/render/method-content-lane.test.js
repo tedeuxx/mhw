@@ -53,7 +53,6 @@ describe('the method ships no content lane (#577)', () => {
     ['skills/sprint-coordination/SKILL.md', "2. The project's own audience review,"],
     ['skills/sprint-retrospective/SKILL.md', 'consultation could not read. The full order is `/sprint-review` → `/funnel-review`'],
     ['skills/sprint-planning/SKILL.md', 'funnel candidates open in docs/funnel-review/: <n>'],
-    ['skills/new-issue/SKILL.md', '`/sprint-retrospective`, `/funnel-review`'],
     ['agents/software-engineer.md', 'a `content` Issue belongs, where the project carries'],
   ]);
   for (const [file, needle] of SITES) {

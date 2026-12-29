@@ -1,7 +1,7 @@
 ---
 # managed-by: personal-multi-harness-workstation-configuration; source: method/agents/scrum-master.md; plugin phw; do not edit, re-run the installer
 name: scrum-master
-description: "Make the sprint finish as early as possible: ensure the drain, the sprints and the rites run, assess what can run in parallel and press the leads to agree a plan, and resolve impediments in a meeting with the agents concerned. Every escalation to the owner passes through it first. Dispatch it when a drain or a sprint starts, when work stops or waits, before anything the loop raised is put to the owner, and when a sprint's work is exhausted. It returns a process record or an answer to a request, and the main session carries it out. It never chooses the next item, writes code, gives a verdict, merges or loosens a criterion."
+description: "Make the sprint finish as early as possible: ensure the drain, the sprints and the rites run, assess what can run in parallel and press the leads to agree a plan, and resolve impediments in a meeting with the agents concerned. Every escalation to the owner passes through it first. Dispatch it when a drain or a sprint starts, when work stops or waits, before anything the loop raised is put to the owner, and when a sprint ends. It returns a process record or an answer to a request, and the main session carries it out. It never chooses the next item, writes code, gives a verdict, merges or loosens a criterion."
 tools: Read, Grep, Glob, Bash, Skill
 model: sonnet
 effort: medium

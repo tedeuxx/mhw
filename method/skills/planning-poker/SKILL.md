@@ -24,7 +24,8 @@ label. There is no second vote. The isolation is the simultaneous reveal.
 
 - **One label, `sp:N`, with one of six values: 1, 2, 3, 5, 8, 13.** Nothing checks the value, or that there is only one.
 - **`scrum-master` never estimates.** The author of a `loop` description estimates it too, but never alone.
-- **An item is estimated once its description is closed.** `/autonomy on` does not start while an eligible item has no `sp:N`, in either loop mode.
+- **An item is estimated once its description is closed.** With an eligible item that has no `sp:N`, `/autonomy on`
+  skips it in `scrum` and does not start in `kanban`.
 - **The rate is points a week, never points a sprint.**
 
 ## A round

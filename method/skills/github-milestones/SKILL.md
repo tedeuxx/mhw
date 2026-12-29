@@ -1,6 +1,6 @@
 ---
 name: "github-milestones"
-description: "The sprint as a GitHub milestone: which one is active, the calls that create, read, update and close it, the record of the rites that ran, and the Issues that may still enter. Use to find the active sprint, before you write a milestone, at session start in `scrum`, and when a rite ends. Not for composing a sprint (see sprint-planning)."
+description: "The sprint as a GitHub milestone: which one is active, the calls that create, read, update and close it, its due date, and the record of the rites that ran. Use to find the active sprint, before you write a milestone, at session start in `scrum`, and when a rite ends. Not for composing a sprint (see sprint-planning)."
 user-invocable: false
 purpose: "keep one way to find, write and read a sprint, so that a mistyped title or a failed read never looks like finished work"
 ---
@@ -31,8 +31,8 @@ select by number.
 ## Create, read and close
 
 ```
-gh api repos/<owner>/<repo>/milestones -X GET -f state=all -f per_page=100 -f page=<page> --jq '"\(length) on this page", (.[] | [.number, .state, .open_issues, .title] | @tsv)'
-gh api repos/<owner>/<repo>/milestones -X POST -f title=<title> -F description=@<path>
+gh api repos/<owner>/<repo>/milestones -X GET -f state=all -f per_page=100 -f page=<page> --jq '"\(length) on this page", (.[] | [.number, .state, .open_issues, (.due_on // "-"), .title] | @tsv)'
+gh api repos/<owner>/<repo>/milestones -X POST -f title=<title> -F description=@<path> -f due_on=<date>T00:00:00Z
 gh api repos/<owner>/<repo>/milestones/<number>
 gh api repos/<owner>/<repo>/milestones/<number> -X PATCH -f state=closed
 gh api repos/<owner>/<repo>/issues/<n> -X PATCH -F milestone=<number>
@@ -41,10 +41,23 @@ gh api repos/<owner>/<repo>/issues/<n> -X PATCH -F milestone=<number>
 - **List before you create.** Read page 1, 2 and so on until a page says fewer than 100. If the title is there, open or closed, do not create a second one: stop and say so.
 - **Write the description to a scratchpad file and pass its path.** As a shell argument, the shell would run what an Issue title carries.
 - **If the new milestone is not printed, it does not exist.** Stop before you place an Issue in it.
+- **`due_on` is for `scrum`.** In `kanban`, leave it out.
 - **Read a milestone before you close it**, and close it only when it reads `open`, after the closing rites.
 - `-F milestone=null` takes an Issue out.
-- **Who may do it:** creating a sprint and placing Issues in it follow the owner's confirmation at planning, or his answer to a candidate
-  below. **An Issue is filed with no milestone**, whatever its type.
+- **Who may do it:** creating a sprint and placing Issues in it follow the owner's confirmation at planning, or his naming of an Issue
+  (`new-issue`). **An Issue is filed with no milestone**, whatever its type.
+
+## The due date
+
+A `scrum` sprint has a due date. **The milestone read back after its creation must show it**:
+
+```
+gh api repos/<owner>/<repo>/milestones/<number> --jq '.due_on // "-"'
+```
+
+Its first ten characters are the date. **It has come when today's UTC date is that day or a later one.** A milestone that shows `-` has no date:
+it ends only when no item in it can be worked. **Nothing fires on the date**: a session reads it. What happens then is in
+`sprint-coordination`, *The end of the sprint*.
 
 ## Update a description
 
@@ -129,64 +142,3 @@ then error("rite record: the milestone read failed") else .[:-1] | add end
 
 It prints one line for each rite, and nothing when a read fails. A line in another form is not counted, so that rite reads as never ran. It
 reports; it starts nothing.
-
-## Sprint admission candidates
-
-**An Issue filed while a sprint runs is offered to the owner; it never enters by itself.** Run this at session start and before a drain, never in
-the middle of one, from the root of the repository:
-
-```
-# sprint-admission: candidates
-if grep -m1 '^loop-mode: ' docs/loop-mode.md | grep -qx 'loop-mode: kanban'; then echo 'sprint admission: loop-mode is kanban; no candidate is offered'; exit 0; fi
-if ! grep -m1 '^loop-mode: ' docs/loop-mode.md | grep -qx 'loop-mode: scrum'; then echo 'sprint admission: loop-mode is missing or unrecognised; refused' >&2; exit 1; fi
-if ! grep -m1 '^loop-mode-repos: ' docs/loop-mode.md | tr ' ' '\n' | grep -qx '<owner>/<repo>'; then echo 'sprint admission: <owner>/<repo> is not in loop-mode-repos; no candidate is offered'; exit 0; fi
-found=$( (p=1; while r=$(gh api repos/<owner>/<repo>/issues -X GET -f state=open -f per_page=100 -f page=$p) && printf '%s\n' "$r"; do
-  [ "$(printf '%s\n' "$r" | jq length)" = 100 ] || { echo '"gh-ok"'; break; }; p=$((p+1)); done) | jq -rs --arg owner '<owner>' '
-if length < 2 or .[-1] != "gh-ok" or any(.[:-1][]; type != "array")
-then error("sprint admission: the issue list read failed") else .[:-1] | add | map(select(.pull_request | not)) end
-| . as $issues
-| ([$issues[] | select(.milestone != null)
-    | (.labels | map(.name)) as $l
-    | select(($l | index("ready")) and (($l | index("product")) or ($l | index("loop"))))
-    | .milestone] | min_by(.number)) as $m
-| if $m == null then "none\tsprint admission: no active milestone; no candidate is offered"
-  else ([($m.description // "") | gsub("\r"; "") | split("\n") as $ls
-      | ($ls | index("## Rites ran")) as $h | select($h != null)
-      | $ls[$h + 1:] | .[:((map(test("^## ")) | index(true)) // length)][]
-      | capture("^- sprint-planning (?<d>[0-9]{4}-[0-9]{2}-[0-9]{2}) https://[^[:space:]]+$") | .d] | max) as $start
-  | if $start == null then "sprint admission: not read: \($m.title) carries no sprint-planning line under ## Rites ran, so its start is unknown\n" | halt_error(4)
-    else "none\tsprint admission: no candidate for \($m.title)",
-      ($issues[] | select(.milestone == null)
-      | select(.user.login == $owner)
-      | select(.created_at[0:10] >= $start)
-      | select((.body // "") | gsub("\r"; "") | test("(?m)^rite-output: ") | not)
-      | (.labels | map(.name)) as $l
-      | (($l | index("ready")) != null and any($l[]; test("^sp:[0-9]+$"))) as $sized
-      | "\(.number)\t\({n: .number, t: .title, c: .created_at, m: $m.title, s: $start, sized: $sized} | tojson)")
-    end
-  end') || exit $?
-none=$(printf '%s\n' "$found" | sed -n '1s/^none\t//p')
-offered=$(printf '%s\n' "$found" | sed 1d | while IFS="$(printf '\t')" read -r n issue; do
-  [ -n "$n" ] || continue
-  (p=1; while r=$(gh api "repos/<owner>/<repo>/issues/$n/comments" -X GET -f per_page=100 -f page=$p) && printf '%s\n' "$r"; do
-    [ "$(printf '%s\n' "$r" | jq length)" = 100 ] || { echo '"gh-ok"'; break; }; p=$((p+1)); done) | jq -rs --argjson i "$issue" '
-if length < 2 or .[-1] != "gh-ok" or any(.[:-1][]; type != "array")
-then error("sprint admission: the comments read failed") else .[:-1] | add end
-| ([.[] | select(.author_association == "OWNER" or .author_association == "MEMBER" or .author_association == "COLLABORATOR")
-    | .body | gsub("\r"; "") | split("\n")[]
-    | capture("^sprint-admission: (?<v>admitted|declined|deferred) (?<t>.+) (?<d>[0-9]{4}-[0-9]{2}-[0-9]{2})$")
-    | select(.t == $i.m)] | last) as $mk
-| select($mk == null or ($mk.v == "deferred" and $i.sized))
-| "#\($i.n) \($i.t) (filed \($i.c); \($i.m) planned \($i.s); last answer \($mk.v // "none"))"' || exit 1
-done) || exit 1
-printf '%s\n' "${offered:-$none}"
-```
-
-- **A candidate** was opened by the repository's owner on or after the day the sprint was planned, has no milestone and is not the output of a
-  rite. It has no answer for this sprint, or was deferred and now carries `ready` and an estimate. An answer counts only from the owner, a
-  member or a collaborator.
-- **For each one, with the owner present, ask `new-issue`'s admission question, one at a time.** With him absent, report the count and ask
-  nothing. No answer admits nothing.
-- **Exit 4 means *not read*: the sprint has no planning line.** Not read is a finding, not a failure: report it once, and go on.
-- **Any other exit that is not zero is a failed read.** Never report it as *no candidate*.
-- It assumes that a person owns the repository. Under an organisation it offers nothing.

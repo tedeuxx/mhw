@@ -1,0 +1,93 @@
+// The week of a `scrum` sprint (#859): planning's milestone call carries a due date, the sprint ends when no item
+// in it can be worked or on that date, one item never stops the drain, and an Issue that arrives midweek is never
+// asked about. These read the text of the method and of the generated plugin: a green run shows that each rule is
+// written where it is read, never that a session follows it. The `gh api` call is checked against a model of Claude
+// Code's matcher (test/helpers/harness-rules.js), not against Claude Code, and nothing here reaches GitHub.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { ROOT, readRepo as read } from '../helpers/skill-block.js';
+import { claudeDecision } from '../helpers/harness-rules.js';
+import { parseSpec, rules } from '../../src/render/gh-api.js';
+
+const flat = (/** @type {string} */ s) => s.replace(/\s+/g, ' ');
+const skill = (/** @type {string} */ n) => read('method/skills/' + n + '/SKILL.md');
+/** The text under one `## ` or `### ` heading, whitespace flattened. @param {string} name @param {string} heading */
+function part(name, heading) {
+  const parts = skill(name).split(/^(?=##+ )/m).filter((p) => p.split('\n')[0].replace(/^#+ /, '') === heading);
+  assert.equal(parts.length, 1, name + ': ' + heading);
+  return flat(parts[0]);
+}
+/** @param {string} where @param {string[]} clauses */
+const has = (where, clauses) => { for (const c of clauses) assert.ok(where.includes(c), c); };
+
+/** The one line that creates a milestone. */
+const createCall = () => {
+  const lines = skill('github-milestones').split('\n').filter((l) => /^gh api \S+\/milestones -X POST\b/.test(l));
+  assert.equal(lines.length, 1, 'one call creates a milestone');
+  return lines[0];
+};
+
+test("planning's milestone call carries a due date, seven days ahead, and reads it back", () => {
+  assert.match(createCall(), / -f due_on=<date>T00:00:00Z$/);
+  has(part('sprint-planning', '4a · create the milestone, in each repository that has admitted items'), [
+    '**In `scrum`, pass the due date: seven days after the planning day (UTC)**, unless the owner names another, and the same in every repository of the sprint.',
+    'Read the milestone back: its `due_on` must show that date', 'In `kanban`, set none.']);
+  has(part('sprint-planning', '3b · activate'), ['in `scrum`, the due date']);
+  has(part('github-milestones', 'Create, read and close'), ['**`due_on` is for `scrum`.** In `kanban`, leave it out.', '(.due_on // "-")']);
+  has(part('github-milestones', 'The due date'), ['**The milestone read back after its creation must show it**',
+    "--jq '.due_on // \"-\"'", "**It has come when today's UTC date is that day or a later one.**", '**Nothing fires on the date**']);
+});
+
+test('the permission rules phw renders allow that call, and deny nothing in it', () => {
+  const { spec, errors } = parseSpec(read('global/gh-api.conf'));
+  assert.deepEqual(errors, []);
+  const allow = rules({ ...spec, repos: ['acme/site'] }).claudeAllow;
+  const deny = /** @type {string[]} */ (Object.values(JSON.parse(read('global/permissions.json')).deny).flat());
+  assert.ok(deny.length > 20, String(deny.length));
+  const call = createCall().replace('<owner>/<repo>', 'acme/site').replace('<title>', 'sprint-05').replace('<path>', '/tmp/body.md').replace('<date>', '2027-01-04');
+  assert.equal(claudeDecision({ allow, deny }, call), 'allow', call);
+  // The control: the same matcher still refuses what the list refuses, on the same endpoint.
+  assert.equal(claudeDecision({ allow, deny }, 'gh api repos/acme/site/milestones/5 -X DELETE'), 'deny');
+});
+
+test('a scrum sprint ends on exhaustion or on its date, and the open items leave it before the rites', () => {
+  has(part('sprint-coordination', 'The end of the sprint'), [
+    '**In `scrum`, the sprint ends when no item in it can be worked, or on its due date, whichever comes first.**',
+    'A `blocked` item does not hold the sprint open.', '**From the date on, nothing new starts.**', 'nothing waits for the date', '**A failed read ends nothing.**',
+    "1. **Note the milestone's number and title before any item leaves it.**", '2. **Finish the work in flight**',
+    'A pull request that waits for the owner is not in flight', '3. **Return every other open item to the pool**',
+    '-X PATCH -F milestone=null`', 'Its labels stay, `blocked` and `ready` included.', 'Name each one to the owner',
+    '4. **Run the closing rites at once.** The next planning follows them, without waiting for a date.', '**Nothing fires the date or the rites by itself.**']);
+  has(flat(skill('autonomy')), ['**In `scrum`, read the due date at entry and before each slice**', 'once it has come, start nothing new',
+    "**On the first one or the sprint's date, and in `scrum` only, end the sprint and run the closing rites**"]);
+  has(part('workflow', 'Session-start and end-of-turn checks'), ["2. **The sprint's date.** In `scrum`, say each open sprint's due date, whether it has passed",
+    'still owes its closing rites', 'Nothing fires on the date: this check only reports.']);
+});
+
+test('one item never stops a scrum drain, and the kanban preflight still does not enter', () => {
+  const s = part('autonomy', 'Preflight: outstanding owner work blocks entry');
+  has(s, ['**In `kanban`, before the drain begins, the work of the active iteration that waits on the owner must be zero.** If any exists, **the drain does not enter**',
+    '| no estimate, in both modes |', '| a decision pending on the owner | the `blocked` label |',
+    '**In `scrum`, the drain stops for no single item.** The agents first estimate each `ready` item with no `sp:` label (`planning-poker`).',
+    '**each item that a row above names is skipped and named to the owner, and the rest goes on**']);
+});
+
+test('an Issue that arrives midweek is not asked about; the owner places one by naming it', () => {
+  has(part('new-issue', 'Placing an Issue in a running sprint'), ['**Nothing enters a running sprint by itself.**',
+    'waits for the next planning: **ask nothing about it.**', '**The owner can place one by naming it**', '-X PATCH -F milestone=<number>`', 'before `## Rites ran`']);
+  // #365's quote is kept.
+  assert.ok(skill('new-issue').includes('itens nao podem ser criados dentro do sprint automaticamente sem verificacao HITL.'));
+  has(part('workflow', 'The loop-mode contract'), ['In `scrum`, an Issue filed or made `ready` while one runs waits for the next planning, and nobody asks']);
+});
+
+test('no admission question, candidate block or marker remains in the method or the plugin', () => {
+  const gone = /sprint[ _-]admission|admission (picker|question|candidate)|candidate block|rite-output|Admit to <milestone/i;
+  for (const known of ['# sprint-admission: candidates', "`new-issue`'s admission question", 'rite-output: /sprint-planning x']) assert.match(known, gone);
+  for (const top of ['method', 'plugins/phw']) {
+    const files = fs.readdirSync(path.join(ROOT, top), { withFileTypes: true, recursive: true }).filter((e) => e.isFile()).map((e) => path.join(e.parentPath, e.name));
+    assert.ok(files.length > 40, top + ' ' + files.length);
+    for (const f of files) assert.doesNotMatch(fs.readFileSync(f, 'utf8'), gone, path.relative(ROOT, f));
+  }
+});

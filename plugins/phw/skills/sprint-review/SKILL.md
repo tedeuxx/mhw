@@ -1,7 +1,7 @@
 ---
 # managed-by: personal-multi-harness-workstation-configuration; source: method/skills/sprint-review/SKILL.md; plugin phw; do not edit, re-run the installer
 name: "sprint-review"
-description: "Sweep every route of the running product when an iteration closes, and report what a reader would meet. Use when the drain is exhausted, or when the owner asks, by iteration title, named in the request. It advises and gates nothing."
+description: "Sweep every route of the running product when an iteration closes, and report what a reader would meet. Use when the sprint ends, or when the owner asks, by iteration title, named in the request. It advises and gates nothing."
 user-invocable: false
 metadata:
   purpose: "give the closing of an iteration a look at the running product, because every gate in this loop reads a diff and none of them can see a page that renders wrong"
@@ -25,7 +25,7 @@ badly on a phone.
 
 ## The trigger, and where it sits among the three rites
 
-It runs when the drain has finished the items it started with, or when the owner asks. It is the first of the three:
+It runs when the sprint ends, or when the owner asks. It is the first of the three:
 `sprint-review`, then `sprint-retrospective`, which reads this report, then `sprint-planning`. Nothing fires it and nothing
 notices that it was skipped.
 

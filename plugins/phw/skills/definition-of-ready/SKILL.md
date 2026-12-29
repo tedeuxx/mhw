@@ -57,6 +57,6 @@ in `workflow`. The list:
 - **On a `loop` Issue, a `native:` line**: the native feature of the agent harness that covers the need, with its source and its evidence level, or why
   none does. `new-issue` says how to write it.
 
-**Nothing enforces this list.** No hook stops a build. `/autonomy on` refuses to enter while an item of the iteration has no `ready` or no `sp:N`, and
-`workflow`'s end-of-turn checks report an Issue closed with an unmet `invocable:` line: both are steps a session follows. Whether the description is
+**Nothing enforces this list.** No hook stops a build. `/autonomy on` skips an item with no `ready` or no `sp:N` in `scrum`, and in
+`kanban` refuses to enter while one is in the iteration, and `workflow`'s end-of-turn checks report an Issue closed with an unmet `invocable:` line: both are steps a session follows. Whether the description is
 really closed, whether the criteria can be observed and whether the seam was read are checked by nobody, so say that you checked them.

@@ -92,7 +92,7 @@ is proposed to the owner with its reason: `backlog-grooming` lists the four.
 | `ready` | the description is closed | the table above | the pool; the builder refuses an Issue without it |
 | `blocked` | it waits on the owner, or on something outside the loop | anyone | the list of what waits for him |
 | `reader-facing` | the change shows words or images to a reader | the owner or the leads | the copy review: a signal, never a gate |
-| `sp:N` | the estimate | `planning-poker` says who | the drain, which does not start without it |
+| `sp:N` | the estimate | `planning-poker` says who | the drain: without it `scrum` skips the item, and `kanban` does not start |
 
 **A label needs something that queries it.** Do not add one that nobody reads.
 
@@ -103,13 +103,14 @@ empty sprint ends the iteration in one mode and means nothing in the other, and 
 refused by name. Where a record and this contract disagree, this contract wins, and you report it.
 
 1. **A mode fixes only what the iteration's milestone means and which rites run at its edges.**
-   - `scrum`: the milestone is a commitment. The pool is what it holds, ranked at planning, and exhausting it ends the iteration and starts
-     the closing rites.
+   - `scrum`: the milestone is a commitment with a due date. The pool is what it holds, ranked at planning. The iteration ends when no
+     item in it can be worked, or on its date, whichever comes first, and the closing rites start then.
    - `kanban`: the milestone names a period and bounds nothing. No rite runs at a boundary, and work is taken in arrival order, with `loop`
      first.
 2. **A mode never touches** the permission floor, the gate and its lenses, verdicts tied to a head, who opens work, the readiness bar (`sp:N`
    in both modes), the type labels, or the existence of the milestone. `content` is never in the pool: the owner selects each one.
-3. **In `scrum`, the exhausted sprint triggers the rites.** The date only reports that one is late.
+3. **In `scrum`, the sprint's end triggers the rites**: no item in it can be worked, or its date has come. A `blocked` item does not hold it
+   open (`sprint-coordination`, *The end of the sprint*).
 4. **A mechanism that needs the mode is reviewed before it is written.**
 5. **Development and review run in parallel; merges run one at a time.** **One Issue, one git worktree, one pull request; no count bounds
    development.** Each pull request has its own `quality-assurance`, in a context of its own, and several may review at once.
@@ -133,7 +134,8 @@ refused by name. Where a record and this contract disagree, this contract wins, 
    sign. The order of record is the milestone's description. If its reads fail, run them yourself exactly as `shell`, *A shell limited to
    a list*, spells them, and hand it the output unedited.
 
-**Nothing enters a running iteration by itself**, and composing one is the owner's act.
+**Nothing enters a running iteration by itself**, and composing one is the owner's act. In `scrum`, an Issue filed or made `ready` while one
+runs waits for the next planning, and nobody asks; the owner can still place it by naming it (`new-issue`).
 
 ## In a claude.ai project
 
@@ -156,7 +158,7 @@ owner's machine through Remote Control uses that machine's install. The project'
 - **There, `quality-assurance` starts with the turn, on the current base.** `harness-engineer` and `product-lead` review before it, in parallel.
   With the turn, if the base moved, the thread takes it in, waits for CI and has the lens marker and the copy verdict renewed where they
   are owed and do not carry (`github`, *When only the base moved*); then the gate starts. A gate that ran earlier is work lost each time another thread merges.
-- **In `scrum`, when the snapshot is exhausted, the chat opens one closing thread** for the rites (`sprint-coordination`, *The closing rites*). None starts by itself.
+- **In `scrum`, when the sprint ends, the chat opens one closing thread** for the rites (`sprint-coordination`, *The closing rites*). None starts by itself.
 - **Before a long step, the thread names it in the progress list**, and tells the chat when a step ends: a thread that waits for a
   reviewer shows nothing else.
 
@@ -240,10 +242,11 @@ comment. The one exception is an `ESCALATE` that the gate decides (`github`, *Wh
 **At session start, in a git repository:**
 
 1. **The open pull requests.** Name each one whose newest gate verdict is `REQUEST-CHANGES`, or is for an earlier head and does not carry to the current one.
+2. **The sprint's date.** In `scrum`, say each open sprint's due date, whether it has passed, and whether a sprint has ended and still owes
+   its closing rites (`github-milestones`, *The due date*). Nothing fires on the date: this check only reports.
 3. **The rites.** In `scrum`, say when each one last ran: `github-milestones`, *Rites ran*.
 4. **Finished worktrees.** Name each one whose branch is merged. Remove one only as part of its own work; `/cleanup` clears the rest.
 5. **Tools.** If `git`, `gh` or `jq` is missing, say so before the first command that needs it.
-10. **Sprint admission candidates.** In `scrum`, run the block in `github-milestones`, *Sprint admission candidates*.
 
 **At the end of a turn:**
 

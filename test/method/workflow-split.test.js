@@ -1,6 +1,6 @@
 // `workflow` keeps who acts, the states, the review route, the mode contract and the checks; the sprint is in
 // `github-milestones` and `sprint-coordination` (#757). Drift checks over STRINGS: they assert that each rule is written once
-// and in its place, never that a session follows it. The commands run in rite-record, sprint-admission and here.
+// and in its place, never that a session follows it. The commands run in rite-record and here.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -47,13 +47,13 @@ const RULES = [
   ['workflow', 'The loop-mode contract', ['4. **A mechanism that needs the mode is reviewed before it is written.**', '7. **Inside an iteration there is no approval for each item.**', 'A missing or unknown value is refused by name.']],
   ['workflow', 'A criterion not met', ['**never a new Issue and never an escalation to the owner**']],
   ['workflow', 'One slice, start to finish', ['5. **A merge that fails is reverted**']],
-  ['workflow', 'Session-start and end-of-turn checks', ['1. **The open pull requests.**', '3. **The rites.**', '4. **Finished worktrees.**', '5. **Tools.**', '6. **A verdict not acted on.**',
-    '7. **The link to a pull request.**', '8. **A closed Issue without its artifact.**', '9. **What you did with your own hands.**', '10. **Sprint admission candidates.**']],
+  ['workflow', 'Session-start and end-of-turn checks', ['1. **The open pull requests.**', '2. **The sprint\'s date.**', '3. **The rites.**', '4. **Finished worktrees.**', '5. **Tools.**', '6. **A verdict not acted on.**',
+    '7. **The link to a pull request.**', '8. **A closed Issue without its artifact.**', '9. **What you did with your own hands.**']],
   ['github-milestones', 'The active sprint', ['**The active sprint is the open milestone with the lowest number that holds an eligible Issue**', 'A date never selects it.', '**Never type a title into a query.**']],
   ['github-milestones', 'Create, read and close', ['**List before you create.**', '**Write the description to a scratchpad file and pass its path.**', '**If the new milestone is not printed, it does not exist.**', '**An Issue is filed with no milestone**']],
   ['github-milestones', 'Update a description', ['**Read it again just before you write. If it changed in any way, do not write**', 'A write between your last read and yours is still lost.']],
   ['github-milestones', 'Rites ran', ['**Each rite writes its own line once its report is committed and pushed**', 'A second run replaces the line.']],
-  ['github-milestones', 'Sprint admission candidates', ['it never enters by itself.**', 'No answer admits nothing.', '**Exit 4 means *not read*', 'Never report it as *no candidate*.']],
+  ['github-milestones', 'The due date', ['**The milestone read back after its creation must show it**', 'it ends only when no item in it can be worked.']],
 ];
 test('each rule is in its section, and no other method file repeats it', () => {
   for (const [name, heading, words] of RULES) {

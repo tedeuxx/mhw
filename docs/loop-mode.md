@@ -15,8 +15,8 @@ repository, under `method/`: its agents in `method/agents/` and its skills in `m
 [`autonomy`](../method/skills/autonomy/SKILL.md) skill runs the loop in that mode. A declaration line counts only at
 column 0 (`grep -m1 '^loop-mode: '`), so a struck line is history. The skills that name the line they read:
 
-- `loop-mode:` is read by `autonomy`, `backlog-grooming`, `github-milestones`, `new-issue` and `sprint-planning`.
-- `loop-mode-repos:` is read by the same five and by `sprint-retrospective`. It names the repositories that a drain or
+- `loop-mode:` is read by `autonomy`, `backlog-grooming` and `sprint-planning`.
+- `loop-mode-repos:` is read by the same three and by `sprint-retrospective`. It names the repositories that a drain or
   a planning run covers, and here that is this repository alone.
 - `loop-mode-since:` is read by none. `sprint-planning` sets its date when a planning changes the mode.
 - `loop-mode-enum:` is read by none. It lists the values the mode can take.
@@ -31,6 +31,13 @@ Nothing mechanical enforces the worktree rule or the turn to merge.
 paragraph says that nothing mechanical reads this record. That is no longer true. The status block of `autonomy` and
 the admission block of `github-milestones` are commands that parse it, and `test/render/method-commands.test.js` checks
 three of its lines. No hook and no CI workflow file reads it, and nothing makes a session follow the mode.
+
+## 2026-12-28: the sprint has a date (#859)
+
+In `scrum`, planning sets the sprint's due date, seven days ahead by default, and the sprint ends when no item in it can
+be worked or on that date, whichever comes first
+([ADR-0087](adr/0087-a-scrum-sprint-runs-week-by-week.md), proposed). `github-milestones` no longer holds a block that
+reads this record. The mode and its scope do not change.
 
 ## 2026-11-20: switched to `scrum` (#522)
 

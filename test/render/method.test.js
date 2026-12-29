@@ -323,7 +323,7 @@ describe('orchestration owns the blocks', () => {
   test('the loop-mode contract keeps every untouchable', () => {
     const section = orchestrationSection('The loop-mode contract');
     for (const clause of ['**A mode never touches** the permission floor, the gate and its lenses, verdicts tied to a head, who opens work, the readiness bar (`sp:N` in both modes), the type labels, or the existence of the milestone.',
-      '`content` is never in the pool', '**In `scrum`, the exhausted sprint triggers the rites.**', '**Read it before any pool query, and never infer it from a result**',
+      '`content` is never in the pool', "**In `scrum`, the sprint's end triggers the rites**", '**Read it before any pool query, and never infer it from a result**',
       'Development and review run in parallel; merges run one at a time.', 'The later pull request merges its base, keeps both sides and re-runs every gate before it merges.', '`docs/loop-mode.md`', 'this contract wins',
       'One Issue, one git worktree, one pull request; no count bounds development.', 'only the next in line takes in the base',
       'Remove the worktree after its merge.', '**Nothing enters a running iteration by itself**']) {

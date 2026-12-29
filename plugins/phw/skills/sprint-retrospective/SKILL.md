@@ -21,8 +21,7 @@ whole iteration, so it is the one least able to see its own bias, and it writes 
 
 ## The trigger
 
-- **`/autonomy on` has worked through its entry snapshot.** That is the end of the sprint, not an empty iteration: an item the owner has
-  not decided `ready` never leaves by being worked.
+- **The sprint ended** (`sprint-coordination`, *The end of the sprint*): use the title noted there, because its open items have left it.
 - **The owner asks for it**, for an iteration worked by hand.
 
 **The scope is the iteration as it stands at that moment. The output is a proposal.** The milestone is closed after all the closing rites, as
@@ -53,7 +52,8 @@ Elsewhere there is no `/funnel-review` to run: skip it, say so in the report, an
 **`harness-engineer` writes `docs/retrospective/<iteration>/00-scope.md` before any consultation.** It holds the output of queries only, each
 with the command that produced it:
 
-- the iteration in every repository that `loop-mode-repos:` names, and what is still **open** in it;
+- the iteration in every repository that `loop-mode-repos:` names, what is still **open** in it, and what its
+  description lists as returned to the pool;
 - how many `loop` items carry **no milestone**: the backlog that waits for planning;
 - the consult set from step 2, with who was added or taken out, and why;
 - the review cost of each merged pull request, from step 2;

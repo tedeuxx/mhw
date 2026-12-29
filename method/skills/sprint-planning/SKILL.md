@@ -65,8 +65,8 @@ Read page 1, 2 and so on until a page says fewer than 100.
 - **A missing directory or report, or one with no finding, is a finding about the handoff.** Name the path you read.
 
 Each one is a **candidate**, not an item: it has no Issue, no `ready` and no estimate. **Candidates enter the one activation of step 3
-as a count, and the default is that none becomes an Issue.** The detail is in the artifact. When he names one, file it with no milestone
-and with the column-0 line `rite-output: /sprint-planning <iteration>` in its body. It can enter the next planning, not this one.
+as a count, and the default is that none becomes an Issue.** The detail is in the artifact. When he names one, file it with no milestone.
+It can enter the next planning, not this one.
 
 ### Candidate rules from the funnel reports
 
@@ -120,7 +120,7 @@ judgement or tiebreak put it there.
 
 **One question about the whole composition, never a walk through the items.** The form is the `escalation` skill's *How to ask the owner*. This
 is a rite's own confirmation, not an escalation. Say how many items go in, the split between `loop` and `product`, how many stay out, how
-many candidates wait, and offer:
+many candidates wait and, in `scrum`, the due date, and offer:
 
 | option | what the rite does |
 |---|---|
@@ -151,6 +151,8 @@ ruled out.
 `github-milestones`, *Create,
 read and close*, has the calls: list the titles, then create. If the title is already there, stop and say so.
 
+- **In `scrum`, pass the due date: seven days after the planning day (UTC)**, unless the owner names another, and the same in every repository of
+  the sprint. Read the milestone back: its `due_on` must show that date (`github-milestones`, *The due date*). In `kanban`, set none.
 - **Type the same title in every repository**: the title is all that joins the milestones of one iteration.
 - **If the new milestone's JSON is not printed, there is no milestone. Stop: do not enter 4b**, and record the failure.
 
@@ -211,9 +213,10 @@ Once `docs/planning/<iteration>.md` is committed and pushed, write this rite's l
 with `sprint-planning` as the rite, today's UTC date, and the report's link at its commit. **If the update fails, say so to the owner**: until the line
 is there, the rite reads as not run.
 
-## Step 6 — say what the drain will refuse on
+## Step 6 — say what the drain will not work
 
-`/autonomy on` does not enter while an item of the iteration lacks `sp:N`, or a `loop` item lacks `ready`. List the admitted items with no
+In `scrum`, `/autonomy on` has the agents estimate first, then skips and names each item that is `blocked` or lacks `ready` or `sp:N`. In
+`kanban`, it does not enter while an item of the iteration lacks `sp:N`, or a `loop` item lacks `ready`. List the admitted items with no
 `sp:N`, one line each, and dispatch nothing: the estimation is the next act.
 
 **After the closing rites, close the iteration's milestone** with the calls of `github-milestones`. Do not hand that to the owner.
