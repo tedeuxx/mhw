@@ -115,7 +115,7 @@ refused by name. Where a record and this contract disagree, this contract wins, 
 2. **A mode never touches** the permission floor, the gate and its lenses, verdicts tied to a head, who opens work, the readiness bar (`sp:N`
    in both modes), the type labels, or the existence of the milestone. `content` is never in the pool: the owner selects each one.
 3. **In `scrum`, the sprint's end triggers the rites**: no item in it can be worked, or its date has come. A `blocked` item does not hold it
-   open (`sprint-coordination`, *The end of the sprint*).
+   open; a verdict that waits for the owner does, until the date (`sprint-coordination`, *The end of the sprint*).
 4. **A mechanism that needs the mode is reviewed before it is written.**
 5. **Development and review run in parallel; merges run one at a time.** **One Issue, one git worktree, one pull request; no count bounds
    development.** Each pull request has its own `quality-assurance`, in a context of its own, and several may review at once.
@@ -157,7 +157,7 @@ owner's machine through Remote Control uses that machine's install. The project'
 - **The chat opens a thread with all that it needs**: the Issue's URL, the objective, the branch it targets, and what waits for it.
   A thread reads neither the chat nor another thread by itself.
 - **While a drain is on, when a thread finishes the chat reads the state again and opens the next Issue of the drain's snapshot** by the
-  parallelism plan, without being asked. With no drain, or after `/autonomy off`, it opens none by itself.
+  parallelism plan, without being asked, unless `autonomy`, *Preflight*, stopped it. With no drain, or after `/autonomy off`, it opens none by itself.
 - **The turn to merge covers every pull request to the branch that slices target**, also one from outside the sprint. A thread asks the chat for it once
   its lenses are posted and its checks are green.
 - **There, `quality-assurance` starts with the turn, on the current base.** `harness-engineer` and `product-lead` review before it, in parallel.

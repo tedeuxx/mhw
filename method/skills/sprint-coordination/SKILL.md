@@ -37,7 +37,8 @@ comes next stays `product-lead`'s. A defect in the machinery goes to `harness-en
 
 **In `scrum`, the sprint ends when no item in it can be worked, or on its due date, whichever comes first.** An item cannot be worked when
 it is `blocked`, when the drain skips it (`autonomy`, *Preflight*), or when nothing in the session's reach moves it. A `blocked` item does not
-hold the sprint open. **From the date on, nothing new starts.** A sprint that runs out earlier ends then: nothing waits for the date. **A
+hold the sprint open. **One whose pull request holds a verdict for the owner is not such an item**, whatever its labels: the sprint waits for
+him, until its date. **From the date on, nothing new starts.** A sprint that runs out earlier ends then: nothing waits for the date. **A
 failed read ends nothing.**
 
 At the end, the main session does this, in every repository of the record, in this order:
@@ -45,7 +46,7 @@ At the end, the main session does this, in every repository of the record, in th
 1. **Note the milestone's number and title before any item leaves it.** With no eligible item left, it is no longer found as the active one,
    and each rite needs the title.
 2. **Finish the work in flight**: an open pull request, or a build under way. A pull request that waits for the owner is not in flight: it
-   stays open, and its item leaves with the others.
+   stays open and held, and its item leaves with the others.
 3. **Return every other open item to the pool**, one call each:
    `gh api repos/<owner>/<repo>/issues/<n> -X PATCH -F milestone=null`. Its labels stay, `blocked` and `ready` included. Name each one to the
    owner, and add the line `Returned to the pool <YYYY-MM-DD>: #<n> #<n>` to the milestone's description, before `## Rites ran`

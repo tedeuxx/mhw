@@ -215,7 +215,8 @@ is there, the rite reads as not run.
 
 ## Step 6 — say what the drain will not work
 
-In `scrum`, `/autonomy on` has the agents estimate first, then skips and names each item that is `blocked` or lacks `ready` or `sp:N`. In
+In `scrum`, `/autonomy on` does not enter while a verdict on a sprint item waits for the owner; otherwise it has the agents estimate first, then
+skips and names each item that is `blocked` or lacks `ready` or `sp:N`. In
 `kanban`, it does not enter while an item of the iteration lacks `sp:N`, or a `loop` item lacks `ready`. List the admitted items with no
 `sp:N`, one line each, and dispatch nothing: the estimation is the next act.
 

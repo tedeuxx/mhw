@@ -279,8 +279,9 @@ loaded it from an account's plugin:
 - **A session proposes the cloud before your machine**, and files work that belongs to another repository as an Issue there,
   instead of starting it, unless you ask for that change or the agreed objective covers it.
 - **A `scrum` sprint has a due date**, seven days after planning unless you name another. It ends sooner when nothing in it can be
-  worked. One item that waits no longer stops the drain, an Issue that becomes ready midweek waits for the next sprint unless you
-  place it by naming it, and what does not finish returns to the pool.
+  worked. A pull request that waits for your ok stops the drain until you answer or the date comes. An item that is blocked, not
+  ready or has no estimate is skipped and named. An Issue that becomes ready midweek waits for the next sprint unless you place it
+  by naming it, and what does not finish returns to the pool.
 - **A project thread can record on its Issue what it consumed.** Tokens are published in every repository. The estimate at list
   price and the split by agent are published only where the root `AGENTS.md` has the line `worklog-cost: public`.
 - **A review can stay valid when only the base branch moved** and the pull request's own diff is the same. The tests still

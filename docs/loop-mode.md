@@ -39,7 +39,8 @@ three of its lines. ~~No hook and no CI workflow file reads it~~ *(2026-12-29, #
 
 In `scrum`, planning sets the sprint's due date, seven days ahead by default, and the sprint ends when no item in it can
 be worked or on that date, whichever comes first
-([ADR-0087](adr/0087-a-scrum-sprint-runs-week-by-week.md), proposed). `github-milestones` no longer holds a block that
+([ADR-0087](adr/0087-a-scrum-sprint-runs-week-by-week.md), accepted). A verdict that waits for the owner stops the
+drain and keeps the sprint open until that date. `github-milestones` no longer holds a block that
 reads this record. The mode and its scope do not change.
 
 This replaces the end of the sprint that the 2026-11-20 section below describes, the exhausted entry snapshot of a drain.
