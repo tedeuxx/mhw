@@ -28,8 +28,8 @@ This is a summary, not its text word for word:
 4. #850 `loop`: judgement. Merged; the post-merge step closes it.
 5. #819 `loop`: judgement. It informs and clears no merge, so waiting costs least.
 
-For the Issues that had no `ready`, it gave an order apart, as a proposal: #818, #811, #852, #820, #856, #855, #853, #854, #821
-with #798, #819.
+It also gave one order over the whole scope of its dispatch, as if all of it were `ready`: #818, #811, #852, #820, #856, #855,
+#853, #854, #821 with #798, #819.
 
 Candidates from earlier retrospectives, none filed:
 - a harness review that does not say what it checked (mhw-sprint-01);
