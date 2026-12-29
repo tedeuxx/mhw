@@ -33,7 +33,7 @@ Nothing mechanical enforces the worktree rule or the turn to merge.
 paragraph says that nothing mechanical reads this record. That is no longer true. The status block of `autonomy` and
 the admission block of `github-milestones` are commands that parse it, and `test/render/method-commands.test.js` checks
 three of its lines. ~~No hook and no CI workflow file reads it~~ *(2026-12-29, #853: the plugin's push hook reads
-`loop-mode-repos:`)*, no CI workflow file reads it, and nothing makes a session follow the mode.
+`loop-mode-repos:`; the block of `github-milestones` is gone since #859)*, no CI workflow file reads it, and nothing makes a session follow the mode.
 
 ## 2026-12-28: the sprint has a date (#859)
 
