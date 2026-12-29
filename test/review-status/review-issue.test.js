@@ -133,6 +133,16 @@ test('the whole URL is matched, inside prose too', () => {
   for (const line of [URL7 + '6', URL7 + '/files', 'x' + URL7, 7, null]) assert.ok(!r.holdsUrl(line, URL7), String(line));
 });
 
+test('a long line of punctuation that anyone with write access can post is read in linear time', () => {
+  // Stops that do not end the word: a regex anchored at the end would try again from each of them.
+  const hostile = '.'.repeat(100_000) + 'x';
+  const from = process.hrtime.bigint();
+  assert.ok(!r.holdsUrl(hostile, URL7));
+  assert.ok(r.holdsUrl(hostile + ' ' + URL7 + ':!'.repeat(100_000), URL7));
+  const ms = Number(process.hrtime.bigint() - from) / 1e6;
+  assert.ok(ms < 1500, ms + ' ms');
+});
+
 test('usage is never read: absent, unavailable and native give the same result', () => {
   const native = { usage_provenance: 'native', tokens_input: 5, tokens_output: 6 };
   const results = [{}, { usage: { usage_provenance: 'unavailable' } }, { usage: native }, { usage: 'broken' }]

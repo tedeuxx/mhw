@@ -221,13 +221,20 @@ export function evaluate({ pr, paths, history, repoClass = () => 'unclassified' 
   return out;
 }
 
+/** A word without the sentence punctuation after it. A loop: a regex anchored at the end backtracks. @param {string} word */
+function withoutStop(word) {
+  let end = word.length;
+  while (end > 0 && '.:!'.includes(word[end - 1])) end--;
+  return word.slice(0, end);
+}
+
 /**
  * Whether one evidence line holds this whole URL: .../pull/86 is not found in .../pull/866, nor in a URL under it.
  * @param {unknown} line @param {string} url
  */
 export function holdsUrl(line, url) {
   return typeof line === 'string'
-    && line.split(/[\s<>()[\]{}"'`,;|]+/).some((word) => word.replace(/[.:!]+$/, '').toLowerCase() === url.toLowerCase());
+    && line.split(/[\s<>()[\]{}"'`,;|]+/).some((word) => withoutStop(word).toLowerCase() === url.toLowerCase());
 }
 
 /**
@@ -282,7 +289,7 @@ function readyTiming(exec, repo, n, openedAt) {
       .map((e) => ({ on: e.event === 'labeled', at: Date.parse(String(e.created_at)) }))
       .sort((a, b) => a.at - b.at);
     if (Number.isNaN(opened) || marks.some((m) => Number.isNaN(m.at))) return unknown;
-    if (marks.filter((m) => m.at <= opened).at(-1)?.on) return '';
+    if (marks.findLast((m) => m.at <= opened)?.on) return '';
     return marks.some((m) => m.on && m.at > opened) ? '; ready was added after the PR opened' : unknown;
   } catch {
     return unknown;
@@ -432,6 +439,23 @@ function viewPr(exec, repo, number) {
 }
 
 /**
+ * review/issue of one pull request an Issue's event found, read now: it may no longer be an open slice of this
+ * repository, and then nothing is posted.
+ * @param {Options} o @param {ToolRunner} exec @param {string} repo @param {string} number @param {boolean} dryRun
+ * @returns {{ code: number, lines: string[] }}
+ */
+function judgeReferencing(o, exec, repo, number, dryRun) {
+  const pr = viewPr(exec, repo, number);
+  if (pr.state !== 'OPEN' || pr.baseRefName !== INTEGRATION || pr.isCrossRepository !== false) return { code: 0, lines: [] };
+  const head = String(pr.headRefOid);
+  if (!SHA.test(head)) throw new Error('the pull request has no readable head');
+  const s = issueStatus(exec, repo, number, pr);
+  if (!dryRun) postStatuses(o.env, exec, repo, head, [s]);
+  return { code: s.state === 'success' ? 0 : 1, lines: ['PR #' + number + ' ' + s.context + ' ' + s.state + ': ' + s.description,
+    (dryRun ? 'dry run, nothing posted: ' : 'posted on ') + head] };
+}
+
+/**
  * An Issue's event: review/issue alone, on each pull request that references the Issue. One pull request that
  * fails does not cost the others, and the run then fails.
  * @param {Options} o @param {ToolRunner} exec @param {string} repo @param {number} issue @param {boolean} dryRun
@@ -447,15 +471,9 @@ function judgeIssueEvent(o, exec, repo, issue, dryRun) {
   const failed = [];
   for (const number of numbers) {
     try {
-      const pr = viewPr(exec, repo, number);
-      if (pr.state !== 'OPEN' || pr.baseRefName !== INTEGRATION || pr.isCrossRepository !== false) continue;
-      const head = String(pr.headRefOid);
-      if (!SHA.test(head)) throw new Error('the pull request has no readable head');
-      const s = issueStatus(exec, repo, number, pr);
-      if (!dryRun) postStatuses(o.env, exec, repo, head, [s]);
-      if (s.state !== 'success') code = 1;
-      lines.push('PR #' + number + ' ' + s.context + ' ' + s.state + ': ' + s.description,
-        (dryRun ? 'dry run, nothing posted: ' : 'posted on ') + head);
+      const one = judgeReferencing(o, exec, repo, number, dryRun);
+      code = Math.max(code, one.code);
+      lines.push(...one.lines);
     } catch (e) {
       failed.push('PR #' + number + ': ' + (e instanceof Error ? e.message : 'failed'));
     }
