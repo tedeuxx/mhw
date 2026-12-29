@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { CASES, DROP, JUDGE, MAX_USD, MODEL, RUNS, TOKEN, caseNames, compare, evalArgs, judge, known, methodOf, run, stagePlugin } from '../../.github/scripts/skills-eval.js';
+import { CASES, DROP, JUDGE, MAX_USD, MODEL, RUNS, TOKEN, blocker, caseNames, compare, evalArgs, judge, known, locate, methodOf, run, stagePlugin } from '../../.github/scripts/skills-eval.js';
 import { ROOT, read } from '../helpers/method-home.js';
 import { onPath } from '../../src/lib/onpath.js';
 
@@ -19,36 +19,44 @@ const [, LOOKUP, EVAL_JOB, REPORT] = CODE.split(/^ {2}(?=(?:lookup|skills-eval|r
 const steps = (job) => job.split('\n    steps:\n')[1].split(/^ {6}- /m).slice(1);
 
 describe('the workflow', () => {
-  test('the default branch runs it, once the tests of a pull request of this repository passed', () => {
+  test('the default branch runs it, once the tests of a pull request completed, however they ended', () => {
     assert.match(CODE, /\non:\n {2}workflow_run:\n {4}workflows: \[tests\]\n {4}types: \[completed\]\n\npermissions: \{\}\n/);
     // Any other trigger would run the copy of a branch.
     assert.doesNotMatch(CODE, /^ {2}(?:pull_request|pull_request_target|push|workflow_dispatch|issue_comment|schedule):/m);
-    for (const c of ["workflow_run.event == 'pull_request'", "workflow_run.conclusion == 'success'", 'workflow_run.head_repository.full_name == github.repository',
-      "pull_requests[0].base.ref == 'rc/next'"]) assert.ok(LOOKUP.split('runs-on:')[0].includes(c), c);
+    assert.match(LOOKUP, /\n {4}if: github\.event\.workflow_run\.event == 'pull_request'\n/);
+    // What the run's payload says is not what the pull request is now: the script reads it.
+    assert.doesNotMatch(CODE, /workflow_run\.(?:conclusion|pull_requests)/);
+    assert.doesNotMatch(CODE.split('\njobs:')[0], /concurrency:/);
+    assert.match(EVAL_JOB, /\n {4}concurrency:\n {6}group: skills-eval-\$\{\{ needs\.lookup\.outputs\.number \}\}\n {6}cancel-in-progress: true\n/);
+    assert.equal(CODE.match(/concurrency:/g)?.length, 1);
     assert.doesNotMatch(CODE, /upload-artifact|continue-on-error|inherit|\bref:/);
   });
 
-  test('each job has one permission, and none that writes holds the token', () => {
+  test('each job has the permissions it needs, and none that writes holds the token', () => {
     const of = (/** @type {string} */ job) => [...job.matchAll(/permissions:\n((?: {6}.*\n)+)/g)].map((m) => m[1]);
-    assert.deepEqual([of(LOOKUP), of(EVAL_JOB), of(REPORT)], [['      actions: read\n'], ['      contents: read\n      statuses: read\n'], ['      statuses: write\n']]);
+    assert.deepEqual([of(LOOKUP), of(EVAL_JOB), of(REPORT)], [['      actions: read\n      contents: read\n      pull-requests: read\n'], ['      contents: read\n      statuses: read\n'], ['      statuses: write\n']]);
     assert.doesNotMatch(REPORT, /secrets\.|environment:|- uses:/);
   });
 
   test('every action is pinned to a commit, the one that tests.yml pins', () => {
     const uses = [...CODE.matchAll(/- uses: (\S+)/g)].map((m) => m[1]);
-    assert.equal(uses.length, 2);
+    assert.equal(uses.length, 4);
     const known = read(path.join(ROOT, '.github/workflows/tests.yml'));
     for (const u of uses) {
       assert.match(u, /^[\w./-]+@[0-9a-f]{40}$/);
       assert.ok(known.includes('uses: ' + u), u);
     }
-    assert.match(EVAL_JOB, /persist-credentials: false/);
+    assert.equal(CODE.match(/persist-credentials: false/g)?.length, 2);
   });
 
-  test('the evaluation needs the lookup, and the pull request is never checked out', () => {
-    assert.match(EVAL_JOB, /\n {4}needs: lookup\n {4}if: needs\.lookup\.outputs\.ready == 'true'\n/);
-    assert.match(REPORT, /\n {4}if: always\(\) && needs\.lookup\.outputs\.ready == 'true'\n/);
-    assert.deepEqual([...EVAL_JOB.matchAll(/head_sha|pull_requests/g)].length, 2, 'two commits, given to the script as data');
+  test('the evaluation starts only on a usable environment and a pull request to evaluate, never checked out', () => {
+    assert.match(EVAL_JOB, /\n {4}needs: lookup\n {4}if: needs\.lookup\.outputs\.ready == 'true' && needs\.lookup\.outputs\.outcome == ''\n/);
+    assert.match(REPORT, /\n {4}if: always\(\) && needs\.lookup\.result != 'skipped' && needs\.lookup\.outputs\.outcome != 'none'\n/);
+    assert.doesNotMatch(EVAL_JOB, /workflow_run/);
+    for (const v of ['HEAD: ${{ needs.lookup.outputs.head }}', 'BASE: ${{ needs.lookup.outputs.base }}']) assert.ok(EVAL_JOB.includes(v), v);
+    assert.match(LOOKUP, /run: node \.github\/scripts\/skills-eval\.js locate\n/);
+    assert.match(REPORT, /\n {10}OUTCOME: \$\{\{ needs\.skills-eval\.outputs\.outcome \|\| needs\.lookup\.outputs\.outcome \|\| needs\.lookup\.outputs\.problem \}\}\n/);
+    assert.match(REPORT, /\n {10}OURS: \$\{\{ github\.event\.workflow_run\.head_repository\.full_name == github\.repository \}\}\n/);
   });
 
   test('the token is read from the environment, in one step', () => {
@@ -85,26 +93,71 @@ describe('the workflow', () => {
     assert.match(none.text, /::notice.*did NOT run: the environment skills-eval does not exist[\s\S]*ready=false/);
     const good = shell(LOOKUP, policies('branch main'), { EVERY_BRANCH: 'false' });
     assert.equal(good.status, 0);
-    assert.match(good.text, /::notice.*limited to main[\s\S]*ready=true/);
-    for (const [gh, every] of [[policies('branch main'), 'true'], [policies(''), 'false'], [policies('branch *'), 'false'], [policies('branch main, branch x'), 'false'],
-      [policies('tag main'), 'false'], ['case "$2" in */deployment-branch-policies) exit 1 ;; esac', 'false']]) {
+    assert.match(good.text, /::notice.*limited to main[\s\S]*ready=true\nproblem=\n/);
+    assert.match(none.text, /ready=false\nproblem=environment\n/);
+    for (const [gh, every, problem] of [[policies('branch main'), 'true', 'secret'], [policies(''), 'false', 'open'], [policies('branch *'), 'false', 'open'],
+      [policies('branch main, branch x'), 'false', 'open'], [policies('tag main'), 'false', 'open'], ['case "$2" in */deployment-branch-policies) exit 1 ;; esac', 'false', 'open']]) {
       const r = shell(LOOKUP, gh, { EVERY_BRANCH: every });
       assert.equal(r.status, 1, gh);
-      assert.match(r.text, /::error[\s\S]*ready=false/, gh);
+      assert.match(r.text, new RegExp('::error[\\s\\S]*ready=false\\nproblem=' + problem + '\\n'), gh);
     }
   });
 
-  test('only a result is posted as one, with the key of its pair; the rest was not judged', () => {
-    for (const [outcome, state] of [['same', 'success'], ['success', 'success'], ['failure', 'failure'], ['', 'error'], ['other', 'error']]) {
-      const said = shell(REPORT, 'echo "$@" >> "$GITHUB_OUTPUT"', { OUTCOME: outcome, PAIR: 'abcdef', HEAD: 'abc', RUN: 'u' });
-      assert.equal(said.status, 0);
-      const line = new RegExp('repos/o/r/statuses/abc -X POST -f state=' + state + ' -f context=evals/method -f description=(.*) \\[abcdef\\] -f target_url=u').exec(said.text);
-      assert.ok(line, outcome);
-      assert.ok((line[1] + ' [0123456789abcdef]').length <= 140, 'GitHub refuses a longer description');
-      assert.equal(/NOT JUDGED/.test(line[1]), state === 'error');
+  /**
+   * Run the report's shell. The stand-in records a post, and answers the read with the real filter over these statuses.
+   * @param {Record<string, string>} env @param {object[] | null} [statuses] newest first; null: the read fails
+   */
+  const report = (env, statuses = []) => {
+    const file = path.join(fs.mkdtempSync(path.join(work, 'st-')), 'statuses.json');
+    fs.writeFileSync(file, JSON.stringify(statuses));
+    const read = statuses ? 'jq -r "$4" ' + JSON.stringify(file) : 'exit 1';
+    const r = shell(REPORT, 'case "$*" in *"-X POST"*) echo "$@" >> "$GITHUB_OUTPUT" ;; *) [ "$2" = "repos/o/r/commits/abc/statuses?per_page=100" ] || exit 1; ' + read + ' ;; esac',
+      { HEAD: 'abc', RUN_HEAD: 'run-head', OURS: 'true', OUTCOME: '', PAIR: '', RUN_ID: '500', RUN: 'u', ...env });
+    assert.equal(r.status, 0, r.text);
+    const m = /repos\/o\/r\/statuses\/(\S+) -X POST -f state=(\w+) -f context=evals\/method -f description=(.*) -f target_url=u\n/.exec(r.text);
+    return m ? { head: m[1], state: m[2], say: m[3] } : null;
+  };
+  const jq = { skip: !onPath('jq', process.env) };
+
+  test('every outcome has its state and fixed words, short enough with the key of its pair', jq, () => {
+    /** @type {[string, string, RegExp][]} */
+    const words = [['same', 'success', /nothing to compare/], ['success', 'success', /No case is worse/], ['failure', 'failure', /change the text/],
+      ['pending', 'pending', /Waits for the tests to pass/], ['fork', 'error', /fork is not evaluated/], ['auth', 'error', /claude setup-token.*environment skills-eval/],
+      ['limit', 'error', /allowance.*Re-run failed jobs/], ['ceiling', 'error', /MAX_USD, then push/], ['secret', 'error', /repository secret/],
+      ['environment', 'error', /environment skills-eval is missing/], ['open', 'error', /open to more than main/], ['', 'error', /run it again/], ['other', 'error', /run it again/]];
+    const said = new Set();
+    for (const [outcome, state, say] of words) {
+      const posted = report({ OUTCOME: outcome, PAIR: '0123456789abcdef' });
+      assert.ok(posted, outcome);
+      assert.deepEqual([posted.head, posted.state], ['abc', state], outcome);
+      assert.match(posted.say, say, outcome);
+      assert.ok(posted.say.endsWith(' [0123456789abcdef]') && posted.say.length <= 140, 'GitHub refuses a longer description: ' + posted.say.length);
+      assert.equal(/NOT JUDGED/.test(posted.say), state === 'error', outcome);
+      said.add(posted.say);
     }
-    const cut = shell(REPORT, 'echo "$@" >> "$GITHUB_OUTPUT"', { OUTCOME: '', PAIR: '', HEAD: 'abc', RUN: 'u' });
-    assert.match(cut.text, /state=error .*run it again -f target_url/);
+    assert.equal(said.size, words.length - 1, 'each reason has its own words');
+    assert.doesNotMatch(report({ OUTCOME: 'pending' })?.say ?? '[', /\[/);
+  });
+
+  test('with no head from the lookup, the run\'s head of this repository is told, and a fork\'s is not', jq, () => {
+    assert.deepEqual(report({ HEAD: '', RUN_HEAD: 'abc' }), { head: 'abc', state: 'error', say: 'NOT JUDGED: read the run, then run it again' });
+    assert.equal(report({ HEAD: '', RUN_HEAD: 'abc', OURS: 'false' }), null);
+    // The fork outcome names its head itself.
+    assert.equal(report({ OURS: 'false', OUTCOME: 'fork' })?.head, 'abc');
+  });
+
+  test('an error or a pending never hides what a newer run posted; a result is always posted', jq, () => {
+    const by = (/** @type {number} */ id, context = 'evals/method') => ({ context, target_url: 'https://github.test/o/r/actions/runs/' + id });
+    for (const outcome of ['', 'pending', 'auth']) {
+      assert.equal(report({ OUTCOME: outcome }, [by(501)]), null, outcome);
+      // Its own, an older run's, another context's, and only the newest of this one.
+      for (const statuses of [[by(500)], [by(499)], [by(501, 'review/route')], [by(499), by(501)], [{ context: 'evals/method', target_url: null }]]) {
+        assert.ok(report({ OUTCOME: outcome }, statuses), outcome + ' ' + JSON.stringify(statuses));
+      }
+      assert.ok(report({ OUTCOME: outcome }, null), 'a read that fails does not leave the head without a status');
+    }
+    assert.equal(report({}, [by(499, 'review/route'), by(501)]), null);
+    for (const outcome of ['same', 'success', 'failure']) assert.ok(report({ OUTCOME: outcome }, [by(501)]), outcome);
   });
 
   test('nothing is installed and no model is called when compare already has the outcome', () => {
@@ -208,6 +261,7 @@ const doc = (scores) => ({ partial: false, costUsd: 1.5, cases: Object.entries(s
 describe('the comparison', () => {
   test('the sample and the limit are the ones of ADR-0062: six runs, and a loss of more than a third', () => {
     assert.deepEqual([RUNS, DROP], [6, 1 / 3]);
+    assert.equal(MAX_USD, 30);
   });
 
   test('worse is a loss of more than the limit; less is printed and passes', () => {
@@ -230,6 +284,27 @@ describe('the comparison', () => {
     assert.equal(known('k2', [by('failure')]), null, 'another pair');
     for (const no of [by('error'), by('pending'), by('success', { creator: { login: 'someone' } }), by('success', { creator: null }),
       by('success', { context: 'other' }), by('success', { description: null })]) assert.equal(known('k1', [no]), null, JSON.stringify(no));
+  });
+
+  test('why nothing was judged is one of the words the status can act on, and never the error\'s text', () => {
+    const good = doc({ a: 1, b: 1 });
+    // The shapes measured on Claude Code 2.1.355 against a local stand-in for the API.
+    const spent = structuredClone(good);
+    for (const c of spent.cases ?? []) c.arms = { with: (c.arms?.with ?? []).map(() => ({ error: "exit 1: You've hit your 5-hour limit \u00b7 resets 12:38am (UTC)" })) };
+    const refused = { ...good, partial: true, partialReason: 'auth_failed' };
+    const ceiling = { ...good, partial: true, partialReason: 'cost_ceiling' };
+    const other = { ...good, partial: true, partialReason: 'exit_not_zero' };
+    /** @type {[string, Doc | null][]} */
+    const cases = [['auth', refused], ['limit', spent], ['limit', { ...spent, partial: true, partialReason: 'exit_not_zero' }], ['ceiling', ceiling], ['', other], ['', null], ['', good]];
+    for (const [word, d] of cases) assert.equal(blocker(d), word, JSON.stringify(d?.partialReason));
+    for (const [word, d] of cases.slice(0, -1)) {
+      for (const r of [judge(plan, d, good), judge(plan, good, d)]) {
+        assert.deepEqual([r.code, r.outcome], [3, word]);
+        assert.doesNotMatch(r.lines.join('\n'), /resets|hit your/);
+      }
+    }
+    assert.equal(judge(plan, good, good).outcome, 'success');
+    assert.equal(judge(plan, doc({ a: 0, b: 1 }), good).outcome, 'failure');
   });
 
   test('a run that is missing, cut short or ended on an error is never judged', () => {
@@ -320,7 +395,7 @@ fs.writeFileSync(a[a.indexOf('--json') + 1], JSON.stringify({ costUsd: 1, cases:
     if (token) process.env[TOKEN] = token;
     else delete process.env[TOKEN];
     try {
-      return { code: run(dir, (l) => void lines.push(l)), log: lines.join('\n') };
+      return { ...run(dir, (l) => void lines.push(l)), log: lines.join('\n') };
     } finally {
       if (before === undefined) delete process.env[TOKEN];
       else process.env[TOKEN] = before;
@@ -416,6 +491,10 @@ fs.writeFileSync(a[a.indexOf('--json') + 1], JSON.stringify({ costUsd: 1, cases:
     const dir = path.join(work, 'work-fail');
     staged(repository('repo-fail', true), dir, standIn('claude-fail', 'process.exit(1);'));
     assert.throws(() => go(dir, undefined), /is not set, so nothing ran/);
+    const unset = path.join(work, 'unset-output');
+    const none = spawnSync(process.execPath, [path.join(ROOT, '.github/scripts/skills-eval.js'), 'run', '--work=' + dir],
+      { env: { PATH: process.env.PATH ?? '', GITHUB_OUTPUT: unset }, encoding: 'utf8' });
+    assert.deepEqual([none.status, fs.readFileSync(unset, 'utf8')], [3, 'outcome=auth\n']);
     const { code, log } = go(dir, 't');
     assert.equal(code, 3, log);
     assert.match(log, /NOT JUDGED/);
@@ -428,6 +507,26 @@ fs.writeFileSync(a[a.indexOf('--json') + 1], JSON.stringify({ costUsd: 1, cases:
       { env: { PATH: process.env.PATH ?? '', [TOKEN]: 't', GITHUB_OUTPUT: out }, encoding: 'utf8' });
     assert.equal(p.status, 3, p.stdout + p.stderr);
     assert.equal(fs.readFileSync(out, 'utf8'), '');
+  });
+
+  test('when the token does not work or the allowance ran out, the version in force is not run', { skip: !git }, () => {
+    const made = repository('repo-blocked', true);
+    const failing = (/** @type {object} */ doc, /** @type {number} */ exit) => 'fs.appendFileSync(' + JSON.stringify(path.join(work, 'calls')) + ", a[2].split(path.sep).pop() + '\\n');\n"
+      + "fs.writeFileSync(a[a.indexOf('--json') + 1], " + JSON.stringify(JSON.stringify(doc)) + ');\nprocess.exit(' + exit + ');';
+    const limit = { partial: false, cases: [{ name: 'a', aggregates: { score: 0 }, arms: { with: Array(RUNS).fill({ error: "exit 1: You've hit your 5-hour limit" }) } }] };
+    /** @type {[string, object, number, number][]} */
+    const ways = [['auth', { partial: true, partialReason: 'auth_failed' }, 2, 1], ['limit', limit, 1, 1], ['ceiling', { partial: true, partialReason: 'cost_ceiling' }, 1, 2]];
+    for (const [word, doc, exit, versions] of ways) {
+      fs.rmSync(path.join(work, 'calls'), { force: true });
+      const dir = path.join(work, 'blocked-' + word);
+      staged(made, dir, standIn('claude-blocked-' + word, failing(doc, exit)));
+      const out = path.join(dir, 'output');
+      const p = spawnSync(process.execPath, [path.join(ROOT, '.github/scripts/skills-eval.js'), 'run', '--work=' + dir],
+        { env: { PATH: process.env.PATH ?? '', [TOKEN]: 't', GITHUB_OUTPUT: out }, encoding: 'utf8' });
+      assert.equal(p.status, 3, p.stdout);
+      assert.equal(fs.readFileSync(out, 'utf8'), 'outcome=' + word + '\n');
+      assert.equal(fs.readFileSync(path.join(work, 'calls'), 'utf8'), 'head\nbase\n'.split('\n').slice(0, versions).join('\n') + '\n', word);
+    }
   });
 
   test('compare and install refuse to hold the token, and a version is a full commit', () => {
@@ -491,5 +590,88 @@ fs.writeFileSync(a[a.indexOf('--json') + 1], JSON.stringify({ costUsd: 1, cases:
     assert.equal(a[a.indexOf('--runs') + 1], String(RUNS));
     assert.deepEqual([a[a.indexOf('--model') + 1], a[a.indexOf('--judge-model') + 1]], [MODEL, JUDGE]);
     for (const o of ['--publish-report', '--allow-tools', '--scaffold']) assert.ok(!a.includes(o), o);
+  });
+});
+
+describe('which pull request the tests run is about', () => {
+  const SHA = 'a'.repeat(40);
+  const OLD = 'b'.repeat(40);
+  const pull = (/** @type {number} */ number, more = {}) => ({ number, state: 'open', head: { sha: SHA, repo: { full_name: 'o/r' } }, base: { ref: 'rc/next', sha: OLD }, ...more });
+  const listed = (/** @type {number} */ number) => ({ number, head: { repo: { id: 1 } }, base: { repo: { id: 1 } } });
+  const wr = (more = {}) => ({ event: 'pull_request', conclusion: 'success', head_sha: SHA, head_repository: { full_name: 'o/r' }, pull_requests: [listed(7)], ...more });
+  /**
+   * @param {Record<string, any>} run @param {ReturnType<typeof pull>[]} pulls what pulls/N answers
+   * @param {number[]} [atCommit] what commits/{sha}/pulls lists
+   */
+  const at = (run, pulls, atCommit = []) => locate((_tool, [, url]) => {
+    const one = /^repos\/o\/r\/pulls\/(\d+)$/.exec(url);
+    const body = one ? pulls.find((p) => p.number === Number(one[1])) : url === 'repos/o/r/commits/' + SHA + '/pulls' ? atCommit.map((n) => pulls.find((p) => p.number === n)) : undefined;
+    return body ? { code: 0, stdout: JSON.stringify(body), stderr: '' } : { code: 1, stdout: '', stderr: '' };
+  }, 'o/r', run);
+  const none = { number: '', head: '', base: '', outcome: 'none' };
+
+  test('an open pull request whose head is the run\'s is evaluated, against its base as it is now', () => {
+    assert.deepEqual(at(wr(), [pull(7)]), { number: '7', head: SHA, base: OLD, outcome: '' });
+    assert.deepEqual(at(wr(), [pull(7, { base: { ref: 'main', sha: OLD } })]).outcome, '');
+    // The payload lists none: the commit's pull requests are read.
+    assert.equal(at(wr({ pull_requests: [] }), [pull(7)], [7]).number, '7');
+  });
+
+  test('of several for one head, the one into main is taken', () => {
+    const pulls = [pull(7), pull(8, { base: { ref: 'main', sha: 'c'.repeat(40) } })];
+    const both = wr({ pull_requests: [listed(7), listed(8)] });
+    assert.deepEqual(at(both, pulls), { number: '8', head: SHA, base: 'c'.repeat(40), outcome: '' });
+  });
+
+  test('tests that did not pass leave it pending', () => {
+    for (const conclusion of ['failure', 'cancelled', 'skipped', null]) assert.deepEqual(at(wr({ conclusion }), [pull(7)]), { number: '7', head: SHA, base: OLD, outcome: 'pending' });
+  });
+
+  test('a head that moved, a closed pull request or another base gets nothing', () => {
+    for (const [what, p] of /** @type {[string, ReturnType<typeof pull>][]} */ ([['moved', pull(7, { head: { sha: OLD, repo: { full_name: 'o/r' } } })],
+      ['closed', pull(7, { state: 'closed' })], ['another base', pull(7, { base: { ref: 'feature', sha: OLD } })]])) {
+      assert.deepEqual(at(wr(), [p]), none, what);
+      // Nor does a run that says its head came from elsewhere, while a pull request of this repository has the commit.
+      assert.deepEqual(at(wr({ head_repository: { full_name: 'x/r' } }), [p]), none, what);
+    }
+    assert.deepEqual(at(wr({ pull_requests: [] }), []), { ...none }, 'no pull request at all, from this repository');
+    assert.deepEqual(at(wr({ head_sha: 'x' }), [pull(7)]), none);
+  });
+
+  test('a fork\'s run gets an error on its head, only with no pull request of this repository at it', () => {
+    const forked = pull(9, { head: { sha: SHA, repo: { full_name: 'x/r' } } });
+    for (const head_repository of [{ full_name: 'x/r' }, null]) {
+      assert.deepEqual(at(wr({ pull_requests: [], head_repository }), [forked], [9]), { number: '', head: SHA, base: '', outcome: 'fork' });
+    }
+    // A fork whose head is a commit of ours.
+    assert.deepEqual(at(wr({ pull_requests: [], head_repository: { full_name: 'x/r' } }), [forked, pull(7, { head: { sha: OLD, repo: { full_name: 'o/r' } } })], [9, 7]), none);
+  });
+
+  test('a fork\'s run never takes our open pull request at the same commit, however its tests ended', () => {
+    for (const conclusion of ['success', 'failure']) {
+      for (const [pull_requests, atCommit] of /** @type {[object[], number[]][]} */ ([[[], [7]], [[listed(7)], []]])) {
+        assert.deepEqual(at(wr({ conclusion, pull_requests, head_repository: { full_name: 'x/r' } }), [pull(7)], atCommit), none, conclusion);
+      }
+    }
+  });
+
+  test('a read that fails is no answer', () => {
+    assert.throws(() => at(wr(), []), /gh api failed/);
+  });
+
+  test('the command reads the event and the pull request with gh, and hands them to the other jobs', { skip: process.platform === 'win32' }, () => {
+    const bin = fs.mkdtempSync(path.join(work, 'locate-'));
+    fs.writeFileSync(path.join(bin, 'pull.json'), JSON.stringify(pull(7)));
+    fs.writeFileSync(path.join(bin, 'gh'), '#!/bin/sh\n[ "$*" = "api repos/o/r/pulls/7" ] && cat ' + JSON.stringify(path.join(bin, 'pull.json')) + '\n', { mode: 0o755 });
+    const event = path.join(bin, 'event.json');
+    fs.writeFileSync(event, JSON.stringify({ workflow_run: wr() }));
+    const out = path.join(bin, 'out');
+    const go = (/** @type {Record<string, string>} */ env = {}) => spawnSync(process.execPath, [path.join(ROOT, '.github/scripts/skills-eval.js'), 'locate'],
+      { env: { PATH: bin + path.delimiter + (process.env.PATH ?? ''), GITHUB_EVENT_PATH: event, GITHUB_OUTPUT: out, REPOSITORY: 'o/r', ...env }, encoding: 'utf8' });
+    const p = go();
+    assert.equal(p.status, 0, p.stdout + p.stderr);
+    assert.equal(fs.readFileSync(out, 'utf8'), 'number=7\nhead=' + SHA + '\nbase=' + OLD + '\noutcome=\n');
+    assert.match(p.stdout, /pull request #7 is to evaluate/);
+    assert.equal(go({ [TOKEN]: 't' }).status, 3);
   });
 });
