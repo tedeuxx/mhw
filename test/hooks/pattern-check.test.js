@@ -339,6 +339,32 @@ test('#877: withoutCommandAttribution cuts the address of a trailer that starts 
   }
 });
 
+test('#877: the name stops before another co-authored-by:, whatever its length', () => {
+  const tail = ' <' + VENDOR + '>"';
+  const open = '-m "Co-Authored-By: ';
+  // The two sides of the stop. A long name is still a name; a name that holds the key, in any case, is not cut.
+  const long = 'a'.repeat(5000);
+  assert.equal(withoutCommandAttribution(open + long + tail), open + long + ' <>"');
+  for (const name of ['see Co-Authored-By: C', 'x co-authored-by: y']) {
+    for (const cmd of [open + name + tail, 'x\nCo-Authored-By: ' + name + tail]) {
+      assert.equal(withoutCommandAttribution(cmd), cmd, JSON.stringify(cmd));
+    }
+  }
+  // The key with no colon is not the key, and a trailer quoted inside such a name is read by itself.
+  assert.equal(withoutCommandAttribution(open + 'co-authored-by C' + tail), open + 'co-authored-by C <>"');
+  assert.equal(withoutCommandAttribution(open + 'a "Co-Authored-By: C' + tail), open + 'a "Co-Authored-By: C <>"');
+});
+
+test('#877: a long line of quoted trailer keys is read in linear time', () => {
+  // 512 KB with no <. Linear: a few milliseconds. With the name running to the end of the line: several seconds.
+  const unit = '"Co-Authored-By: a ';
+  const line = unit.repeat(Math.ceil((512 * 1024) / unit.length));
+  const started = Date.now();
+  assert.equal(withoutCommandAttribution(line), line);
+  const took = Date.now() - started;
+  assert.ok(took < 2000, took + ' ms');
+});
+
 test('#877: the plugin entry point passes the trailer after a quote, with and without a repository, and nothing wider', { skip: skipGit }, () => {
   const inside = repo('trailer-quoted', [{ message: 'clean' }]);
   const outside = path.join(BASE, 'trailer-outside');
