@@ -478,22 +478,23 @@ comment whole.
 
 | status | it is success when |
 |---|---|
-| `delivery-ci` | every job `tests` owes this base passed on this head; a skip passes only where accepted there |
-| `scan` | the outbound scan ran (its findings never block) |
+| `delivery-ci` | every job `tests` owes this base passed on head; a skip passes only where accepted there |
+| `scan` | the outbound scan ran; findings never block |
 | `semver-label` | exactly one `semver:major\|minor\|patch` label |
 | `SonarCloud Code Analysis` | the quality gate passed |
-| `review/route` | a slice has its own branch into `rc/next`; `main` takes only `rc/next`; same repository only |
+| `review/route` | a slice has its own branch into `rc/next`; `main` takes only `rc/next`; no forks |
 | `review/quality-assurance` | the newest trusted gate verdict, in its four-line header, names this head or carries to it, and says `APPROVE-AND-MERGE` |
 | `review/harness-engineer` | (`rc/next` only) no harness path changed, or the newest lens marker is `the lens is CLOSED` at this head or carries to it |
 
-`review/issue` is success on a slice whose referenced Issue is open, `ready` and has a `build` worklog event naming it.
+`review/issue`, which no ruleset requires, is success on a slice whose referenced Issue is open, `ready` and has a
+`build` worklog event naming the pull request.
 
 **Where no ruleset is applied, nothing requires a status: your reading is the whole check.**
 Anyone with write access can post a status.
 
-**If a review status is missing despite its comments**, re-run the head's newest `review-status` run
+**If a comment's `review/` status is missing**, re-run the head's newest `review-status` run
 (`gh run list --workflow review-status.yml --repo OWNER/REPO`, then `gh run rerun ID --repo OWNER/REPO`). Where it
-exists, `node .github/scripts/review-status.js --pr N --dry-run` prints them, posting nothing.
+exists, `node .github/scripts/review-status.js --pr N --dry-run` only prints them.
 
 #### Before the merge: every condition
 

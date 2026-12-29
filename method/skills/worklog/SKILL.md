@@ -1,6 +1,6 @@
 ---
 name: "worklog"
-description: "Record one worklog event on an Issue: tokens, model, effort and list-price estimate, read from the session's log or a thread's record, never guessed. Use when your work on an Issue ends (a checkpoint, a handoff or the outcome), when the owner asks what an Issue cost, or when a rite sums consumption per Issue. It posts one comment on the Issue and nothing else."
+description: "Record one worklog event on an Issue: tokens, model, effort and list-price estimate, read from the session's log or a thread's record, never guessed. Use when your pull request opens or your work on an Issue ends, when the owner asks what an Issue cost, or when a rite sums consumption per Issue. It posts one comment on the Issue and nothing else."
 user-invocable: false
 purpose: "track agent harness consumption per Issue (commandment 8) from the harness's native usage data, recorded on the issue tracker, with no CLI in the path"
 ---
@@ -18,7 +18,7 @@ the description of an Issue writes its own event before it returns, with its own
 consumption is already in the log of the session that dispatched it. `scrum-master` records only its own acts, and that comment is its entry.
 
 **Whoever builds posts the `build` checkpoint once the pull request is open, before its review**, with the pull request's URL in `evidence`:
-the `review/issue` status reads it. No dispatch suppresses it.
+where the repository runs `review-status`, `review/issue` reads it. No dispatch suppresses it.
 
 **An orchestrating session records one event on each Issue it dispatched work for**, with `usage` and with the persona `orchestrator`: it is the
 only one that can read the session's total. It records it when the work it dispatched on that Issue ends: its pull request merged or was sent back,

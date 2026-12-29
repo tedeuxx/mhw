@@ -20,7 +20,7 @@
 # waiting run of a pull request, nor the reverse; runs of one Issue replace each other and judge the same.
 # pull_request_target was removed at #720: every one of its runs ended in startup_failure, with no message
 # (cause: a hypothesis, an Actions setting that applies to that event only; recorded in ADR-0045).
-# Consequence (stated in ADR-0045): these events act only once this file is on main. Until then, re-run the
+# Consequence (stated in ADR-0045): a trigger or a change here acts only once it is on main. Until then, re-run the
 # latest run of this workflow for the head (`gh run rerun`) after a verdict is posted, or use the
 # evaluator's dry run (method skill github).
 name: review-status

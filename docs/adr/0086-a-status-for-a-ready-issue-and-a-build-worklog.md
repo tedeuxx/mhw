@@ -11,7 +11,7 @@
 
 On the 26 slice pull requests merged from project threads on 2026-12-26 and 27, the gate's approval at the head, which a
 ruleset requires, held on all 26. The referenced Issue was `ready` at the merge on 5, and a `build` worklog event named the
-pull request on none ([#852](https://github.com/tedeuxx/phw/issues/852)). Those two rules were instructions only.
+pull request on none, while some worklog event named it on 11 ([#852](https://github.com/tedeuxx/phw/issues/852)). Those two rules were instructions only.
 
 The owner chose to lock what GitHub can prove: a pull request with no ready Issue or no worklog does not enter. Cost and the
 agent used are read from the session's log and shown, without blocking.
@@ -40,9 +40,13 @@ agent used are read from the session's log and shown, without blocking.
 - it has a trusted, parseable `worklog-event:v1` for that Issue, stage `build`, of type `checkpoint`, `handoff` or
   `outcome`, whose `evidence` holds this pull request's whole URL.
 
-`usage` is never read. One such Issue is enough, and whether it is the right one stays with the gate (*Traceability*). An
-Issue that cannot be read gives `pending`. No pull request is exempt; a release candidate is not judged, because its slices
+`usage` is never read. One such Issue is enough, and whether it is the right one stays with the gate (*Traceability*). No pull
+request is exempt; a release candidate is not judged, because its slices
 were.
+
+When no Issue qualifies, the status is `failure` if the body references none, or each number it references is closed, a
+pull request or in another repository. Otherwise it is `pending`: a label or the event is missing, or an Issue cannot be
+read.
 
 A label added or removed, a close, a reopen and a comment on an Issue post `review/issue` alone on the open pull requests
 that reference it. Whoever builds posts the `build` checkpoint once the pull request is open, not after the merge.
@@ -54,6 +58,8 @@ act.
 
 - Good: a slice with no ready Issue or no build event is visible on the pull request before the merge.
 - Bad: one more step for whoever builds, and one more run on each comment on an Issue.
+- Bad: a second pull request on an already closed Issue, a late revert included, fails until the Issue is reopened or an
+  open one is referenced.
 - Bad: an umbrella Issue with no `ready` no longer serves, and a version bump or a sync slice is judged like any other.
 - Bad: a label removed just before a merge can slip through, and so can a change made between a run's read and its post.
 - Unchanged: any account with write access can label an Issue, post an event or write the status (ADR-0045).
