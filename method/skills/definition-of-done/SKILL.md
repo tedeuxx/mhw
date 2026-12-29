@@ -22,8 +22,9 @@ A change is done only when every one holds. This is the only list; name a criter
 
 1. **Scope** — one thin vertical slice, end to end, with no unrelated change. Adjacent debt is reported in
    the review: not fixed inline, and not filed as an Issue.
-2. **Traceability** — the change references its backlog Issue. If it implements a spec, E2E user-story
-   journeys cover the spec's acceptance criteria.
+2. **Traceability** — the change references its backlog Issue. A slice's Issue is open, `ready` and has a
+   `build` worklog event that names the pull request. If it implements a spec, E2E user-story journeys cover the
+   spec's acceptance criteria.
 3. **Tests** — unit and integration tests written alongside the code, green, with coverage **≥85%**. A
    feature adds its own regression, and a user-visible change adds a **green E2E story**. A documentation or
    configuration change adds none and breaks none. *The regression suite*, below, says what it must cover.
