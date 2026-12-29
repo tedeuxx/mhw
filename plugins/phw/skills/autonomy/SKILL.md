@@ -41,8 +41,8 @@ Resolve `$ARGUMENTS` to exactly one row. **The first token is the mode. Nothing 
 
 # Mode: `on`
 
-Drain the backlog of the repository named after the mode through the full loop. **Done means that the entry snapshot is
-exhausted or the sprint has ended.**
+Drain the backlog of the repository named after the mode through the loop. **Done means: in `kanban`, the entry
+snapshot is exhausted; in `scrum`, the sprint has ended.**
 
 ## The queue
 
@@ -71,8 +71,7 @@ nothing new (`sprint-coordination`, *The end of the sprint*).
 session. The drain works that set. A second `/autonomy on` takes a fresh one.
 
 **An Issue that arrives later is outside the snapshot: it blocks nothing and escalates nothing.** In `scrum` it waits for the next planning, unless the
-owner names it (`new-issue`); in `kanban` the next preflight meets it. In `scrum`, an item of the sprint that can be worked once the
-snapshot is exhausted goes into a fresh one.
+owner names it (`new-issue`); in `kanban` the next preflight meets it.
 
 **4. Follow the order; do not invent one.**
 
@@ -102,15 +101,15 @@ one item at a time, never a list, as `escalation`, *How to ask the owner*, says,
 | an outstanding `APPROVE-PENDING-HUMAN` at the current head | the verdict comments, as `workflow`'s end-of-turn check 6 reads them |
 
 **In `scrum`, the drain stops for no single item.** The agents first estimate each `ready` item with no `sp:` label (`planning-poker`). Then
-**each item that a row above names is skipped and named to the owner, and the rest goes on**.
+**each item that a row above names is skipped and named to him, and the rest goes on**.
 
 - **Not a mid-drain check.** An item being worked that turns out to need the owner escalates immediately, through
   `scrum-master` (the `escalation` skill, *The route*); the item is parked and the others continue.
 
 ## Decisions first, then work
 
-**Collect the pending owner decisions across the whole queue and ask them before choosing what to build, one at a time.** In the same report,
-name what is stale: open Issues with no activity for weeks, and Issues with no type label. `backlog-grooming` has the criterion for closing one.
+**In `kanban`, collect the pending owner decisions across the whole queue and ask them before choosing what to build, one at a time.** In
+`scrum`, name them and start. Also name what is stale: open Issues idle for weeks, and Issues with no type label. `backlog-grooming` has the criterion for closing one.
 
 ## When a slice hits an owner decision it did not expect
 
@@ -197,9 +196,10 @@ Take hygiene only when it blocks a product slice, or in one bounded batch.
 - a slice shows that the plan behind it was wrong: say what changed; or
 - the owner interrupts.
 
-**On the first one or the sprint's date, and in `scrum` only, end the sprint and run the closing rites**, as `sprint-coordination`, *The end of the
-sprint*, says: `/sprint-review <iteration>`, `/sprint-retrospective <iteration>`, then `/sprint-planning <iteration>`, whose composition the owner confirms. They run
-against the whole iteration. In `kanban`, report that the snapshot is exhausted and stop: **never key a rite on
+**In `scrum`, an exhausted snapshot does not end the sprint**: while an item of it can be worked, in any repository of the record, take a
+fresh snapshot. **When none can, or on its date, end the sprint and run the closing rites** (`sprint-coordination`, *The end
+of the sprint*): `/sprint-review <iteration>`, `/sprint-retrospective <iteration>`, then `/sprint-planning <iteration>`, whose composition
+the owner confirms. They run against the whole iteration. In `kanban`, report that the snapshot is exhausted and stop: **never key a rite on
 an empty pool**.
 
 # Mode: `off`

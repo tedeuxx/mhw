@@ -16,7 +16,7 @@ repository, under `method/`: its agents in `method/agents/` and its skills in `m
 column 0 (`grep -m1 '^loop-mode: '`), so a struck line is history. The skills that name the line they read:
 
 - `loop-mode:` is read by `autonomy`, `backlog-grooming` and `sprint-planning`.
-- `loop-mode-repos:` is read by the same three and by `sprint-retrospective`. It names the repositories that a drain or
+- `loop-mode-repos:` is read by the same three, by `new-issue` and by `sprint-retrospective`. It names the repositories that a drain or
   a planning run covers, and here that is this repository alone.
 - `loop-mode-since:` is read by none. `sprint-planning` sets its date when a planning changes the mode.
 - `loop-mode-enum:` is read by none. It lists the values the mode can take.
@@ -38,6 +38,9 @@ In `scrum`, planning sets the sprint's due date, seven days ahead by default, an
 be worked or on that date, whichever comes first
 ([ADR-0087](adr/0087-a-scrum-sprint-runs-week-by-week.md), proposed). `github-milestones` no longer holds a block that
 reads this record. The mode and its scope do not change.
+
+This replaces the end of the sprint that the 2026-11-20 section below describes, the exhausted entry snapshot of a drain.
+The admission block that the 2026-12-26 correction above names is gone.
 
 ## 2026-11-20: switched to `scrum` (#522)
 

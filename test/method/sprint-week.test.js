@@ -61,9 +61,22 @@ test('a scrum sprint ends on exhaustion or on its date, and the open items leave
     '-X PATCH -F milestone=null`', 'Its labels stay, `blocked` and `ready` included.', 'Name each one to the owner',
     '4. **Run the closing rites at once.** The next planning follows them, without waiting for a date.', '**Nothing fires the date or the rites by itself.**']);
   has(flat(skill('autonomy')), ['**In `scrum`, read the due date at entry and before each slice**', 'once it has come, start nothing new',
-    "**On the first one or the sprint's date, and in `scrum` only, end the sprint and run the closing rites**"]);
+    '**When none can, or on its date, end the sprint and run the closing rites**']);
   has(part('workflow', 'Session-start and end-of-turn checks'), ["2. **The sprint's date.** In `scrum`, say each open sprint's due date, whether it has passed",
     'still owes its closing rites', 'Nothing fires on the date: this check only reports.']);
+});
+
+test('in scrum an exhausted snapshot does not end the sprint: nothing workable in any repository, or the date, does', () => {
+  has(flat(skill('autonomy')), ['**Done means: in `kanban`, the entry snapshot is exhausted; in `scrum`, the sprint has ended.**']);
+  const s = part('autonomy', 'Stop when');
+  has(s, ['**In `scrum`, an exhausted snapshot does not end the sprint**: while an item of it can be worked, in any repository of the record, take a fresh snapshot.',
+    '**When none can, or on its date, end the sprint and run the closing rites**', 'In `kanban`, report that the snapshot is exhausted and stop']);
+  assert.doesNotMatch(s, /On the first one/);
+});
+
+test('only a kanban drain asks the pending decisions before it starts', () => {
+  has(part('autonomy', 'Decisions first, then work'), [
+    '**In `kanban`, collect the pending owner decisions across the whole queue and ask them before choosing what to build, one at a time.** In `scrum`, name them and start.']);
 });
 
 test('one item never stops a scrum drain, and the kanban preflight still does not enter', () => {
@@ -71,7 +84,7 @@ test('one item never stops a scrum drain, and the kanban preflight still does no
   has(s, ['**In `kanban`, before the drain begins, the work of the active iteration that waits on the owner must be zero.** If any exists, **the drain does not enter**',
     '| no estimate, in both modes |', '| a decision pending on the owner | the `blocked` label |',
     '**In `scrum`, the drain stops for no single item.** The agents first estimate each `ready` item with no `sp:` label (`planning-poker`).',
-    '**each item that a row above names is skipped and named to the owner, and the rest goes on**']);
+    '**each item that a row above names is skipped and named to him, and the rest goes on**']);
 });
 
 test('an Issue that arrives midweek is not asked about; the owner places one by naming it', () => {

@@ -5,8 +5,9 @@ user-invocable: false
 purpose: "give the closing of an iteration a look at the running product, because every gate in this loop reads a diff and none of them can see a page that renders wrong"
 ---
 
-Run the sprint review for the iteration the owner names, or for the active one. `github-milestones` says how the active one is found:
-read it, never type a milestone's name from memory.
+Run the sprint review for the iteration the owner names. Without one, use the open milestone whose sprint ended and has no line of this rite
+under `## Rites ran` (`sprint-coordination`, *The end of the sprint*), or else the active one, found as `github-milestones` says. Read it, never
+type a milestone's name from memory.
 
 > `/sprint-review` does nothing. The owner asks in his own words, or `autonomy` reaches this rite.
 

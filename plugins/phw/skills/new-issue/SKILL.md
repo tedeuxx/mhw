@@ -165,7 +165,7 @@ nothing about it.** In `kanban` the milestone bounds nothing.
 2. Add its line to the ranked body, at its tail and before `## Rites ran`, with the guarded update of `github-milestones`, *Update a
    description*.
 
-The drain that is running keeps its snapshot, and it works the item after that (`autonomy`, *The queue*).
+The drain that is running keeps its snapshot, and it works the item after that (`autonomy`, *Stop when*).
 
 ## When it belongs to another repository
 
