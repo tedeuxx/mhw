@@ -1,6 +1,7 @@
 # ADR-0056: Sprint admission is offered to the owner, never automatic
 
 - **Status:** ~~proposed~~ accepted (ratified by the owner on 2026-12-19, [«sim, ratifico a ADR-0056»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870209802), with #532's criterion 5 accepted as met through the milestone's `sprint-planning` line)
+  The 2026-12-28 amendment is proposed.
 - **Deciders:** the owner, through his ask on [#532](https://github.com/tedeuxx/mhw/issues/532)
   (2026-11-20) and his `ready` on it at the 2026-11-22 grooming; designed by the `agents-lead` intake on
   that Issue; written by the developer lane for #532
@@ -123,6 +124,14 @@ arrival paragraph), `sprint-planning` (placement, and the `rite-output:` line on
   the picker. Widening the allow list is the owner's call and is not made here.
 - Bad: what Enter does in each harness's picker is a hypothesis. #532's criterion 9 owes a probe in a
   fresh session with the owner present; until it runs, nothing claims Enter admits.
+
+## Amendment 2026-12-28 (#859): the offer is retired
+
+The 2026-12-28 amendment is proposed. [ADR-0087](0087-a-scrum-sprint-runs-week-by-week.md) retires the offer: no picker,
+candidate block, `sprint-admission:` marker, `rite-output:` line or preflight row. An Issue that arrives while a sprint
+runs waits for the next planning, unless the owner places it by naming it. **Nothing enters a running sprint by itself**,
+the rule this record kept, stays. The text above describes the offer as it was decided; it is not struck until the owner
+ratifies ADR-0087.
 
 ## Links
 

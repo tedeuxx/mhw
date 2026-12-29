@@ -343,7 +343,7 @@ was let the admin credential, which agents share, merge past the required checks
 
 ## Amendment 2026-12-28: a review stays valid when only the base moved (#818)
 
-**Status of this amendment:** proposed, with [ADR-0085](0085-a-review-stays-valid-when-only-the-base-moved.md). In force once
+**Status of this amendment:** accepted 2026-12-28, by [the owner's comment](https://github.com/tedeuxx/phw/pull/865#issuecomment-8168172634), with [ADR-0085](0085-a-review-stays-valid-when-only-the-base-moved.md). In force once
 a release carries it to `main`.
 
 `review/quality-assurance` also succeeds when the newest `APPROVE-AND-MERGE` names an earlier commit and only the base

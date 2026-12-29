@@ -30,7 +30,7 @@ Resolve `$ARGUMENTS` to exactly one row. **The first token is the mode. Nothing 
 
 | mode | what it does | ends with |
 |---|---|---|
-| `on` | drains the entry snapshot of the pool the loop mode selects, one Issue per worktree, reviews in parallel, merges one at a time, without asking on in-pattern work | the snapshot exhausted, then the closing rites in `scrum` and nothing in `kanban` |
+| `on` | drains the entry snapshot of the pool the loop mode selects, one Issue per worktree, reviews in parallel, merges one at a time, without asking on in-pattern work | the closing rites in `scrum`; nothing in `kanban` |
 | `off` | finishes every in-flight slice to merge, starts nothing new | the closing summary, as the final message of the turn |
 | `status` | prints the active iteration's items by state, and points delivered against committed, from fresh reads | the screen |
 | *(no argument)* | prints this table and stops | nothing |
@@ -41,7 +41,8 @@ Resolve `$ARGUMENTS` to exactly one row. **The first token is the mode. Nothing 
 
 # Mode: `on`
 
-Drain the backlog of the repository named after the mode through the full loop. **Done means that the entry snapshot is exhausted.**
+Drain the backlog of the repository named after the mode through the loop. **Done means: in `kanban`, the entry
+snapshot is exhausted; in `scrum`, the sprint has ended.**
 
 ## The queue
 
@@ -63,11 +64,14 @@ repository has no such labels, say so and stop.
 **`ready` on `loop` is the owner's decision**, which the main session applies. An Issue without `ready` is not executable: say so and run its
 intake; do not build it.
 
+**In `scrum`, read the due date at entry and before each slice** (`github-milestones`, *The due date*): once it has come, start
+nothing new (`sprint-coordination`, *The end of the sprint*).
+
 **3. Take the snapshot.** Run the pool query **once, at entry**, after the preflight passes, and hold the Issue **numbers**, not a count, in this
 session. The drain works that set. A second `/autonomy on` takes a fresh one.
 
-**An Issue that arrives later is outside the snapshot: it blocks nothing and escalates nothing.** The next entry's preflight meets it. Its
-admission is asked only with the owner present, at filing, at session start or in the preflight, never in the middle of a drain.
+**An Issue that arrives later is outside the snapshot: it blocks nothing and escalates nothing.** In `scrum` it waits for the next planning, unless the
+owner names it (`new-issue`); in `kanban` the next preflight meets it.
 
 **4. Follow the order; do not invent one.**
 
@@ -86,7 +90,7 @@ gh api repos/<owner>/<repo>/issues -X GET -f state=open -f per_page=100 -f page=
 
 ## Preflight: outstanding owner work blocks entry
 
-**Before the drain begins, the work of the active iteration that waits on the owner must be zero.** If any exists, **the drain does not enter**: surface
+**In `kanban`, before the drain begins, the work of the active iteration that waits on the owner must be zero.** If any exists, **the drain does not enter**: surface
 one item at a time, never a list, as `escalation`, *How to ask the owner*, says, and wait.
 
 | Pendency | How to see it |
@@ -95,19 +99,17 @@ one item at a time, never a list, as `escalation`, *How to ask the owner*, says,
 | no estimate, in both modes | open, in the active iteration, no `sp:` label; `planning-poker` sets it |
 | a decision pending on the owner | the `blocked` label |
 | an outstanding `APPROVE-PENDING-HUMAN` at the current head | the verdict comments, as `workflow`'s end-of-turn check 6 reads them |
-| **a sprint admission candidate** | the `# sprint-admission: candidates` block of `github-milestones`, *Sprint admission candidates*; none in `kanban` |
 
-- **A candidate is answered with `/new-issue`'s admission picker**, one per activation. Record the answer as that skill says, and enter only when the
-  set is empty: any answer empties it.
-- **When the block exits 4, *not read***, **report that once as a finding and do not block entry on it**. Any other non-zero exit is a failed
-  read: report it as a failure, never as an empty set, and do not enter on it.
+**In `scrum`, the drain stops for no single item.** The agents first estimate each `ready` item with no `sp:` label (`planning-poker`). Then
+**each item that a row above names is skipped and named to him, and the rest goes on**.
+
 - **Not a mid-drain check.** An item being worked that turns out to need the owner escalates immediately, through
   `scrum-master` (the `escalation` skill, *The route*); the item is parked and the others continue.
 
 ## Decisions first, then work
 
-**Collect the pending owner decisions across the whole queue and ask them before choosing what to build, one at a time.** In the same report,
-name what is stale: open Issues with no activity for weeks, and Issues with no type label. `backlog-grooming` has the criterion for closing one.
+**In `kanban`, collect the pending owner decisions across the whole queue and ask them before choosing what to build, one at a time.** In
+`scrum`, name them and start. Also name what is stale: open Issues idle for weeks, and Issues with no type label. `backlog-grooming` has the criterion for closing one.
 
 ## When a slice hits an owner decision it did not expect
 
@@ -194,9 +196,10 @@ Take hygiene only when it blocks a product slice, or in one bounded batch.
 - a slice shows that the plan behind it was wrong: say what changed; or
 - the owner interrupts.
 
-**On the first one only, and in `scrum` only, run the closing rites**, in the order of `sprint-coordination`, *The closing rites*:
-`/sprint-review <iteration>`, `/sprint-retrospective <iteration>`, then `/sprint-planning <iteration>`, whose composition the owner confirms. They run
-against the whole iteration. In `kanban`, report that the snapshot is exhausted and stop: **never key a rite on
+**In `scrum`, an exhausted snapshot does not end the sprint**: while an item of it can be worked, in any repository of the record, take a
+fresh snapshot. **When none can, or on its date, end the sprint and run the closing rites** (`sprint-coordination`, *The end
+of the sprint*): `/sprint-review <iteration>`, `/sprint-retrospective <iteration>`, then `/sprint-planning <iteration>`, whose composition
+the owner confirms. They run against the whole iteration. In `kanban`, report that the snapshot is exhausted and stop: **never key a rite on
 an empty pool**.
 
 # Mode: `off`

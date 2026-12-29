@@ -57,6 +57,6 @@ that status reads the label, not this list:
   none does. `new-issue` says how to write it.
 
 **Nothing enforces this list.** No hook stops a build. With phw's plugin, in a repository that its `docs/loop-mode.md` names on
-`loop-mode-repos:`, a push whose commits name no open `ready` Issue is stopped: that checks the label, never the list. `/autonomy on` refuses to enter while an item of the iteration has no `ready` or no `sp:N`, and
-`workflow`'s end-of-turn checks report an Issue closed with an unmet `invocable:` line: both are steps a session follows. Whether the description is
+`loop-mode-repos:`, a push whose commits name no open `ready` Issue is stopped: that checks the label, never the list. In `scrum`, `/autonomy on` has the agents estimate first, then skips an
+item with no `ready` or still no `sp:N`; in `kanban` it refuses to enter while one is in the iteration, and `workflow`'s end-of-turn checks report an Issue closed with an unmet `invocable:` line: both are steps a session follows. Whether the description is
 really closed, whether the criteria can be observed and whether the seam was read are checked by nobody, so say that you checked them.
