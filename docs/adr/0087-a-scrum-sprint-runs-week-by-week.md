@@ -65,7 +65,7 @@ Option 1. The wording in force is in the skills: `sprint-coordination`, *The end
 
 ## Consequences
 
-- Good: the drain goes on while an item is `blocked`, not `ready` or unestimated, nothing that waits for the owner's ok is
+- Good: the drain goes on while an item is `blocked`, not `ready` or unestimated, no verdict that waits for the owner is
   passed over, and a sprint has a day on which he decides again.
 - Bad: with the owner away, one held verdict stops the sprint until he answers or the date comes.
 - Good: the admission question, its candidate block, its marker and its preflight row are removed.
