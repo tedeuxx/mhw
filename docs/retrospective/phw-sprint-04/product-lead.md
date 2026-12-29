@@ -23,7 +23,7 @@ defeated, in text new at that head.
 
 **What it costs.** Up to five more rounds of repair and copy review, on four pull requests. From each `ADJUST` to the verdict
 that cleared it took 2 to 22 minutes, waiting included. I cannot say that each round would have been avoided: on #871 at `04f729d3`, the
-machinery lens had found part of the same fault. Three of the five followed an `APPROVE` of mine, so the word was less safe than it looked.
+machinery lens had found part of the same fault. Four of the five followed an `APPROVE` of mine, so the word was less safe than it looked.
 
 **The change I propose.** Two sentences in `copy-review`, *How the lens judges*:
 

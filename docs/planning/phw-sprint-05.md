@@ -7,11 +7,11 @@ Loop mode: `scrum`, read from `docs/loop-mode.md`.
 
 ## The pool as assembled
 
-eligible: 6 · awaiting the owner: 9 · content (not drained): 0
+eligible: 5 · blocked: 1 (#854) · awaiting the owner: 9 · content (not drained): 0
 proposals read from `docs/retrospective/phw-sprint-04/`: 8 findings across 4 files, and one change to ADR-0087
 
-- **Eligible:** #854, #859, #858, #820, #849, #819. #854 still carries `blocked`, whose cause is gone; the owner was asked to
-  remove the label. Until he does, it is out of the pool by the predicate.
+- **Eligible:** #859, #858, #820, #849, #819.
+- **Blocked:** #854. The cause is gone, and the owner was asked to remove the label. It is ranked and composed as if it were off.
 - **Awaiting the owner, with no `ready`:** #877, #811, #856, #855, #864, #860, #863, #839, #749.
 - **In no class:** #701, #755, #757, #758, #759 and #867 carry no type label. #691 is an `owner-action` for his Mac.
 - **Funnel candidates:** none. The project carries no content lane.
@@ -27,8 +27,7 @@ By `product-lead`, dispatched once. The ranked list, word for word:
 5. #849 `loop` `sp:` none — cloud first; the rule is merged and the two eval cases must run once — the cases reached `main` with v13.3.0. Price: one run. Below #820 because a skill change there may run them — judgement
 6. #819 `loop` `sp:` none — live reviewers for pull requests into `main` (draft #802) — it informs and clears no merge, so waiting costs least. Price: #802 conflicts with its base and is `gate-authority`, so its verdict **stops the whole drain** until he comments — judgement
 
-It advised taking 1 to 5 and leaving #819 out, because #819 needs an environment token whose known route is a terminal, and the
-owner is away with a phone until 2027-01-11. It would ask him for `ready` on #877 and #811 now, with #811 built last.
+It advised taking 1 to 5 and leaving #819 out, because #819 needs an environment token whose known route is a terminal. It would ask him for `ready` on #877 and #811 now, with #811 built last.
 
 Process findings, summarised:
 
@@ -77,7 +76,7 @@ All seven are `loop`. Proposed due date: 2027-01-05.
 In milestone [phw-sprint-05](https://github.com/tedeuxx/phw/milestone/6), created on 2026-12-29 and due on 2027-01-05, in this order:
 #854, #859, #858, #820, #849, #877, #811, #819. #819 goes last, where the ranking had it below the other five eligible items.
 
-The card told him that #819 may stop until he is back, because its known route needs a token made in a terminal.
+The card said that #819 may wait, because its known route needs a token made in a terminal.
 
 ## Worklog snapshot
 
@@ -97,7 +96,6 @@ skips it until the owner removes the label.
 
 - Which files #820 and #819 would touch against each other: not assessed.
 - The live rulesets and the environments' settings were not read.
-- That the owner can apply a ruleset from a phone is assumed.
 
 ## The due date took two calls
 

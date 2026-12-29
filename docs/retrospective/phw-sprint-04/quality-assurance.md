@@ -54,12 +54,13 @@ visible to the session that dispatched me, while it can still be repaired. No ho
 
 ## What I would leave alone
 
-- **The re-reviews after a `REQUEST-CHANGES`.** All three (#865, #868, #871) named something false or unmet, and each was closed
-  in one repair. On #868 it was one sentence, which the copy lens had marked advisory. That strictness cost a round, and
+- **The re-reviews after a `REQUEST-CHANGES`.** All three (#865, #868, #871) named something false or unmet, and I sent
+  none of them back a second time. That counts my own rounds only: before my next verdict, the lenses sent back one repaired head
+  on #868 and two on #871. On #868 it was one sentence, which the copy lens had marked advisory. That strictness cost a round, and
   `definition-of-done` asks for it.
 - **Mutating the source on a separate clone.** On #861 and #862 it found conditions that no test
   held, where CI was green.
 - **Pull requests that mainly mark a record `accepted`** (#866 and #876, eight verdicts between them). #866 also closed #857, and the
   copy lens found two blocking errors in the first head of #876. Look again if the next sprint repeats it.
-- **The round number.** No dispatch gave me one, and only the second verdict on #871 states a round. No pull request needed a
-  second repair, so the two-round budget was never tested.
+- **The round number.** No dispatch gave me one, and only the second verdict on #871 states a round. I sent no pull
+  request back twice, so the gate's two-round budget was never tested.
