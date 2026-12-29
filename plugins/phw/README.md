@@ -5,6 +5,9 @@ phw's working rules and protections for a session where phw is not installed, su
 - **Refused:** the commands and files of phw's deny list, for example `sudo`, a forced `git push`, `rm -rf` and reading `.env`.
 - **Asked first:** a connector act that sends, shares, publishes or deletes.
 - **Checked:** a prompt that holds a credential is stopped; so is a `git push` or a pull request that would send personal data.
+- **Asked early:** where a repository's `docs/loop-mode.md`, as committed, names it on `loop-mode-repos:`, a `git push` whose
+  commits name no open Issue with the `ready` label is stopped. Put `Refs #N` in a commit. Where the checkout or GitHub cannot
+  be read, the push passes and one line says so. A push inside `bash -c` or a script is not judged.
 - **Loaded:** the working rules, when a session starts. They are instructions, and they can arrive after the first action.
 - **Commands:** `/need-me`, `/what-else`, `/new-issue` and the other owner commands, with the skills and agents they use. An agent answers to
   `phw:<name>`. `/cleanup` is not here: it clears an installed machine.

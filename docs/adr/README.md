@@ -326,11 +326,12 @@ Each is raised one at a time, when a slice reaches it.
 | [0076](0076-local-container-sessions-are-removed-and-install-cleans-them.md) | Local container sessions are removed, and install cleans what earlier releases wrote | accepted |
 | [0077](0077-the-baseline-brief-in-the-managed-layer-personal-rules-in-the-profile.md) | The baseline brief goes to the managed layer, and personal rules go to the profile | accepted; amended 2026-12-27: with no profile named a new machine gets none, and an installed one keeps the profile its brief records |
 | [0078](0078-mhw-is-renamed-phw-with-one-major-of-alias.md) | mhw is renamed phw, with `mhw` kept as an alias for one major | accepted |
-| [0079](0079-a-generated-plugin-carries-phw-into-project-threads.md) | A generated plugin carries phw into claude.ai project threads | accepted |
+| [0079](0079-a-generated-plugin-carries-phw-into-project-threads.md) | A generated plugin carries phw into claude.ai project threads | accepted; amended 2026-12-29: a second hook exception, proposed |
 | [0080](0080-the-gate-decides-releases-and-lens-escalations-in-this-repository.md) | The gate decides releases and lens escalations in this repository | accepted |
 | [0082](0082-a-merge-that-publishes-to-production-waits-for-the-owner.md) | A merge that publishes to production waits for the owner | accepted |
 | [0083](0083-the-basic-package-is-a-plugin-of-its-own.md) | The basic package is a plugin of its own, and its welcome is a lesson | proposed |
 | [0084](0084-phw-publishes-what-a-run-cost-at-list-price.md) | phw publishes what each run cost at list price, and other projects publish no cost and no split by agent | accepted |
 | [0085](0085-a-review-stays-valid-when-only-the-base-moved.md) | A review stays valid when only the base moved | proposed |
 | [0086](0086-a-status-for-a-ready-issue-and-a-build-worklog.md) | A commit status says whether a slice has a ready Issue and a build worklog | proposed |
+| [0088](0088-the-push-hook-asks-for-a-ready-issue.md) | The plugin's push hook asks for a ready Issue | proposed |
 <!-- adr-index:end -->

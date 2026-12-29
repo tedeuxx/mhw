@@ -1,6 +1,7 @@
 // The plugin's outbound check: src/hooks/pattern-check.js where the hook can read the repository, and the command's own text where
 // it cannot. In a claude.ai project thread the agent may run apart from the machine that holds the checkout. The
 // installed check would refuse every push there, because it cannot read what the push sends.
+// ready-check.js follows it, where the repository declares it.
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -31,6 +32,17 @@ try {
         fs.writeSync(2, 'Blocked by phw: this command would send ' + categories(spans).join(', ') + '. It was NOT run. Remove it from the command, then run it again.\n');
         process.exitCode = 2;
       }
+    }
+  }
+  // Only after the check above passed. Loaded here, so that a fault in it never takes that check with it.
+  if (!process.exitCode) {
+    try {
+      const r = (await import('./ready-check.js')).readyCheck(raw, process.env);
+      fs.writeSync(1, r.stdout);
+      fs.writeSync(2, r.stderr);
+      process.exitCode = r.code;
+    } catch {
+      // It never blocks: the pull request's status holds what this would have said early.
     }
   }
 } catch (e) {

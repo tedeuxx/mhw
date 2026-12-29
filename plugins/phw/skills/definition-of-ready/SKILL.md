@@ -58,6 +58,7 @@ that status reads the label, not this list:
 - **On a `loop` Issue, a `native:` line**: the native feature of the agent harness that covers the need, with its source and its evidence level, or why
   none does. `new-issue` says how to write it.
 
-**Nothing enforces this list.** No hook stops a build. `/autonomy on` refuses to enter while an item of the iteration has no `ready` or no `sp:N`, and
+**Nothing enforces this list.** No hook stops a build. With phw's plugin, in a repository that its `docs/loop-mode.md` names on
+`loop-mode-repos:`, a push whose commits name no open `ready` Issue is stopped: that checks the label, never the list. `/autonomy on` refuses to enter while an item of the iteration has no `ready` or no `sp:N`, and
 `workflow`'s end-of-turn checks report an Issue closed with an unmet `invocable:` line: both are steps a session follows. Whether the description is
 really closed, whether the criteria can be observed and whether the seam was read are checked by nobody, so say that you checked them.
