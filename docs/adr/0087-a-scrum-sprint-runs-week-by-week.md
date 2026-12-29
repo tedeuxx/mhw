@@ -1,6 +1,7 @@
-# ADR-0087: A scrum sprint runs week by week, and one item never stops it
+# ADR-0087: A scrum sprint runs week by week, and stops only for a verdict that waits for the owner
 
-- **Status:** proposed
+- **Status:** ~~proposed~~ accepted (2026-12-29; the owner's answer on a decision card, «Aceitar, mas parar no que é meu»,
+  recorded on [#859](https://github.com/tedeuxx/phw/issues/859#issuecomment-8192480296))
 - **Deciders:** the owner, through his decisions of 2026-12-28 on [#859](https://github.com/tedeuxx/phw/issues/859)
   and on its decision card; written by the developer lane for #859
 - **Date:** 2026-12-28
@@ -21,7 +22,8 @@ that it returns to the queue and that he decides again at the next planning.
 
 ## Decision drivers
 
-- The work of one item that waits must not hold the others.
+- The work of one item that waits must not hold the others, ~~whatever it waits for~~ unless what it waits for is the
+  owner's ok on its verdict (2026-12-29).
 - Nothing enters a running sprint without the owner: the rule that ADR-0056 kept stays.
 - No third loop mode where the difference is a date and two defaults.
 - No new mechanism: a GitHub milestone already has a due date, and it was unset (measured on #859). That nothing native
@@ -35,6 +37,9 @@ that it returns to the queue and that he decides again at the next planning.
    pool, the entry rule and the trigger were `scrum`'s, and a new value would add a branch to every reader.
 3. **A scheduled job or a hook that ends the sprint on the date.** Rejected: the workstation adds hooks only for
    existential risk (ADR-0035), and nobody asked for one. The accepted price is that nothing fires by itself.
+4. **Skip an item whose verdict waits for the owner too**, so that no item ever stops the drain. The first version of this
+   record proposed it. Refused by the owner on 2026-12-29: the card he chose said «Mantém prazo e fila, mas o trabalho para
+   quando um item espera seu ok. Nada passa batido, só que a sprint trava com você fora.»
 
 ## Decision outcome
 
@@ -48,13 +53,21 @@ Option 1. The wording in force is in the skills: `sprint-coordination`, *The end
   planning follows them without waiting for a date.
 - **Midweek.** An Issue filed or made `ready` while a sprint runs waits for the next planning, and nobody asks. The owner
   can place one by naming it. **Never automatic** stands, as ADR-0056 recorded it.
-- **One item never stops the drain.** The agents estimate first; an item that is `blocked`, not `ready`, without an
-  estimate or with a verdict that waits for the owner is skipped and named. A held pull request stays held.
+- ~~**One item never stops the drain.** The agents estimate first; an item that is `blocked`, not `ready`, without an
+  estimate or with a verdict that waits for the owner is skipped and named. A held pull request stays held.~~ (first
+  version, refused in part on 2026-12-29)
+- **Only a verdict that waits for the owner stops the drain.** While an item of the sprint has one at its current head,
+  the drain does not enter, or starts nothing new; work in flight finishes; the item is put to him, and the drain goes on
+  once he has answered. It keeps the sprint open until the date; then the pull request stays open and held and its item
+  returns to the pool. The agents estimate first, and an item that is `blocked`, not `ready` or without an estimate is
+  still skipped and named; the card did not ask about these.
 - **`kanban` is unchanged**, its preflight included.
 
 ## Consequences
 
-- Good: the drain goes on while one item waits, and a sprint has a day on which the owner decides again.
+- Good: the drain goes on while an item is `blocked`, not `ready` or unestimated, nothing that waits for the owner's ok is
+  passed over, and a sprint has a day on which he decides again.
+- Bad: with the owner away, one held verdict stops the sprint until he answers or the date comes.
 - Good: the admission question, its candidate block, its marker and its preflight row are removed.
 - Bad: nothing fires the date or the rites. A session reads the date; with no session, the sprint stays open.
 - Bad: items that return to the pool leave the milestone, so its committed total and `/autonomy status` no longer count

@@ -1,8 +1,9 @@
 // The week of a `scrum` sprint (#859): planning's milestone call carries a due date, the sprint ends when no item
-// in it can be worked or on that date, one item never stops the drain, and an Issue that arrives midweek is never
-// asked about. These read the text of the method and of the generated plugin: a green run shows that each rule is
-// written where it is read, never that a session follows it. The `gh api` call is checked against a model of Claude
-// Code's matcher (test/helpers/harness-rules.js), not against Claude Code, and nothing here reaches GitHub.
+// in it can be worked or on that date, a verdict that waits for the owner stops the drain and no other wait does,
+// and an Issue that arrives midweek is never asked about. These read the text of the method and of the generated
+// plugin: a green run shows that each rule is written where it is read, never that a session follows it. The `gh api`
+// call is checked against a model of Claude Code's matcher (test/helpers/harness-rules.js), not against Claude Code,
+// and nothing here reaches GitHub.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -79,12 +80,28 @@ test('only a kanban drain asks the pending decisions before it starts', () => {
     '**In `kanban`, collect the pending owner decisions across the whole queue and ask them before choosing what to build, one at a time.** In `scrum`, name them and start.']);
 });
 
-test('one item never stops a scrum drain, and the kanban preflight still does not enter', () => {
+test('a scrum drain skips what is blocked, not ready or unestimated, and the kanban preflight still does not enter', () => {
   const s = part('autonomy', 'Preflight: outstanding owner work blocks entry');
   has(s, ['**In `kanban`, before the drain begins, the work of the active iteration that waits on the owner must be zero.** If any exists, **the drain does not enter**',
     '| no estimate, in both modes |', '| a decision pending on the owner | the `blocked` label |',
-    '**In `scrum`, the drain stops for no single item.** The agents first estimate each `ready` item with no `sp:` label (`planning-poker`).',
-    '**each item that a row above names is skipped and named to him, and the rest goes on**']);
+    'Else the agents first estimate each `ready` item with no `sp:` label (`planning-poker`)',
+    '**each item that another row names is skipped and named to him, and the rest goes on**']);
+});
+
+test('a verdict that waits for the owner stops a scrum drain and keeps the sprint open until its date', () => {
+  const preflight = part('autonomy', 'Preflight: outstanding owner work blocks entry');
+  // The row the rule points at is the last one of the table.
+  assert.match(preflight, /\| an outstanding `APPROVE-PENDING-HUMAN` at the current head \|[^|]*\| \*\*In `scrum` only the last row stops the drain/);
+  has(preflight, ['**In `scrum` only the last row stops the drain, on any item of the sprint, whatever its labels**: it does not enter; mid-drain, it starts nothing new and finishes the rest.',
+    'Put it to him so, and go on once he answers.', '**Only that stop is a mid-drain check.**', 'the item is parked and the others continue, but for that stop.']);
+  has(part('autonomy', 'When a slice hits an owner decision it did not expect'), ['**Do not stop** (but see *Preflight*).']);
+  has(part('autonomy', 'Between dispatch and verdict'), ['unless *Preflight* stopped the drain, **begin the next slice']);
+  has(part('sprint-coordination', 'The end of the sprint'), ['**One whose pull request holds a verdict for the owner is not such an item**, whatever its labels: the sprint waits for him, until its date.',
+    'it stays open and held, and its item leaves with the others.']);
+  has(part('workflow', 'The loop-mode contract'), ['a verdict that waits for the owner does, until the date']);
+  has(part('workflow', 'In a claude.ai project'), ['unless `autonomy`, *Preflight*, stopped it.']);
+  has(part('sprint-planning', 'Step 6 — say what the drain will not work'), ['`/autonomy on` does not enter while a verdict on a sprint item waits for the owner']);
+  for (const n of ['autonomy', 'sprint-coordination', 'sprint-planning']) assert.doesNotMatch(flat(skill(n)), /stops for no single item|a row above names is skipped/, n);
 });
 
 test('an Issue that arrives midweek is not asked about; the owner places one by naming it', () => {

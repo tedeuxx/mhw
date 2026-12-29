@@ -41,7 +41,7 @@ Resolve `$ARGUMENTS` to exactly one row. **The first token is the mode. Nothing 
 
 # Mode: `on`
 
-Drain the backlog of the repository named after the mode through the loop. **Done means: in `kanban`, the entry
+Drain the named repository's backlog through the loop. **Done means: in `kanban`, the entry
 snapshot is exhausted; in `scrum`, the sprint has ended.**
 
 ## The queue
@@ -100,20 +100,23 @@ one item at a time, never a list, as `escalation`, *How to ask the owner*, says,
 | a decision pending on the owner | the `blocked` label |
 | an outstanding `APPROVE-PENDING-HUMAN` at the current head | the verdict comments, as `workflow`'s end-of-turn check 6 reads them |
 
-**In `scrum`, the drain stops for no single item.** The agents first estimate each `ready` item with no `sp:` label (`planning-poker`). Then
-**each item that a row above names is skipped and named to him, and the rest goes on**.
+**In `scrum` only the last row stops the drain, on any item of the sprint, whatever its labels**: it does not enter; mid-drain, it starts
+nothing new and finishes the rest. Put it to him so, and go on once he answers. Else the agents first
+estimate each `ready` item with no `sp:` label (`planning-poker`), and **each item that another row names is skipped and named to him, and the rest goes on**.
 
-- **Not a mid-drain check.** An item being worked that turns out to need the owner escalates immediately, through
-  `scrum-master` (the `escalation` skill, *The route*); the item is parked and the others continue.
+- **Only that stop is a mid-drain check.** An item being worked that turns out to need the owner escalates immediately, through
+  `scrum-master` (the `escalation` skill, *The route*); the item is parked and the others continue, but for that stop.
 
 ## Decisions first, then work
 
 **In `kanban`, collect the pending owner decisions across the whole queue and ask them before choosing what to build, one at a time.** In
-`scrum`, name them and start. Also name what is stale: open Issues idle for weeks, and Issues with no type label. `backlog-grooming` has the criterion for closing one.
+`scrum`, name them and start. Name what is stale: open Issues idle for weeks, and Issues with no type label.
+`backlog-grooming` has the criterion for closing one.
 
 ## When a slice hits an owner decision it did not expect
 
-1. **Do not stop.** Write the question **on the issue** at once, in the form the owner answers in one line, with the trade-off named, unless it is a
+1. **Do not stop** (but see *Preflight*). Write the question **on the issue** at once, in the form the owner answers in one line, with the trade-off
+   named, unless it is a
    confidentiality or safety finding, which never goes in a tracker comment. Then send it through the `escalation` skill's *The route*.
 2. **A slice is merged or it is not started.** If the rest is independent, ask to cut the slice to it; with his yes, merge it, and the blocked part
    becomes its own Issue. Otherwise, **close the branch and move on**, and write on the Issue what was already built. Leave no open pull request that cannot merge.
@@ -163,8 +166,8 @@ asked. Only a deny holds.
 
 ## Between dispatch and verdict
 
-While a reviewer runs, **begin the next slice: any eligible Issue that is not the same Issue and not the pull request in review**, whatever files
-it shares. Do not end a turn with the next action only named: do it. If there is nothing to start, say *"Waiting on X, no other eligible Issue in
+While a reviewer runs, unless *Preflight* stopped the drain, **begin the next slice: any eligible Issue that is not the same Issue and not the pull request in
+review**, whatever files it shares. Do not end a turn with the next action only named: do it. If there is nothing to start, say *"Waiting on X, no other eligible Issue in
 the queue"*.
 
 ## Reporting
@@ -294,18 +297,17 @@ reads | map(if .ok then . else fail("the read failed: \(.src)") end) as $s
 
 **What each figure means:**
 
-- **One state for each item, the first match wins**: closed, by its reason; `blocked`, by its label; `in review`, when an open pull request that is not a
-  draft names it, by its branch or by `Refs`, `Closes`, `Fixes` or `Resolves #<n>`; `in build`, when a draft or a branch does; else `not started`.
-- **Committed** is the current total of the `sp:N` labels, closed items included. **Delivered** is the `merged` share. An item
-  without exactly one `sp:N` counts 0 and is named.
+- **One state for each item, the first match wins**: closed, by reason; `blocked`, by label; `in review`, when an open pull request, no
+  draft, names it by its branch or by `Refs`, `Closes`, `Fixes` or `Resolves #<n>`; `in build`, when a draft or a branch does; else `not started`.
+- **Committed** is the current `sp:N` total, closed items included; **Delivered**, the `merged` share. An item without exactly one `sp:N`
+  counts 0 and is named.
 - **A failed or incomplete read, or an unknown loop mode, exits non-zero and prints nothing.**
 
 **What it cannot tell:**
 
-- `merged` means closed as completed, not a merge. A slice's Issue is closed by `post-merge`, *Close the Issues*. Where that was skipped, it reads `in build`
-  or `not started` until someone closes the Issue by hand. The release candidate's merge does not close it: its body carries no closing keyword, and commits
-  use `Refs #N` by convention (a stray closing keyword in a commit message would still close its Issue then).
-- `in build` sees only `origin` and this checkout's worktrees, and a branch left after its merge still counts.
+- `merged` means closed as completed, not a merge: until `post-merge` closes a slice's Issue it reads `in build` or `not started`. The release
+  candidate's merge closes none, unless a commit message carries a closing keyword.
+- `in build` sees only `origin` and this checkout's worktrees; a branch left after its merge still counts.
 - `in review` does not read the verdict: a pull request sent back still counts.
 - A branch names an Issue only by `<n>` as a whole path segment, before `-` or the end. A bare `#<n>` in a body does not.
 - It reads one repository.
