@@ -343,12 +343,21 @@ was let the admin credential, which agents share, merge past the required checks
 
 ## Amendment 2026-12-28: a review stays valid when only the base moved (#818)
 
-**Status of this amendment:** proposed, with [ADR-0085](0085-a-review-stays-valid-when-only-the-base-moved.md). In force once
+**Status of this amendment:** accepted 2026-12-28, by [the owner's comment](https://github.com/tedeuxx/phw/pull/865#issuecomment-8168172634), with [ADR-0085](0085-a-review-stays-valid-when-only-the-base-moved.md). In force once
 a release carries it to `main`.
 
 `review/quality-assurance` also succeeds when the newest `APPROVE-AND-MERGE` names an earlier commit and only the base
 moved since it, and `review/harness-engineer` takes that as one more way to carry a CLOSED marker. The record above says
 that a verdict for one head must never satisfy another: this is the one exception, and ADR-0085 holds its conditions.
+
+## Amendment 2026-12-28: a status for the Issue and the worklog (#852)
+
+**Status of this amendment:** proposed, with [ADR-0086](0086-a-status-for-a-ready-issue-and-a-build-worklog.md). In force once
+a release carries it to `main`.
+
+The same script also posts `review/issue` on a slice: a referenced Issue is `ready` and holds a `build` worklog event that
+names the pull request. It is judged from the tracker, not from a verdict comment on the pull request, so the workflow also
+starts on an Issue's events and may read Issues (`issues: read`).
 
 ## Links
 

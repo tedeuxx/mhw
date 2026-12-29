@@ -1,6 +1,6 @@
 # ADR-0085: A review stays valid when only the base moved
 
-- **Status:** proposed (the pull request merges only with the owner's approval, recorded there; the owner chose to build
+- **Status:** accepted (2026-12-28, by [the owner's comment](https://github.com/tedeuxx/phw/pull/865#issuecomment-8168172634); the owner chose to build
   [#818](https://github.com/tedeuxx/phw/issues/818)). In force once a release carries it to `main`.
 - **Deciders:** the owner; written by Claude
 - **Date:** 2026-12-28
@@ -48,7 +48,7 @@ base branch then holds the head and every diff against it would be empty.
 
 The script reads the `**Production:**` line of the base branch's `AGENTS.md`. It does not read workflows or deployments, the
 checks, or whether a copy review is owed: the gate reads those. A pull request whose base branch was ever changed carries
-nothing: the script reads that from GitHub's list of events, and refuses when it cannot.
+nothing by this rule: the script reads that from GitHub's list of events, and refuses when it cannot.
 
 ## Consequences
 

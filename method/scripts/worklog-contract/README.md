@@ -16,6 +16,15 @@ No producer runs by itself, and nothing runs the schema in the session that post
   after it is malformed.
 - A record is appended and never edited: a mistake is repaired by a `correction` event that names the one it replaces.
 
+## The `build` checkpoint
+
+**Whoever builds posts a `build` checkpoint once the pull request is open**, before its review, with the pull request's whole URL in `evidence`.
+No dispatch suppresses it. In a claude.ai project thread, `run_id` is the value of `CLAUDE_CODE_REMOTE_SESSION_ID`, for a dispatched agent too.
+
+Where a repository runs the `review-status` workflow, its `review/issue` status reads this event on a slice. It takes a `build` event of type
+`checkpoint`, `handoff` or `outcome`, from a trusted author, whose `issue` names a referenced Issue that is open and `ready`. It never reads
+`usage`. It shows that such an event was posted, not that it is true.
+
 ## Continuity between sessions
 
 **State that must survive a session lives on the Issue being worked, as a `handoff` or `checkpoint` event.** Never in a scratch file: the

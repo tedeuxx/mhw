@@ -89,7 +89,7 @@ function fill(t) {
     '<owner/repo>#<n>': 'acme/site#7',
     '<UTC time, RFC 3339, such as 2026-11-24T10:00:00Z>': '2026-11-24T10:00:00Z',
     '<the stage: build, review, intake, ...>': 'build',
-    '<the session id>': 'run-a',
+    '<the session id; in a project thread, a dispatched agent too: the value of CLAUDE_CODE_REMOTE_SESSION_ID>': 'run-a',
     '<initial, or the retry\'s name>': 'initial',
     '<the harness version it reports>': '2.1.331',
     '<the workstation release>': '11.0.0',
