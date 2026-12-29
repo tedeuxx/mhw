@@ -70,19 +70,29 @@ All seven are `loop`. Proposed due date: 2027-01-05.
 ## The activation log
 
 - **1, 2026-12-29:** put to the owner on a decision card in the project thread, with three options: only the five that are
-  ready, the seven above (recommended), or eight with #819. No answer yet.
+  ready, the seven above (recommended), or eight with #819. He
+  chose the eight, with #819: «As oito, com a 819 (QA ao vivo)». That answer also marked #877 and #811 `ready`.
 
 ## The composition as confirmed
 
-Not yet: the composition waits for the answer.
+In milestone [phw-sprint-05](https://github.com/tedeuxx/phw/milestone/6), created on 2026-12-29 and due on 2027-01-05, in this order:
+#854, #859, #858, #820, #849, #877, #811, #819. #819 goes last, where the ranking had it below the other five eligible items.
+
+The card told him that #819 may stop until he is back, because its known route needs a token made in a terminal.
 
 ## Worklog snapshot
 
-Not yet: the composition waits for the answer.
+- **Counting unit:** open Issues in the milestone.
+- **Counted Issues:** 8.
+- **Commitment:** `null`. Only #858 carries an estimate (`sp:8`).
+- **Boundaries:** start `null`, end 2027-01-05, the milestone's due date.
+- `docs/planning/phw-sprint-05.worklog.json` is not written: with one estimate in eight Issues there is no commitment to count
+  against.
 
 ## Estimation pendency this leaves
 
-Not yet: the composition waits for the answer.
+Seven of the eight Issues have no `sp:` label: #811, #819, #820, #849, #854, #859 and #877. #854 also carries `blocked`, so a drain
+skips it until the owner removes the label.
 
 ## What could not be assembled
 
