@@ -47,7 +47,8 @@ description; do not add estimation rounds. How to estimate is `planning-poker`.
 ## This loop's list
 
 **`ready` says that the description is closed on the item's lane.** An item without it is not built. Who acts at each step, and what records it, is
-in `workflow`. The list:
+in `workflow`. A slice whose Issue lacks the label fails *Traceability* (`definition-of-done`). Where the repository posts `review/issue`,
+that status reads the label, not this list:
 
 - **A clear statement of what is added or changed.** Not "improve X".
 - **Acceptance criteria**, each stated as an artifact one can observe or a check that passes.

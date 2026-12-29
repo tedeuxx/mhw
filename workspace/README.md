@@ -118,7 +118,7 @@ pending; a pause for questions publishes nothing.
    **The three review statuses** are posted on the PR's current head by
    `.github/workflows/review-status.yml`, which runs `.github/scripts/review-status.js`: `review/route`
    (a slice from its own branch into `rc/next`; into `main` only from `rc/next`; never from another
-   repository), `review/quality-assurance` and, on `rc/next`, `review/harness-engineer`. They read the
+   repository), `review/quality-assurance` and, on `rc/next`, `review/harness-engineer`. The last two read the
    review gate from the PR's comments. Only a strict header at the very top of a comment counts: the
    **first four lines** of the gate's verdict, the **first three lines** of the lens marker. Lines are
    compared whole, and nothing below the header is read, so text in a fence, a blockquote or the prose
@@ -139,6 +139,17 @@ pending; a pause for questions publishes nothing.
    head: <the full 40-character head SHA>
    owner-check: none
    ```
+
+   **`review/issue`** (#852, ADR-0086) is posted by the same script, on a pull request into `rc/next`
+   only. It is success when one Issue the pull request references (the selector of the `github` skill) is an
+   open Issue of this repository, carries `ready`, and holds a trusted `worklog-event:v1` for that Issue,
+   stage `build`, of type `checkpoint`, `handoff` or `outcome`, whose `evidence` has the pull request's whole
+   URL. `usage` is never read. When no Issue qualifies, it is `failure` if the body references none, or each
+   number it references is closed, a pull request or in another repository; otherwise it is `pending`: a label
+   or the event is missing, or something cannot be read. No ruleset lists it, so nothing requires it and nothing
+   pins it to the GitHub Actions app. Whoever builds posts that checkpoint once the pull request is open. A label added or removed, a close, a reopen and a comment on the
+   Issue post this status again on the open pull requests that reference it. It proves that someone with write
+   access labelled the Issue and posted such an event, not who did the work or that the event is true.
 
    When the diff from the merge base touches a harness path, `harness-engineer` must also open a
    comment with these three lines. Which paths are harness paths is the gate's hold 2 class for the
@@ -198,20 +209,21 @@ pending; a pause for questions publishes nothing.
    status until the next run: head-scoped by construction. Consequence: comment events act only once
    the workflow is on `main`, and push events only once it is on the base.~~ *(Struck 2026-12-20, #720:
    every `pull_request_target` run ended in `startup_failure`, cause not read; ADR-0045's amendment of
-   that date.)* It runs on `workflow_run`, when the `tests` run of a pull request completes (a push, an
-   opening, a reopen) or its `pr-edited` run completes (an edit, a retarget of the base above all:
-   `pr-edited.yml` runs no test and exists only to start this one), and on `issue_comment`, both from the **default** branch's copy (`main`), so a
-   PR can never change the evaluator that judges it; nothing from the PR is checked out or run. A
-   `workflow_run` posts only while the run's commit is still the PR's head, and only for a PR from this
-   repository; otherwise it posts nothing. A status is posted on the head the forge reports at run
-   time, so a moved head has no status until the next run: head-scoped by construction. A retarget keeps
-   the head, so its old status stands until the `pr-edited` run completes and the route is judged
-   against the new base. Consequence:
-   both events act only once the workflow is on `main`, so a push refreshes the statuses only after
-   the release that carries this trigger. Until then, after a verdict
-   is posted, re-run the newest `review-status` run for the head (`gh run rerun ID`), or run the
-   evaluator's dry run from a checkout, which prints the same decisions and posts nothing:
-   `node .github/scripts/review-status.js --pr N --dry-run`.
+   that date.)* It runs on three triggers, each from the **default** branch's copy (`main`), so a PR can never
+   change the evaluator that judges it; nothing from the PR is checked out or run. The triggers are
+   `workflow_run`, when the `tests` run of a pull request completes (a push, an opening, a reopen) or its
+   `pr-edited` run completes (an edit, a retarget of the base above all: `pr-edited.yml` runs no test and
+   exists only to start this one); `issue_comment`, a comment on a pull request or on an Issue; and `issues`,
+   a label added or removed, a close or a reopen. Every run judges the pull request's current head, also a
+   `workflow_run` of an older one, and a `workflow_run` posts only for a PR from this repository. A status is
+   posted on the head the forge reports at run time, so a moved head has no status until the next run:
+   head-scoped by construction. A retarget keeps the head, so its old status stands until the `pr-edited` run
+   completes and the route is judged against the new base. Consequence: a new trigger or a change to the
+   evaluator acts only once a release carries it to `main`. Until then `review/issue`, the `issues` trigger and
+   the reading of a comment on an Issue do not act; `node .github/scripts/review-status.js --pr N --dry-run`,
+   from a checkout that holds the change, prints every status and posts nothing. When a review status is
+   missing although its comment is there, re-run the newest `review-status` run for the head
+   (`gh run rerun ID`).
 
    **Trust: who can make a status green.** "Trusted author" means `OWNER`, `MEMBER` or `COLLABORATOR`,
    that is anyone with write access; every persona posts through the owner's account, so authorship by
