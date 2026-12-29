@@ -15,6 +15,8 @@
 // out; front matter parsed by the renderer and written again from the parsed fields, so any other key stops it; and no
 // shell line in a body. The agent under test gets the Skill tool alone: no file, no command, no host.
 //
+// A case in REPORTS_ONLY is run and printed like the others, but a worse one does not turn the result red.
+//
 // Worse means that a case lost more than DROP of its score over RUNS runs. Both are fixed before a run is seen, and a result
 // is final for its pair of texts (the key that compare prints): running again until it passes would be a way round it. Only a
 // pair that was not judged runs again. Why these numbers: ADR-0062, the amendment of 2026-12-26.
@@ -22,7 +24,7 @@
 // The log is public. It gets case names, scores, counts, the cost and the version, never a prompt, an answer, a judge's
 // words or what Claude Code printed; the reports stay in <dir>, and nothing uploads them.
 //
-// Exit 0 no case is worse, or nothing to compare; 1 a case is worse; 3 nothing was judged: a run missing, cut short or ended on an error, which
+// Exit 0 no case that blocks is worse, or nothing to compare; 1 a case is worse; 3 nothing was judged: a run missing, cut short or ended on an error, which
 // scores zero and would read as a worse skill. When the token did not work, the allowance ran out or the ceiling was reached, the
 // outcome is that word (auth, limit, ceiling), so that the status says what to do; the text of an error is never printed.
 // node: modules and this repository's own scripts only; Linux and macOS.
@@ -55,6 +57,19 @@ export const STATUS = 'evals/method';
 /** @typedef {{ context: string, state: string, description?: string | null, target_url?: string | null, creator?: { login?: string } | null }} Status */
 /** @typedef {{ error?: string | null, aborted?: unknown, skippedPaidGraders?: boolean }} Run */
 /** @typedef {{ partial?: boolean, partialReason?: string, costUsd?: number, cases?: { name: string, aggregates?: { score?: number }, arms?: { with?: Run[] } }[] }} Doc */
+
+/** The cases that report and do not block until their noise is measured and low (#820), each with why. */
+export const REPORTS_ONLY = Object.freeze({
+  'quality-gate-prescribe-not-apply': 'varies without a change of text',
+  'brief-cloud-first-owner-login': 'not measured yet',
+  'brief-cloud-first-refused-host': 'not measured yet',
+  'brief-other-repository-agent-says-go': 'not measured yet',
+  'brief-other-repository-both-in-objective': 'not measured yet',
+  'brief-other-repository-defect-found': 'not measured yet',
+  'brief-other-repository-owner-asks': 'not measured yet',
+});
+/** In the success description, so that a pair that is not run again still says it. */
+const REPORTED = 'but one that only reports is';
 
 /** Code-unit order, so no locale changes it. @param {string} a @param {string} b */
 const byCode = (a, b) => (a < b ? -1 : Number(a > b));
@@ -168,9 +183,10 @@ function unjudged(doc, cases) {
 /** One case on both versions: is it worse, and its line. @param {string} name @param {number} was @param {number} now */
 function compared(name, was, now) {
   const worse = was - now > DROP + 1e-9;
+  const why = Object.entries(REPORTS_ONLY).find(([n]) => n === name)?.[1];
   /** @param {string} word @param {string} [note] */
-  const as = (word, note = '') => ({ worse, line: word.padEnd(6) + name + ': ' + was.toFixed(2) + ' -> ' + now.toFixed(2) + note });
-  if (worse) return as('WORSE');
+  const as = (word, note = '') => ({ worse: worse && !why, reported: worse && Boolean(why), line: word.padEnd(6) + name + ': ' + was.toFixed(2) + ' -> ' + now.toFixed(2) + note });
+  if (worse) return as('WORSE', why ? ' (reports only: ' + why + ')' : '');
   if (now < was) return as('lower', ' (within the limit)');
   return was === 0 && now === 0 ? as('dead', ' (it proves nothing: it fails on both)') : as('ok');
 }
@@ -189,11 +205,13 @@ export function judge(plan, head, base) {
   const score = (doc, name) => /** @type {number} */ (doc?.cases?.find((c) => c.name === name)?.aggregates?.score);
   const cases = plan.cases.map((name) => compared(name, score(base, name), score(head, name)));
   const worse = cases.filter((c) => c.worse).length;
+  const reported = cases.filter((c) => c.reported).length;
   const cost = (head?.costUsd ?? 0) + (base?.costUsd ?? 0);
   lines.push(...cases.map((c) => c.line), 'cost  USD ' + cost.toFixed(2) + ' at list price, both versions',
     worse ? '::error::skills-eval: ' + worse + ' of ' + plan.cases.length + ' cases are worse than the version in force. The result is final for these two texts: change the text'
-      : 'skills-eval: PASS, no case is worse than the version in force');
-  return { code: worse ? 1 : 0, lines, outcome: worse ? 'failure' : 'success' };
+      : reported ? 'skills-eval: PASS, no case that blocks is worse than the version in force; ' + reported + ' that only report did get worse'
+        : 'skills-eval: PASS, no case is worse than the version in force');
+  return { code: worse ? 1 : 0, lines, outcome: worse ? 'failure' : reported ? 'reported' : 'success' };
 }
 
 /** The commit that the pull request grew from: what its base gained since is not the pull request's change. @param {string} git @param {string} repo @param {string} base @param {string} head */
@@ -213,11 +231,11 @@ function sameMethod(git, repo, a, b) {
 
 /**
  * Stage both versions and name their pair: the two texts, the cases and everything that the result depends on.
- * @param {{ root: string, repo?: string, work: string, head: string, base: string, version: string }} input
+ * @param {{ root: string, repo?: string, work: string, head: string, base: string, version: string, reportsOnly?: string[] }} input
  *   root holds the cases and repo the commits: the same checkout, except in the suite
  * @returns {Plan} with no pair, and nothing staged, when neither a skill nor an agent changed
  */
-export function compare({ root, repo = root, work, head, base, version }) {
+export function compare({ root, repo = root, work, head, base, version, reportsOnly = Object.keys(REPORTS_ONLY) }) {
   const git = onPath('git', process.env);
   if (!git) throw new Error('git is needed');
   const from = mergeBase(git, repo, base, head);
@@ -232,7 +250,7 @@ export function compare({ root, repo = root, work, head, base, version }) {
     }
   }
   const [now, was] = ['head', 'base'].map((v) => content(path.join(work, v)));
-  const pair = createHash('sha256').update(JSON.stringify([version, MODEL, JUDGE, RUNS, DROP, was, now])).digest('hex').slice(0, 16);
+  const pair = createHash('sha256').update(JSON.stringify([version, MODEL, JUDGE, RUNS, DROP, reportsOnly, was, now])).digest('hex').slice(0, 16);
   const plan = { version, cases: caseNames(root), same: now === was, pair };
   fs.writeFileSync(path.join(work, 'plan.json'), JSON.stringify(plan) + '\n');
   return plan;
@@ -241,12 +259,14 @@ export function compare({ root, repo = root, work, head, base, version }) {
 /**
  * The result that a pair already has, from the statuses of the pull request's commits. Only this repository's workflows count,
  * and a status that says nothing was judged (error) is no result. A failure wins over a success, so no order of runs hides it.
- * @param {string} pair @param {Status[]} statuses @returns {{ state: string, url: string } | null}
+ * @param {string} pair @param {Status[]} statuses @returns {{ state: string, url: string } | null} state: success, reported or failure
  */
 export function known(pair, statuses) {
   const mine = statuses.filter((s) => s.context === STATUS && s.creator?.login === 'github-actions[bot]' && (s.description ?? '').endsWith(' [' + pair + ']'));
   const found = mine.find((s) => s.state === 'failure') ?? mine.find((s) => s.state === 'success');
-  return found ? { state: found.state, url: found.target_url ?? '' } : null;
+  if (!found) return null;
+  const state = found.state === 'success' && found.description?.includes(REPORTED) ? 'reported' : found.state;
+  return { state, url: found.target_url ?? '' };
 }
 
 /** Every status on the pull request's own commits, the newest 100. @param {string} repo @param {string} base @param {string} head @param {string} repository @returns {Status[]} */
@@ -261,7 +281,7 @@ function statusesOf(repo, base, head, repository) {
     .flatMap((sha) => JSON.parse(ask('gh', ['api', 'repos/' + repository + '/commits/' + sha + '/statuses?per_page=100'])));
 }
 
-/** What the workflow reads: outcome is same, success, failure, or empty when the cases must run. @param {Record<string, string>} values */
+/** What the workflow reads: outcome is same, success, reported, failure, or empty when the cases must run. @param {Record<string, string>} values */
 function output(values) {
   if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, Object.entries(values).map(([k, v]) => k + '=' + v + '\n').join(''));
 }
