@@ -1,7 +1,9 @@
 // skills-eval (#758, ADR-0062; PRD decision 59, layer 4): `claude plugin eval` over the method of this pull request and
 // over the version in force, with the same cases, and red when a case got worse. It calls a model, so the workflow
-// .github/workflows/skills-eval.yml starts it only when the environment that holds the owner's token exists, and never for a fork.
+// .github/workflows/skills-eval.yml starts the evaluation (compare, install, run) only when the environment that holds the owner's
+// token exists, and never for a fork. `locate` runs before that, after every `tests` run of a pull request.
 //
+//   locate                              read the workflow_run event and say which pull request to evaluate, or why none. No token.
 //   compare --head=<sha> --base=<sha> --work=<dir>   stage the pull request's method and that of its merge base with <base> as
 //                                       throwaway plugins, and say whether a model is needed at all: not when the two texts are
 //                                       equal, nor when this pull request already has the result of the same two. No token.
@@ -22,23 +24,28 @@
 // words or what Claude Code printed; the reports stay in <dir>, and nothing uploads them.
 //
 // Exit 0 no case is worse, or nothing to compare; 1 a case is worse; 3 nothing was judged: a run missing, cut short or ended on an error, which
-// scores zero and would read as a worse skill. node: modules and the scripts beside it only; Linux and macOS.
+// scores zero and would read as a worse skill. When the token did not work, the allowance ran out or the ceiling was reached, the
+// outcome is that word (auth, limit, ceiling), so that the status says what to do; the text of an error is never printed.
+// node: modules and this repository's own scripts only; Linux and macOS.
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { toolRunner } from '../../src/lib/gh.js';
 import { onPath } from '../../src/lib/onpath.js';
+import { run as ask } from '../../method/scripts/hold-2.mjs';
 import { readRecord, RECORD } from './changelog-review.js';
 import { ROOT, realTools, validatorEnv } from './native-validation.js';
 import { claudeAgent, load, skillMd } from '../../src/render/method.js';
+import { BASES, RELEASE, resolveRun } from './review-status.js';
 
 export const TOKEN = 'CLAUDE_CODE_OAUTH_TOKEN';
 export const CASES = path.join('test', 'evals');
 export const RUNS = 6;
 export const DROP = 1 / 3;
-/** Per version, at list price. A bound against a runaway, not an estimate: 3 runs of each case cost about USD 2.85 on 2026-12-26. */
-export const MAX_USD = 15;
+/** Per version, at list price. A bound against a runaway, not an estimate: nine cases cost about USD 12.40 on 2026-12-29, and there are 15. */
+export const MAX_USD = 30;
 /** Pinned, so that a model rollout is not read as a change of the text. */
 export const MODEL = 'claude-opus-5-6';
 export const JUDGE = 'claude-haiku-5-5';
@@ -132,6 +139,17 @@ export const evalArgs = (plugin, out) => ['plugin', 'eval', plugin, '--trust-plu
   '--model', MODEL, '--judge-model', JUDGE,
   '--threshold', '0', '--max-cost-usd', String(MAX_USD), '--output-dir', out, '--report', path.join(out, 'report.html'), '--json', path.join(out, 'result.json')];
 
+/**
+ * Why Claude Code judged nothing, when the status can say what to do about it, or ''. An error's text is matched, never printed.
+ * @param {Doc | null} doc @returns {'auth' | 'limit' | 'ceiling' | ''}
+ */
+export function blocker(doc) {
+  if (doc?.partialReason === 'auth_failed') return 'auth';
+  const spent = (doc?.cases ?? []).some((c) => (c.arms?.with ?? []).some((r) => /hit your [^\n]{0,30}limit/i.test(String(r.error ?? ''))));
+  if (spent) return 'limit';
+  return doc?.partialReason === 'cost_ceiling' ? 'ceiling' : '';
+}
+
 /** Why a result cannot be judged, or ''. @param {Doc | null} doc @param {string[]} cases */
 function unjudged(doc, cases) {
   if (!doc) return 'no result was written';
@@ -160,13 +178,13 @@ function compared(name, was, now) {
 
 /**
  * @param {Plan} plan @param {Doc | null} head @param {Doc | null} base
- * @returns {{ code: number, lines: string[] }}
+ * @returns {{ code: number, lines: string[], outcome: string }} outcome is what the workflow reads, '' for any other reason
  */
 export function judge(plan, head, base) {
   const lines = ['Claude Code ' + plan.version + ', ' + plan.cases.length + ' cases, ' + RUNS + ' runs each'];
   for (const [who, doc] of /** @type {[string, Doc | null][]} */ ([['head', head], ['base', base]])) {
     const why = unjudged(doc, plan.cases);
-    if (why) return { code: 3, lines: [...lines, '::error::skills-eval: NOT JUDGED, ' + who + ': ' + why + '. Nothing here says that a skill is worse'] };
+    if (why) return { code: 3, outcome: blocker(doc), lines: [...lines, '::error::skills-eval: NOT JUDGED, ' + who + ': ' + why + '. Nothing here says that a skill is worse'] };
   }
   /** @param {Doc | null} doc @param {string} name */
   const score = (doc, name) => /** @type {number} */ (doc?.cases?.find((c) => c.name === name)?.aggregates?.score);
@@ -176,7 +194,7 @@ export function judge(plan, head, base) {
   lines.push(...cases.map((c) => c.line), 'cost  USD ' + cost.toFixed(2) + ' at list price, both versions',
     worse ? '::error::skills-eval: ' + worse + ' of ' + plan.cases.length + ' cases are worse than the version in force. The result is final for these two texts: change the text'
       : 'skills-eval: PASS, no case is worse than the version in force');
-  return { code: worse ? 1 : 0, lines };
+  return { code: worse ? 1 : 0, lines, outcome: worse ? 'failure' : 'success' };
 }
 
 /** The commit that the pull request grew from: what its base gained since is not the pull request's change. @param {string} git @param {string} repo @param {string} base @param {string} head */
@@ -244,12 +262,18 @@ function statusesOf(repo, base, head, repository) {
     .flatMap((sha) => JSON.parse(ask('gh', ['api', 'repos/' + repository + '/commits/' + sha + '/statuses?per_page=100'])));
 }
 
-/** What the workflow reads: outcome is same, success, failure, or empty when the cases must run. @param {Record<string, string>} values */
+/**
+ * What the workflow reads. outcome of compare: same, success or failure, or empty when the cases must run; of run: success,
+ * failure, auth, limit, ceiling or empty; of locate: what that function says.
+ * @param {Record<string, string>} values */
 function output(values) {
   if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, Object.entries(values).map(([k, v]) => k + '=' + v + '\n').join(''));
 }
 
-/** Run the prepared versions and print the comparison. @param {string} work @param {(line: string) => void} log */
+/**
+ * Run the prepared versions and print the comparison.
+ * @param {string} work @param {(line: string) => void} log @returns {{ code: number, outcome: string }}
+ */
 export function run(work, log) {
   const token = process.env[TOKEN];
   if (!token) throw new Error(TOKEN + ' is not set, so nothing ran');
@@ -274,9 +298,32 @@ export function run(work, log) {
     }
   };
   const head = one('head');
-  const { code, lines } = judge(plan, head, one('base'));
+  // With no token that works, or no allowance, the other version would only fail the same way.
+  const { code, lines, outcome } = judge(plan, head, ['auth', 'limit'].includes(blocker(head)) ? null : one('base'));
   lines.forEach(log);
-  return code;
+  return { code, outcome };
+}
+
+/**
+ * What the `tests` run that woke the workflow leaves to do, judged on the pull request as it is now. outcome: '' evaluate it;
+ * pending, its tests did not pass; fork, it comes from another repository; none, post nothing, for another run judges it or nobody.
+ * @param {import('../../src/lib/gh.js').ToolRunner} exec @param {string} repository @param {Record<string, any>} wr
+ * @returns {{ number: string, head: string, base: string, outcome: '' | 'pending' | 'fork' | 'none' }}
+ */
+export function locate(exec, repository, wr) {
+  const none = /** @type {const} */ ({ number: '', head: '', base: '', outcome: 'none' });
+  const sha = String(wr.head_sha);
+  if (!/^[0-9a-f]{40}$/.test(sha)) return none;
+  const { numbers } = resolveRun(exec, repository, wr);
+  // A run from another repository says nothing about ours, even when a fork's head is one of our commits.
+  if (wr.head_repository?.full_name !== repository) return numbers.length ? none : { ...none, head: sha, outcome: 'fork' };
+  // A head that moved has its own `tests` run, so this one says nothing about it.
+  const here = numbers.map((n) => JSON.parse(ask(exec, 'gh', ['api', 'repos/' + repository + '/pulls/' + n])))
+    .filter((p) => p.state === 'open' && p.head.repo?.full_name === repository && p.head.sha === sha && BASES.includes(p.base.ref));
+  // Into main the merge base is the older one, so more of the change is compared.
+  const pr = here.find((p) => p.base.ref === RELEASE) ?? here[0];
+  if (pr) return { number: String(pr.number), head: sha, base: pr.base.sha, outcome: wr.conclusion === 'success' ? '' : 'pending' };
+  return none;
 }
 
 /** compare, and what it means for the workflow. @param {Record<string, string>} options @param {string} version @param {(line: string) => void} log */
@@ -304,17 +351,27 @@ export function main(argv) {
   const options = Object.fromEntries(rest.map((a) => /^--(head|base|work)=(.+)$/.exec(a)?.slice(1) ?? [a, '']));
   /** @param {string} line */
   const log = (line) => void process.stdout.write(line + '\n');
-  if (!options.work || !path.isAbsolute(options.work) || !['compare', 'install', 'run'].includes(command)) {
-    log('usage: skills-eval.js compare --head=<sha> --base=<sha> --work=<absolute dir> | install --work=<absolute dir> | run --work=<absolute dir>');
+  const known = command === 'locate' || (['compare', 'install', 'run'].includes(command) && options.work && path.isAbsolute(options.work));
+  if (!known) {
+    log('usage: skills-eval.js locate | compare --head=<sha> --base=<sha> --work=<absolute dir> | install --work=<absolute dir> | run --work=<absolute dir>');
     return 2;
   }
   try {
     if (command === 'run') {
-      const code = run(options.work, log);
-      if (code < 3) output({ outcome: code ? 'failure' : 'success' });
+      if (!process.env[TOKEN]) output({ outcome: 'auth' });
+      const { code, outcome } = run(options.work, log);
+      if (outcome) output({ outcome });
       return code;
     }
     if (process.env[TOKEN]) throw new Error(command + ' must not hold ' + TOKEN);
+    if (command === 'locate') {
+      const event = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH ?? '', 'utf8'));
+      const found = locate(toolRunner(ROOT, process.env, process.platform), process.env.REPOSITORY ?? '', event.workflow_run);
+      output(found);
+      log('skills-eval: ' + ({ '': 'pull request #' + found.number + ' is to evaluate', pending: 'pull request #' + found.number + ' waits for its tests',
+        fork: 'a pull request from a fork is not evaluated', none: 'no open pull request of this repository has this head, so nothing is posted' })[found.outcome]);
+      return 0;
+    }
     const version = readRecord(fs.readFileSync(RECORD, 'utf8'));
     if (command === 'install') {
       const file = path.join(options.work, 'plan.json');
