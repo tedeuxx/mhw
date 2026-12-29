@@ -1,7 +1,8 @@
 # ADR-0086: A commit status says whether a slice has a ready Issue and a build worklog
 
-- **Status:** proposed (the owner chose what to lock on a decision card, recorded on
-  [#852](https://github.com/tedeuxx/phw/issues/852); the record is not ratified). In force once a release carries it to `main`.
+- **Status:** ~~proposed~~ accepted (2026-12-29; the owner's answer on a decision card, «Aceitar como está», recorded on
+  [#852](https://github.com/tedeuxx/phw/issues/852#issuecomment-8194864961)). In force since v13.3.0. The answer does not make the status
+  required: that is [#854](https://github.com/tedeuxx/phw/issues/854).
 - **Deciders:** the owner; written by Claude
 - **Date:** 2026-12-28
 - **Amends:** [ADR-0045](0045-delivery-route-on-github-rulesets-and-a-skill.md), on which statuses the review workflow posts

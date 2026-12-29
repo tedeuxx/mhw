@@ -1,7 +1,7 @@
 # ADR-0088: The plugin's push hook asks for a ready Issue
 
-- **Status:** proposed (the owner agreed to the cut on 2026-12-28, recorded on
-  [#853](https://github.com/tedeuxx/phw/issues/853); the record is not ratified). In force once a release carries it to `main`.
+- **Status:** ~~proposed~~ accepted (2026-12-29; the owner's answer on a decision card, «Aceitar como está», recorded on
+  [#853](https://github.com/tedeuxx/phw/issues/853#issuecomment-8194239053)). In force since v13.3.0.
 - **Deciders:** the owner; written by Claude
 - **Date:** 2026-12-29
 - **Amends:** [ADR-0079](0079-a-generated-plugin-carries-phw-into-project-threads.md), with a second exception to *Hooks only for
