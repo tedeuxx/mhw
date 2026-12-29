@@ -7,10 +7,11 @@ phw's working rules and protections for a session where phw is not installed, su
 - **Checked:** a prompt that holds a credential is stopped; so is a `git push` or a pull request that would send personal data.
 - **Asked early:** where a repository's `docs/loop-mode.md`, as committed, names it on `loop-mode-repos:`, a `git push` whose
   commits name no open Issue with the `ready` label is stopped. Put `Refs #N`, at the start of a line, in a commit. Where the
-  check cannot tell what the push sends, or cannot read the checkout or GitHub, the push passes and one line says so. That line
-  can also appear in a repository that does not declare itself: where the directory of the push cannot be known or read, where
-  git or the destination cannot be read, where what is sent cannot be told and the current branch declares the destination, or
-  on an error of the check. No GitHub call is made there. A push inside `bash -c` or a script, or behind `timeout`, is not judged.
+  check cannot tell where the push goes or what it sends, or cannot read the checkout or GitHub, the push passes and one line
+  says so. A repository whose record names neither itself nor the destination gets no GitHub call, and gets that line only
+  where its declaration cannot be read:
+  the directory or the checkout cannot be known or read, git is missing, fails or is late, or the check errors. A push inside
+  `bash -c` or a script, or behind `timeout`, is not judged.
 - **Loaded:** the working rules, when a session starts. They are instructions, and they can arrive after the first action.
 - **Commands:** `/need-me`, `/what-else`, `/new-issue` and the other owner commands, with the skills and agents they use. An agent answers to
   `phw:<name>`. `/cleanup` is not here: it clears an installed machine.

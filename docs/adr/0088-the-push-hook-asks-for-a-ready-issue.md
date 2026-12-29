@@ -19,7 +19,8 @@ was «fail fast eh o goal»: the push is to fail early, the pull request is to h
 - A false refusal costs more than a miss here: a miss leaves things as they were before this check. `review/issue` is not yet
   such a lock: no ruleset requires it (requiring it is [#854](https://github.com/tedeuxx/phw/issues/854) and the owner's act),
   and it does not run until a release carries it to `main`.
-- Nothing changes for a repository that did not ask for it, except that it can get the line where the repository cannot be known.
+- Nothing changes for a repository that did not ask for it, except that it can get the line where its checkout or its
+  declaration cannot be read.
 - The credential check at the push must not be weakened.
 
 ## Considered options
@@ -36,18 +37,14 @@ was «fail fast eh o goal»: the push is to fail early, the pull request is to h
 In the plugin only, after the credential check passed, `src/plugin/ready-check.js` judges a `git push` of the Bash tool.
 
 - **Declared repositories only.** `docs/loop-mode.md`, as committed in the revision pushed, names on its first
-  `loop-mode-repos:` line at column 0 the owner/name of the push URL, whatever the host. A push URL with no owner/name is
-  one that no record can name.
-- **Elsewhere** there is no GitHub call, and no output but the line, which is printed only in these cases, where no
-  declaration that settles the push could be read:
-  - the directory of the push cannot be known: a `cd`, `pushd` or `popd` that cannot be followed, or a `GIT_` prefix;
-  - that directory cannot be read as a checkout;
-  - git is not found, fails at a read, or does not answer within the time the check has;
-  - the destination cannot be resolved (shell text left unexpanded, or a remote that does not exist) and the record at the
-    current `HEAD` names any repository, another one included;
-  - what is sent cannot be told (the call changes it first, `--all`, `--mirror`, `--prune`, `:`, the `tag <name>` form, or a
-    refspec that names no commit) and the record at the current `HEAD` names the destination, even where the branch sent does not;
-  - the check itself fails with an error.
+  `loop-mode-repos:` line at column 0 the owner/name of the push URL, whatever the host: its last two path segments. A
+  local path or a `file://` URL has no owner/name. Where the pushed revision declares the destination, the check runs, and
+  says the line where it cannot finish.
+- **With no declaration there is no GitHub call**, and the push is silent or gets the line. In a checkout that can be read,
+  the line appears only where the push cannot be judged and the record at `HEAD` names the destination or, for a destination
+  with no owner/name, the checkout's own repository: the owner/name of any URL of its remotes. Where the directory or the
+  checkout cannot be known or read, git is missing, fails or is late, or the check errors, it appears because the
+  declaration cannot be read.
 - **What is judged.** Nothing when the push sends no commit but merges, deletes, is a dry run or pushes only tags. Otherwise
   the references of two sets together: the outgoing commits, and the branch's own, which are those that no remote-tracking
   ref holds except the destination branch's own, in any remote of the same repository. So a later small fix passes when the
@@ -56,9 +53,10 @@ In the plugin only, after the credential check passed, `src/plugin/ready-check.j
   `review/issue` reads it, but the hook reads commit messages and the status reads the pull request's body, so one can pass
   where the other fails.
 - **Refused (exit 2)** only when every reference was read and none qualifies, or there is none.
-- **Passes with one line** when the checkout or GitHub cannot be read, when the call changes what is sent before the push
-  (`git checkout`, `reset`, `rebase`, `pull`, and the writing forms of `config`, `remote`, `branch`, `symbolic-ref` and
-  `worktree`), for `--all`, `--mirror` and `--prune`, and when a `cd` cannot be followed.
+- **A push cannot be judged**, among others, when its destination has no owner/name, when the call changes what is sent
+  before the push (`git checkout`, `reset`, `rebase`, `pull`, and the writing forms of `config`, `remote`, `branch`,
+  `symbolic-ref` and `worktree`), for `--all`, `--branches`, `--mirror` and `--prune`, and when a `cd` cannot be followed.
+  Where GitHub cannot be read, a declared push passes with the same line.
   The line goes in `systemMessage` and `additionalContext`, with no permission decision.
 - **Time.** At most 6 s, and never past the 25th second of the hook's 30.
 - **The second exception to *Hooks only for existential risk*:** in this plugin, the push hook may refuse a push for the
@@ -81,6 +79,9 @@ In the plugin only, after the credential check passed, `src/plugin/ready-check.j
 - Bad: a clone with no tracking ref for the base counts old commits as the branch's own. An old reference to a `ready` Issue
   then lets the push pass, and more than ten old references give the line.
 - Bad: a repository renamed on GitHub and still pushed to under its old name is not recognised.
+- Bad: a destination is read as it is before the call runs, and only its first push URL. Where that URL has an owner/name
+  that is not declared, the push is silent, even if the same call changes the remote first (`git remote set-url`) or a later
+  push URL of the remote is a declared repository.
 - Bad: the declaration is read from the branch pushed, so the branch can edit itself out.
 - Bad: a branch that names another Issue that happens to be ready passes. Whether it is the right Issue stays with the gate.
 - Bad: with no Node.js that can run the checks, nothing is checked.

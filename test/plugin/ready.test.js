@@ -167,27 +167,67 @@ test('a repository that does not declare itself sees nothing, and GitHub is not 
   }
 });
 
-// The record names another repository: silent wherever the destination is known, the line only where it is not.
-for (const [destination, line, remotes] of /** @type {Array<[string, boolean, string[][]?]>} */ ([
-  ['a remote at a relative path', false, [['local', '../mirror.git']]],
-  ['a remote whose URL has one path segment', false, [['bare1', 'https://git.example/solo.git']]],
-  ['../mirror.git', false],
-  ['https://git.example/solo.git', false],
-  ['"$REMOTE"', true],
-  ['"$HOST/r"', true],
-  ['"`cat where`/r"', true],
-  ['no-such-remote', true],
-])) {
-  test('an undeclared repository, pushing to ' + destination + ', gets ' + (line ? 'the line' : 'nothing'), { skip }, (t) => {
-    const w = world(t, { record: 'loop-mode-repos: o/other\n' });
-    w.commit('no reference');
-    for (const [name, url] of remotes ?? []) w.git('remote', 'add', name, url);
-    const r = w.push('git push ' + (remotes ? remotes[0][0] : destination) + ' feat');
-    if (line) didNotRun(r);
-    else silent(r);
-    assert.deepEqual(w.asked(), []);
+// Destinations that git cannot turn into an owner/name, or can. A readable checkout that does not declare itself says nothing
+// for any of them; one that does gets the line wherever there is no owner/name.
+const DESTINATIONS = /** @type {Array<{ push: string, owner?: boolean, setup?: string[][] }>} */ ([
+  { push: 'git push local feat', setup: [['remote', 'add', 'local', '../mirror.git']] },
+  { push: 'git push abs feat', setup: [['remote', 'add', 'abs', '/srv/git/mirror.git']] },
+  { push: 'git push bare1 feat', setup: [['remote', 'add', 'bare1', 'https://git.example/solo.git']] },
+  { push: 'git push ../mirror.git feat' },
+  { push: 'git push ./mirror.git feat' },
+  { push: 'git push /srv/git/mirror.git feat' },
+  { push: 'git push file:///srv/git/mirror.git feat' },
+  { push: 'git push . feat:main' },
+  { push: 'git push .. feat' },
+  { push: 'git push mirror.git feat' },
+  { push: 'git push', setup: [['config', 'branch.feat.remote', '.'], ['config', 'branch.feat.merge', 'refs/heads/main']] },
+  { push: 'git push https://git.example/solo.git feat' },
+  { push: 'git push https://git.example/~me/y.git feat' },
+  { push: 'git push ssh://git.example/~/y.git feat' },
+  { push: 'git push "https://git.example/x/y.git?a=1" feat' },
+  { push: 'git push "$REMOTE" feat' },
+  { push: 'git push "$HOST/r" feat' },
+  { push: 'git push https://github.com/$OWNER/r feat' },
+  { push: 'git push "`cat where`/r" feat' },
+  { push: 'git push "" feat' },
+  { push: 'git push no-such-remote feat' },
+  { push: 'git push https://git.example/x/y.git feat', owner: true },
+  { push: 'git push "$HOST/x/y" feat' },
+  { push: 'git push --all https://git.example/x/y.git', owner: true },
+  { push: 'git checkout main && git push https://git.example/x/y.git feat', owner: true },
+  // The call writes the remote before the push, so its URL now is not the one pushed to.
+  { push: 'git remote set-url local https://github.com/o/r && git push local feat', setup: [['remote', 'add', 'local', '../mirror.git']] },
+  { push: 'git remote set-url local https://github.com/o/r && git push local feat', setup: [['remote', 'add', 'local', '/srv/git/mirror.git']] },
+  // Only the first push URL is read: the declared repository comes second.
+  { push: 'git push both feat', setup: [['remote', 'add', 'both', '/srv/git/mirror.git'], ['remote', 'set-url', '--add', '--push', 'both', '/srv/git/mirror.git'],
+    ['remote', 'set-url', '--add', '--push', 'both', 'https://github.com/o/r']] },
+]);
+for (const { push, owner, setup } of DESTINATIONS) {
+  test('a push that cannot be judged, ' + push + (setup ? ' with ' + setup[0].join(' ') : ''), { skip }, (t) => {
+    for (const [record, declares] of /** @type {Array<[string, boolean]>} */ ([['', false], ['loop-mode-repos: o/other\n', false], ['loop-mode-repos: o/r\n', true]])) {
+      const w = world(t, { record });
+      w.commit('no reference\n\nRefs #9');
+      for (const args of setup ?? []) w.git(...args);
+      const r = w.push(push);
+      if (declares && !owner) didNotRun(r, record);
+      else silent(r, record);
+      assert.deepEqual(w.asked(), [], record);
+    }
   });
 }
+
+test('a checkout is the repository of any URL of its remotes, fetch or push', { skip }, (t) => {
+  const w = world(t);
+  w.commit('no reference');
+  w.git('remote', 'set-url', '--push', 'origin', '../mirror.git');
+  didNotRun(w.push('git push origin feat'), 'by the fetch URL: ');
+  w.git('remote', 'set-url', 'origin', '../with space.git');
+  w.git('remote', 'set-url', '--push', 'origin', 'git@github.com:o/r.git');
+  w.git('remote', 'add', 'local', '../my mirror.git');
+  didNotRun(w.push('git push local feat'), 'by a push URL of another remote: ');
+  w.git('remote', 'set-url', '--push', 'origin', '../mirror.git');
+  silent(w.push('git push local feat'), 'no URL of it is the declared one');
+});
 
 test('the declaration is the one committed in the revision pushed', { skip }, (t) => {
   const w = world(t, { record: '' });
@@ -378,5 +418,5 @@ test('the readers of the command and of the URL', () => {
   assert.deepEqual(read(['-onotify', '-uo', 'x', 'o', 'a']), ['o', ['a'], ['-u']]);
   assert.deepEqual(read(['--repo=o']), ['o', [], []]);
   for (const url of ['https://github.com/o/r', 'https://t' + '@' + 'github.com:443/o/r.git/', 'ssh://git@github.com/o/r.git', 'git@github.com:o/r.git', 'http://p@127.0.0.1:1/git/o/r']) assert.equal(slugOf(url), 'o/r', url);
-  for (const url of ['https://github.com', 'https://github.com/r', '.', '', 'https://h/o/r?x=1', 'h:..']) assert.equal(slugOf(url), null, url);
+  for (const url of ['https://github.com', 'https://github.com/r', '.', '', 'https://h/o/r?x=1', 'h:..', '/srv/o/r.git', '../o/r', 'o/r', 'file:///srv/o/r.git', 'file://h/o/r']) assert.equal(slugOf(url), null, url);
 });

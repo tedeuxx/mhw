@@ -35,7 +35,7 @@ const CONFIG_READ = /^(?:-l|--(?:get|get-all|get-regexp|list))$/;
 const KEYWORDS = new Set(['if', 'then', 'elif', 'else', 'while', 'until', 'do', '!', '{']);
 /** The same words at the start of a command's text. */
 const LEADING = /^\s*(?:(?:if|then|elif|else|while|until|do|!|\{)\s+)+/;
-/** A word the shell would change before the command reads it. */
+/** A word the shell would change before `cd` reads it. */
 const EXPANDS = /[$`*?[~]|^-/;
 
 class Unreadable extends Error {}
@@ -220,11 +220,16 @@ export function pushArgs(args) {
   return { remote: positional[0] ?? repo, specs: positional.slice(1), has };
 }
 
-/** owner/name of a push URL: its last two path segments, never its host or its credentials. @param {string} url */
+/**
+ * owner/name of a push URL that names a host: its last two path segments, never its host or its credentials. A local path,
+ * a `file:` URL included, has none.
+ * @param {string} url
+ */
 export function slugOf(url) {
-  const bare = /^[a-z][a-z0-9+.-]*:\/\/[^/]*(\/.*)?$/i.exec(url);
-  const scp = bare ? null : /^[^/]+:(.*)$/.exec(url);
-  const at = bare ? bare[1] ?? '' : scp ? scp[1] : url;
+  const bare = /^(?!file:)[a-z][a-z0-9+.-]*:\/\/[^/]*(\/.*)?$/i.exec(url);
+  const scp = bare || url.includes('://') ? null : /^[^/]+:(.*)$/.exec(url);
+  if (!bare && !scp) return null;
+  const at = bare ? bare[1] ?? '' : /** @type {RegExpExecArray} */ (scp)[1];
   const parts = at.replace(/\/+$/, '').replace(/\.git$/i, '').split('/').filter(Boolean).slice(-2);
   return parts.length === 2 && parts.every((p) => /^[\w.-]+$/.test(p) && p !== '.' && p !== '..') ? parts.join('/') : null;
 }
@@ -270,6 +275,13 @@ function pushUrl(git, remote) {
   return line(git, 'remote', 'get-url', '--push', remote) || (/[:/]/.test(remote) ? line(git, 'ls-remote', '--get-url', remote) : '');
 }
 
+/** owner/name of every URL of the checkout's remotes, fetch and push. @param {Git} git */
+function ownRepositories(git) {
+  return git('remote', '-v').out.split('\n')
+    .map((l) => slugOf(/^[^\t]*\t(.*) \((?:fetch|push)\)(?: \[[^\]]*\])?$/.exec(l)?.[1] ?? ''))
+    .filter((s) => s !== null);
+}
+
 /**
  * The Issue numbers one push asks to be judged, by the declared repository it goes to. A repository that does not declare
  * itself adds nothing. Throws Unreadable where a declared one cannot be judged.
@@ -289,15 +301,15 @@ function read(ctx, push, wanted) {
   const names = git('remote').out.split('\n').filter(Boolean);
   const remote = named ?? ((branch && config('branch.' + branch + '.pushRemote')) || config('remote.pushDefault')
     || (branch && config('branch.' + branch + '.remote')) || (names.length === 1 ? names[0] : 'origin'));
-  // A remote that the shell would still change is not a destination yet, though git would echo it back as one.
-  const url = EXPANDS.test(remote) ? '' : pushUrl(git, remote);
-  const slug = slugOf(url);
-  if (url && !slug) return; // a known destination with no owner/name is one that no record can name
-  /** Passes silently where the current checkout declares nothing that this push could go to. */
+  const slug = slugOf(pushUrl(git, remote));
+  /**
+   * The push cannot be judged: says so only where the record at HEAD names its destination or, where that has no
+   * owner/name, a repository that this checkout itself is, by any URL of its remotes. Elsewhere it passes in silence.
+   */
   const cannot = () => {
     const at = line(git, 'rev-parse', '--verify', '-q', 'HEAD^{commit}');
     const repos = at ? declared(git, at) : new Set();
-    if (slug ? repos.has(slug.toLowerCase()) : repos.size) throw new Unreadable();
+    if ((slug ? [slug] : ownRepositories(git)).some((r) => repos.has(r.toLowerCase()))) throw new Unreadable();
   };
   if (!slug || push.moved || has.has('--all') || has.has('--mirror') || has.has('--branches') || has.has('--prune') || specs.includes('tag')) return cannot();
 
@@ -361,8 +373,8 @@ const refusal = (slug, why) => 'Blocked by phw: the commits of this push name no
   + 'Put `Refs #N`, at the start of a line, in a commit message, for the Issue this work belongs to. `ready` is given as the '
   + 'definition-of-ready skill says: never add the label to get past this check.\n';
 
-const SKIPPED = 'phw did not check this push for a `ready` Issue: it could not tell what the push sends, or could not read all it needs '
-  + 'from the checkout or GitHub. This check does not stop the push.';
+const SKIPPED = 'phw did not check this push for a `ready` Issue: it could not tell which repository the push goes to or what it '
+  + 'sends, or could not read all it needs from the checkout or GitHub. This check does not stop the push.';
 
 const skipped = () => ({ code: 0, stderr: '', stdout: JSON.stringify({ systemMessage: SKIPPED, hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: SKIPPED } }) + '\n' });
 

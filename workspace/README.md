@@ -287,7 +287,8 @@ docker (`CONTAINER_RUNTIME`).
    `prepare` counts from `origin/main`'s version, commits `.bumpversion.toml`, `package.json` and `npm-shrinkwrap.json`, prints
    the tag the release will get, and makes no tag. Its commit names no Issue: add a
    `Refs #N` line for the release's `ready` Issue to it (`git commit --amend`), because the plugin's push hook, once a release
-   carries it, refuses the push without one. Then push, and open a PR into `rc/next` that references the same Issue, labelled
+   carries it, refuses the push unless another commit names a `ready` Issue. Then push, and open a PR into `rc/next` that
+   references the same Issue, labelled
    `semver:patch` (its own label; it does not raise the candidate's). `package.json` is a harness path in a method
    repository, so the slice needs the `harness-engineer` marker as well as the gate's verdict.
 
