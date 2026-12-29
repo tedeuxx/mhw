@@ -116,11 +116,12 @@ test('the search of closed Issues shows how each one was closed', { skip: NEED }
   assert.equal(r.stdout, '2 on this page\n4\tnot_planned\trefused\n5\tcompleted\tdelivered\n');
 });
 
-test('each agent brief says that it answers a closing rite', () => {
+test('each agent brief but the gate\'s says that it answers a closing rite, and the gate\'s mandate gains no act', () => {
   const dir = path.join(ROOT, 'method', 'agents');
-  for (const f of fs.readdirSync(dir)) has(flat(readRepo(path.join('method', 'agents', f))), ['; answer a closing rite | ']);
+  for (const f of fs.readdirSync(dir).filter((x) => x !== 'quality-assurance.md')) has(flat(readRepo(path.join('method', 'agents', f))), ['; answer a closing rite | ']);
+  assert.doesNotMatch(readRepo(path.join('method', 'agents', 'quality-assurance.md')), /answer a closing rite/);
 });
 
 test('quality-assurance writes in the repository on no dispatch', () => {
-  has(flat(readRepo(path.join('method', 'agents', 'quality-assurance.md'))), ['You write in the repository on no dispatch.']);
+  has(flat(readRepo(path.join('method', 'agents', 'quality-assurance.md'))), ["You write in the repository on no dispatch, a closing rite's included."]);
 });
