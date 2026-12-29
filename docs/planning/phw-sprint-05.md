@@ -70,8 +70,7 @@ All seven are `loop`. Proposed due date: 2027-01-05.
 ## The activation log
 
 - **1, 2026-12-29:** put to the owner on a decision card in the project thread, with three options: only the five that are
-  ready, the seven above (recommended), or eight with #819. He
-  chose the eight, with #819: «As oito, com a 819 (QA ao vivo)». That answer also marked #877 and #811 `ready`.
+  ready, the seven above (recommended), or eight with #819. He chose the eight, with #819: «As oito, com a 819 (QA ao vivo)». That answer also marked #877 and #811 `ready`.
 
 ## The composition as confirmed
 
@@ -99,3 +98,8 @@ skips it until the owner removes the label.
 - Which files #820 and #819 would touch against each other: not assessed.
 - The live rulesets and the environments' settings were not read.
 - That the owner can apply a ruleset from a phone is assumed.
+
+## The due date took two calls
+
+`github-milestones` gives `due_on=<date>T00:00:00Z`. Sent for 2027-01-05, it read back as 2027-01-04. `T12:00:00Z` read back as
+2027-01-05. The read-back that the skill asks for caught it, and the call goes to #859 to be repaired.
