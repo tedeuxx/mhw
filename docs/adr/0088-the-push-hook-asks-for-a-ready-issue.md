@@ -19,7 +19,7 @@ was «fail fast eh o goal»: the push is to fail early, the pull request is to h
 - A false refusal costs more than a miss here: a miss leaves things as they were before this check. `review/issue` is not yet
   such a lock: no ruleset requires it (requiring it is [#854](https://github.com/tedeuxx/phw/issues/854) and the owner's act),
   and it does not run until a release carries it to `main`.
-- Nothing changes for a repository that did not ask for it.
+- Nothing changes for a repository that did not ask for it, except that it can get the line where the repository cannot be known.
 - The credential check at the push must not be weakened.
 
 ## Considered options
@@ -77,7 +77,8 @@ In the plugin only, after the credential check passed, `src/plugin/ready-check.j
   API that only calls Bash, and the real hook, git, `gh` and GitHub. A push that named an Issue without `ready` was refused and
   no branch was created; a push that named #853 passed in silence; a push from a folder that is not a repository put the line
   in the next request to the model.
-- The reading of the commits and the line's wording have changed since `97a076e9`.
+- The reading of the commits and the line's wording have changed since `97a076e9`. The refused push was repeated at `9ef6026d`
+  with the same result.
 - Not measured: the plugin installed in an account and loaded by claude.ai in a thread, which needs a release, and what the
   app shows a person for `systemMessage`.
 

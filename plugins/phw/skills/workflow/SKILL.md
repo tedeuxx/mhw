@@ -11,7 +11,8 @@ The phw plugin loaded this skill: dispatch an agent that it names as `phw:<name>
 
 # Workflow
 
-Every rule here is an instruction: no hook, permission rule or check reads it. If you skip a step, say so.
+Every rule here is an instruction: no hook, permission rule or check reads it, except the checks of the `ready` label that
+`definition-of-ready` names. If you skip a step, say so.
 
 **Load each part before you need it:** `escalation` before you raise or put anything to the owner; `github-milestones` to find, read or
 write a sprint; `github` before you merge, classify a change, read a gate verdict, or tell the owner that a merge waits for him;
