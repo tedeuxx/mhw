@@ -20,8 +20,10 @@
 #
 # The result is the commit status `evals/method` on the pull request's head, with the key of the pair. It is not in the rulesets.
 # Every open pull request of this repository into rc/next or main gets one once its `tests` run completes: a result, `pending`
-# while the tests have not passed, or `error` saying why nothing was judged, a fork included. A run whose head has moved posts
-# nothing. An `error` or `pending` never replaces what a newer run of this workflow posted on the same head.
+# while the tests have not passed, or `error` saying why nothing was judged, a fork included. A head that had already moved when
+# the first job looked gets nothing from that run. One that moves later can still get its result, or an `error` when the run is
+# stopped, on the old commit. An `error` or `pending` does not replace what a newer run of this workflow posted on the same head,
+# unless the statuses already there cannot be read.
 name: skills-eval
 
 on:
@@ -99,7 +101,8 @@ jobs:
   skills-eval:
     needs: lookup
     if: needs.lookup.outputs.ready == 'true' && needs.lookup.outputs.outcome == ''
-    # Each run spends the owner's allowance: a new head of a pull request stops the run of the old one.
+    # Each run spends the owner's allowance: a new head of a pull request stops the run of the old one, once the new head's
+    # tests passed.
     concurrency:
       group: skills-eval-${{ needs.lookup.outputs.number }}
       cancel-in-progress: true
@@ -175,7 +178,7 @@ jobs:
             fork) say="NOT JUDGED: a pull request from a fork is not evaluated" ;;
             auth) say="NOT JUDGED: token refused or unset. Store a new claude setup-token in environment skills-eval, re-run" ;;
             limit) say="NOT JUDGED: allowance used up. After it resets, use Re-run failed jobs on the run" ;;
-            ceiling) say="NOT JUDGED: cost ceiling reached. Raise MAX_USD on main in an earlier release" ;;
+            ceiling) say="NOT JUDGED: cost ceiling reached. Release a higher MAX_USD, then push: a re-run keeps the old one" ;;
             secret) say="NOT JUDGED: token is a repository secret. Delete it there and revoke it: read the run" ;;
             environment) say="NOT JUDGED: environment skills-eval is missing or unreadable: read the run" ;;
             open) say="NOT JUDGED: environment skills-eval is open to more than main. Limit it, re-run all jobs" ;;

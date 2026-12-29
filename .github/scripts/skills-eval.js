@@ -1,6 +1,7 @@
 // skills-eval (#758, ADR-0062; PRD decision 59, layer 4): `claude plugin eval` over the method of this pull request and
 // over the version in force, with the same cases, and red when a case got worse. It calls a model, so the workflow
-// .github/workflows/skills-eval.yml starts it only when the environment that holds the owner's token exists, and never for a fork.
+// .github/workflows/skills-eval.yml starts the evaluation (compare, install, run) only when the environment that holds the owner's
+// token exists, and never for a fork. `locate` runs before that, after every `tests` run of a pull request.
 //
 //   locate                              read the workflow_run event and say which pull request to evaluate, or why none. No token.
 //   compare --head=<sha> --base=<sha> --work=<dir>   stage the pull request's method and that of its merge base with <base> as
@@ -261,7 +262,10 @@ function statusesOf(repo, base, head, repository) {
     .flatMap((sha) => JSON.parse(ask('gh', ['api', 'repos/' + repository + '/commits/' + sha + '/statuses?per_page=100'])));
 }
 
-/** What the workflow reads: outcome is same, success, failure, or empty when the cases must run. @param {Record<string, string>} values */
+/**
+ * What the workflow reads. outcome of compare: same, success or failure, or empty when the cases must run; of run: success,
+ * failure, auth, limit, ceiling or empty; of locate: what that function says.
+ * @param {Record<string, string>} values */
 function output(values) {
   if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, Object.entries(values).map(([k, v]) => k + '=' + v + '\n').join(''));
 }
@@ -311,14 +315,14 @@ export function locate(exec, repository, wr) {
   const sha = String(wr.head_sha);
   if (!/^[0-9a-f]{40}$/.test(sha)) return none;
   const { numbers } = resolveRun(exec, repository, wr);
+  // A run from another repository says nothing about ours, even when a fork's head is one of our commits.
+  if (wr.head_repository?.full_name !== repository) return numbers.length ? none : { ...none, head: sha, outcome: 'fork' };
   // A head that moved has its own `tests` run, so this one says nothing about it.
   const here = numbers.map((n) => JSON.parse(ask(exec, 'gh', ['api', 'repos/' + repository + '/pulls/' + n])))
     .filter((p) => p.state === 'open' && p.head.repo?.full_name === repository && p.head.sha === sha && BASES.includes(p.base.ref));
   // Into main the merge base is the older one, so more of the change is compared.
   const pr = here.find((p) => p.base.ref === RELEASE) ?? here[0];
   if (pr) return { number: String(pr.number), head: sha, base: pr.base.sha, outcome: wr.conclusion === 'success' ? '' : 'pending' };
-  // Only with no pull request of this repository: a fork whose head is one of our commits must not put an error on it.
-  if (!numbers.length && wr.head_repository?.full_name !== repository) return { ...none, head: sha, outcome: 'fork' };
   return none;
 }
 

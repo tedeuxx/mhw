@@ -123,7 +123,7 @@ describe('the workflow', () => {
     /** @type {[string, string, RegExp][]} */
     const words = [['same', 'success', /nothing to compare/], ['success', 'success', /No case is worse/], ['failure', 'failure', /change the text/],
       ['pending', 'pending', /Waits for the tests to pass/], ['fork', 'error', /fork is not evaluated/], ['auth', 'error', /claude setup-token.*environment skills-eval/],
-      ['limit', 'error', /allowance.*Re-run failed jobs/], ['ceiling', 'error', /MAX_USD/], ['secret', 'error', /repository secret/],
+      ['limit', 'error', /allowance.*Re-run failed jobs/], ['ceiling', 'error', /MAX_USD, then push/], ['secret', 'error', /repository secret/],
       ['environment', 'error', /environment skills-eval is missing/], ['open', 'error', /open to more than main/], ['', 'error', /run it again/], ['other', 'error', /run it again/]];
     const said = new Set();
     for (const [outcome, state, say] of words) {
@@ -645,6 +645,14 @@ describe('which pull request the tests run is about', () => {
     }
     // A fork whose head is a commit of ours.
     assert.deepEqual(at(wr({ pull_requests: [], head_repository: { full_name: 'x/r' } }), [forked, pull(7, { head: { sha: OLD, repo: { full_name: 'o/r' } } })], [9, 7]), none);
+  });
+
+  test('a fork\'s run never takes our open pull request at the same commit, however its tests ended', () => {
+    for (const conclusion of ['success', 'failure']) {
+      for (const [pull_requests, atCommit] of /** @type {[object[], number[]][]} */ ([[[], [7]], [[listed(7)], []]])) {
+        assert.deepEqual(at(wr({ conclusion, pull_requests, head_repository: { full_name: 'x/r' } }), [pull(7)], atCommit), none, conclusion);
+      }
+    }
   });
 
   test('a read that fails is no answer', () => {

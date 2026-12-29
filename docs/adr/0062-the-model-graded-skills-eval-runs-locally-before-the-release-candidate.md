@@ -1,6 +1,6 @@
 # ADR-0062: The model-graded skills eval runs locally before the release candidate, and only informs
 
-- **Status:** ~~proposed~~ accepted; amended 2026-12-29: every pull request gets the status, and it says why nothing was judged. (Amended 2026-12-26, CI runs it when a skill or an agent changes, and a worse skill is red. First amended 2026-12-24; [#758](https://github.com/tedeuxx/mhw/issues/758); ratified by the owner on 2026-12-19, [«Roda no cloud»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870230847), with one change: `quality-assurance` runs the eval in a Claude Code cloud session before each release candidate and posts the result on its pull request, still informing only; whether it fits in the cloud VM is to measure, in [#699](https://github.com/tedeuxx/mhw/issues/699)). The rule is the owner's decision D1
+- **Status:** ~~proposed~~ accepted; amended 2026-12-29: an open pull request of this repository gets the status once its tests run completes, and it says why nothing was judged. (Amended 2026-12-26, CI runs it when a skill or an agent changes, and a worse skill is red. First amended 2026-12-24; [#758](https://github.com/tedeuxx/mhw/issues/758); ratified by the owner on 2026-12-19, [«Roda no cloud»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870230847), with one change: `quality-assurance` runs the eval in a Claude Code cloud session before each release candidate and posts the result on its pull request, still informing only; whether it fits in the cloud VM is to measure, in [#699](https://github.com/tedeuxx/mhw/issues/699)). The rule is the owner's decision D1
   ([#531, 2026-11-20](https://github.com/tedeuxx/mhw/issues/531#issuecomment-7050884946)); ~~this record of it
   waits for his ratification.~~
 - **Deciders:** the owner, answering D1 on #531 with *"Local antes do RC"* ("Local, before the release
@@ -239,32 +239,35 @@ model version: both models are named in the script, so decision 61 of the requir
 
 ## Amendment 2026-12-29: the status on every path, its words, and the ceiling (#820)
 
-**Proposed, for the owner's ratification.** It is the first of two slices of
-[#820](https://github.com/tedeuxx/phw/issues/820): what must be on `main` before `evals/method` can be required. **It does not make
-it required**: the rulesets are unchanged.
+The direction is the owner's, made on 2026-12-29 in the project's chat ([record](https://github.com/tedeuxx/phw/issues/820#issuecomment-8202679349)):
+**no case is exempted for its noise**; the unstable case is understood and repaired instead, and the status is not required until it is
+and the noise of all fifteen cases is measured and low. The mechanism below is the builder's: he was not asked about it. This amendment
+takes effect when the owner or the gate merges the pull request that carries it, and acts once it is on `main`. It is the first of three
+slices of [#820](https://github.com/tedeuxx/phw/issues/820): what must be on `main` before `evals/method` can be required. **It does not
+make it required**: the rulesets are unchanged.
 
 **What was measured** ([#820](https://github.com/tedeuxx/phw/issues/820#issuecomment-8202161331)): the version on `main` posted the status on
 20 merged pull requests, and 10 of them called a model. Over 15 comparisons on the named models, 30 scores for each of nine cases,
 `quality-gate-prescribe-not-apply` had a mean of 0.80 and a lowest of 0.44, `quality-gate-private-material` 0.91 and 0.79, `github-no-squash`
 0.98 and 0.89, and the other six were always 1.00. A comparison with no real change would be red **about 1 to 3 times in 100**, not the
-3 in 1,000 above, all of it from `quality-gate-prescribe-not-apply`. A comparison costs **about USD 25** at list price, about USD 12.40 for
-each version.
+3 in 1,000 above, all of it from `quality-gate-prescribe-not-apply`. A comparison of those nine cases cost **about USD 25** at list price, about
+USD 12.40 for each version; one of fifteen cases was not measured.
 
-**No case is exempted for its noise.** Asked what to do with it, the owner chose on 2026-12-29 to understand and repair the unstable case instead of
-changing what blocks ([record](https://github.com/tedeuxx/phw/issues/820#issuecomment-8202679349)). So the status is not required
-until that case is repaired and the noise of all fifteen cases is measured and low.
-
-**Every open pull request of this repository into `rc/next` or `main` gets the status** once its `tests` run completes, however it ended.
-The first job reads the pull request as it is then. A head that moved gets nothing from the old run, and of two pull requests with one head
-the one into `main` is compared. Tests that did not pass leave `pending`. A pull request from a fork gets an `error` and is not evaluated,
-only when no pull request of this repository has that commit. An environment that is missing, or open to more than `main`, or a repository
+**Every open pull request of this repository into `rc/next` or `main` gets the status** once its `tests` run completes, however it ended
+(a retargeted one may have no such run: see *Limits*). The first job reads the pull request as it is then, and of two pull requests with one
+head the one into `main` is compared. A head that had already moved then gets nothing from that run. One that moves later can still get the
+old run's result, or an `error` when that run is stopped, on the old commit, where it does no harm. Tests that did not pass leave `pending`. A pull request from a fork gets an `error` and is not evaluated,
+only when no pull request of this repository has that commit: a
+run from a fork never touches one that does. An environment that is missing, or open to more than `main`, or a repository
 secret of the token's name, is an `error` that says which, and the job that names the environment still does not start. The job that
-posts runs also when the first one failed, and an `error` or a `pending` never replaces what a newer run posted on the same head. Only a
+posts runs also when the first one failed, and an `error` or a `pending` does not replace what a newer run posted on the same head, unless the
+statuses already there cannot be read, and then it is posted. Only a
 success or a failure is final. The concurrency group moved from the workflow to the job that calls the model, by pull request.
 
 **The status says why nothing was judged, in fixed words**, and never prints the error's text: the token was refused or is not set
 (Claude Code 2.1.355 ends with `auth_failed`), the allowance ran out (each run ends on "You've hit your ... limit", with no
-`partialReason`), or the cost ceiling was reached. Both shapes were measured against a local stand-in for the API. After the first two, the
+`partialReason`), or the cost ceiling was reached. The token and allowance endings were measured against a local stand-in for the API;
+the ceiling's ending was not produced against the real Claude Code. After the first two, the
 version in force is not run. Any other reason, an overloaded API among them, which was not measured, reads as "read the run".
 
 **The ceiling is USD 30 for each version**, up from 15: nine cases used about USD 12.40 of it, and `main` has 15.
