@@ -267,6 +267,24 @@ phw wrote and restores the values it replaced.
   rules. Whether a model follows them is not measured. Each method agent's tool list is native
   configuration: *loaded, probed* in Claude Code 2.1.289.
 
+**Since v13.3.0.** All of it is *written and tested*, and most of it is instructions for the agents. At its release, no session had
+loaded it from an account's plugin:
+
+- **A push can ask for a ready Issue.** Where a repository names itself on `loop-mode-repos:` in its `docs/loop-mode.md`, the
+  plugin's hook refuses a `git push` from a session when its commits name no open Issue labelled `ready`. Put `Refs #N` at the
+  start of a line in a commit. When the hook cannot read the checkout or GitHub, it lets the push through and says so. Other
+  repositories see no refusal.
+- **A session proposes the cloud before your machine**, and files work that belongs to another repository as an Issue there,
+  instead of starting it.
+- **A `scrum` sprint runs for a week.** One item that waits no longer stops the drain, an Issue that becomes ready midweek waits for
+  the next sprint, and what does not finish returns to the pool.
+- **A project thread can record on its Issue what it consumed.** Tokens are published in every repository. The estimate at list
+  price and the split by agent are published only where the root `AGENTS.md` has the line `worklog-cost: public`.
+- **A review can stay valid when only the base branch moved** and the pull request's own diff is the same. The tests still
+  run again. Two changes that are each right can still be wrong together, and then only the tests look at the combination.
+- **In `tedeuxx/phw` itself**, a new status, `review/issue`, says whether a pull request has a ready Issue and a build worklog. No
+  ruleset requires it. A read-only command, `node method/scripts/follow-up-report.js`, prints the figures of the follow-up panel.
+
 **Since v13.2.0.** All of it but the lesson is *written and tested* in throwaway homes. At its release, nobody had installed it on a machine:
 
 - **phw has a licence**, the [Apache License 2.0](LICENSE): you may use, change and share it on its terms. Earlier releases have none.
