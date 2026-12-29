@@ -112,7 +112,7 @@ git diff --name-only --no-renames $(git merge-base origin/main origin/rc/next) o
     "hooks": ["src/hooks/", "src/plugin/", "plugins/phw/", "src/commands/install-user.js"],
     "global brief": ["global/AGENTS.md", "overlay/AGENTS.md", "overlay/desktop-instructions.md"],
     "admin installer": ["src/commands/install-admin.js", "src/lib/admin-paths.js"],
-    "merge route": ["method/skills/github/SKILL.md", "method/skills/scm/SKILL.md", "method/skills/post-merge/SKILL.md", "method/skills/versioning/SKILL.md", "method/skills/permission-rules/SKILL.md", "method/skills/repository-settings/SKILL.md", ".github/scripts/release-risk.js", "method/skills/workflow/SKILL.md", "method/skills/escalation/SKILL.md", "method/skills/definition-of-done/SKILL.md", "method/skills/quality-gate/SKILL.md", "method/skills/copy-review/SKILL.md", "method/agents/quality-assurance.md", "src/lib/merge-authority.js", "src/commands/release-bump.js", ".github/workflows/review-status.yml", ".github/workflows/pr-edited.yml", ".github/scripts/review-status.js", "method/scripts/hold-2.mjs", ".github/workflows/semver-label.yml", ".github/workflows/version-main.yml", "workspace/README.md"]
+    "merge route": ["method/skills/github/SKILL.md", "method/skills/scm/SKILL.md", "method/skills/post-merge/SKILL.md", "method/skills/versioning/SKILL.md", "method/skills/permission-rules/SKILL.md", "method/skills/repository-settings/SKILL.md", ".github/scripts/release-risk.js", "method/skills/workflow/SKILL.md", "method/skills/escalation/SKILL.md", "method/skills/definition-of-done/SKILL.md", "method/skills/quality-gate/SKILL.md", "method/skills/copy-review/SKILL.md", "method/agents/quality-assurance.md", "src/lib/merge-authority.js", "src/commands/release-bump.js", ".github/workflows/review-status.yml", ".github/workflows/pr-edited.yml", ".github/scripts/review-status.js", "method/scripts/hold-2.mjs", "method/scripts/effectiveness-report.js", ".github/workflows/semver-label.yml", ".github/workflows/version-main.yml", "workspace/README.md"]
   },
   "load-closure-of": ["src/hooks/", "src/render/allow-list.js", "src/render/gh-api.js", "src/render/settings-merge.js", "src/render/floor-report.js"]
 }
@@ -482,7 +482,7 @@ comment whole.
 
 | status | it is success when |
 |---|---|
-| `delivery-ci` | every job `tests` owes this base branch passed on this head; a skip passes only where the check accepts it there |
+| `delivery-ci` | every job `tests` owes this base passed on this head; a skip passes only where accepted there |
 | `scan` | the outbound scan ran (its findings never block) |
 | `semver-label` | exactly one `semver:major\|minor\|patch` label |
 | `SonarCloud Code Analysis` | the quality gate passed |
@@ -492,12 +492,12 @@ comment whole.
 
 `review/issue` is success on a slice whose referenced Issue is open, `ready` and has a `build` worklog event naming it.
 
-**Where no ruleset is applied, nothing requires a status: your own reading is the whole check.**
+**Where no ruleset is applied, nothing requires a status: your reading is the whole check.**
 Anyone with write access can post a status.
 
-**When a review status is missing despite its comments**, re-run the head's newest `review-status` run
-(`gh run list --workflow review-status.yml --repo OWNER/REPO`, then `gh run rerun ID --repo OWNER/REPO`). Where the
-repository carries it, `node .github/scripts/review-status.js --pr N --dry-run` prints them and posts nothing.
+**If a review status is missing despite its comments**, re-run the head's newest `review-status` run
+(`gh run list --workflow review-status.yml --repo OWNER/REPO`, then `gh run rerun ID --repo OWNER/REPO`). Where it
+exists, `node .github/scripts/review-status.js --pr N --dry-run` prints them, posting nothing.
 
 #### Before the merge: every condition
 

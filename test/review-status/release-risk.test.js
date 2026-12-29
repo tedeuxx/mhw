@@ -188,10 +188,13 @@ test('the pieces: specifiers, the rule parser and classify never throw', () => {
 
 test('each file that posts the review statuses is high risk through the merge route list (#744)', () => {
   const read = (/** @type {string} */ rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replaceAll('\r\n', '\n');
-  // Both workflows, the script the first one runs, and the module that script takes hold 2 from.
+  // Both workflows, the script the first one runs, the module that script takes hold 2 from, and the one whose readers
+  // decide review/issue (#852).
   assert.match(read('.github/workflows/review-status.yml'), /run: node \.github\/scripts\/review-status\.js$/m);
   assert.match(read('.github/scripts/review-status.js'), /from '\.\.\/\.\.\/method\/scripts\/hold-2\.mjs'/);
-  const files = ['.github/workflows/review-status.yml', '.github/workflows/pr-edited.yml', '.github/scripts/review-status.js', 'method/scripts/hold-2.mjs'];
+  assert.match(read('.github/scripts/review-status.js'), /from '\.\.\/\.\.\/method\/scripts\/effectiveness-report\.js'/);
+  const files = ['.github/workflows/review-status.yml', '.github/workflows/pr-edited.yml', '.github/scripts/review-status.js', 'method/scripts/hold-2.mjs',
+    'method/scripts/effectiveness-report.js'];
   const list = parseRule(read(RULE_FILE)).paths['merge route'];
   for (const f of files) {
     assert.ok(fs.existsSync(path.join(ROOT, f)), f);

@@ -50,8 +50,7 @@ session files it.
 | `loop` | how the work is done | `harness-engineer`, alone. `tech-lead` never co-signs, with no exception | the owner decides; the main session applies the label |
 
 **No `ready`, no work.** `definition-of-ready` says what the label asserts. What the leads cannot settle goes to the owner; it never goes to
-the builder as two demands. A slice also needs its builder's
-`build` worklog event (`worklog`).
+the builder as two demands. A slice also needs its builder's `build` worklog event (`worklog`).
 
 **A change to the loop goes to `harness-engineer` before it is built, and how work is decided is the owner's.** For each rule that it adds,
 answer: which types, which states, who acts, and **what a reader can look at to see that it was applied**. A rule with no such answer is
