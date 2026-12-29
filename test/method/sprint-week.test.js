@@ -31,24 +31,37 @@ const createCall = () => {
 };
 
 test("planning's milestone call carries a due date, seven days ahead, and reads it back", () => {
-  assert.match(createCall(), / -f due_on=<date>T00:00:00Z$/);
+  assert.match(createCall(), / -f due_on=<date>T12:00:00Z$/);
   has(part('sprint-planning', '4a · create the milestone, in each repository that has admitted items'), [
     '**In `scrum`, pass the due date: seven days after the planning day (UTC)**, unless the owner names another, and the same in every repository of the sprint.',
     'Read the milestone back: its `due_on` must show that date', 'In `kanban`, set none.']);
   has(part('sprint-planning', '3b · activate'), ['in `scrum`, the due date']);
   has(part('github-milestones', 'Create, read and close'), ['**`due_on` is for `scrum`.** In `kanban`, leave it out.', '(.due_on // "-")']);
   has(part('github-milestones', 'The due date'), ['**The milestone read back after its creation must show it**',
-    "--jq '.due_on // \"-\"'", "**It has come when today's UTC date is that day or a later one.**", '**Nothing fires on the date**']);
+    "--jq '.due_on // \"-\"'", "**It has come when today's UTC date is that day or a later one.**", '**Nothing fires on the date**',
+    '**When the read-back shows another day, set the date again and read it back**', '-X PATCH -f due_on=<date>T12:00:00Z']);
 });
 
-test('the permission rules phw renders allow that call, and deny nothing in it', () => {
+// On creation, GitHub stored the day before for midnight UTC (#859).
+test("every method skill's call that sets due_on passes noon UTC, never midnight", () => {
+  const dir = path.join(ROOT, 'method', 'skills');
+  const files = fs.readdirSync(dir, { withFileTypes: true, recursive: true }).filter((e) => e.isFile()).map((e) => path.join(e.parentPath, e.name));
+  const set = files.flatMap((f) => [...fs.readFileSync(f, 'utf8').matchAll(/\bdue_on=([^\s`'"]+)/g)].map((m) => path.relative(dir, f) + ' ' + m[1]));
+  assert.deepEqual(set, Array(2).fill(path.join('github-milestones', 'SKILL.md') + ' <date>T12:00:00Z'));
+});
+
+test('the permission rules phw renders allow both calls, and deny nothing in them', () => {
   const { spec, errors } = parseSpec(read('global/gh-api.conf'));
   assert.deepEqual(errors, []);
   const allow = rules({ ...spec, repos: ['acme/site'] }).claudeAllow;
   const deny = /** @type {string[]} */ (Object.values(JSON.parse(read('global/permissions.json')).deny).flat());
   assert.ok(deny.length > 20, String(deny.length));
-  const call = createCall().replace('<owner>/<repo>', 'acme/site').replace('<title>', 'sprint-05').replace('<path>', '/tmp/body.md').replace('<date>', '2027-01-04');
-  assert.equal(claudeDecision({ allow, deny }, call), 'allow', call);
+  const again = skill('github-milestones').split('\n').filter((l) => l.startsWith('gh api ') && l.includes(' -X PATCH -f due_on='));
+  assert.equal(again.length, 1, 'one call sets the date again');
+  for (const line of [createCall(), ...again]) {
+    const call = line.replace('<owner>/<repo>', 'acme/site').replace('<title>', 'sprint-05').replace('<path>', '/tmp/body.md').replace('<number>', '5').replace('<date>', '2027-01-04');
+    assert.equal(claudeDecision({ allow, deny }, call), 'allow', call);
+  }
   // The control: the same matcher still refuses what the list refuses, on the same endpoint.
   assert.equal(claudeDecision({ allow, deny }, 'gh api repos/acme/site/milestones/5 -X DELETE'), 'deny');
 });

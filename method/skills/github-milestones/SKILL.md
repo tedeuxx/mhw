@@ -32,7 +32,7 @@ select by number.
 
 ```
 gh api repos/<owner>/<repo>/milestones -X GET -f state=all -f per_page=100 -f page=<page> --jq '"\(length) on this page", (.[] | [.number, .state, .open_issues, (.due_on // "-"), .title] | @tsv)'
-gh api repos/<owner>/<repo>/milestones -X POST -f title=<title> -F description=@<path> -f due_on=<date>T00:00:00Z
+gh api repos/<owner>/<repo>/milestones -X POST -f title=<title> -F description=@<path> -f due_on=<date>T12:00:00Z
 gh api repos/<owner>/<repo>/milestones/<number>
 gh api repos/<owner>/<repo>/milestones/<number> -X PATCH -f state=closed
 gh api repos/<owner>/<repo>/issues/<n> -X PATCH -F milestone=<number>
@@ -41,7 +41,7 @@ gh api repos/<owner>/<repo>/issues/<n> -X PATCH -F milestone=<number>
 - **List before you create.** Read page 1, 2 and so on until a page says fewer than 100. If the title is there, open or closed, do not create a second one: stop and say so.
 - **Write the description to a scratchpad file and pass its path.** As a shell argument, the shell would run what an Issue title carries.
 - **If the new milestone is not printed, it does not exist.** Stop before you place an Issue in it.
-- **`due_on` is for `scrum`.** In `kanban`, leave it out.
+- **`due_on` is for `scrum`.** In `kanban`, leave it out. It is noon UTC because, on creation, midnight UTC stored the day before.
 - **Read a milestone before you close it**, and close it only when it reads `open`, after the closing rites.
 - `-F milestone=null` takes an Issue out.
 - **Who may do it:** creating a sprint and placing Issues in it follow the owner's confirmation at planning, or his naming of an Issue
@@ -58,6 +58,12 @@ gh api repos/<owner>/<repo>/milestones/<number> --jq '.due_on // "-"'
 Its first ten characters are the date. **It has come when today's UTC date is that day or a later one.** A milestone that shows `-` has no date:
 it ends only when no item in it can be worked. **Nothing fires on the date**: a session reads it. What happens then is in
 `sprint-coordination`, *The end of the sprint*.
+
+**When the read-back shows another day, set the date again and read it back**:
+
+```
+gh api repos/<owner>/<repo>/milestones/<number> -X PATCH -f due_on=<date>T12:00:00Z
+```
 
 ## Update a description
 
