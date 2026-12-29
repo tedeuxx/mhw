@@ -250,6 +250,10 @@ it required**: the rulesets are unchanged.
 3 in 1,000 above, all of it from `quality-gate-prescribe-not-apply`. A comparison costs **about USD 25** at list price, about USD 12.40 for
 each version.
 
+**No case is exempted for its noise.** Asked what to do with it, the owner chose on 2026-12-29 to understand and repair the unstable case instead of
+changing what blocks ([record](https://github.com/tedeuxx/phw/issues/820#issuecomment-8202679349)). So the status is not required
+until that case is repaired and the noise of all fifteen cases is measured and low.
+
 **Every open pull request of this repository into `rc/next` or `main` gets the status** once its `tests` run completes, however it ended.
 The first job reads the pull request as it is then. A head that moved gets nothing from the old run, and of two pull requests with one head
 the one into `main` is compared. Tests that did not pass leave `pending`. A pull request from a fork gets an `error` and is not evaluated,
