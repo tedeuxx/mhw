@@ -261,6 +261,7 @@ const doc = (scores) => ({ partial: false, costUsd: 1.5, cases: Object.entries(s
 describe('the comparison', () => {
   test('the sample and the limit are the ones of ADR-0062: six runs, and a loss of more than a third', () => {
     assert.deepEqual([RUNS, DROP], [6, 1 / 3]);
+    assert.equal(MAX_USD, 30);
   });
 
   test('worse is a loss of more than the limit; less is printed and passes', () => {
