@@ -60,10 +60,16 @@ In the plugin only, after the credential check passed, `src/plugin/ready-check.j
 - Bad: the declaration is read from the branch pushed, so the branch can edit itself out.
 - Bad: a branch that names another Issue that happens to be ready passes. Whether it is the right Issue stays with the gate.
 - Bad: with no Node.js that can run the checks, nothing is checked.
-- Not measured: that a claude.ai project thread shows the line or the refusal. The read of GitHub from inside the hook there
-  was not run before this record.
+- Measured on 2026-12-29 ([#853](https://github.com/tedeuxx/phw/issues/853)): Claude Code 2.1.358, run with `-p --plugin-dir`
+  over this branch's built plugin at `97a076e9`, on a project thread's machine, with a scripted local stand-in for the model's
+  API that only calls Bash, and the real hook, git, `gh` and GitHub. A push that named an Issue without `ready` was refused and
+  no branch was created; a push that named #853 passed in silence; a push from a folder that is not a repository put the line
+  in the next request to the model.
+- Not measured: the plugin installed in an account and loaded by claude.ai in a thread, which needs a release, and what the
+  app shows a person for `systemMessage`.
 
 ## Links
 
 - [#853](https://github.com/tedeuxx/phw/issues/853), with the acceptance criteria and the evidence of a real push.
-- [Hooks](https://code.claude.com/docs/en/hooks): the JSON output of `PreToolUse` (documented, not measured).
+- [Hooks](https://code.claude.com/docs/en/hooks): the JSON output of `PreToolUse` (documented; how far it was
+  measured is under *Consequences*).
