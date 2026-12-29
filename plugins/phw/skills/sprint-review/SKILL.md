@@ -1,7 +1,7 @@
 ---
 # managed-by: personal-multi-harness-workstation-configuration; source: method/skills/sprint-review/SKILL.md; plugin phw; do not edit, re-run the installer
 name: "sprint-review"
-description: "Sweep every route of the running product when an iteration closes, and report what a reader would meet. Use when the drain is exhausted, or when the owner asks, by iteration title, named in the request. It advises and gates nothing."
+description: "Sweep every route of the running product when an iteration closes, and report what a reader would meet. Use when the sprint ends, or when the owner asks, by iteration title, named in the request. It advises and gates nothing."
 user-invocable: false
 metadata:
   purpose: "give the closing of an iteration a look at the running product, because every gate in this loop reads a diff and none of them can see a page that renders wrong"
@@ -9,8 +9,9 @@ metadata:
 
 The phw plugin loaded this skill: dispatch an agent that it names as `phw:<name>`.
 
-Run the sprint review for the iteration the owner names, or for the active one. `github-milestones` says how the active one is found:
-read it, never type a milestone's name from memory.
+Run the sprint review for the iteration the owner names. Without one, use the open milestone whose sprint ended and has no line of this rite
+under `## Rites ran` (`sprint-coordination`, *The end of the sprint*), or else the active one, found as `github-milestones` says. Read it, never
+type a milestone's name from memory.
 
 > `/sprint-review` does nothing. The owner asks in his own words, or `autonomy` reaches this rite.
 
@@ -25,7 +26,7 @@ badly on a phone.
 
 ## The trigger, and where it sits among the three rites
 
-It runs when the drain has finished the items it started with, or when the owner asks. It is the first of the three:
+It runs when the sprint ends, or when the owner asks. It is the first of the three:
 `sprint-review`, then `sprint-retrospective`, which reads this report, then `sprint-planning`. Nothing fires it and nothing
 notices that it was skipped.
 

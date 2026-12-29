@@ -2,6 +2,7 @@
 
 - **Status:** ~~proposed~~ accepted (2026-11-20; the owner's ratification, «Ratificar», recorded on
   [Issue #522](https://github.com/tedeuxx/mhw/issues/522#issuecomment-7050932440))
+  The 2026-12-28 amendment is proposed.
 - **Date:** 2026-11-20
 - **Deciders:** the owner (the request for the command, and the switch to `scrum`); written by the
   implementing agent from the `agents-lead` intake on the Issue
@@ -131,6 +132,12 @@ record.
 - `scrum` adds rites and a planning activation per sprint to this repository.
 - The first run cannot use the installed command, which installs only after the release candidate and a
   fresh session; it runs from the branch source, and that run is the probe.
+
+## Amendment 2026-12-28 (#859): the sprint has a date
+
+The 2026-12-28 amendment is proposed. The `scrum` sprint of decision 2 gets a due date, seven days after its planning by
+default, and ends on it or when no item in it can be worked, whichever comes first
+([ADR-0087](0087-a-scrum-sprint-runs-week-by-week.md)).
 
 ## Links
 

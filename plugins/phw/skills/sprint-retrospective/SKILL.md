@@ -1,7 +1,7 @@
 ---
 # managed-by: personal-multi-harness-workstation-configuration; source: method/skills/sprint-retrospective/SKILL.md; plugin phw; do not edit, re-run the installer
 name: "sprint-retrospective"
-description: "Run the iteration retrospective as a rite — consult each persona that ran, one at a time and in isolation, on what should change in how we work, each reasoning from its own artifacts rather than from memory. Use when the drain reports its entry snapshot exhausted, or when the owner asks for it against an iteration that was worked by hand. Produces a proposal he rules on at planning, never an Issue and never a change. It takes an optional iteration title, named in the request; without one it uses the active iteration."
+description: "Run the iteration retrospective as a rite — consult each persona that ran, one at a time and in isolation, on what should change in how we work, each reasoning from its own artifacts rather than from memory. Use when the sprint ends, or when the owner asks for it against an iteration that was worked by hand. Produces a proposal he rules on at planning, never an Issue and never a change. It takes an optional iteration title, named in the request; without one it uses the sprint that ended and still owes its rites, or else the active iteration."
 user-invocable: false
 metadata:
   purpose: "give the closing of an iteration an object, so improvement stops being invented by the one role that saw the whole iteration and is therefore the least able to see its own bias in the list it produces"
@@ -12,7 +12,8 @@ The phw plugin loaded this skill: dispatch an agent that it names as `phw:<name>
 > **The owner does not type this skill's name**: `/sprint-retrospective` does nothing. He asks for the rite in his own words, or `/autonomy`
 > reaches it, or the model loads it. The steps are the same on every route.
 
-Run the retrospective for the iteration the owner named in his request. Without one, use the active iteration: list the milestones, and
+Run the retrospective for the iteration the owner named in his request. Without one, use the open milestone whose sprint ended and has no line
+of this rite under `## Rites ran` (`sprint-coordination`, *The end of the sprint*), or else the active iteration: list the milestones, and
 never type a name from memory.
 
 **It is a consultation, not a report.** Each agent that worked in the iteration is dispatched once, alone, with the artifacts it produced
@@ -21,8 +22,7 @@ whole iteration, so it is the one least able to see its own bias, and it writes 
 
 ## The trigger
 
-- **`/autonomy on` has worked through its entry snapshot.** That is the end of the sprint, not an empty iteration: an item the owner has
-  not decided `ready` never leaves by being worked.
+- **The sprint ended** (`sprint-coordination`, *The end of the sprint*): use the title noted there, because its open items have left it.
 - **The owner asks for it**, for an iteration worked by hand.
 
 **The scope is the iteration as it stands at that moment. The output is a proposal.** The milestone is closed after all the closing rites, as
@@ -53,7 +53,8 @@ Elsewhere there is no `/funnel-review` to run: skip it, say so in the report, an
 **`harness-engineer` writes `docs/retrospective/<iteration>/00-scope.md` before any consultation.** It holds the output of queries only, each
 with the command that produced it:
 
-- the iteration in every repository that `loop-mode-repos:` names, and what is still **open** in it;
+- the iteration in every repository that `loop-mode-repos:` names, what is still **open** in it, and what its
+  description lists as returned to the pool;
 - how many `loop` items carry **no milestone**: the backlog that waits for planning;
 - the consult set from step 2, with who was added or taken out, and why;
 - the review cost of each merged pull request, from step 2;
