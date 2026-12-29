@@ -102,7 +102,7 @@ test suite fail while the block is stale.
 
 ### `/autonomy`
 
-**What it is for:** put both directions of the autonomy decision, and a read-only status of the active sprint, behind one canonical command whose first token names the mode, so the mode cannot be entered by accident and an unresolved token fails loudly instead of guessing.
+**What it is for:** turn autonomy on or off, or read the sprint status, through one command whose first word names the mode, so no mode is entered by accident or guessed.
 
 **Example:** `/autonomy on`
 

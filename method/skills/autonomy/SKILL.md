@@ -2,7 +2,7 @@
 name: "autonomy"
 description: "Hand the wheel to the loop, take it back, or read where the sprint stands: `on` drains the ready pool the loop mode selects without asking on in-pattern work, `off` finishes what is in flight and posts a closing summary, `status` reads the active iteration's items and points. Use when the owner says to work the backlog or keep going, when in-pattern work keeps stalling for permission, when he wants the wheel back, or asks for the sprint status. Not for capturing a new request (see new-issue), nor for what is left (see what-else)."
 user-invocable: true
-purpose: "put both directions of the autonomy decision, and a read-only status of the active sprint, behind one canonical command whose first token names the mode, so the mode cannot be entered by accident and an unresolved token fails loudly instead of guessing"
+purpose: "turn autonomy on or off, or read the sprint status, through one command whose first word names the mode, so no mode is entered by accident or guessed"
 example: "/autonomy on"
 argument-hint: "on [repo] | off [repo] | status [repo] | (no argument prints help and does nothing)"
 ---
@@ -62,7 +62,7 @@ repository has no such labels, say so and stop.
 intake; do not build it.
 
 **In `scrum`, read the due date at entry and before each slice** (`github-milestones`, *The due date*): once it has come, start
-nothing new (`sprint-coordination`, *The end of the sprint*).
+nothing new.
 
 **3. Take the snapshot.** Run the pool query **once, at entry**, after the preflight passes, and hold the Issue **numbers**, not a count, in this
 session. The drain works that set. A second `/autonomy on` takes a fresh one.
@@ -97,12 +97,12 @@ one item at a time, never a list, as `escalation`, *How to ask the owner*, says,
 | a decision pending on the owner | the `blocked` label |
 | an outstanding `APPROVE-PENDING-HUMAN` at the current head | the verdict comments, as `workflow`'s end-of-turn check 6 reads them |
 
-**In `scrum` only the last row stops the drain, on any item of the sprint, whatever its labels**: it does not enter; mid-drain, it starts
-nothing new and finishes the rest. Put it to him so, and go on once he answers. Else the agents first
-estimate each `ready` item with no `sp:` label (`planning-poker`), and **each item that another row names is skipped and named to him, and the rest goes on**.
+**In `scrum` only the last row stops the drain, on any sprint item, whatever its labels**: it does not enter; mid-drain, it starts
+nothing new and finishes the rest. Put it to him so; go on once he answers. Else the agents first
+estimate each unestimated `ready` item (`planning-poker`), and **each item that another row names is skipped and named to him, and the rest goes on**.
 
-- **Only that stop is a mid-drain check.** An item being worked that turns out to need the owner escalates immediately, through
-  `scrum-master` (the `escalation` skill, *The route*); the item is parked and the others continue, but for that stop.
+- **Only that stop is a mid-drain check.** An item that turns out to need the owner escalates immediately, through `scrum-master` (the
+  `escalation` skill, *The route*); it is parked and the others continue, but for that stop.
 
 ## Decisions first, then work
 
@@ -163,7 +163,7 @@ asked. Only a deny holds.
 
 ## Between dispatch and verdict
 
-While a reviewer runs, unless *Preflight* stopped the drain, **begin the next slice: any eligible Issue that is not the same Issue and not the pull request in
+While a reviewer runs, unless *Preflight* stopped, **begin the next slice: any eligible Issue that is not the same Issue and not the pull request in
 review**, whatever files it shares. Do not end a turn with the next action only named: do it. If there is nothing to start, say *"Waiting on X, no other eligible Issue in
 the queue"*.
 
@@ -198,7 +198,7 @@ Take hygiene only when it blocks a product slice, or in one bounded batch.
 
 **In `scrum`, an exhausted snapshot does not end the sprint**: while an item of it can be worked, in any repository of the record, take a
 fresh snapshot. **When none can, or on its date, end the sprint and run the closing rites** (`sprint-coordination`, *The end
-of the sprint*): `/sprint-review <iteration>`, `/sprint-retrospective <iteration>`, then `/sprint-planning <iteration>`, whose composition
+of the sprint*): `/sprint-review`, `/sprint-retrospective`, then `/sprint-planning`, whose composition
 the owner confirms. They run against the whole iteration. In `kanban`, report that the snapshot is exhausted and stop: **never key a rite on
 an empty pool**.
 
@@ -294,17 +294,18 @@ reads | map(if .ok then . else fail("the read failed: \(.src)") end) as $s
 
 **What each figure means:**
 
-- **One state for each item, the first match wins**: closed, by reason; `blocked`, by label; `in review`, when an open pull request, no
-  draft, names it by its branch or by `Refs`, `Closes`, `Fixes` or `Resolves #<n>`; `in build`, when a draft or a branch does; else `not started`.
-- **Committed** is the current `sp:N` total, closed items included; **Delivered**, the `merged` share. An item without exactly one `sp:N`
-  counts 0 and is named.
+- **One state for each item, the first match wins**: closed, by its reason; `blocked`, by its label; `in review`, when an open pull request that is not a
+  draft names it, by its branch or by `Refs`, `Closes`, `Fixes` or `Resolves #<n>`; `in build`, when a draft or a branch does; else `not started`.
+- **Committed** is the current total of the `sp:N` labels, closed items included. **Delivered** is the `merged` share. An item
+  without exactly one `sp:N` counts 0 and is named.
 - **A failed or incomplete read, or an unknown loop mode, exits non-zero and prints nothing.**
 
 **What it cannot tell:**
 
-- `merged` means closed as completed, not a merge: until `post-merge` closes a slice's Issue it reads `in build` or `not started`. The release
-  candidate's merge closes none, unless a commit message carries a closing keyword.
-- `in build` sees only `origin` and this checkout's worktrees; a branch left after its merge still counts.
+- `merged` means closed as completed, not a merge. A slice's Issue is closed by `post-merge`, *Close the Issues*. Where that was skipped, it reads `in build`
+  or `not started` until someone closes the Issue by hand. The release candidate's merge does not close it: its body carries no closing keyword, and commits
+  use `Refs #N` by convention (a stray closing keyword in a commit message would still close its Issue then).
+- `in build` sees only `origin` and this checkout's worktrees, and a branch left after its merge still counts.
 - `in review` does not read the verdict: a pull request sent back still counts.
 - A branch names an Issue only by `<n>` as a whole path segment, before `-` or the end. A bare `#<n>` in a body does not.
 - It reads one repository.

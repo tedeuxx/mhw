@@ -84,7 +84,7 @@ test('a scrum drain skips what is blocked, not ready or unestimated, and the kan
   const s = part('autonomy', 'Preflight: outstanding owner work blocks entry');
   has(s, ['**In `kanban`, before the drain begins, the work of the active iteration that waits on the owner must be zero.** If any exists, **the drain does not enter**',
     '| no estimate, in both modes |', '| a decision pending on the owner | the `blocked` label |',
-    'Else the agents first estimate each `ready` item with no `sp:` label (`planning-poker`)',
+    'Else the agents first estimate each unestimated `ready` item (`planning-poker`)',
     '**each item that another row names is skipped and named to him, and the rest goes on**']);
 });
 
@@ -92,10 +92,10 @@ test('a verdict that waits for the owner stops a scrum drain and keeps the sprin
   const preflight = part('autonomy', 'Preflight: outstanding owner work blocks entry');
   // The row the rule points at is the last one of the table.
   assert.match(preflight, /\| an outstanding `APPROVE-PENDING-HUMAN` at the current head \|[^|]*\| \*\*In `scrum` only the last row stops the drain/);
-  has(preflight, ['**In `scrum` only the last row stops the drain, on any item of the sprint, whatever its labels**: it does not enter; mid-drain, it starts nothing new and finishes the rest.',
-    'Put it to him so, and go on once he answers.', '**Only that stop is a mid-drain check.**', 'the item is parked and the others continue, but for that stop.']);
+  has(preflight, ['**In `scrum` only the last row stops the drain, on any sprint item, whatever its labels**: it does not enter; mid-drain, it starts nothing new and finishes the rest.',
+    'Put it to him so; go on once he answers.', '**Only that stop is a mid-drain check.**', 'it is parked and the others continue, but for that stop.']);
   has(part('autonomy', 'When a slice hits an owner decision it did not expect'), ['**Do not stop** (but see *Preflight*).']);
-  has(part('autonomy', 'Between dispatch and verdict'), ['unless *Preflight* stopped the drain, **begin the next slice']);
+  has(part('autonomy', 'Between dispatch and verdict'), ['unless *Preflight* stopped, **begin the next slice']);
   has(part('sprint-coordination', 'The end of the sprint'), ['**One whose pull request holds a verdict for the owner is not such an item**, whatever its labels: the sprint waits for him, until its date.',
     'it stays open and held, and its item leaves with the others.']);
   has(part('workflow', 'The loop-mode contract'), ['a verdict that waits for the owner does, until the date']);
