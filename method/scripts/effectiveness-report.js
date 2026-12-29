@@ -40,6 +40,8 @@
 //                          records that carry it. From the worklog skill's events (<!-- worklog-event:v1 --> and a json fence) on the
 //                          Issues a PR references, from trusted authors, summed; coverage is complete, partial
 //                          or none, never a silent 0.
+// .github/scripts/review-status.js imports its readers (references, comments, worklog events) for review/issue.
+//
 // Which Issues a PR references: the github skill's anchored selector (Refs, closes, fixes or
 // resolves #N at a line start, leading backtick, * or _ allowed). An Issue linked to a PR by hand on the forge is
 // not seen.

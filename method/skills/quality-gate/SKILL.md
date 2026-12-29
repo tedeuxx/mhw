@@ -40,7 +40,7 @@ The criteria are in `definition-of-done`. This skill says how to establish each 
 **A green pipeline is not a met Definition of Done.** For each criterion of `definition-of-done`, by name:
 
 - **Scope, traceability, decision recorded, history**: read the diff, the Issue, the pull request body and
-  the commits. No check proves these.
+  the commits. No check proves it all.
 - **Tests**: CI proves that the suite is green, and the coverage where the repository measures it. Nothing
   proves that a regression was added for this feature: look for it.
 - **Gates**: CI proves lint, typecheck, build and the scans. Only pasted output shows the local validation.
@@ -283,7 +283,7 @@ configuration, a path filter that matched nothing, and ordering or concurrency.
 
 **"Flaky" is a symptom, not a diagnosis**: an intermittent test has a hidden input, and retrying hides it.
 **"Not determined" is an acceptable answer**, with the strongest hypothesis, its confidence and the
-evidence that would settle it.  The cause goes in the verdict with
+evidence that would settle it. The cause goes in the verdict with
 the regression test the fix must bring; you do not fix it.
 
 ### The verdict

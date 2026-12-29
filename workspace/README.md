@@ -140,6 +140,15 @@ pending; a pause for questions publishes nothing.
    owner-check: none
    ```
 
+   **`review/issue`** (#852, ADR-0086) is posted by the same script, on a pull request into `rc/next`
+   only. It is success when one Issue the pull request references (the selector of the `github` skill) is an
+   open Issue of this repository, carries `ready`, and holds a trusted `worklog-event:v1` for that Issue,
+   stage `build`, of type `checkpoint`, `handoff` or `outcome`, whose `evidence` has the pull request's whole
+   URL. `usage` is never read, and an Issue that cannot be read is `pending`. So whoever builds posts that
+   checkpoint once the pull request is open. A label added or removed, a close, a reopen and a comment on the
+   Issue post this status again on the open pull requests that reference it. It proves that someone with write
+   access labelled the Issue and posted such an event, not who did the work or that the event is true.
+
    When the diff from the merge base touches a harness path, `harness-engineer` must also open a
    comment with these three lines. Which paths are harness paths is the gate's hold 2 class for the
    repository (#719; hold 2 in `method/skills/github/SKILL.md`). A **method repository** carries
@@ -207,7 +216,7 @@ pending; a pause for questions publishes nothing.
    time, so a moved head has no status until the next run: head-scoped by construction. A retarget keeps
    the head, so its old status stands until the `pr-edited` run completes and the route is judged
    against the new base. Consequence:
-   both events act only once the workflow is on `main`, so a push refreshes the statuses only after
+   comment and Issue events act only once the workflow is on `main`, so a push refreshes the statuses only after
    the release that carries this trigger. Until then, after a verdict
    is posted, re-run the newest `review-status` run for the head (`gh run rerun ID`), or run the
    evaluator's dry run from a checkout, which prints the same decisions and posts nothing:

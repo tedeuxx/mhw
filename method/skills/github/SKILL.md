@@ -478,20 +478,22 @@ comment whole.
 
 | status | it is success when |
 |---|---|
-| `delivery-ci` | every job the `tests` workflow owes this pull request's base branch passed on this head; a skipped job passes only where the check accepts that skip for that base |
+| `delivery-ci` | every job `tests` owes this base branch passed on this head; a skip passes only where the check accepts it there |
 | `scan` | the outbound scan ran (its findings never block) |
-| `semver-label` | the pull request carries exactly one `semver:major\|minor\|patch` label |
+| `semver-label` | exactly one `semver:major\|minor\|patch` label |
 | `SonarCloud Code Analysis` | the quality gate passed |
-| `review/route` | a slice comes from its own branch into `rc/next`; `main` accepts only `rc/next`; same repository only |
-| `review/quality-assurance` | the newest trusted gate verdict, in its strict four-line header, names this head or carries to it, and says `APPROVE-AND-MERGE` |
-| `review/harness-engineer` | (`rc/next` only) no harness path changed, or the newest lens marker is `the lens is CLOSED` at this head or carries forward to it |
+| `review/route` | a slice has its own branch into `rc/next`; `main` takes only `rc/next`; same repository only |
+| `review/quality-assurance` | the newest trusted gate verdict, in its four-line header, names this head or carries to it, and says `APPROVE-AND-MERGE` |
+| `review/harness-engineer` | (`rc/next` only) no harness path changed, or the newest lens marker is `the lens is CLOSED` at this head or carries to it |
+
+`review/issue` is success on a slice whose referenced Issue is open, `ready` and has a `build` worklog event naming it.
 
 **Where no ruleset is applied, nothing requires a status: your own reading is the whole check.**
 Anyone with write access can post a status.
 
-**When a review status is missing although the comment is there**, run the newest `review-status` run for the head again
+**When a review status is missing despite its comments**, re-run the head's newest `review-status` run
 (`gh run list --workflow review-status.yml --repo OWNER/REPO`, then `gh run rerun ID --repo OWNER/REPO`). Where the
-repository carries it, `node .github/scripts/review-status.js --pr N --dry-run` prints the same and posts nothing.
+repository carries it, `node .github/scripts/review-status.js --pr N --dry-run` prints them and posts nothing.
 
 #### Before the merge: every condition
 

@@ -1,0 +1,63 @@
+# ADR-0086: A commit status says whether a slice has a ready Issue and a build worklog
+
+- **Status:** proposed (the owner chose what to lock on a decision card, recorded on
+  [#852](https://github.com/tedeuxx/phw/issues/852); the record is not ratified). In force once a release carries it to `main`.
+- **Deciders:** the owner; written by Claude
+- **Date:** 2026-12-28
+- **Amends:** [ADR-0045](0045-delivery-route-on-github-rulesets-and-a-skill.md), on which statuses the review workflow posts
+  and which events start it
+
+## Context and problem
+
+On the 26 slice pull requests merged from project threads on 2026-12-26 and 27, the gate's approval at the head, which a
+ruleset requires, held on all 26. The referenced Issue was `ready` at the merge on 5, and a `build` worklog event named the
+pull request on none ([#852](https://github.com/tedeuxx/phw/issues/852)). Those two rules were instructions only.
+
+The owner chose to lock what GitHub can prove: a pull request with no ready Issue or no worklog does not enter. Cost and the
+agent used are read from the session's log and shown, without blocking.
+
+## Decision drivers
+
+- Fail early: the pull request shows what is missing while it can still be repaired.
+- Only what the forge can read counts. A cloud thread cannot read its own usage.
+- A new status must never cost the review statuses.
+
+## Considered options
+
+1. **A fourth status from the review workflow (chosen).** `review/issue`, from `main`'s copy of
+   `.github/scripts/review-status.js`, on pull requests into `rc/next`. Trade-off: it proves that a label and a well-formed
+   event exist, not that either is true.
+2. **Ask it of the gate alone, as a Definition of Done line.** Rejected as the only holder: it is an instruction, and the
+   instructions are what did not hold.
+3. **A workflow that reads usage and cost too.** Rejected: a cloud thread cannot read its own, so it would block every thread.
+
+## Decision outcome
+
+`review/issue` is success when one Issue the pull request references, by the `github` skill's selector, meets all of:
+
+- it is an open Issue of this repository, not a pull request;
+- it carries `ready` when judged. When the label came after the pull request opened, the description says so;
+- it has a trusted, parseable `worklog-event:v1` for that Issue, stage `build`, of type `checkpoint`, `handoff` or
+  `outcome`, whose `evidence` holds this pull request's whole URL.
+
+`usage` is never read. One such Issue is enough, and whether it is the right one stays with the gate (*Traceability*). An
+Issue that cannot be read gives `pending`. No pull request is exempt; a release candidate is not judged, because its slices
+were.
+
+A label added or removed, a close, a reopen and a comment on an Issue post `review/issue` alone on the open pull requests
+that reference it. Whoever builds posts the `build` checkpoint once the pull request is open, not after the merge.
+
+The status is posted by this change. Whether a ruleset requires it is a later change, and applying a ruleset is the owner's
+act.
+
+## Consequences
+
+- Good: a slice with no ready Issue or no build event is visible on the pull request before the merge.
+- Bad: one more step for whoever builds, and one more run on each comment on an Issue.
+- Bad: an umbrella Issue with no `ready` no longer serves, and a version bump or a sync slice is judged like any other.
+- Bad: a label removed just before a merge can slip through, and so can a change made between a run's read and its post.
+- Unchanged: any account with write access can label an Issue, post an event or write the status (ADR-0045).
+
+## Links
+
+- [#852](https://github.com/tedeuxx/phw/issues/852), with the acceptance criteria.
