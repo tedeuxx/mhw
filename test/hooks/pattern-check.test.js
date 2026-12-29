@@ -234,8 +234,9 @@ test('pre-tool: a check that cannot run blocks the outbound act (fail closed) an
 // ------------------------------------------------------------------------------------------- the trailer in a command (#724)
 
 // The attribution trailer typed inline (-m, a heredoc, bash -lc) beside git push: only the exact listed address,
-// on a line that starts with Co-Authored-By:, inside <…>, followed by a quote, a ) or the end of the line, is
-// exempt. Called directly (exported functions), never through an installed hook.
+// after a Co-Authored-By: that starts a line or comes right after a quote (#877), inside <…>, followed by a
+// quote, a ) or the end of the line, is exempt. Called directly (exported functions), never through an installed
+// hook; the #877 entry-point test runs the plugin's push-check.js as a child process.
 const VENDOR2 = J('noreply', '@', 'openai.com');
 const TRAILER = 'Co-Authored-By: Claude Opus 5.5 <' + VENDOR + '>';
 
@@ -253,7 +254,8 @@ test('#724: withoutCommandAttribution cuts only the exact address token, and onl
   for (const [cmd, want] of accepted) assert.equal(withoutCommandAttribution(cmd), want, JSON.stringify(cmd));
   // Not the trailer shape, or not the exact token: the text is unchanged, so the address is still scanned.
   const unchanged = [
-    'git commit -m "' + TRAILER + '"', // not at the start of a line
+    'git commit -m "see ' + TRAILER + '"', // in the middle of a text
+    'git commit -m " ' + TRAILER + '"', // indented inside the quote
     'x\n ' + TRAILER, // indented
     'x\nCo-Authored-By: <' + VENDOR + '>', // no name
     'x\nCo-Authored-By:  \t <' + VENDOR + '>', // a blank name
@@ -281,6 +283,8 @@ test('#724: preToolCheck passes the inline trailer beside git push and still ref
   assert.deepEqual(check('git tag -a v1 -m "feat: x\n\n' + TRAILER + '" && git push'), pass);
   assert.deepEqual(check("git tag -a v1 -F - <<'EOF'\nfeat: x\n\n" + TRAILER + '\nEOF\ngit push'), pass);
   assert.deepEqual(check("bash -lc 'git tag -a v1 -m \"feat: x\n\n" + TRAILER + "\" && git push'"), pass);
+  // Changed on purpose by #877: the trailer as the first thing inside its own -m was refused under #724.
+  assert.deepEqual(check('git tag -a v1 -m "' + TRAILER + '" && git push'), pass);
   // The commit forms #724 was written for are #725's split refusal now, trailer or not.
   for (const cmd of [
     'git commit -m "feat: x\n\n' + TRAILER + '" && git push',
@@ -297,13 +301,117 @@ test('#724: preToolCheck passes the inline trailer beside git push and still ref
     ['git tag -a v1 -m "feat: x\n\nCo-Authored-By: C <' + EMAIL + '>" && git push', /command:3: email/],
     ['git tag -a v1 -m "feat: x ' + EMAIL + '\n\n' + TRAILER + '" && git push', /command:1: email/],
     ['git tag -a v1 -m "feat: x\n\nCo-Authored-By: C <x' + VENDOR + '>" && git push', /command:3: email/],
-    ['git tag -a v1 -m "' + TRAILER + '" && git push', /command:1: email/],
+    ['git tag -a v1 -m "see ' + TRAILER + '" && git push', /command:1: email/],
   ];
   for (const [cmd, where] of refused) {
     const out = check(cmd);
     assert.equal(out.code, 2, JSON.stringify(cmd));
     assert.match(out.stderr, where);
     assert.ok(!out.stderr.includes(EMAIL) && !out.stderr.includes(VENDOR));
+  }
+});
+
+// ------------------------------------------------------------------------------------- the trailer after a quote (#877)
+
+test('#877: withoutCommandAttribution cuts the address of a trailer that starts right after a quote', () => {
+  const cut = 'Co-Authored-By: Claude Opus 5.5 <>';
+  for (const [before, end] of [['-m "', '"'], ["-m '", "'"], ['--message="', '"'], ['--trailer "', '"']]) {
+    assert.equal(withoutCommandAttribution('git commit ' + before + TRAILER + end), 'git commit ' + before + cut + end, before);
+  }
+  const lower = 'git commit -m "co-authored-by: Codex <';
+  assert.equal(withoutCommandAttribution(lower + VENDOR2 + '>"'), lower + '>"');
+  // Accepted by #877: a quote inside a message is a quote too. Only a listed address leaves the scan.
+  assert.equal(withoutCommandAttribution('git commit -m "a \'b\'' + TRAILER + '"'), 'git commit -m "a \'b\'' + cut + '"');
+  // Right after a quote, everything else about the shape still holds: the text is unchanged.
+  for (const body of [
+    'Co-Authored-By: <' + VENDOR + '>', // no name
+    'Co-Authored-By:  \t <' + VENDOR + '>', // a blank name
+    'Signed-off-by: C <' + VENDOR + '>', // another trailer's key
+    'Co-Authored-By: C <x' + VENDOR + '>', // a prefix on the token
+    'Co-Authored-By: C <' + VENDOR + '.evil.dev>', // a suffix on the token
+    'Co-Authored-By: C <' + EMAIL + '>', // another address
+    'Co-Authored-By: C <' + VENDOR + '> and more', // text after the address
+  ]) {
+    for (const q of ['"', "'"]) {
+      const cmd = 'git commit -m ' + q + body + q;
+      assert.equal(withoutCommandAttribution(cmd), cmd, JSON.stringify(cmd));
+    }
+  }
+});
+
+test('#877: the name stops before another co-authored-by:, whatever its length', () => {
+  const tail = ' <' + VENDOR + '>"';
+  const open = '-m "Co-Authored-By: ';
+  // The two sides of the stop. A long name is still a name; a name that holds the key, in any case, is not cut.
+  const long = 'a'.repeat(5000);
+  assert.equal(withoutCommandAttribution(open + long + tail), open + long + ' <>"');
+  for (const name of ['see Co-Authored-By: C', 'x co-authored-by: y']) {
+    for (const cmd of [open + name + tail, 'x\nCo-Authored-By: ' + name + tail]) {
+      assert.equal(withoutCommandAttribution(cmd), cmd, JSON.stringify(cmd));
+    }
+  }
+  // The key with no colon is not the key, and a trailer quoted inside such a name is read by itself.
+  assert.equal(withoutCommandAttribution(open + 'co-authored-by C' + tail), open + 'co-authored-by C <>"');
+  assert.equal(withoutCommandAttribution(open + 'a "Co-Authored-By: C' + tail), open + 'a "Co-Authored-By: C <>"');
+});
+
+test('#877: a long line of quoted trailer keys is read in linear time', () => {
+  // 512 KB with no <. Linear: a few milliseconds. With the name running to the end of the line: several seconds.
+  const unit = '"Co-Authored-By: a ';
+  const line = unit.repeat(Math.ceil((512 * 1024) / unit.length));
+  const started = Date.now();
+  assert.equal(withoutCommandAttribution(line), line);
+  const took = Date.now() - started;
+  assert.ok(took < 2000, took + ' ms');
+});
+
+test('#877: the plugin entry point passes the trailer after a quote, with and without a repository, and nothing wider', { skip: skipGit }, () => {
+  const inside = repo('trailer-quoted', [{ message: 'clean' }]);
+  const outside = path.join(BASE, 'trailer-outside');
+  fs.mkdirSync(outside);
+  const env = { PATH: process.env.PATH || '', HOME: path.join(BASE, 'nohome'), GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
+  /** @param {string} command @param {string} cwd */
+  const check = (command, cwd) => {
+    const p = spawnSync(process.execPath, [path.join(ROOT, 'src', 'plugin', 'push-check.js')], { input: JSON.stringify(toolPayload(command, cwd)), env, encoding: 'utf8', timeout: 30000 });
+    return { code: p.status, stderr: p.stderr };
+  };
+  // A word with $ keeps the commit outside quotesOnly, and "push" in the title brings it to the scan.
+  const commit = 'cd $D && git commit -m "probe the push check" ';
+  const passing = [
+    commit + '-m "' + TRAILER + '"',
+    commit + "-m '" + TRAILER + "'",
+    commit + '--message="' + TRAILER + '"',
+    commit + '--trailer "' + TRAILER + '"',
+    'cd $D && git commit push.md -m "' + TRAILER + '"',
+    'git tag -a v1 -m "' + TRAILER + '" && git push',
+  ];
+  for (const cmd of passing) {
+    for (const cwd of [inside, outside]) assert.deepEqual(check(cmd, cwd), { code: 0, stderr: '' }, JSON.stringify(cmd) + ' ' + path.basename(cwd));
+  }
+  // A commit and a push in one call: the address is no longer the reason. Inside a repository the split refusal stays.
+  const both = 'git commit -m "x" -m "' + TRAILER + '" && git push';
+  assert.deepEqual(check(both, outside), { code: 0, stderr: '' });
+  const split = check(both, inside);
+  assert.equal(split.code, 2);
+  assert.match(split.stderr, /creates a commit and pushes in one call/);
+  const refused = [
+    commit + '-m "Co-Authored-By: ' + EMAIL + ' <' + VENDOR + '>"', // the name part
+    commit + '-m "Co-Authored-By: C <' + EMAIL + '>"',
+    commit + '-m "' + EMAIL + '" -m "' + TRAILER + '"',
+    commit + '-m "see ' + TRAILER + '"',
+    commit + '-m " ' + TRAILER + '"',
+    commit + '-m "Co-Authored-By:   <' + VENDOR + '>"',
+    commit + '-m "Signed-off-by: C <' + VENDOR + '>"',
+    commit + '-m "Co-Authored-By: C <x' + VENDOR + '>"',
+    commit + '-m "Co-Authored-By: C <' + VENDOR + '.evil.dev>"',
+  ];
+  for (const cmd of refused) {
+    for (const cwd of [inside, outside]) {
+      const out = check(cmd, cwd);
+      assert.equal(out.code, 2, JSON.stringify(cmd) + ' ' + path.basename(cwd));
+      assert.match(out.stderr, /email/);
+      assert.ok(!out.stderr.includes(EMAIL) && !out.stderr.includes(VENDOR));
+    }
   }
 });
 
