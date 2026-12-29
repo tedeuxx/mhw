@@ -28,8 +28,9 @@ This is a summary, not its text word for word:
 4. #850 `loop`: judgement. Merged; the post-merge step closes it.
 5. #819 `loop`: judgement. It informs and clears no merge, so waiting costs least.
 
-It also gave one order over the whole scope of its dispatch, as if all of it were `ready`: #818, #811, #852, #820, #856, #855,
-#853, #854, #821 with #798, #819.
+It also gave a build order, as if these eleven were `ready`: #818, #811, #852, #820, #856, #855, #853, #854, #821 with #798, #819.
+It left out #849 and #850, already merged. For #701, #749, #755, #757, #758 and #759 it proposed one closing pass instead of
+build work, with the checks that need the Mac moved into #691.
 
 Candidates from earlier retrospectives, none filed:
 - a harness review that does not say what it checked (mhw-sprint-01);
@@ -47,7 +48,7 @@ The first proposal was wider and included #811, #855 and #856. The owner changed
 mechanisms that prove phw is followed exist, and evals in continuous integration are the second stage of the roadmap.
 
 The composition after that change came from the project chat's session, not from the ranking. It added three items that the
-ranking had not seen, because they were not filed yet: the cost of a thread on its Issue, the follow-up panel, and the weekly `scrum` that replaces the mixed
+ranking had named without an order, because they had no Issue yet: the cost of a thread on its Issue, the follow-up panel, and the weekly `scrum` that replaces the mixed
 mode. They are now #857, #858 and #859. The other six keep the relative order that `product-lead` proposed.
 
 - #852 follows #818, because both edit the same files.
