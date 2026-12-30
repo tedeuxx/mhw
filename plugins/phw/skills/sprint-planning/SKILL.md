@@ -1,10 +1,10 @@
 ---
 # managed-by: personal-multi-harness-workstation-configuration; source: method/skills/sprint-planning/SKILL.md; plugin phw; do not edit, re-run the installer
 name: "sprint-planning"
-description: "Assemble everything that could enter the next iteration — the eligible open work plus the closing rites' proposals — have it ranked by a context that did not run the session, compose the iteration, and put the WHOLE composition to the owner as ONE activation he confirms or changes. Use when an iteration is about to open, or when the drain hands off at its terminal condition. It assembles, ranks and proposes; it never places. It takes the title of the iteration being composed, named in the request."
+description: "Assemble everything that could enter the next iteration — the eligible open work, and what the closing rites filed — have it ranked by a context that did not run the session, compose the iteration, and put the WHOLE composition to the owner as ONE activation he confirms or changes. Use when an iteration is about to open, or when the drain hands off at its terminal condition. It assembles, ranks and proposes; it never places. It takes the title of the iteration being composed, named in the request."
 user-invocable: false
 metadata:
-  purpose: "give iteration composition an object, so the pool the owner rules on is assembled and ranked by a fresh context rather than remembered by the session that produced it, and so the retrospective's proposals reach a moment where they can be ruled on at all"
+  purpose: "give iteration composition an object, so the pool the owner rules on is assembled and ranked by a fresh context rather than remembered by the session that produced it, and so what the closing rites filed reaches a moment where the owner can rule on it"
 ---
 
 The phw plugin loaded this skill: dispatch an agent that it names as `phw:<name>`.
@@ -22,7 +22,7 @@ admitting nothing: an empty composition creates no milestone.
 
 ## The trigger
 
-- **The drain's handoff**, after `/sprint-retrospective`, whose proposals this rite reads.
+- **The drain's handoff**, after `/sprint-retrospective`, whose Issues this rite reads.
 - **The owner asks for it.**
 
 Nothing fires it.
@@ -62,15 +62,11 @@ Read page 1, 2 and so on until a page says fewer than 100.
 
 **`blocked` takes an item out of the pool.**
 
-### The proposals of the closing rites
+### What the closing rites filed
 
-- **The retrospective.** `ls -d docs/retrospective/*/`, select the directory from what comes back, and read every `## Finding` in it.
-- **The sweep report** that `/sprint-review` wrote. Read its judgement half only: the owner acts on the mechanical half directly.
-- **A missing directory or report, or one with no finding, is a finding about the handoff.** Name the path you read.
-
-Each one is a **candidate**, not an item: it has no Issue, no `ready` and no estimate. **Candidates enter the one activation of step 3
-as a count, and the default is that none becomes an Issue.** The detail is in the artifact. When he names one, file it with no milestone.
-It can enter the next planning, not this one.
+**The Issues that `sprint-review` and `sprint-retrospective` filed are in the pool, as awaiting the owner**: no `ready`, no milestone
+(`sprint-coordination`, *What a closing rite files*). That filing by agreement is the one exception to who opens work. The `Result of` lines of
+the milestone that closed name them. **A missing result line is a finding about the handoff.**
 
 ### Candidate rules from the funnel reports
 
@@ -87,12 +83,13 @@ grep -nE '^(Candidate rule|Evidence|Ruled):' docs/funnel-review/*.md
 ```
 
 **A candidate is open when no `Ruled:` line other than `held` follows its `Evidence:` lines**, whichever period it came from. Open ones
-enter the activation as a count, and the default is that none is adopted. After his answer, write one line under each, in the pull request
+enter the activation as a count, and the default is that none is adopted. A candidate he names is filed with no milestone: it can enter the
+next planning, not this one. After his answer, write one line under each, in the pull request
 of step 5:
 
 | his answer | the line | what follows |
 |---|---|---|
-| he adopts it | `Ruled: adopted <date> at /sprint-planning <iteration>` | file it as an Issue, like a finding he names |
+| he adopts it | `Ruled: adopted <date> at /sprint-planning <iteration>` | file it as an Issue, with no milestone |
 | he holds it | `Ruled: held <date> at /sprint-planning <iteration>` | it is counted again at the next planning |
 | he does not name it | `Ruled: not adopted <date> at /sprint-planning <iteration>` | it is closed |
 
@@ -103,7 +100,7 @@ When there is none, write *"funnel candidates: 0 — no report in docs/funnel-re
 **Dispatch `product-lead` exactly once, to rank. It is the rite's only dispatch.** You ran the session, so you are the one least able to
 see the bias in your own order.
 
-- **Give it** the repositories, the iteration title and the candidates. Do not hand it the pool:
+- **Give it** the repositories, the iteration title, the Issues the closing rites filed and the funnel candidates. Do not hand it the pool:
   **it runs step 1's query itself, read-only, and derives the three classes.** If its pool differs from yours, write the difference in
   *What could not be assembled*.
 - **It returns** the ranked eligible pool and its process findings, in its `SELECTION-RECORD` shape, without the `### Selection` block:
@@ -124,7 +121,9 @@ judgement or tiebreak put it there.
 
 **One question about the whole composition, never a walk through the items.** The form is the `escalation` skill's *How to ask the owner*. This
 is a rite's own confirmation, not an escalation. Say how many items go in, the split between `loop` and `product`, how many stay out, how
-many candidates wait and, in `scrum`, the due date, and offer:
+many funnel candidates wait and, in `scrum`, the due date. Name the Issues that the closing rites filed: **he may name those that become
+`ready`**. Each one he names gets the label, with his words on the Issue, and joins the end of the composition; naming them as he
+confirms is `confirm`, not `change`. Offer:
 
 | option | what the rite does |
 |---|---|
@@ -182,7 +181,7 @@ assembled: <YYYY-MM-DD>  ·  repositories: <all, named>
 
 ## The pool as assembled
 eligible: <n> · awaiting the owner: <n> · content (not drained): <n>
-proposals read from docs/retrospective/<previous>/: <n findings across <n> files>
+filed by the closing rites: <n> (<#n>), and <#n> that he made `ready`
 funnel candidates open in docs/funnel-review/: <n> — each ruled in the activation log below (where the project carries a content lane)
 
 ## The ranking as returned
@@ -229,7 +228,8 @@ skips and names each item that is `blocked` or lacks `ready` or `sp:N`. In
 ## What this rite does NOT do
 
 - **It places nothing that he has not confirmed**, and it does not estimate.
-- **It opens no work of its own.** A proposal becomes an Issue only when he says so.
+- **It opens no work of its own.** A candidate becomes an Issue only when he says so. What the closing rites filed by agreement gets
+  `ready` only when he names it.
 - **It does not judge the work.** That is the gate's. Whether an order serves his objective is `product-lead`'s.
 
 ## What nothing enforces, said before any green is read
