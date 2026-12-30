@@ -309,7 +309,7 @@ Each is raised one at a time, when a slice reaches it.
 | [0059](0059-a-local-mcp-server-over-a-claude-ai-connector-where-it-covers.md) | A local MCP server over a claude.ai connector, where the server covers the capability | accepted |
 | [0060](0060-one-tool-per-capability-github-through-gh-only.md) | One tool per capability; GitHub only through `gh` | accepted |
 | [0061](0061-the-plugin-is-a-mirror-of-the-method.md) | The method's agent briefs name tadeumendonca-skills as its plugin-form mirror, and the evidence their old notice carried lives here | accepted |
-| [0062](0062-the-model-graded-skills-eval-runs-locally-before-the-release-candidate.md) | The model-graded skills eval runs locally before the release candidate, and only informs | accepted; amended 2026-12-26: CI runs it when a skill or an agent changes, and a worse skill is red |
+| [0062](0062-the-model-graded-skills-eval-runs-locally-before-the-release-candidate.md) | The model-graded skills eval runs locally before the release candidate, and only informs | accepted; amended 2026-12-29: an open pull request of this repository gets the status once its tests run completes, and it says why nothing was judged |
 | [0063](0063-cleanup-clears-regenerable-caches-dangling-images-and-holds-old-backups.md) | `/cleanup` clears regenerable caches and dangling images, and holds old backups instead of deleting them | accepted |
 | [0064](0064-site-analytics-read-through-a-keychain-launched-read-only-server.md) | Site analytics are read through a read-only MCP server the Keychain launcher starts | accepted |
 | [0065](0065-product-lead-keeps-the-method-core-and-a-consumer-carries-its-market-side.md) | `product-lead` keeps the method-wide core, and a consuming project carries its market side as a rule in its own brief | accepted |
@@ -326,13 +326,13 @@ Each is raised one at a time, when a slice reaches it.
 | [0076](0076-local-container-sessions-are-removed-and-install-cleans-them.md) | Local container sessions are removed, and install cleans what earlier releases wrote | accepted |
 | [0077](0077-the-baseline-brief-in-the-managed-layer-personal-rules-in-the-profile.md) | The baseline brief goes to the managed layer, and personal rules go to the profile | accepted; amended 2026-12-27: with no profile named a new machine gets none, and an installed one keeps the profile its brief records |
 | [0078](0078-mhw-is-renamed-phw-with-one-major-of-alias.md) | mhw is renamed phw, with `mhw` kept as an alias for one major | accepted |
-| [0079](0079-a-generated-plugin-carries-phw-into-project-threads.md) | A generated plugin carries phw into claude.ai project threads | accepted; amended 2026-12-29: a second hook exception, proposed |
+| [0079](0079-a-generated-plugin-carries-phw-into-project-threads.md) | A generated plugin carries phw into claude.ai project threads | accepted; amended 2026-12-29: a second hook exception |
 | [0080](0080-the-gate-decides-releases-and-lens-escalations-in-this-repository.md) | The gate decides releases and lens escalations in this repository | accepted |
 | [0082](0082-a-merge-that-publishes-to-production-waits-for-the-owner.md) | A merge that publishes to production waits for the owner | accepted |
 | [0083](0083-the-basic-package-is-a-plugin-of-its-own.md) | The basic package is a plugin of its own, and its welcome is a lesson | proposed |
 | [0084](0084-phw-publishes-what-a-run-cost-at-list-price.md) | phw publishes what each run cost at list price, and other projects publish no cost and no split by agent | accepted |
 | [0085](0085-a-review-stays-valid-when-only-the-base-moved.md) | A review stays valid when only the base moved | accepted |
-| [0086](0086-a-status-for-a-ready-issue-and-a-build-worklog.md) | A commit status says whether a slice has a ready Issue and a build worklog | proposed |
+| [0086](0086-a-status-for-a-ready-issue-and-a-build-worklog.md) | A commit status says whether a slice has a ready Issue and a build worklog | accepted |
 | [0087](0087-a-scrum-sprint-runs-week-by-week.md) | A scrum sprint runs week by week, and stops only for a verdict that waits for the owner | accepted |
-| [0088](0088-the-push-hook-asks-for-a-ready-issue.md) | The plugin's push hook asks for a ready Issue | proposed |
+| [0088](0088-the-push-hook-asks-for-a-ready-issue.md) | The plugin's push hook asks for a ready Issue | accepted |
 <!-- adr-index:end -->

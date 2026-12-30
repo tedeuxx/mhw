@@ -352,8 +352,8 @@ that a verdict for one head must never satisfy another: this is the one exceptio
 
 ## Amendment 2026-12-28: a status for the Issue and the worklog (#852)
 
-**Status of this amendment:** proposed, with [ADR-0086](0086-a-status-for-a-ready-issue-and-a-build-worklog.md). In force once
-a release carries it to `main`.
+**Status of this amendment:** ~~proposed~~ accepted 2026-12-29, with [ADR-0086](0086-a-status-for-a-ready-issue-and-a-build-worklog.md),
+by [the owner's answer on a decision card](https://github.com/tedeuxx/phw/issues/852#issuecomment-8194864961). In force since v13.3.0.
 
 The same script also posts `review/issue` on a slice: a referenced Issue is `ready` and holds a `build` worklog event that
 names the pull request. It is judged from the tracker, not from a verdict comment on the pull request, so the workflow also

@@ -383,6 +383,27 @@ must undo it, turn the plugin off first (`claude plugin disable phw@phw` in Clau
 its protections. In Claude Code, the release with the revert does not turn it on again: do it by hand (`claude plugin enable phw@phw`). **Not measured:** how
 fast a claude.ai account takes a release in, whether it does so by itself, and whether the switch stays off after it: check it.
 
+## When `evals/method` stops a pull request
+
+It is not a required check yet. The status says why, and its link opens the run. Re-run only the run that the current head's status links.
+
+| The status says | Do this |
+| --- | --- |
+| A case is worse | Change the text of the skill or agent. A re-run keeps the result. |
+| Allowance used up | Wait for the reset, then "Re-run failed jobs" on the run. |
+| Waits for the tests to pass (`pending`) | Make `tests` pass. Its new run posts the status again. |
+| A fork is not evaluated | Nothing to re-run: a pull request from a fork is not delivered here (`review/route`). |
+| Cost ceiling reached | Release a higher `MAX_USD` to `main`, then push a commit to the pull request. |
+| Token refused or unset | Run `claude setup-token` on a computer, store the token as `CLAUDE_CODE_OAUTH_TOKEN` in Settings > Environments > `skills-eval`, then re-run. |
+| Another `error` | Read the run. If the repair is a setting (environment, secret), fix it, then "Re-run all jobs". |
+
+A re-run keeps the commit of `main` it started from. So a repair that is on `main` (the ceiling, the renderer, the script) needs a new
+`tests` run after the release: push a commit to the pull request.
+
+- **The change of behaviour is intended.** The cases are `main`'s, so change the case first, in an earlier release.
+- **The change adds a front matter field or a file type.** The renderer and the script are `main`'s too: release them first, then push.
+- **Last resort, once the check is required.** The owner takes it out of the two rulesets, merges, and puts it back.
+
 ## Boundaries and recovery
 
 The rulesets are *written and tested* against their schema
