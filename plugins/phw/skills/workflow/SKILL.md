@@ -40,13 +40,13 @@ regression is required for every merge, with no bypass.
 ## How work enters
 
 **Nothing is worked that is not in the issue tracker.** No exception, and no size threshold. The owner decides what enters, and the main
-session files it.
+session files it (one exception: *Review does not open work*).
 
 **Who closes a description, and who says it is ready:**
 
 | Type | What it changes | Who closes the description | `ready` |
 |---|---|---|---|
-| `product` | the repository's own deliverable | `product-lead` and `tech-lead`, dispatched in parallel; they disagree first, then agree one text | the two leads |
+| `product` | the repository's own deliverable | `product-lead` and `tech-lead`, dispatched in parallel; they disagree first, then agree one text | the two leads; on a rite's Issue, the owner |
 | `content` | what is published in the owner's voice | `product-lead`, alone, after the owner's interview | `product-lead` |
 | `loop` | how the work is done | `harness-engineer`, alone. `tech-lead` never co-signs, with no exception | the owner decides; the main session applies the label |
 
@@ -62,8 +62,9 @@ that `product-lead` gives.
 
 ## Review does not open work
 
-**Only the owner decides what enters the queue.** A review names its findings, in its verdict and on the pull request, and he decides whether
-one becomes an Issue. **A dispatched agent files no Issue.** **The one exception: `software-engineer` splits a story into tasks**, on three conditions:
+**Only the owner decides what enters the queue.** A closing rite is the exception: the main session files what its agents agree on, with no
+`ready` (`sprint-coordination`, *What a closing rite files*). Any other review names its findings, and he decides whether one becomes an
+Issue. **A dispatched agent files no Issue.** **The one exception: `software-engineer` splits a story into tasks**, on three conditions:
 
 - the story carries `ready`: check it with `gh api repos/<owner>/<repo>/issues/<n> -X GET --jq '.labels[].name'`. With no `ready`, or no
   story, there is no task;
@@ -77,7 +78,7 @@ on the task's own pull request.
 
 | Transition | Type | Who acts | What records it |
 |---|---|---|---|
-| → **filed** | all | the owner decides; the main session files it | the Issue |
+| → **filed** | all | the owner decides, or a rite (above); the main session files it | the Issue |
 | filed → **description closed** | all | the table above | the closed description in the Issue |
 | description closed → **ready** | all | the table above | the `ready` label |
 | ready → **in progress** | `product`, `loop` | `software-engineer` | an open pull request |

@@ -138,8 +138,8 @@ Follow `/workflow`. Nothing here relaxes it.
   is on the pull request.
 - **The worklog.** Each agent posts its own event on the Issue, as `worklog` says: the implementation start, which freezes the estimate; a checkpoint
   or handoff; the outcome, with public evidence. The main session records `usage` on each Issue it dispatched work for.
-- **Adjacent debt is named in the report, never filed by a review.** No subagent but `software-engineer` files Issues. The main session may open what
-  the owner asked for, and he decides on each (`workflow`, *Review does not open work*).
+- **Adjacent debt is named in the report, never filed by a review.** No subagent but `software-engineer` files Issues. The main session opens what
+  he asked for and what a closing rite agreed (`workflow`, *Review does not open work*).
 
 ## What autonomy does NOT extend to
 
