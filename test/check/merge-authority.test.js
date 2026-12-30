@@ -388,6 +388,62 @@ describe('the held-merge executor (#133 round 2)', () => {
   });
 });
 
+describe('the act asked of the owner on a held or blocked merge (#811)', () => {
+  const HEADING = '#### The act to ask of him';
+  const part = () => {
+    const home = read(HOME);
+    const start = home.indexOf('\n' + HEADING + '\n');
+    assert.ok(start > home.indexOf('## Merge authority') && start < home.indexOf('## Tool section'), 'under Merge authority');
+    return ma.flatten(home.slice(start + 1, home.indexOf('\n#### ', start + HEADING.length)));
+  };
+
+  test('github says it for both verdicts, by whether the base branch requires the status', () => {
+    const text = part();
+    for (const needle of ['On `APPROVE-PENDING-HUMAN` or `APPROVE-EXECUTOR-BLOCKED`:',
+      'Where the base branch requires `review/quality-assurance`, ask for his comment on the pull request: the forge refuses his own merge.',
+      'Where it does not, ask him to merge. On a hold, his comment works too.',
+      'It is not required only when both reads in the tool section succeed and neither names it.',
+      'Else ask for the comment, which works either way.']) assert.ok(text.includes(ma.flatten(needle)), needle);
+  });
+
+  test('the tool section reads the rulesets and classic protection, which the rulesets do not list', () => {
+    const home = read(HOME);
+    const tool = ma.flatten(home.slice(home.indexOf('\n## Tool section')));
+    assert.ok(tool.includes(ma.flatten('**Whether the base requires the status:** `gh api repos/OWNER/REPO/rules/branches/BASE` (rulesets), and for classic protection `gh api repos/OWNER/REPO/branches/BASE --jq .protection.required_status_checks.contexts`.')));
+  });
+
+  test('a blocked merge gets one more attempt after his comment, and a second refusal posts nothing', () => {
+    const text = ma.flatten(read(HOME));
+    for (const needle of ['**Once per head, never in a retry loop.**',
+      '**His comment on a blocked merge is his go for one more attempt.** Re-verdict at the same head, cite it on an `authorization:` line, post `APPROVE-AND-MERGE` and try.',
+      '**If the harness refuses again, post nothing**: that verdict stays the newest, the status stays green, and he merges.',
+      'No agent merges on this literal.']) assert.ok(text.includes(ma.flatten(needle)), needle);
+  });
+
+  test('his merge is asked on a hold only where the status is not required, and a cleared merge needs no record', () => {
+    const text = ma.flatten(read(HOME));
+    assert.ok(text.includes(ma.flatten('Where the status is not required, hand him the act of a hold (*"Merge #N: <url>"*) only while the newest verdict')));
+    assert.ok(text.includes(ma.flatten('post the post-merge record, unless an `APPROVE-AND-MERGE` there had already cleared it.')));
+  });
+
+  test('post-merge takes an APPROVE-AND-MERGE at the merged head as the clearance and reads its closes: line', () => {
+    const after = ma.flatten(read('method/skills/post-merge/SKILL.md'));
+    assert.ok(after.includes(ma.flatten('**the URL of that verdict, when it is `APPROVE-AND-MERGE`**: the gate had cleared the merge, a second refused one included (`github`, *The act to ask of him*), and its `closes:` line is the one read;')));
+    assert.ok(after.includes(ma.flatten('the `closes:` line of the `APPROVE-AND-MERGE` verdict at the merged head')));
+    assert.ok(!after.includes('There is no clearance to cite'));
+  });
+
+  test('workflow and autonomy point to it, and do not restate it', () => {
+    for (const rel of ['method/skills/workflow/SKILL.md', 'method/skills/autonomy/SKILL.md']) {
+      const flat = read(rel).split(/\s+/).join(' ');
+      assert.ok(flat.includes('*The act to ask of him*'), rel);
+      assert.ok(!flat.includes('requires `review/quality-assurance`'), rel);
+    }
+    assert.ok(read('method/skills/workflow/SKILL.md').split(/\s+/).join(' ').includes('The one other case is a second refused merge (`github`, *The act to ask of him*).'));
+    assert.ok(read('method/skills/autonomy/SKILL.md').split(/\s+/).join(' ').includes("`APPROVE-AND-MERGE` is the gate's own, unless refused twice (*The act to ask of him*)."));
+  });
+});
+
 describe('the holds that the gate decides itself (ADR-0080, contract v6)', () => {
   const source = readText(SKILL);
   const line = /** @type {RegExpExecArray} */ (/^ {2}"gate-decides": .*$/m.exec(source))[0];

@@ -1,6 +1,6 @@
 # ADR-0032: This repository is the single source of the working method, rendered into each agent harness's native user-level carriers
 
-- **Status:** ~~proposed~~ accepted (2026-11-17, the owner's ratification recorded on [Issue #24](https://github.com/tedeuxx/mhw/issues/24#issuecomment-6961990569); see the amendment "2026-11-17: accepted" below)
+- **Status:** ~~proposed~~ accepted (2026-11-17, the owner's ratification recorded on [Issue #24](https://github.com/tedeuxx/mhw/issues/24#issuecomment-6961990569); see the amendment "2026-11-17: accepted" below). The 2026-12-30 amendment is proposed.
 - **Date:** 2026-10-05
 - **Deciders:** the owner (written by agents-lead)
 - **Builds on:** [ADR-0014](0014-purpose-boundary-firewall-vs-plugin.md),
@@ -2008,3 +2008,35 @@ for the owner. It is in force once a release carries it to `main`.
 
 **Status of this amendment: accepted 2026-12-28**, by [the owner's comment](https://github.com/tedeuxx/phw/pull/865#issuecomment-8168172634), with [ADR-0085](0085-a-review-stays-valid-when-only-the-base-moved.md), which takes the
 merge contract from version 6 to 7. In force once a release carries it to `main`.
+
+## Amendment 2026-12-30: the act asked of the owner depends on what the base branch requires (#811)
+
+**Status of this amendment: proposed** (agent-written, awaiting the owner's comment on the pull request that carries it).
+Once ratified, it is in force when a release carries it to `main`.
+
+**Context.** Where a branch requires `review/quality-assurance` and nobody has a bypass, GitHub's rules refuse the owner's
+own merge while the newest verdict is `APPROVE-PENDING-HUMAN` or `APPROVE-EXECUTOR-BLOCKED`. The `github` skill handed
+him that merge in both cases. The refusal is read from the rules and the status script; nobody has seen one.
+
+**The owner's decision, 2026-12-28**, on a decision card, recorded on [#811](https://github.com/tedeuxx/phw/issues/811):
+where GitHub requires the status he comments and `quality-assurance` merges; where it does not, his own merge is his go.
+
+- **The `github` skill states it**, in *The act to ask of him*. The merge contract block does not change, and stays at
+  version 7: no executor, verdict or hold changes.
+- **A blocked merge gets one more attempt after his comment.** The gate posts `APPROVE-AND-MERGE` again at the same head,
+  citing it. If the harness refuses again, it posts nothing: that verdict stays the newest, the status stays green, and he
+  merges. `post-merge` takes that verdict as the clearance and reads its `closes:` line.
+- **The safe side.** The status counts as not required only when two reads succeed and neither names it: the rulesets
+  (`rules/branches/<branch>`, which does not list classic branch protection) and the classic protection on the branch.
+  Otherwise the comment is asked, which works in both cases.
+
+*Rejected:* a bypass for the owner on `main`, which he removed on 2026-12-26, and asking for the comment everywhere,
+which adds a step where his merge already works.
+
+*Consequences:* one rule covers both kinds of repository, and no agent gains a way to merge. It costs a second merge
+attempt on a blocked head, and `github` grows: its recorded size in `test/method/harness-text.json` and the bound in
+`test/method/github-split.test.js` are both raised. Nothing
+enforces any of it: it is an instruction.
+
+*Evidence level:* written and tested as text. Not installed. The read of classic protection is taken from GitHub's
+documentation, not measured on a branch that has it.

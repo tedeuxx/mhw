@@ -242,6 +242,8 @@ Each is raised one at a time, when a slice reaches it.
 54. ~~**Ratify the 2026-12-24 amendments of [ADR-0007](0007-session-start-model-and-effort-defaults.md) and
    [ADR-0035](0035-workstation-blueprint-reconciliation.md)**, *the main session's model is an alias* and *decision 8 is
    reversed*.~~ Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)).
+55. **Ratify the 2026-12-30 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md),
+    *the act asked of the owner depends on what the base branch requires*** ([#811](https://github.com/tedeuxx/phw/issues/811)).
 
 ## Index
 
@@ -279,7 +281,7 @@ Each is raised one at a time, when a slice reaches it.
 | [0029](0029-provenance-stamp-in-every-installed-file.md) | A provenance stamp (release and commit) in every installed file, checked by `--check` | accepted |
 | [0030](0030-version-key-and-one-entry-point.md) | A per-project version key, checked by instruction and by `./workstation status`, behind one entry point | accepted |
 | [0031](0031-pre-authorisation-allow-list-behind-the-admin-floor.md) | Pre-authorise the inner loop at user level, widened only behind the admin deny floor | accepted |
-| [0032](0032-this-repository-is-the-single-source-of-the-working-method.md) | This repository is the single source of the working method, rendered into each agent harness's native user-level carriers | accepted |
+| [0032](0032-this-repository-is-the-single-source-of-the-working-method.md) | This repository is the single source of the working method, rendered into each agent harness's native user-level carriers | accepted; 2026-12-30 amendment proposed |
 | [0033](0033-paste-cleaning-wrapper-primary-hook-safety-net.md) | Paste cleaning: the wrapper cleans first, the prompt hook is the safety net | accepted; superseded by 0047 |
 | [0034](0034-npm-distribution-from-github-by-tag.md) | Distribute the workstation through npm, installed from GitHub by tag | accepted |
 | [0035](0035-workstation-blueprint-reconciliation.md) | Reconcile the workstation harness blueprint item by item | accepted |
