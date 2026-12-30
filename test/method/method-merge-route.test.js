@@ -229,7 +229,7 @@ test("the owner's own merge after a verdict discharges a hold, in every surface 
   for (const clause of ["#### The owner's own merge discharges a hold too", '**His merge is his go**, on the condition that `owner-merge` states.',
     '**`quality-assurance` verdicts first.**',
     'only while the newest verdict at that head is `APPROVE-PENDING-HUMAN`. Nobody asks him for a comment as well.',
-    '**When he merges without such a verdict at the merged head, the merge discharges nothing**: post the post-merge record.',
+    '**When he merges without such a verdict at the merged head, the merge discharges nothing**: post the post-merge record, unless the newest verdict there is `APPROVE-AND-MERGE`.',
     'Carry the `closes:` line on this verdict too: the Issue close after his own merge reads it.',
     'in its own envelope, which carries no verdict literal, and a finding in it goes to the failure path', '`merged_by` does not attribute',
     '**No agent merges a held pull request without an `APPROVE-AND-MERGE` at its head.**', relay,
@@ -237,8 +237,7 @@ test("the owner's own merge after a verdict discharges a hold, in every surface 
     assert.ok(github.includes(clause), 'github: ' + clause);
   }
   const after = flat(text('method/skills/post-merge/SKILL.md'));
-  for (const clause of ['There is no clearance to cite.',
-    '**the URL of the newest `quality-assurance` verdict at the merged head, when it is `APPROVE-PENDING-HUMAN`**',
+  for (const clause of ['**the URL of the newest `quality-assurance` verdict at the merged head, when it is `APPROVE-PENDING-HUMAN`**',
     '**otherwise the URL of the post-merge record**',
     'read it from the newest `APPROVE-PENDING-HUMAN` verdict at the merged head instead, or from the post-merge record.',
     '5. `delivery-ci` succeeded on the merged head, whoever merged', '**Whoever merged: `delivery-ci` succeeded on the merged head.**']) {

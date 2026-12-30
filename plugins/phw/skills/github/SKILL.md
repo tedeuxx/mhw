@@ -188,9 +188,8 @@ The block is the contract, and the sections below add to it: they do not repeat 
 - **`with-integration-branch`** applies when the project's `AGENTS.md` names the branch its slices target. Slices then merge into that
   branch under the same rule, and the project cannot turn the release candidate's hold off.
 - **`where-the-merge-publishes`** applies in both models, as *A merge that publishes to production* says.
-- **Under `gitflow-multi-env` the boundary class is itself a hold**, because the integration branch is a place to look at
-  a change before it ships. The promotion is held the same way, and an environment approval that the forge requires stays
-  the owner's act.
+- **Under `gitflow-multi-env` the boundary class is itself a hold**. The promotion is held the same way,
+  and an environment approval that the forge requires stays the owner's act.
 - **When it is unclear whether a hold applies, it applies.** When the class is unclear, it is boundary.
 
 #### The two classes
@@ -302,7 +301,7 @@ The literal is exactly one of these. `quality-gate`, *The verdict*, holds the li
 - **`APPROVE-EXECUTOR-BLOCKED`**: it would have been `APPROVE-AND-MERGE`, and the harness **refused to dispatch the gate's
   merge**. Only the act is outstanding, and it is the owner's, by exception. Name what blocked it, and say that it is not
   a hold and not a finding. Never for a refusal by the workstation deny floor. That act was never available, so the verdict
-  is what the diff earns by the permitted route. Nobody merges on this literal.
+  is what the diff earns by the permitted route. No agent merges on this literal.
 - **`REQUEST-CHANGES`**: one or more criteria are unmet. List each gap with its evidence: the failing check, the missing
   test, the ADR not referenced, the file out of scope.
 
@@ -325,10 +324,13 @@ request to the owner.
 
 **A merge that the harness refuses to dispatch**, before it reaches the forge:
 
-- **Attempt the authorised merge once per head, by the route in *The merge*, even when you expect the refusal**: one that
-  nobody attempted leaves no record. **Once per head, never in a retry loop.**
+- **Attempt the authorised merge once per head, by the route in *The merge*, even when you expect the refusal**.
+  **Once per head, never in a retry loop.**
 - **Do not route around the refusal**, even when its text says that other tools may be used. Post
   `APPROVE-EXECUTOR-BLOCKED` and stop.
+- **His comment on a blocked merge is his go for one more attempt.** Re-verdict at the same head, cite it on an
+  `authorization:` line, post `APPROVE-AND-MERGE` and try. **If the harness refuses again, post no new verdict**: say
+  so in a plain comment, whose first line does not open the gate's envelope. That verdict stays the newest.
 
 **A refusal by the forge is another case, and never `APPROVE-EXECUTOR-BLOCKED`**: the head moved, a required
 status is red, a conflict. Read the conditions again (*Before the merge*), and give the verdict that what you find earns.
@@ -344,6 +346,19 @@ diff from the merge base is the same. **Never judge it by eye:** hold 2's comman
   publishes or of a diff in `iac/`.
 - **You check**: required checks green and an owed copy artifact at B, no publishing merge.
 
+#### The act to ask of him
+
+On `APPROVE-PENDING-HUMAN` or `APPROVE-EXECUTOR-BLOCKED`:
+
+- **Where the base branch requires `review/quality-assurance`**, ask for his comment on the pull request: the forge refuses
+  his own merge unless he has a bypass.
+- **Where it does not**, ask him to merge. On a hold, his comment works too.
+
+Treat it as not required only when both reads in the tool section succeed and neither names it. Else ask for the comment, which
+works either way.
+
+**After a second refusal** of a merge that his comment cleared, ask him to merge: the status is green.
+
 #### Who executes a held merge
 
 **The owner's comment is his go; the act is the gate's**, on any branch, the trunk included.
@@ -358,9 +373,11 @@ diff from the merge base is the same. **Never judge it by eye:** hold 2's comman
 
 **His merge is his go**, on the condition that `owner-merge` states.
 
-- **`quality-assurance` verdicts first.** Hand him the act (*"Merge #N: <url>"*) only while the newest verdict at that head
-  is `APPROVE-PENDING-HUMAN`. Nobody asks him for a comment as well.
-- **When he merges without such a verdict at the merged head, the merge discharges nothing**: post the post-merge record.
+- **`quality-assurance` verdicts first.** Where the status is not required, hand him the act of a hold
+  (*"Merge #N: <url>"*) only while the newest verdict at that head is `APPROVE-PENDING-HUMAN`. Nobody asks him for a
+  comment as well.
+- **When he merges without such a verdict at the merged head, the merge discharges nothing**: post the post-merge record,
+  unless the newest verdict there is `APPROVE-AND-MERGE`.
 - **No agent merges a held pull request without an `APPROVE-AND-MERGE` at its head.**
 
 **The post-merge record's template, and how it is judged, are in `post-merge`: load that skill to post one.**
@@ -455,6 +472,9 @@ gh api repos/<owner>/<repo>/pulls/<n> -X GET \
   --jq '[(.body // "")|scan("(?im)^[`*_]*(?:refs?|close[sd]?|fix(?:e[sd])?|resolve[sd]?) #([0-9]+)")[]|tonumber]|unique
         |if length==0 then "EMPTY: read the body, name the Issue yourself or state none" else . end'
 ```
+
+**Whether the base requires the status:** `gh api repos/OWNER/REPO/rules/branches/BASE` (rulesets), and for classic
+protection `gh api repos/OWNER/REPO/branches/BASE --jq .protection.required_status_checks.contexts`.
 
 **What the forge would close**, for the `closes:` line: each Issue after a closing keyword in the body.
 One linked by hand is not.

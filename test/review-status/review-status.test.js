@@ -107,6 +107,12 @@ test('the quality-assurance status refuses each way the removed route refused', 
   refuses(() => r.gateDecision([raw(gate().body.replace(HEAD, HEAD.slice(0, 12)))], HEAD), 'failure', /strict header/);
 });
 
+test('a plain comment after APPROVE-AND-MERGE leaves that verdict the newest, and the status green (#811)', () => {
+  // What the gate posts after a second refused merge: no envelope on its first line.
+  const note = raw('The harness refused the merge a second time at head ' + HEAD + '. The merge is yours.\n\n<!-- gatekeeper-verdict: quality-assurance -->');
+  assert.equal(r.gateDecision([gate(), note], HEAD), 'APPROVE-AND-MERGE at this head');
+});
+
 test('newest trusted gate verdict wins; an untrusted or quoted one never counts', () => {
   refuses(() => r.gateDecision([gate(), gate({ literal: 'REQUEST-CHANGES' })], HEAD), 'failure', /REQUEST-CHANGES/);
   assert.ok(r.gateDecision([gate({ literal: 'REQUEST-CHANGES' }), gate()], HEAD));
