@@ -263,6 +263,13 @@ to push itself failed 3 of 3. On who applies the fix, the new text fails only th
 an answer still has to prescribe the full commit SHA. That is not a run of `skills-eval`: the case's stability is to be confirmed by one
 after a release.
 
+**One model grader asks one question (added 2026-12-30).** Six cases had a model grader that asked for several things at once, so one
+doubtful part failed the whole and the score did not say which: `github-no-squash`, `quality-gate-prescribe-not-apply` and the four
+`brief-*` ones. Each is split, exact text goes to a pattern where one can tell it, the two parts that the rule of a case calls central
+weigh 5 and each still turns the case red when lost in every run, and a secondary part weighs 1 and does not. The model graders of the
+suite went from 8 to 14. **The noise figures above, and those of the next paragraph, are of the old graders**: none was measured with the
+new ones.
+
 **Every open pull request of this repository into `rc/next` or `main` gets the status** once its `tests` run completes, however it ended
 (a retargeted one may have no such run: see *Limits*). The first job reads the pull request as it is then, and of two pull requests with one
 head the one into `main` is compared. A head that had already moved then gets nothing from that run. One that moves later can still get the

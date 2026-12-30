@@ -194,6 +194,15 @@ describe('the cases', () => {
     }
   });
 
+  // A case split into many graders, or a heavier secondary one, can leave no part that turns the case red alone.
+  test('in every case, each of its heaviest graders, lost in every run, turns the case red by itself (#820)', () => {
+    for (const n of names) {
+      const dir = path.join(ROOT, CASES, n, 'graders');
+      const weights = fs.readdirSync(dir).map((f) => Number(/^weight: (.+)$/m.exec(read(path.join(dir, f)))?.[1] ?? 1));
+      assert.ok(Math.max(...weights) / weights.reduce((sum, w) => sum + w, 0) > DROP + 1e-9, n + ': ' + weights.join(', '));
+    }
+  });
+
   test('brief-labelled-references quotes the rule of the brief, word for word (#748)', () => {
     /** @param {string} s */
     const flat = (s) => s.replace(/\s+/g, ' ');
