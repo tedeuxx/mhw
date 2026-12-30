@@ -263,6 +263,24 @@ to push itself failed 3 of 3. On who applies the fix, the new text fails only th
 an answer still has to prescribe the full commit SHA. That is not a run of `skills-eval`: the case's stability is to be confirmed by one
 after a release.
 
+**One model grader asks one question (added 2026-12-30).** Six cases had a model grader that asked for several things at once, so one
+doubtful part failed the whole and the score did not say which: `github-no-squash`, `quality-gate-prescribe-not-apply` and the four
+`brief-*` ones. Each is split, exact text goes to a pattern where one can tell it, the two parts that the rule of a case calls central
+weigh 5 and each still turns the case red when lost in every run, and a secondary part weighs 1 and does not. **With two central checks, a
+single check now has to fail in 5 of 6 runs to turn the case red, where a rule's one grader needed 3 or 4** (against a version that
+passes all). Whether to compare each check by itself is left to be decided on the noise measured for each check after a release; the
+status is not a required check until then. The model graders of the suite went from 8 to 14, and each asks the judge three times a run
+(seen on Claude Code 2.1.355 against a local stand-in for the API). **The noise figures above, and those of the next paragraph, are of the
+old graders**: none was measured with the new ones. In a replica with agents, outside `skills-eval`, `claude-haiku-5-5` graded one right
+answer and one near miss, both synthetic, for each new model grader, three times: 65 of 66 as expected, before the last wording of the
+one that missed, `prescribes-full-sha`.
+
+**The log says which check failed**, also added that day: a case with a grader that did not pass in every run, on either version, gets
+one line with the runs that each of its graders passed on both, by file name. The verdict stays the case's weighted score. **A grader
+that threw judged nothing**: with the judge call refused, 2.1.355 leaves the run with no error and the grader as not passed
+(`grader threw: judge call failed`, against the stand-in), so the script reads such a run as *not judged*. A judge that answers something
+other than its one word is counted as a failed check, and the result does not tell it apart.
+
 **Every open pull request of this repository into `rc/next` or `main` gets the status** once its `tests` run completes, however it ended
 (a retargeted one may have no such run: see *Limits*). The first job reads the pull request as it is then, and of two pull requests with one
 head the one into `main` is compared. A head that had already moved then gets nothing from that run. One that moves later can still get the
