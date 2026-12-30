@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validate } from '../helpers/json-schema.js';
-import { CONTEXT } from '../../.github/scripts/review-status.js';
+import { CONTEXT, ISSUE_CONTEXT } from '../../.github/scripts/review-status.js';
 import { repoStandard } from '../../src/lib/prerequisites.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -51,6 +51,13 @@ test('the schema refuses each weakening of the delivery route', () => {
       const p = rule(ruleset(d, 'rc/next'), 'required_status_checks').parameters;
       p.required_status_checks = p.required_status_checks.filter((/** @type {any} */ c) => c.context !== 'review/harness-engineer');
     }],
+    ['review/issue dropped on rc/next', (d) => {
+      const p = rule(ruleset(d, 'rc/next'), 'required_status_checks').parameters;
+      p.required_status_checks = p.required_status_checks.filter((/** @type {any} */ c) => c.context !== 'review/issue');
+    }],
+    ['review/issue required on main', (d) => {
+      rule(ruleset(d, 'main'), 'required_status_checks').parameters.required_status_checks.push({ context: 'review/issue', integration_id: ACTIONS });
+    }],
     ['the verdict dropped on main', (d) => {
       const p = rule(ruleset(d, 'main'), 'required_status_checks').parameters;
       p.required_status_checks = p.required_status_checks.filter((/** @type {any} */ c) => c.context !== 'review/quality-assurance');
@@ -79,8 +86,9 @@ test('every required context is a check something here posts, from GitHub Action
   const d = doc();
   const rc = contexts(ruleset(d, 'rc/next'));
   const main = contexts(ruleset(d, 'main'));
-  assert.deepEqual(rc, ['delivery-ci', 'scan', 'semver-label', 'SonarCloud Code Analysis', ...Object.values(CONTEXT)]);
-  assert.deepEqual(main, rc.filter((c) => c !== CONTEXT.lens), 'the release candidate is not lens-gated, as the removed route did not gate it');
+  assert.deepEqual(rc, ['delivery-ci', 'scan', 'semver-label', 'SonarCloud Code Analysis', ...Object.values(CONTEXT), ISSUE_CONTEXT]);
+  assert.deepEqual(main, rc.filter((c) => c !== CONTEXT.lens && c !== ISSUE_CONTEXT),
+    'the release candidate is not lens-gated, as the removed route did not gate it, nor judged for its Issue');
   for (const rs of d.rulesets) {
     for (const c of rule(rs, 'required_status_checks').parameters.required_status_checks) {
       if (c.context === 'SonarCloud Code Analysis') assert.equal(c.integration_id, undefined, 'the SonarCloud app id is not pinned');

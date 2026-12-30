@@ -1,7 +1,8 @@
 # The review verdicts as commit statuses (Issue #591, ADR-0045): review/route, review/quality-assurance
 # and, on slices, review/harness-engineer, posted on the pull request's current head by
-# .github/scripts/review-status.js. The rulesets in global/github-repo-settings.json require these three.
-# On slices it also posts review/issue: a ready Issue and a build worklog event (Issue #852, ADR-0086).
+# .github/scripts/review-status.js. The rulesets in global/github-repo-settings.json list these three.
+# On slices it also posts review/issue: a ready Issue and a build worklog event (Issue #852, ADR-0086). The
+# declaration lists it for rc/next only (Issue #854).
 #
 # Which copy of the evaluator runs is the point of the triggers, and it is never the pull request's:
 #   workflow_run    the workflow and script of the DEFAULT branch (main), once the `tests` run of a pull

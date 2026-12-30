@@ -2,7 +2,7 @@
 
 - **Status:** ~~proposed~~ accepted (2026-12-29; the owner's answer on a decision card, «Aceitar como está», recorded on
   [#852](https://github.com/tedeuxx/phw/issues/852#issuecomment-8194864961)). In force since v13.3.0. The answer does not make the status
-  required: that is [#854](https://github.com/tedeuxx/phw/issues/854).
+  required: that is [#854](https://github.com/tedeuxx/phw/issues/854). The 2026-12-30 amendment is proposed.
 - **Deciders:** the owner; written by Claude
 - **Date:** 2026-12-28
 - **Amends:** [ADR-0045](0045-delivery-route-on-github-rulesets-and-a-skill.md), on which statuses the review workflow posts
@@ -64,6 +64,21 @@ act.
 - Bad: an umbrella Issue with no `ready` no longer serves, and a version bump or a sync slice is judged like any other.
 - Bad: a label removed just before a merge can slip through, and so can a change made between a run's read and its post.
 - Unchanged: any account with write access can label an Issue, post an event or write the status (ADR-0045).
+
+## Amendment 2026-12-30: the declaration requires the status on `rc/next` (#854)
+
+**Status of this amendment:** proposed. It stays so until the owner applies the ruleset.
+
+The owner chose the lock on 2026-12-28, as [#854](https://github.com/tedeuxx/phw/issues/854) quotes him: «eh uma boa solução,
+travar no pr como critério de done».
+
+`global/github-repo-settings.json` lists `review/issue`, pinned to the GitHub Actions app, among the required statuses of
+`delivery: rc/next`. Its schema refuses a declaration without it there, and refuses one that requires it on `main`: a release
+candidate is not judged, so every release would block. Declared, not applied yet: applying the ruleset is the owner's act.
+
+- Good: once applied, a slice with no ready Issue or no build event cannot merge into `rc/next`, within the limits above.
+- Bad: neither ruleset has a bypass, so a broken evaluator on `main` can block every slice, its own repair included, until
+  the owner removes the status from the ruleset. The way out is in [`workspace/README.md`](../../workspace/README.md).
 
 ## Links
 

@@ -93,7 +93,8 @@ pending; a pause for questions publishes nothing.
    `global/github-repo-settings.json`: on `rc/next` they require `delivery-ci` (every job the `tests`
    workflow aggregates, so a "CLEAN" PR on which no tests ran cannot merge), `scan`,
    `semver-label` (on both bases since #591), Sonar and three review statuses, plus a pull request,
-   merge commits only and an up-to-date head (a stale or conflicting head is refused). The skill's
+   merge commits only and an up-to-date head (a stale or conflicting head is refused). The declaration
+   also lists `review/issue` for `rc/next` (#854): declared, not applied yet. The skill's
    steps hold the rest: no other check pending or failed (`gh pr checks`), a clean merge state read and
    named, and the owner's go on a hold that is still his (his cited comment, or his own merge while
    the newest verdict at that head is `APPROVE-PENDING-HUMAN`, #737; without a bypass on `main`, GitHub refuses
@@ -146,10 +147,31 @@ pending; a pause for questions publishes nothing.
    stage `build`, of type `checkpoint`, `handoff` or `outcome`, whose `evidence` has the pull request's whole
    URL. `usage` is never read. When no Issue qualifies, it is `failure` if the body references none, or each
    number it references is closed, a pull request or in another repository; otherwise it is `pending`: a label
-   or the event is missing, or something cannot be read. No ruleset lists it, so nothing requires it and nothing
-   pins it to the GitHub Actions app. Whoever builds posts that checkpoint once the pull request is open. A label added or removed, a close, a reopen and a comment on the
+   or the event is missing, or something cannot be read. The declared `delivery: rc/next` ruleset lists it, pinned to
+   the GitHub Actions app, and `delivery: main` does not, because a release candidate is not judged. It is declared,
+   not applied yet: until the owner applies it, the ruleset does not block on it. Whoever builds posts that checkpoint once the pull request is open. A label added or removed, a close, a reopen and a comment on the
    Issue post this status again on the open pull requests that reference it. It proves that someone with write
    access labelled the Issue and posted such an event, not who did the work or that the event is true.
+
+   **The way out of a stuck `review/issue`** (#854). Never post the status by hand. A revert or a version-bump slice
+   needs an open `ready` Issue like any other. Take the first case that fits:
+
+   - **(a) The status names what is missing.** Repair that: the label, the Issue reopened, the `Refs #N` line or the
+     `build` event. Each of those acts re-judges by itself.
+   - **(b) The Issue and the event are right, and the status is absent or old** (a run was cancelled or lost). Re-run
+     the newest `review-status` run of the head. A run for a comment carries the title of its pull request or Issue,
+     and its commit is `main`'s, not the pull request's. In a cloud session, list the runs with
+     `gh api repos/O/R/actions/workflows/review-status.yml/runs` and re-run one with
+     `gh api repos/O/R/actions/runs/ID/rerun -X POST`; elsewhere use `gh run list --workflow review-status.yml` and
+     `gh run rerun ID`. A new comment on the Issue also works, because it starts a run.
+   - **(c) The evaluator on `main` is itself broken**, so no pull request into `rc/next` can get this status green,
+     the one that repairs it included. Neither ruleset has a bypass, and the gate stops on a status that is
+     not green. So the owner does this: he removes `review/issue` from the `delivery: rc/next` ruleset at
+     <https://github.com/tedeuxx/phw/settings/rules>, merges the repair into `rc/next` himself, on its page, once every other
+     required status is green, the gate's verdict included, and puts `review/issue` back when a release has carried the
+     repair to `main`. A slice that cannot wait for that release goes the same way. After that release, a new comment on the Issue
+     judges with the repair; a re-run keeps the commit of `main` it started from. This covers `review/issue` alone:
+     where the other review statuses are missing too, it is not enough.
 
    When the diff from the merge base touches a harness path, `harness-engineer` must also open a
    comment with these three lines. Which paths are harness paths is the gate's hold 2 class for the
@@ -219,8 +241,8 @@ pending; a pause for questions publishes nothing.
    posted on the head the forge reports at run time, so a moved head has no status until the next run:
    head-scoped by construction. A retarget keeps the head, so its old status stands until the `pr-edited` run
    completes and the route is judged against the new base. Consequence: a new trigger or a change to the
-   evaluator acts only once a release carries it to `main`. Until then `review/issue`, the `issues` trigger and
-   the reading of a comment on an Issue do not act; `node .github/scripts/review-status.js --pr N --dry-run`,
+   evaluator acts only once a release carries it to `main`. Until then
+   `node .github/scripts/review-status.js --pr N --dry-run`,
    from a checkout that holds the change, prints every status and posts nothing. When a review status is
    missing although its comment is there, re-run the newest `review-status` run for the head
    (`gh run rerun ID`).

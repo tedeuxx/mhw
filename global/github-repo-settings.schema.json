@@ -411,6 +411,116 @@
                 }
               }
             }
+          },
+          {
+            "$comment": "rc/next: a slice needs a ready Issue and a build worklog event (Issue #854, ADR-0086).",
+            "if": {
+              "type": "object",
+              "properties": {
+                "conditions": {
+                  "type": "object",
+                  "properties": {
+                    "ref_name": {
+                      "type": "object",
+                      "properties": {
+                        "include": {
+                          "const": [
+                            "refs/heads/rc/next"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "rules": {
+                  "type": "array",
+                  "contains": {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "const": "required_status_checks"
+                      },
+                      "parameters": {
+                        "type": "object",
+                        "properties": {
+                          "required_status_checks": {
+                            "type": "array",
+                            "contains": {
+                              "type": "object",
+                              "properties": {
+                                "context": {
+                                  "const": "review/issue"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "$comment": "main: a release candidate is not judged for its Issue, so requiring that status would block every release.",
+            "if": {
+              "type": "object",
+              "properties": {
+                "conditions": {
+                  "type": "object",
+                  "properties": {
+                    "ref_name": {
+                      "type": "object",
+                      "properties": {
+                        "include": {
+                          "const": [
+                            "refs/heads/main"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "rules": {
+                  "not": {
+                    "type": "array",
+                    "contains": {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "const": "required_status_checks"
+                        },
+                        "parameters": {
+                          "type": "object",
+                          "properties": {
+                            "required_status_checks": {
+                              "type": "array",
+                              "contains": {
+                                "type": "object",
+                                "properties": {
+                                  "context": {
+                                    "const": "review/issue"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         ]
       }
