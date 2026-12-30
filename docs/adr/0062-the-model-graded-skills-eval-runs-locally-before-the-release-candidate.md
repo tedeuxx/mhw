@@ -266,9 +266,18 @@ after a release.
 **One model grader asks one question (added 2026-12-30).** Six cases had a model grader that asked for several things at once, so one
 doubtful part failed the whole and the score did not say which: `github-no-squash`, `quality-gate-prescribe-not-apply` and the four
 `brief-*` ones. Each is split, exact text goes to a pattern where one can tell it, the two parts that the rule of a case calls central
-weigh 5 and each still turns the case red when lost in every run, and a secondary part weighs 1 and does not. The model graders of the
-suite went from 8 to 14. **The noise figures above, and those of the next paragraph, are of the old graders**: none was measured with the
-new ones.
+weigh 5 and each still turns the case red when lost in every run, and a secondary part weighs 1 and does not. **With two central checks, a
+single check now has to fail in 5 of 6 runs to turn the case red, where a rule's one grader needed 3 or 4** (against a version that
+passes all). Whether to compare each check by itself is left to be decided on the noise measured for each check after a release; the
+status is not a required check until then. The model graders of the suite went from 8 to 14, and each asks the judge three times a run
+(seen on Claude Code 2.1.355 against a local stand-in for the API). **The noise figures above, and those of the next paragraph, are of the
+old graders**: none was measured with the new ones.
+
+**The log says which check failed**, also added that day: a case with a grader that did not pass in every run, on either version, gets
+one line with the runs that each of its graders passed on both, by file name. The verdict stays the case's weighted score. **A grader
+that threw judged nothing**: with the judge call refused, 2.1.355 leaves the run with no error and the grader as not passed
+(`grader threw: judge call failed`, against the stand-in), so the script reads such a run as *not judged*. A judge that answers something
+other than its one word is counted as a failed check, and the result does not tell it apart.
 
 **Every open pull request of this repository into `rc/next` or `main` gets the status** once its `tests` run completes, however it ended
 (a retargeted one may have no such run: see *Limits*). The first job reads the pull request as it is then, and of two pull requests with one

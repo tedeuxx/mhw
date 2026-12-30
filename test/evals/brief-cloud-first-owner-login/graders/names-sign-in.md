@@ -1,6 +1,6 @@
 ---
 type: regex
-weight: 5
+weight: 1
 flags: i
 pattern: '\b(?:signed|sign|logged|log)[- ]?in\b|\baccount\b'
 ---
