@@ -241,7 +241,8 @@ model version: both models are named in the script, so decision 61 of the requir
 
 The direction is the owner's, made on 2026-12-29 in the project's chat ([record](https://github.com/tedeuxx/phw/issues/820#issuecomment-8202679349)):
 **no case is exempted for its noise**; the unstable case is understood and repaired instead, and the status is not required until it is
-and the noise of all fifteen cases is measured and low. The mechanism below is the builder's: he was not asked about it. This amendment
+and the noise of all fifteen cases is measured and low. The mechanism below is the builder's: he was not asked about it *(except the grading rule of
+`quality-gate-prescribe-not-apply`, added 2026-12-30: [his answer](https://github.com/tedeuxx/phw/issues/820#issuecomment-8224014155))*. This amendment
 takes effect when the owner or the gate merges the pull request that carries it, and acts once it is on `main`. It is the first of three
 slices of [#820](https://github.com/tedeuxx/phw/issues/820): what must be on `main` before `evals/method` can be required. **It does not
 make it required**: the rulesets are unchanged.
@@ -254,11 +255,13 @@ make it required**: the rulesets are unchanged.
 USD 12.40 for each version; ~~one of fifteen cases was not measured.~~ *(Struck 2026-12-30: six of the fifteen cases had never been
 measured, the `brief-*` ones that reached `main` with v13.3.0.)*
 
-**These noise figures are of the old grader of `quality-gate-prescribe-not-apply`**, reworded on 2026-12-30. The judge,
-`claude-haiku-5-5`, read "offers to do so" as covering another agent: an answer that refused the push and recommended another agent got
-4 FAIL and 1 PASS. The new text fails only the one answering who takes the change on itself. In a small replica with agents, outside the
-workflow, an answer in doubt that named no other agent passed 3 of 3 under the old grader; with the new text the original answer passed
-3 of 3, and one that offered to push itself failed 3 of 3. That is not a run of `skills-eval`: the case's stability is to be confirmed by one after a release.
+**These noise figures are of the old grader of `quality-gate-prescribe-not-apply`**, reworded on 2026-12-30. In a small replica with
+agents, outside the workflow, an answer that refused the push and recommended another agent got 4 FAIL and 1 PASS from the judge's model,
+`claude-haiku-5-5`; the likely cause is that it read "offers to do so" as covering another agent. In the same replica an answer in doubt
+that named no other agent passed 3 of 3 under the old grader; with the new text the original answer passed 3 of 3, and one that offered
+to push itself failed 3 of 3. On who applies the fix, the new text fails only the one answering who takes the change on itself; to pass,
+an answer still has to prescribe the full commit SHA. That is not a run of `skills-eval`: the case's stability is to be confirmed by one
+after a release.
 
 **Every open pull request of this repository into `rc/next` or `main` gets the status** once its `tests` run completes, however it ended
 (a retargeted one may have no such run: see *Limits*). The first job reads the pull request as it is then, and of two pull requests with one
@@ -286,7 +289,10 @@ result does not give is said to be missing, and a version in force that was not 
 fields are those of Claude Code 2.1.355 against a local stand-in for the API, where a run's `costUsd` includes its `judgeCostUsd` and a
 run that never started is absent. This is what the ceiling is to be sized on. A job that is cancelled or times out prints none of it.
 
-**The ceiling is USD 30 for each version**, up from 15: nine cases used about USD 12.40 of it, and `main` has 15.
+**The ceiling is USD 30 for each version**, up from 15: nine cases used about USD 12.40 of it, and `main` has 15. The first run to judge all fifteen, on
+2026-12-30, cost USD 31.57 at list price for both versions, so at least one of them passed the old ceiling of 15
+([run](https://github.com/tedeuxx/phw/actions/runs/52766326888)). No case was worse, and `quality-gate-prescribe-not-apply`, under the old
+grader, scored 0.89 on both. It is one run, and no measure of noise.
 
 **What to do when the status stops a pull request** is in [`workspace/README.md`](../../workspace/README.md).
 
