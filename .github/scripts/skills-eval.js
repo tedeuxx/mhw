@@ -183,9 +183,10 @@ function spent(runs) {
   const judgeless = priced.filter((r) => r.skippedPaidGraders).length;
   const notes = [failed && failed + ' ended on an error', judgeless && judgeless + ' without ' + (judgeless === 1 ? 'its' : 'their') + ' judge'].filter(Boolean);
   const unpriced = runs.length - priced.length;
+  const more = unpriced === 1 ? ' more run' : ' more runs';
   return usd(priced.reduce((sum, r) => sum + /** @type {number} */ (r.costUsd), 0)) + ' for ' + count(priced.length)
     + (notes.length ? ' (' + notes.join(', ') + ')' : '')
-    + (unpriced ? ', ' + unpriced + ' more ' + (unpriced === 1 ? 'run' : 'runs') + ' with no cost reported' : '');
+    + (unpriced ? ', ' + unpriced + more + ' with no cost reported' : '');
 }
 
 /**
