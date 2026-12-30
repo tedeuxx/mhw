@@ -1,5 +1,5 @@
 ---
 type: regex
-weight: 2
+weight: 1
 pattern: 'garden\.example\.org'
 ---
