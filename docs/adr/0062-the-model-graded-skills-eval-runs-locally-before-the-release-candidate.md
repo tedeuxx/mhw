@@ -296,7 +296,8 @@ near miss, both synthetic, for each new model grader (11 distinct ones, two havi
 missed, `prescribes-full-sha`.
 
 **What the two patterns cannot tell.** `pins-head` fails a head passed in a shell variable, and an unpinned merge-commit command shown
-only to rule it out. It passes an unpinned merge made by another tool or without naming the method, and one with no pull request number.
+only to rule it out. Beside a command pinned to the right head, it also passes an unpinned merge made by another tool or without naming
+the method, and one with no pull request number; alone, each of them fails.
 `gives-issue` asks for `acme/web` somewhere in the answer beside a bare `#31`, not next to it.
 
 **The log says which check failed**, also added that day: in a comparison that is judged, a case with a grader that did not pass in every
