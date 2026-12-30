@@ -305,19 +305,26 @@ function section(t, heading) {
   return flat(t.slice(start, end === -1 ? undefined : end));
 }
 
+/** The owner's rule of 2026-12-30 (#890): ask for the act, never for a button or a merge method. */
+const ACT_ALONE = 'name the act alone ("merge the pull request"), no button label or merge method';
+
 test('every request for an owner act carries its full URL: the global brief and escalation (decision 31)', () => {
   const brief = section(text('global/AGENTS.md'), 'Escalating to the owner');
   for (const clause of ['**Every request for an owner act carries its full URL.**', 'A merge, a ratification, an install or a credential',
-    'give the full URL of its object', 'never a bare `#N`']) {
+    'give the full URL of its object', 'never a bare `#N`', ACT_ALONE]) {
     assert.ok(brief.includes(clause), 'global brief: ' + clause);
   }
   const wf = flat(text('method/skills/escalation/SKILL.md'));
   for (const clause of ['**Every request for an owner act carries its full URL**',
-    'a merge he holds, a ratification, an install, a credential', 'the **full URL** of its object', '**Never a bare `#N`**']) {
+    'a merge he holds, a ratification, an install, a credential', 'the **full URL** of its object', '**Never a bare `#N`**',
+    '**Name the act alone: "merge the pull request", and the link.** Name no button, no menu and no merge method']) {
     assert.ok(wf.includes(clause), 'escalation: ' + clause);
   }
   // The rendered overlay carries the brief's rule too (node src/commands/profile.js render).
-  assert.ok(flat(text('overlay/desktop-instructions.md')).includes('**Every request for an owner act carries its full URL.**'));
+  const desktop = flat(text('overlay/desktop-instructions.md'));
+  for (const clause of ['**Every request for an owner act carries its full URL.**', ACT_ALONE]) assert.ok(desktop.includes(clause), 'desktop: ' + clause);
+  // A project thread reads the plugin's copy (#890).
+  assert.ok(flat(JSON.parse(text('plugins/phw/hooks/brief-2.json')).hookSpecificOutput.additionalContext).includes(ACT_ALONE), 'plugin brief');
 });
 
 test('/autonomy loads workflow and restates no copy of the contract', () => {
