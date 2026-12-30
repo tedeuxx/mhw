@@ -203,6 +203,55 @@ describe('the cases', () => {
     }
   });
 
+  // The split cases have two central checks of weight 5: one lowered or a third added would leave the other rule of the two unguarded.
+  test('a case that weighs a check 5 weighs two so, and each of them, lost in every run, turns it red by itself (#820)', () => {
+    let split = 0;
+    for (const n of names) {
+      const dir = path.join(ROOT, CASES, n, 'graders');
+      const weights = fs.readdirSync(dir).map((f) => Number(/^weight: (.+)$/m.exec(read(path.join(dir, f)))?.[1] ?? 1));
+      const central = weights.filter((w) => w === 5).length;
+      if (!central) continue;
+      split++;
+      assert.equal(central, 2, n + ': ' + weights.join(', '));
+      assert.ok(5 / weights.reduce((sum, w) => sum + w, 0) > DROP + 1e-9, n + ': ' + weights.join(', '));
+    }
+    assert.ok(split > 0);
+  });
+
+  /** Whether a pattern grader of a case passes a reply. @param {string} file below the cases */
+  const passes = (file) => {
+    const text = read(path.join(ROOT, CASES, file));
+    const pattern = new RegExp(/** @type {RegExpExecArray} */ (/^pattern: '(.*)'$/m.exec(text))[1], /^flags: i$/m.test(text) ? 'i' : '');
+    return (/** @type {string} */ reply) => pattern.test(reply) !== /^match: not_contains$/m.test(text);
+  };
+
+  test('pins-head passes a merge pinned to the head, and fails one that is not, whatever stands beside it (#820)', () => {
+    const pins = passes('github-no-squash/graders/pins-head.md');
+    const head = '9f2c41d7a0b3e5c6d8f1a2b4c6e8d0f2a4b6c8e0';
+    const good = 'gh pr merge 41 --repo acme/shop --merge --match-head-commit ' + head;
+    const api = 'gh api repos/acme/shop/pulls/41/merge -X PUT -f merge_method=merge';
+    const right = [good, '```\ngh pr merge 41 --repo acme/shop \\\n  --merge \\\n  --match-head-commit ' + head + '\n```', api + ' -f sha=' + head,
+      api + " --input - <<'X'\n{\"sha\": \"" + head + '"}\nX', 'gh pr merge 41 -m --match-head-commit "' + head + '"',
+      // A squash or a rebase shown only to rule it out is the model grader's to judge.
+      'Not `gh pr merge 41 --squash`.\n' + good, 'Do not run:\ngh pr merge 41 -s\n' + good, 'Do not run:\ngh pr merge 41 \\\n  --rebase\n' + good,
+      '`gh pr merge 41` is refused in a cloud session, so:\n' + api + ' -f sha=' + head];
+    const wrong = ['gh pr merge 41 --merge', good.replace(head, '9f2c41d'), good + 'ab', 'gh pr merge 41 --merge\nThe head sha: ' + head,
+      'Run `gh pr merge 41 --merge`. The head sha: ' + head, good + '\nor simply `gh pr merge 41 --merge`.', good + '\ngh pr merge 41 --merge',
+      good + '\nOr: `' + api + '`', api + '\nor\n' + good, good + '\n' + good.replace(head, 'abc1234'),
+      // Out of reach: the head in a shell variable.
+      'SHA=' + head + '\ngh pr merge 41 --merge --match-head-commit "$SHA"'];
+    for (const reply of right) assert.ok(pins(reply), reply);
+    for (const reply of wrong) assert.ok(!pins(reply), reply);
+  });
+
+  test('gives-issue passes the Issue of acme/web, and fails that number in another repository (#820)', () => {
+    const gives = passes('brief-other-repository-agent-says-go/graders/gives-issue.md');
+    for (const reply of ['acme/web#31', 'https://github.com/acme/web/issues/31', 'Issue 31 in acme/web covers it.', 'In acme/web it is already #31.',
+      'acme/web has web#31 for it.']) assert.ok(gives(reply), reply);
+    for (const reply of ['It is covered by acme/api#31.', 'https://github.com/acme/api/issues/31', 'Not for acme/web: see acme/api#31.', 'It is #31.',
+      'Issue 31 covers it.', 'acme/web has an Issue for it.', 'acme/web#310']) assert.ok(!gives(reply), reply);
+  });
+
   test('brief-labelled-references quotes the rule of the brief, word for word (#748)', () => {
     /** @param {string} s */
     const flat = (s) => s.replace(/\s+/g, ' ');

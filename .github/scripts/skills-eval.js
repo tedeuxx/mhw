@@ -27,8 +27,8 @@
 // said to be missing, never shown as 0. When the pull request's version cannot be judged, the version in force is not run,
 // and the log says so.
 //
-// A case with a grader that did not pass in every run, on either version, gets a line with the runs that each of its graders
-// passed on both. It only explains: the verdict is the case's weighted score. A grader that threw, a judge call that failed
+// In a comparison that is judged, a case with a grader that did not pass in every run, on either version, gets a line with the
+// runs that each of its graders passed on both. It only explains: the verdict is the case's weighted score. A grader that threw, a judge call that failed
 // among them, judged nothing, though Claude Code gives its run no error and counts it as not passed (seen on 2.1.355).
 //
 // Exit 0 no case is worse, or nothing to compare; 1 a case is worse; 3 nothing was judged: a run missing, cut short or ended on an error, which
