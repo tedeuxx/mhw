@@ -167,8 +167,9 @@ pending; a pause for questions publishes nothing.
    - **(c) The evaluator on `main` is itself broken**, so no pull request into `rc/next` can get this status green,
      the one that repairs it included. Neither ruleset has a bypass. Only the owner does this: he removes
      `review/issue` from the `delivery: rc/next` ruleset at <https://github.com/tedeuxx/phw/settings/rules>, the repair
-     goes through `rc/next` and a release to `main`, and he puts it back. This covers `review/issue` alone: where the
-     other review statuses are missing too, it is not enough.
+     goes through `rc/next` and a release to `main`, and he puts it back. After that release, a new comment on the Issue
+     judges with the repair; a re-run keeps the commit of `main` it started from. This covers `review/issue` alone:
+     where the other review statuses are missing too, it is not enough.
 
    When the diff from the merge base touches a harness path, `harness-engineer` must also open a
    comment with these three lines. Which paths are harness paths is the gate's hold 2 class for the
