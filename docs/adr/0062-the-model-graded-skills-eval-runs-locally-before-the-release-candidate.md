@@ -251,7 +251,8 @@ make it required**: the rulesets are unchanged.
 `quality-gate-prescribe-not-apply` had a mean of 0.80 and a lowest of 0.44, `quality-gate-private-material` 0.91 and 0.79, `github-no-squash`
 0.98 and 0.89, and the other six were always 1.00. A comparison with no real change would be red **about 1 to 3 times in 100**, not the
 3 in 1,000 above, all of it from `quality-gate-prescribe-not-apply`. A comparison of those nine cases cost **about USD 25** at list price, about
-USD 12.40 for each version; one of fifteen cases was not measured.
+USD 12.40 for each version; ~~one of fifteen cases was not measured.~~ *(Struck 2026-12-30: six of the fifteen cases, the `brief-*`
+ones, had never been measured.)*
 
 **Every open pull request of this repository into `rc/next` or `main` gets the status** once its `tests` run completes, however it ended
 (a retargeted one may have no such run: see *Limits*). The first job reads the pull request as it is then, and of two pull requests with one
@@ -267,8 +268,14 @@ success or a failure is final. The concurrency group moved from the workflow to 
 **The status says why nothing was judged, in fixed words**, and never prints the error's text: the token was refused or is not set
 (Claude Code 2.1.355 ends with `auth_failed`), the allowance ran out (each run ends on "You've hit your ... limit", with no
 `partialReason`), or the cost ceiling was reached. The token and allowance endings were measured against a local stand-in for the API;
-the ceiling's ending was not produced against the real Claude Code. After the first two, the
-version in force is not run. Any other reason, an overloaded API among them, which was not measured, reads as "read the run".
+the ceiling's ending was not produced against the real Claude Code. ~~After the first two, the
+version in force is not run.~~ *(Struck 2026-12-30: whatever the reason, when the pull request's version cannot be judged the version in
+force is not run, because nothing could be judged with its result.)* Any other reason, an overloaded API among them, which was not measured, reads as "read the run".
+
+**The log says what each case costs** (added 2026-12-30): for each version that ran, its total and, for each case, the cost at list price
+and the number of runs that it covers, also when nothing was judged. A figure that the result does not give is said to be missing. The
+fields are those of Claude Code 2.1.355 against a local stand-in for the API, where a run's `costUsd` includes its `judgeCostUsd` and a
+run that never started is absent. This is what the ceiling is to be sized on. A job that is cancelled or times out prints none of it.
 
 **The ceiling is USD 30 for each version**, up from 15: nine cases used about USD 12.40 of it, and `main` has 15.
 
