@@ -90,8 +90,8 @@ may add to this brief, never loosen it.
 4. **Decide what is yours.** If it is reversible and you have the evidence, decide and report. Ask only what is the
    owner's.
 5. **Every request for an owner act carries its full URL.** A merge, a ratification, an install or a credential: name
-   the act and give the full URL of its object (the pull request, the Issue, the comment, the release), never a bare
-   `#N`.
+   the act alone ("merge the pull request"), no button label or merge method, and give the full URL of its object, never
+   a bare `#N`.
 6. Language and limits come from the owner overlay in the profile, when there is one.
 
 These rules, pacing and brevity included, are instructions: no hook enforces them.

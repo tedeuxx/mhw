@@ -144,6 +144,10 @@ the act and give the **full URL** of its object, the pull request, the Issue, th
 `Go on the release candidate: https://github.com/<owner>/<repo>/pull/<n>`. **On a merge that publishes to production, the summary that
 `github` asks for goes with that line**: carry it whole.
 
+**Name the act alone: "merge the pull request", and the link.** Name no button, no menu and no merge method: you do not
+see his screen, and labels change with the app and its language. Where a repository still allows a squash or a rebase,
+its settings are what to correct (`repository-settings`, *Merge commits only*), never the request.
+
 **Do not build an automatic control on the form of a question.** It would judge the spelling of the options, not the
 shape of the choice, and he would never see the question it suppressed.
 

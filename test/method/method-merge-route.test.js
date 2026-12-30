@@ -229,7 +229,7 @@ test("the owner's own merge after a verdict discharges a hold, in every surface 
   for (const clause of ["#### The owner's own merge discharges a hold too", '**His merge is his go**, on the condition that `owner-merge` states.',
     '**`quality-assurance` verdicts first.**',
     'only while the newest verdict at that head is `APPROVE-PENDING-HUMAN`. Nobody asks him for a comment as well.',
-    '**When he merges without such a verdict at the merged head, the merge discharges nothing**: post the post-merge record.',
+    '**When he merges without such a verdict at the merged head, the merge discharges nothing**: post the post-merge record, unless the newest verdict there is `APPROVE-AND-MERGE`.',
     'Carry the `closes:` line on this verdict too: the Issue close after his own merge reads it.',
     'in its own envelope, which carries no verdict literal, and a finding in it goes to the failure path', '`merged_by` does not attribute',
     '**No agent merges a held pull request without an `APPROVE-AND-MERGE` at its head.**', relay,
@@ -237,8 +237,7 @@ test("the owner's own merge after a verdict discharges a hold, in every surface 
     assert.ok(github.includes(clause), 'github: ' + clause);
   }
   const after = flat(text('method/skills/post-merge/SKILL.md'));
-  for (const clause of ['There is no clearance to cite.',
-    '**the URL of the newest `quality-assurance` verdict at the merged head, when it is `APPROVE-PENDING-HUMAN`**',
+  for (const clause of ['**the URL of the newest `quality-assurance` verdict at the merged head, when it is `APPROVE-PENDING-HUMAN`**',
     '**otherwise the URL of the post-merge record**',
     'read it from the newest `APPROVE-PENDING-HUMAN` verdict at the merged head instead, or from the post-merge record.',
     '5. `delivery-ci` succeeded on the merged head, whoever merged', '**Whoever merged: `delivery-ci` succeeded on the merged head.**']) {
@@ -305,19 +304,26 @@ function section(t, heading) {
   return flat(t.slice(start, end === -1 ? undefined : end));
 }
 
+/** The owner's rule of 2026-12-30 (#890): ask for the act, never for a button or a merge method. */
+const ACT_ALONE = 'name the act alone ("merge the pull request"), no button label or merge method';
+
 test('every request for an owner act carries its full URL: the global brief and escalation (decision 31)', () => {
   const brief = section(text('global/AGENTS.md'), 'Escalating to the owner');
   for (const clause of ['**Every request for an owner act carries its full URL.**', 'A merge, a ratification, an install or a credential',
-    'give the full URL of its object', 'never a bare `#N`']) {
+    'give the full URL of its object', 'never a bare `#N`', ACT_ALONE]) {
     assert.ok(brief.includes(clause), 'global brief: ' + clause);
   }
   const wf = flat(text('method/skills/escalation/SKILL.md'));
   for (const clause of ['**Every request for an owner act carries its full URL**',
-    'a merge he holds, a ratification, an install, a credential', 'the **full URL** of its object', '**Never a bare `#N`**']) {
+    'a merge he holds, a ratification, an install, a credential', 'the **full URL** of its object', '**Never a bare `#N`**',
+    '**Name the act alone: "merge the pull request", and the link.** Name no button, no menu and no merge method']) {
     assert.ok(wf.includes(clause), 'escalation: ' + clause);
   }
   // The rendered overlay carries the brief's rule too (node src/commands/profile.js render).
-  assert.ok(flat(text('overlay/desktop-instructions.md')).includes('**Every request for an owner act carries its full URL.**'));
+  const desktop = flat(text('overlay/desktop-instructions.md'));
+  for (const clause of ['**Every request for an owner act carries its full URL.**', ACT_ALONE]) assert.ok(desktop.includes(clause), 'desktop: ' + clause);
+  // A project thread reads the plugin's copy (#890).
+  assert.ok(flat(JSON.parse(text('plugins/phw/hooks/brief-2.json')).hookSpecificOutput.additionalContext).includes(ACT_ALONE), 'plugin brief');
 });
 
 test('/autonomy loads workflow and restates no copy of the contract', () => {

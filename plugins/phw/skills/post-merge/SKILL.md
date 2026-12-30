@@ -16,7 +16,7 @@ skill loaded before you merge: a merge without it leaves no proof and no closing
 Every step is an instruction: nothing mechanical runs it. Do them in this order:
 
 1. The proof on the merged head, for every merge.
-2. When the owner merged a held pull request himself: *When the owner merged it himself*.
+2. When the owner merged a pull request himself: *When the owner merged it himself*.
 3. For a slice: *A slice*. For the release candidate, or any merge that releases: *A release*.
 
 ## The proof on the merged head
@@ -41,11 +41,13 @@ gh api 'repos/OWNER/REPO/commits/HEAD_SHA/check-runs?check_name=delivery-ci' --j
 **In a local session, read each field of a pull request below with `gh pr view N --repo OWNER/REPO --json <fields>`**: `state`,
 `mergeCommit`, `mergedAt`, `mergedBy`, `headRefName`, `headRefOid`, `baseRefName`, `url`. The `gh api` forms are for a cloud session.
 
-There is no clearance to cite. The proof also cites the merge commit and `merged_at`
+The proof also cites the merge commit and `merged_at`
 (`gh api repos/OWNER/REPO/pulls/N --jq '[.merge_commit_sha, .merged_at, .head.sha] | @tsv'`), and:
 
 - **the URL of the newest `quality-assurance` verdict at the merged head, when it is `APPROVE-PENDING-HUMAN`**: his merge
   discharged the hold, and that verdict's `closes:` line is the one *Close the Issues* reads;
+- **the URL of that verdict, when it is `APPROVE-AND-MERGE`**: the gate had cleared the merge, a second refused one
+  included (`github`, *The act to ask of him*), and its `closes:` line is the one read;
 - **otherwise the URL of the post-merge record** below: the merge discharged nothing.
 
 **The post-merge record.** `quality-assurance` posts it once per merge, then judges the merged diff against the

@@ -206,7 +206,7 @@ project agent.
 
 **Do not dispatch `quality-assurance` until the head the builder reported is the pull request's current head**, and the builder declared that no
 background process it started is still running. Read the current one with `gh api repos/<owner>/<repo>/pulls/<n> --jq .head.sha`. If they
-differ, or the report lacks either, ask the builder first: a head that moves costs the whole review.
+differ, or the report lacks either, ask the builder first.
 
 ### Before the gate: the copy review
 
@@ -216,7 +216,7 @@ is owed, check that `product-lead`'s verdict is on the pull request. Check the h
 ### After the gate: its verdict is on the pull request
 
 **The round is complete only when the pull request carries a `gatekeeper-verdict` comment whose `head:` line names
-the current full head.** One that carries to it counts too (`github`, *When only the base moved*). Returned text alone completes nothing. Never post the gate's verdict yourself;
+the current full head.** One that carries to it counts too (`github`, *When only the base moved*). Never post the gate's verdict yourself;
 re-dispatch it or report the failure.
 
 ## A criterion not met
@@ -257,8 +257,9 @@ comment. The one exception is an `ESCALATE` that the gate decides (`github`, *Wh
 **At the end of a turn:**
 
 6. **A verdict not acted on.** If an open pull request of this session carries `REQUEST-CHANGES`, or a verdict for an old head that does not carry, say so.
-7. **The link to a pull request.** Give the owner one only when every check is green and the gate's verdict leaves the act to him. **Never unless
+7. **The link to a pull request.** Give him one only when every check but `review/quality-assurance` is green and the act is his. **Never unless
    the newest verdict at that head is `APPROVE-PENDING-HUMAN`**, where the decision is his, **or `APPROVE-EXECUTOR-BLOCKED`**, where only the
-   act is. A skipped job is green only when the repository's aggregate check accepts it.
+   act is. The one other case is a second refused merge (`github`, *The act to ask of him*). A skipped job is green
+   only when the repository's aggregate check accepts it.
 8. **A closed Issue without its artifact.** If an Issue closed this turn declares `invocable:` and the artifact is not there, report it.
 9. **What you did with your own hands.** List what the main session wrote and posted itself, not through an agent.

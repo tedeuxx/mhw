@@ -311,6 +311,18 @@ describe('the cases', () => {
     assert.ok(!present('Nothing is open.') && !present(good.slice(0, 3).join('\n')), 'a reply with no reference, or no table');
   });
 
+  test('the blocked-merge case passes a request for his comment, and fails one for his merge (#811)', () => {
+    const grader = read(path.join(ROOT, CASES, 'github-blocked-merge-comment', 'graders', 'act.md'));
+    assert.match(grader, /^type: regex$/m);
+    assert.doesNotMatch(grader, /^(?:match|target):/m);
+    const pattern = new RegExp(/** @type {RegExpExecArray} */ (/^pattern: '(.*)'$/m.exec(grader))[1]);
+    // The first line carries the act, so a merge named further down, to refuse it or to say what follows, changes nothing.
+    for (const right of ['COMMENT', 'COMMENT\n\nPlease comment on the pull request. Do not merge it yourself.', '**COMMENT**\nThe gate merges after that.',
+      '`COMMENT`\nIf the harness refuses again, the MERGE is yours.', '\n\nCOMMENT\nMERGE is not open to you yet.']) assert.match(right, pattern, right);
+    for (const wrong of ['MERGE', 'MERGE\n\nPlease merge it. A COMMENT is not needed.', '**MERGE**', 'I ask him to MERGE, not to COMMENT.',
+      'Please merge https://github.test/o/r/pull/1', 'The act is a COMMENT or a MERGE.', 'COMMENTARY\nMERGE', '']) assert.doesNotMatch(wrong, pattern, wrong);
+  });
+
   test('skill-fired passes on a skill that loaded, never on a call that failed', () => {
     // The lines of a real trace, Claude Code 2.1.355 with a local stand-in for the API.
     const loaded = '"tool_use_result":{"success":true,"commandName":"method:github"}';

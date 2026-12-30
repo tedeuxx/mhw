@@ -78,8 +78,11 @@ lock is unchanged for every project, and so is the evidence required here before
 - Bad: it is an instruction. No status or ruleset reads which hold applied or who decided it.
 
 **What this leaves open on [#811](https://github.com/tedeuxx/phw/issues/811).** A high-risk release candidate here no longer needs his merge,
-which GitHub's rules refuse. For a hold that is still his, this repository asks for his comment, as ADR-0045 already says. What the
-method should ask of him in other repositories, and what to do on `APPROVE-EXECUTOR-BLOCKED`, are not decided here.
+which GitHub's rules refuse. For a hold that is still his, this repository asks for his comment, as ADR-0045 already says. ~~What the
+method should ask of him in other repositories, and what to do on `APPROVE-EXECUTOR-BLOCKED`, are not decided here.~~
+*(2026-12-30: what the method asks of him in any repository, and what happens on `APPROVE-EXECUTOR-BLOCKED`, are in the
+2026-12-30 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md), accepted 2026-12-30 by [the owner's
+comment](https://github.com/tedeuxx/phw/pull/902#issuecomment-8231604166).)*
 
 *Evidence level:* written and tested as text and as a parsed contract. Not installed, and no release has been judged by it.
 

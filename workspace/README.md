@@ -373,6 +373,8 @@ docker (`CONTAINER_RUNTIME`).
    ([the owner's decision](https://github.com/tedeuxx/phw/issues/607#issuecomment-8102662565)). So
    GitHub refuses his own merge at that verdict. His comment
    works: the re-verdict turns the status green. *Read from the rules; no such refusal has been seen.*
+   A merge that the harness refused is asked the same way: his comment and one more attempt. A second refusal gets no
+   new verdict, only a plain comment, and the merge is his (`github`, *The act to ask of him*).
 3. `version-main` tags the merge commit with the version it carries and creates the published GitHub Release
    in the same CI job, with `src/commands/release-bump.js tag`. It pushes that tag and never a branch, with
    the job's own token. It refuses, and tags nothing, when the merge does not carry `main`'s previous version
