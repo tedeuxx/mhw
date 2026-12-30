@@ -76,7 +76,7 @@ travar no pr como critério de done».
 `delivery: rc/next`. Its schema refuses a declaration without it there, and refuses one that requires it on `main`: a release
 candidate is not judged, so every release would block. Declared, not applied yet: applying the ruleset is the owner's act.
 
-- Good: once applied, a slice with no ready Issue or no build event cannot merge into `rc/next`.
+- Good: once applied, a slice with no ready Issue or no build event cannot merge into `rc/next`, within the limits above.
 - Bad: neither ruleset has a bypass, so a broken evaluator on `main` can block every slice, its own repair included, until
   the owner removes the status from the ruleset. The way out is in [`workspace/README.md`](../../workspace/README.md).
 

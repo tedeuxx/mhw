@@ -288,7 +288,7 @@ loaded it from an account's plugin:
   run again. Two changes that are each right can still be wrong together, and then only the tests look at the combination.
   A release candidate, a merge that publishes and a diff in `iac/` always need a new review.
 - **In `tedeuxx/phw` itself**, a new status, `review/issue`, says whether a pull request has a ready Issue and a build worklog. The
-  `rc/next` ruleset lists it, declared, not applied yet. A read-only command, `node method/scripts/follow-up-report.js`, prints the figures of the follow-up panel.
+  declaration of the `rc/next` ruleset now lists it: declared, not applied yet. A read-only command, `node method/scripts/follow-up-report.js`, prints the figures of the follow-up panel.
 
 **Since v13.2.0.** All of it but the lesson is *written and tested* in throwaway homes. At its release, nobody had installed it on a machine:
 

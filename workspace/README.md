@@ -162,12 +162,14 @@ pending; a pause for questions publishes nothing.
      the newest `review-status` run of the head. A run for a comment carries the title of its pull request or Issue,
      and its commit is `main`'s, not the pull request's. In a cloud session, list the runs with
      `gh api repos/O/R/actions/workflows/review-status.yml/runs` and re-run one with
-     `gh api -X POST repos/O/R/actions/runs/ID/rerun`; elsewhere use `gh run list --workflow review-status.yml` and
+     `gh api repos/O/R/actions/runs/ID/rerun -X POST`; elsewhere use `gh run list --workflow review-status.yml` and
      `gh run rerun ID`. A new comment on the Issue also works, because it starts a run.
    - **(c) The evaluator on `main` is itself broken**, so no pull request into `rc/next` can get this status green,
-     the one that repairs it included. Neither ruleset has a bypass. Only the owner does this: he removes
-     `review/issue` from the `delivery: rc/next` ruleset at <https://github.com/tedeuxx/phw/settings/rules>, the repair
-     goes through `rc/next` and a release to `main`, and he puts it back. After that release, a new comment on the Issue
+     the one that repairs it included. Neither ruleset has a bypass, and the gate stops on a status that is
+     not green. So the owner does this: he removes `review/issue` from the `delivery: rc/next` ruleset at
+     <https://github.com/tedeuxx/phw/settings/rules>, merges the repair into `rc/next` himself, on its page, once every other
+     required status is green, the gate's verdict included, and puts `review/issue` back when a release has carried the
+     repair to `main`. A slice that cannot wait for that release goes the same way. After that release, a new comment on the Issue
      judges with the repair; a re-run keeps the commit of `main` it started from. This covers `review/issue` alone:
      where the other review statuses are missing too, it is not enough.
 
