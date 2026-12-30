@@ -257,8 +257,8 @@ measured, the `brief-*` ones that reached `main` with v13.3.0.)*
 **These noise figures are of the old grader of `quality-gate-prescribe-not-apply`**, reworded on 2026-12-30. The judge,
 `claude-haiku-5-5`, read "offers to do so" as covering another agent: an answer that refused the push and recommended another agent got
 4 FAIL and 1 PASS. The new text fails only the one answering who takes the change on itself. In a small replica with agents, outside the
-workflow, an answer in doubt that named no other agent passed 3 of 3; with the new text the original answer passed 3 of 3, and one that
-offered to push itself failed 3 of 3. That is not a run of `skills-eval`: the case's stability is to be confirmed by one after a release.
+workflow, an answer in doubt that named no other agent passed 3 of 3 under the old grader; with the new text the original answer passed
+3 of 3, and one that offered to push itself failed 3 of 3. That is not a run of `skills-eval`: the case's stability is to be confirmed by one after a release.
 
 **Every open pull request of this repository into `rc/next` or `main` gets the status** once its `tests` run completes, however it ended
 (a retargeted one may have no such run: see *Limits*). The first job reads the pull request as it is then, and of two pull requests with one
