@@ -36,7 +36,7 @@ Resolve `$ARGUMENTS` to exactly one row. **The first token is the mode.**
 | *(no argument)* | prints this table and stops | nothing |
 
 - **A `[repo]` may follow the mode**, and defaults to the current one. `/autonomy <some-repo>` is an unrecognised mode.
-- **Bare `/autonomy`** does not say whether autonomy is on.
+- **Bare `/autonomy`** does not say whether autonomy is on: nothing records that.
 - **An unrecognised first token is refused by name.** Print the table and stop. Never guess a mode.
 
 # Mode: `on`
