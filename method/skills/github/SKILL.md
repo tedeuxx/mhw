@@ -325,8 +325,8 @@ request to the owner.
 - **Do not route around the refusal**, even when its text says that other tools may be used. Post
   `APPROVE-EXECUTOR-BLOCKED` and stop.
 - **His comment on a blocked merge is his go for one more attempt.** Re-verdict at the same head, cite it on an
-  `authorization:` line, post `APPROVE-AND-MERGE` and try. **If the harness refuses again, post nothing**: that verdict
-  stays the newest.
+  `authorization:` line, post `APPROVE-AND-MERGE` and try. **If the harness refuses again, post no new verdict**: say
+  so in a plain comment, whose first line does not open the gate's envelope. That verdict stays the newest.
 
 **A refusal by the forge is another case, and never `APPROVE-EXECUTOR-BLOCKED`**: the head moved, a required
 status is red, a conflict. Read the conditions again (*Before the merge*), and give the verdict that what you find earns.
@@ -347,10 +347,10 @@ diff from the merge base is the same. **Never judge it by eye:** hold 2's comman
 On `APPROVE-PENDING-HUMAN` or `APPROVE-EXECUTOR-BLOCKED`:
 
 - **Where the base branch requires `review/quality-assurance`**, ask for his comment on the pull request: the forge refuses
-  his own merge.
+  his own merge unless he has a bypass.
 - **Where it does not**, ask him to merge. On a hold, his comment works too.
 
-It is not required only when both reads in the tool section succeed and neither names it. Else ask for the comment, which
+Treat it as not required only when both reads in the tool section succeed and neither names it. Else ask for the comment, which
 works either way.
 
 **After a second refusal** of a merge that his comment cleared, ask him to merge: the status is green.
@@ -373,7 +373,7 @@ works either way.
   (*"Merge #N: <url>"*) only while the newest verdict at that head is `APPROVE-PENDING-HUMAN`. Nobody asks him for a
   comment as well.
 - **When he merges without such a verdict at the merged head, the merge discharges nothing**: post the post-merge record,
-  unless an `APPROVE-AND-MERGE` there had already cleared it.
+  unless the newest verdict there is `APPROVE-AND-MERGE`.
 - **No agent merges a held pull request without an `APPROVE-AND-MERGE` at its head.**
 
 **The post-merge record's template, and how it is judged, are in `post-merge`: load that skill to post one.**

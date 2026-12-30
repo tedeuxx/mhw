@@ -16,7 +16,7 @@ command and commit the result; on a merge conflict in the table, take either sid
 The status cell is the first lifecycle word (`accepted`, `proposed`, `superseded`, `rejected`) left in
 the record's `Status` field once struck text is removed, plus what supersedes the record, or parts of
 it, where that field says so. Dates, scope and the status of an amendment stay in the record, which
-wins. The titles are the records' own; the short summaries the hand-kept table carried are gone.
+wins; an amendment that is still proposed also shows in the cell. The titles are the records' own; the short summaries the hand-kept table carried are gone.
 
 **The owner asks below are hand-written, deliberately** (Issue #430): some carry no record at all (a
 credential, an interview), so the records cannot generate them. The generator keeps everything outside

@@ -111,8 +111,8 @@ test('the README counts the skills and who types them, and the push to main is s
 
 test('github states only the rule in force, says each once, and does not grow back', () => {
   for (const re of [...HISTORY, /\bstruck\b/i, /\bdecision \d/, /permission-guard|wip-guard/]) assert.doesNotMatch(GITHUB, re);
-  // About 9,300 tokens at four characters each. The target is 5,000: what is left above it is rules, not prose.
-  assert.ok(GITHUB.length <= 38800, String(GITHUB.length));
+  // About 9,700 tokens at four characters each. The target is 5,000: what is left above it is rules, not prose.
+  assert.ok(GITHUB.length <= 38900, String(GITHUB.length));
   const contract = JSON.parse(/** @type {RegExpExecArray} */ (/^```merge-authority-contract\n([\s\S]*?)\n```$/m.exec(GITHUB))[1]);
   const prose = flatten(GITHUB.replace(/^```[\s\S]*?^```$/gm, ''));
   for (const key of ['owner-check', 'owner-merge', 'owner-evidence']) {

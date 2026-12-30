@@ -2024,8 +2024,9 @@ where GitHub requires the status he comments and `quality-assurance` merges; whe
 - **The `github` skill states it**, in *The act to ask of him*. The merge contract block does not change, and stays at
   version 7: no executor, verdict or hold changes.
 - **A blocked merge gets one more attempt after his comment.** The gate posts `APPROVE-AND-MERGE` again at the same head,
-  citing it. If the harness refuses again, it posts nothing: that verdict stays the newest, the status stays green, and he
-  merges. `post-merge` takes that verdict as the clearance and reads its `closes:` line.
+  citing it. If the harness refuses again, it posts no new verdict and says so in a plain comment on the pull request:
+  that verdict stays the newest, the status stays green, and he merges. `post-merge` takes that verdict as the clearance
+  and reads its `closes:` line.
 - **The safe side.** The status counts as not required only when two reads succeed and neither names it: the rulesets
   (`rules/branches/<branch>`, which does not list classic branch protection) and the classic protection on the branch.
   Otherwise the comment is asked, which works in both cases.
@@ -2033,8 +2034,8 @@ where GitHub requires the status he comments and `quality-assurance` merges; whe
 *Rejected:* a bypass for the owner on `main`, which he removed on 2026-12-26, and asking for the comment everywhere,
 which adds a step where his merge already works.
 
-*Consequences:* one rule covers both kinds of repository, and no agent gains a way to merge. It costs a second merge
-attempt on a blocked head, and `github` grows: its recorded size in `test/method/harness-text.json` and the bound in
+*Consequences:* one rule covers both kinds of repository. The gate gains one more merge attempt on a blocked head, only
+after his comment, and that is why this change waits for him. Also, `github` grows: its recorded size in `test/method/harness-text.json` and the bound in
 `test/method/github-split.test.js` are both raised. Nothing
 enforces any of it: it is an instruction.
 

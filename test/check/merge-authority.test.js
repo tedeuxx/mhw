@@ -400,9 +400,9 @@ describe('the act asked of the owner on a held or blocked merge (#811)', () => {
   test('github says it for both verdicts, by whether the base branch requires the status', () => {
     const text = part();
     for (const needle of ['On `APPROVE-PENDING-HUMAN` or `APPROVE-EXECUTOR-BLOCKED`:',
-      'Where the base branch requires `review/quality-assurance`, ask for his comment on the pull request: the forge refuses his own merge.',
+      'Where the base branch requires `review/quality-assurance`, ask for his comment on the pull request: the forge refuses his own merge unless he has a bypass.',
       'Where it does not, ask him to merge. On a hold, his comment works too.',
-      'It is not required only when both reads in the tool section succeed and neither names it.',
+      'Treat it as not required only when both reads in the tool section succeed and neither names it.',
       'Else ask for the comment, which works either way.',
       '**After a second refusal** of a merge that his comment cleared, ask him to merge: the status is green.']) assert.ok(text.includes(ma.flatten(needle)), needle);
   });
@@ -413,18 +413,20 @@ describe('the act asked of the owner on a held or blocked merge (#811)', () => {
     assert.ok(tool.includes(ma.flatten('**Whether the base requires the status:** `gh api repos/OWNER/REPO/rules/branches/BASE` (rulesets), and for classic protection `gh api repos/OWNER/REPO/branches/BASE --jq .protection.required_status_checks.contexts`.')));
   });
 
-  test('a blocked merge gets one more attempt after his comment, and a second refusal posts nothing', () => {
+  test('a blocked merge gets one more attempt after his comment, and a second refusal posts no new verdict', () => {
     const text = ma.flatten(read(HOME));
     for (const needle of ['**Once per head, never in a retry loop.**',
       '**His comment on a blocked merge is his go for one more attempt.** Re-verdict at the same head, cite it on an `authorization:` line, post `APPROVE-AND-MERGE` and try.',
-      '**If the harness refuses again, post nothing**: that verdict stays the newest.',
+      '**If the harness refuses again, post no new verdict**: say so in a plain comment, whose first line does not open the gate\'s envelope. That verdict stays the newest.',
       'No agent merges on this literal.']) assert.ok(text.includes(ma.flatten(needle)), needle);
   });
 
   test('his merge is asked on a hold only where the status is not required, and a cleared merge needs no record', () => {
     const text = ma.flatten(read(HOME));
     assert.ok(text.includes(ma.flatten('Where the status is not required, hand him the act of a hold (*"Merge #N: <url>"*) only while the newest verdict')));
-    assert.ok(text.includes(ma.flatten('post the post-merge record, unless an `APPROVE-AND-MERGE` there had already cleared it.')));
+    assert.ok(text.includes(ma.flatten('post the post-merge record, unless the newest verdict there is `APPROVE-AND-MERGE`.')));
+    // An older APPROVE-AND-MERGE that a later REQUEST-CHANGES withdrew clears nothing.
+    assert.ok(!text.includes(ma.flatten('there had already cleared it')));
   });
 
   test('post-merge takes an APPROVE-AND-MERGE at the merged head as the clearance and reads its closes: line', () => {
