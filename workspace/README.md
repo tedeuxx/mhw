@@ -395,9 +395,9 @@ It is not a required check yet. The status says why, and its link opens the run.
 | Allowance used up | Wait for the reset, then "Re-run failed jobs" on the run. |
 | Waits for the tests to pass (`pending`) | Make `tests` pass. Its new run posts the status again. |
 | A fork is not evaluated | Nothing to re-run: a pull request from a fork is not delivered here (`review/route`). |
-| Cost ceiling reached | Release a higher `MAX_USD` to `main`, then push a commit to the pull request. |
+| Cost ceiling reached | The run's log shows what each case cost over the runs that happened, some of which may lack their judge: these figures are partial, and their sum is less than `MAX_USD` needs. Release a higher `MAX_USD` to `main`, then push a commit to the pull request. |
 | Token refused or unset | Run `claude setup-token` on a computer, store the token as `CLAUDE_CODE_OAUTH_TOKEN` in Settings > Environments > `skills-eval`, then re-run. |
-| Another `error` | Read the run. If the repair is a setting (environment, secret), fix it, then "Re-run all jobs". |
+| Another `error` | Read the run. If the repair is a setting (environment, secret), fix it, then "Re-run all jobs". If nothing needs repair, "Re-run all jobs" too. |
 
 A re-run keeps the commit of `main` it started from. So a repair that is on `main` (the ceiling, the renderer, the script) needs a new
 `tests` run after the release: push a commit to the pull request.
