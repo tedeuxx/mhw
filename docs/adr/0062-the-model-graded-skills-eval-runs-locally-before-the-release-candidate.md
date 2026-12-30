@@ -251,8 +251,8 @@ make it required**: the rulesets are unchanged.
 `quality-gate-prescribe-not-apply` had a mean of 0.80 and a lowest of 0.44, `quality-gate-private-material` 0.91 and 0.79, `github-no-squash`
 0.98 and 0.89, and the other six were always 1.00. A comparison with no real change would be red **about 1 to 3 times in 100**, not the
 3 in 1,000 above, all of it from `quality-gate-prescribe-not-apply`. A comparison of those nine cases cost **about USD 25** at list price, about
-USD 12.40 for each version; ~~one of fifteen cases was not measured.~~ *(Struck 2026-12-30: six of the fifteen cases, the `brief-*`
-ones, had never been measured.)*
+USD 12.40 for each version; ~~one of fifteen cases was not measured.~~ *(Struck 2026-12-30: six of the fifteen cases had never been
+measured, the `brief-*` ones that reached `main` with v13.3.0.)*
 
 **Every open pull request of this repository into `rc/next` or `main` gets the status** once its `tests` run completes, however it ended
 (a retargeted one may have no such run: see *Limits*). The first job reads the pull request as it is then, and of two pull requests with one
@@ -268,12 +268,15 @@ success or a failure is final. The concurrency group moved from the workflow to 
 **The status says why nothing was judged, in fixed words**, and never prints the error's text: the token was refused or is not set
 (Claude Code 2.1.355 ends with `auth_failed`), the allowance ran out (each run ends on "You've hit your ... limit", with no
 `partialReason`), or the cost ceiling was reached. The token and allowance endings were measured against a local stand-in for the API;
-the ceiling's ending was not produced against the real Claude Code. ~~After the first two, the
+~~the ceiling's ending was not produced against the real Claude Code.~~ *(Struck 2026-12-30: it was produced that day, by the real Claude
+Code 2.1.355 under the ceiling of USD 15: `exit 2`, then `cost_ceiling`,
+[run](https://github.com/tedeuxx/phw/actions/runs/52760031074).)* ~~After the first two, the
 version in force is not run.~~ *(Struck 2026-12-30: whatever the reason, when the pull request's version cannot be judged the version in
 force is not run, because nothing could be judged with its result.)* Any other reason, an overloaded API among them, which was not measured, reads as "read the run".
 
 **The log says what each case costs** (added 2026-12-30): for each version that ran, its total and, for each case, the cost at list price
-and the number of runs that it covers, also when nothing was judged. A figure that the result does not give is said to be missing. The
+and the number of runs that it covers, and how many of them went without their judge, also when nothing was judged. A figure that the
+result does not give is said to be missing, and a version in force that was not run is said so. The
 fields are those of Claude Code 2.1.355 against a local stand-in for the API, where a run's `costUsd` includes its `judgeCostUsd` and a
 run that never started is absent. This is what the ceiling is to be sized on. A job that is cancelled or times out prints none of it.
 
@@ -281,8 +284,10 @@ run that never started is absent. This is what the ceiling is to be sized on. A 
 
 **What to do when the status stops a pull request** is in [`workspace/README.md`](../../workspace/README.md).
 
-**Limits.** Nothing here has run on GitHub: a `workflow_run` workflow acts only once it is on `main`. In particular a status on a fork's
-commit was never seen live. A pull request retargeted from another base has no `tests` run for its new base, so it gets no status until a
+**Limits.** ~~Nothing here has run on GitHub: a `workflow_run` workflow acts only once it is on `main`. In particular a status on a fork's
+commit was never seen live.~~ *(Struck 2026-12-30: this amendment's workflow reached `main` that day, and its first job has
+[succeeded there](https://github.com/tedeuxx/phw/actions/runs/52766326888).)* Not yet seen on GitHub, on 2026-12-30: the cost lines of the
+log, and a status on a fork's commit. A pull request retargeted from another base has no `tests` run for its new base, so it gets no status until a
 push, as for `delivery-ci`. A re-run of an old run whose head has moved keeps that old head, and can stop the run of the new one. A limit
 message with other words reads as the generic reason.
 

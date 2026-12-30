@@ -23,8 +23,9 @@
 // The log is public. It gets case names, scores, counts, the cost and the version, never a prompt, an answer, a judge's
 // words or what Claude Code printed; the reports stay in <dir>, and nothing uploads them. The cost is each version's total
 // and, under it, each case of the plan with the runs that its figure covers, also when nothing was judged; a run's cost
-// includes its judge's. A figure that the result does not give is said to be missing, never shown as 0. When the pull
-// request's version cannot be judged, the version in force is not run.
+// includes its judge's, and a case says how many of its runs went without theirs. A figure that the result does not give is
+// said to be missing, never shown as 0. When the pull request's version cannot be judged, the version in force is not run,
+// and the log says so.
 //
 // Exit 0 no case is worse, or nothing to compare; 1 a case is worse; 3 nothing was judged: a run missing, cut short or ended on an error, which
 // scores zero and would read as a worse skill. When the token did not work, the allowance ran out or the ceiling was reached, the
@@ -179,9 +180,12 @@ function spent(runs) {
   const priced = runs.filter((r) => usd(r?.costUsd));
   if (!priced.length) return runs.length ? 'cost not reported for its ' + count(runs.length) : 'no run in the result';
   const failed = priced.filter((r) => r.error).length;
+  const judgeless = priced.filter((r) => r.skippedPaidGraders).length;
+  const notes = [failed && failed + ' ended on an error', judgeless && judgeless + ' without ' + (judgeless === 1 ? 'its' : 'their') + ' judge'].filter(Boolean);
+  const unpriced = runs.length - priced.length;
   return usd(priced.reduce((sum, r) => sum + /** @type {number} */ (r.costUsd), 0)) + ' for ' + count(priced.length)
-    + (failed ? ' (' + failed + ' ended on an error)' : '')
-    + (priced.length < runs.length ? ', ' + count(runs.length - priced.length) + ' more with no cost reported' : '');
+    + (notes.length ? ' (' + notes.join(', ') + ')' : '')
+    + (unpriced ? ', ' + unpriced + ' more ' + (unpriced === 1 ? 'run' : 'runs') + ' with no cost reported' : '');
 }
 
 /**
@@ -212,7 +216,8 @@ function compared(name, was, now) {
  */
 export function judge(plan, head, base) {
   const lines = ['Claude Code ' + plan.version + ', ' + plan.cases.length + ' cases, ' + RUNS + ' runs each'];
-  lines.push(...costs('head', head, plan.cases), ...(base === undefined ? [] : costs('base', base, plan.cases)));
+  lines.push(...costs('head', head, plan.cases),
+    ...(base === undefined ? ['cost  base: the version in force was not run, because the pull request\'s version could not be judged'] : costs('base', base, plan.cases)));
   for (const [who, doc] of /** @type {const} */ ([['head', head], ['base', base]])) {
     const why = unjudged(doc ?? null, plan.cases);
     if (why) return { code: 3, outcome: blocker(doc ?? null), lines: [...lines, '::error::skills-eval: NOT JUDGED, ' + who + ': ' + why + '. Nothing here says that a skill is worse'] };

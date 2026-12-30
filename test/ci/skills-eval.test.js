@@ -364,9 +364,19 @@ describe('what each case cost, in the public log', () => {
       cases: [{ name: 'a', ...of([{ costUsd: 0.645 }, { costUsd: 0.6 }]) }] });
     const r = judge(plan, cut);
     assert.deepEqual([r.code, r.outcome], [3, 'ceiling']);
-    assert.deepEqual(cost(r), ['cost  head: USD 1.25 at list price', 'cost  head  a: USD 1.25 for 2 runs', 'cost  head  b: no run in the result']);
+    const skipped = 'cost  base: the version in force was not run, because the pull request\'s version could not be judged';
+    assert.deepEqual(cost(r), ['cost  head: USD 1.25 at list price', 'cost  head  a: USD 1.25 for 2 runs', 'cost  head  b: no run in the result', skipped]);
     assert.match(r.lines.at(-1) ?? '', /^::error::skills-eval: NOT JUDGED, head: it stopped part-way \(cost_ceiling\)/);
     assert.deepEqual(cost(judge(plan, whole, cut)).slice(3), ['cost  base: USD 1.25 at list price', 'cost  base  a: USD 1.25 for 2 runs', 'cost  base  b: no run in the result']);
+  });
+
+  test('a case says how many of its runs went without their judge, so its figure is not read as whole', () => {
+    const at = (/** @type {Record<string, unknown>[]} */ runs) => cost(judge(plan, { partial: true, partialReason: 'cost_ceiling', costUsd: 2, cases: [{ name: 'a', ...of(runs) }] }))[1];
+    const judged = { costUsd: 0.5, skippedPaidGraders: false };
+    const skipped = { costUsd: 0.25, skippedPaidGraders: true };
+    assert.equal(at([judged, skipped]), 'cost  head  a: USD 0.75 for 2 runs (1 without its judge)');
+    assert.equal(at([judged, skipped, skipped]), 'cost  head  a: USD 1.00 for 3 runs (2 without their judge)');
+    assert.equal(at([{ ...skipped, error: 'x' }, {}]), 'cost  head  a: USD 0.25 for 1 run (1 ended on an error, 1 without its judge), 1 more run with no cost reported');
   });
 
   test('a figure that is missing or odd is said so, never shown as 0, and no text of the result is printed', () => {
@@ -374,8 +384,8 @@ describe('what each case cost, in the public log', () => {
       cases: [{ name: 'a', ...of([{ costUsd: 0.5 }, { costUsd: 'SECRET TEXT' }, { costUsd: -1 }, { costUsd: Infinity }, { costUsd: null }, {}]) },
         { name: 'b', ...of([{ error: 'SECRET TEXT' }]) }, { name: 'SECRET TEXT', ...of([{ costUsd: 9 }]) }] });
     const r = judge(plan, odd);
-    assert.deepEqual(cost(r), ['cost  head: total not reported', 'cost  head  a: USD 0.50 for 1 run, 5 runs more with no cost reported',
-      'cost  head  b: cost not reported for its 1 run']);
+    assert.deepEqual(cost(r), ['cost  head: total not reported', 'cost  head  a: USD 0.50 for 1 run, 5 more runs with no cost reported',
+      'cost  head  b: cost not reported for its 1 run', 'cost  base: the version in force was not run, because the pull request\'s version could not be judged']);
     assert.doesNotMatch(r.lines.join('\n'), /SECRET|USD 0\.00|USD 9/);
     // A 0 that the result gives is its figure: the line says that those runs ended on an error.
     const failed = /** @type {Doc} */ ({ partial: false, costUsd: 0, cases: [{ name: 'a', ...of([{ costUsd: 0, error: 'x' }, { costUsd: 0, error: 'x' }]) }] });
@@ -586,7 +596,8 @@ fs.writeFileSync(a[a.indexOf('--json') + 1], JSON.stringify({ costUsd: 1, cases:
       assert.equal(fs.existsSync(out) ? fs.readFileSync(out, 'utf8') : '', word && 'outcome=' + word + '\n', fault);
       assert.equal(fs.readFileSync(path.join(work, 'calls'), 'utf8'), 'head\n', fault);
       assert.match(p.stdout, /^cost {2}head: /m, fault);
-      assert.doesNotMatch(p.stdout, /^cost {2}base/m, fault);
+      assert.match(p.stdout, /^cost {2}base: the version in force was not run, because the pull request\'s version could not be judged$/m, fault);
+      assert.doesNotMatch(p.stdout, /^cost {2}base {2}/m, fault);
     }
   });
 
