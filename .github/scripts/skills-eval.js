@@ -20,12 +20,16 @@
 // is final for its pair of texts (the key that compare prints): running again until it passes would be a way round it. Only a
 // pair that was not judged runs again. Why these numbers: ADR-0062, the amendment of 2026-12-26.
 //
-// The log is public. It gets case names, scores, counts, the cost and the version, never a prompt, an answer, a judge's
-// words or what Claude Code printed; the reports stay in <dir>, and nothing uploads them. The cost is each version's total
+// The log is public. It gets case names, grader names, scores, counts, the cost and the version, never a prompt, an answer,
+// a judge's words or what Claude Code printed; the reports stay in <dir>, and nothing uploads them. The cost is each version's total
 // and, under it, each case of the plan with the runs that its figure covers, also when nothing was judged; a run's cost
 // includes its judge's, and a case says how many of its runs went without theirs. A figure that the result does not give is
 // said to be missing, never shown as 0. When the pull request's version cannot be judged, the version in force is not run,
 // and the log says so.
+//
+// In a comparison that is judged, a case with a grader that did not pass in every run, on either version, gets a line with the
+// runs that each of its graders passed on both. It only explains: the verdict is the case's weighted score. A grader that threw, a judge call that failed
+// among them, judged nothing, though Claude Code gives its run no error and counts it as not passed (seen on 2.1.355).
 //
 // Exit 0 no case is worse, or nothing to compare; 1 a case is worse; 3 nothing was judged: a run missing, cut short or ended on an error, which
 // scores zero and would read as a worse skill. When the token did not work, the allowance ran out or the ceiling was reached, the
@@ -56,9 +60,10 @@ export const JUDGE = 'claude-haiku-5-5';
 /** The commit status that carries the result, and the key of its pair at the end of the description. */
 export const STATUS = 'evals/method';
 
-/** @typedef {{ version: string, cases: string[], same: boolean, pair: string, bin?: string }} Plan */
+/** @typedef {{ version: string, cases: string[], checks?: Record<string, string[]>, same: boolean, pair: string, bin?: string }} Plan */
 /** @typedef {{ context: string, state: string, description?: string | null, target_url?: string | null, creator?: { login?: string } | null }} Status */
-/** @typedef {{ error?: string | null, aborted?: unknown, skippedPaidGraders?: boolean, costUsd?: number }} Run */
+/** @typedef {{ name?: string, passed?: boolean, explanation?: string }} Grade */
+/** @typedef {{ error?: string | null, aborted?: unknown, skippedPaidGraders?: boolean, costUsd?: number, graders?: Grade[] }} Run */
 /** @typedef {{ partial?: boolean, partialReason?: string, costUsd?: number, cases?: { name: string, aggregates?: { score?: number }, arms?: { with?: Run[] } }[] }} Doc */
 
 /** Code-unit order, so no locale changes it. @param {string} a @param {string} b */
@@ -66,6 +71,12 @@ const byCode = (a, b) => (a < b ? -1 : Number(a > b));
 
 /** @param {string} root */
 export const caseNames = (root) => fs.readdirSync(path.join(root, CASES), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort(byCode);
+
+/** The graders of one case, by file name. @param {string} root @param {string} name */
+export const graderNames = (root, name) => fs.readdirSync(path.join(root, CASES, name, 'graders')).filter((f) => f.endsWith('.md')).map((f) => f.slice(0, -3)).sort(byCode);
+
+/** What the graders of a run that threw said: Claude Code's words, to match and never to print. @param {Run} r */
+const thrown = (r) => (r.graders ?? []).map((g) => String(g.explanation ?? '')).filter((e) => e.startsWith('grader threw: '));
 
 /** Every file under dir with its bytes, as one string. @param {string} dir */
 const content = (dir) => fs.readdirSync(dir, { recursive: true, encoding: 'utf8' }).sort(byCode)
@@ -149,7 +160,7 @@ export const evalArgs = (plugin, out) => ['plugin', 'eval', plugin, '--trust-plu
  */
 export function blocker(doc) {
   if (doc?.partialReason === 'auth_failed') return 'auth';
-  const spent = (doc?.cases ?? []).some((c) => (c.arms?.with ?? []).some((r) => /hit your [^\n]{0,30}limit/i.test(String(r.error ?? ''))));
+  const spent = (doc?.cases ?? []).some((c) => (c.arms?.with ?? []).some((r) => [String(r.error ?? ''), ...thrown(r)].some((e) => /hit your [^\n]{0,30}limit/i.test(e))));
   if (spent) return 'limit';
   return doc?.partialReason === 'cost_ceiling' ? 'ceiling' : '';
 }
@@ -164,7 +175,7 @@ function unjudged(doc, cases) {
   for (const c of doc.cases ?? []) {
     const runs = c.arms?.with ?? [];
     if (runs.length !== RUNS || typeof c.aggregates?.score !== 'number') return c.name + ' has ' + runs.length + ' of ' + RUNS + ' runs, or no score';
-    const bad = runs.filter((r) => r.error || r.aborted || r.skippedPaidGraders).length;
+    const bad = runs.filter((r) => r.error || r.aborted || r.skippedPaidGraders || thrown(r).length).length;
     if (bad) return c.name + ' has ' + bad + ' runs that ended on an error or without its graders';
   }
   return '';
@@ -211,6 +222,22 @@ function compared(name, was, now) {
 }
 
 /**
+ * The runs that each grader of one case passed, on the version in force and on the pull request's, or no line when all passed all.
+ * The names are the plan's, and a result gives only whether one passed, so none of its text reaches the log.
+ * @param {Plan} plan @param {string} name @param {Doc | null | undefined} base @param {Doc | null} head
+ */
+function checks(plan, name, base, head) {
+  /** @param {Doc | null | undefined} doc @param {string} grader */
+  const passed = (doc, grader) => {
+    const grades = (doc?.cases?.find((c) => c.name === name)?.arms?.with ?? []).map((r) => r.graders?.find((g) => g.name === grader));
+    return grades.every((g) => typeof g?.passed === 'boolean') ? grades.filter((g) => g?.passed).length : 'not reported';
+  };
+  const counts = (plan.checks?.[name] ?? []).map((grader) => ({ grader, was: passed(base, grader), now: passed(head, grader) }));
+  if (counts.every((c) => c.was === RUNS && c.now === RUNS)) return [];
+  return ['check ' + name + ': ' + counts.map((c) => c.grader + ' ' + c.was + ' -> ' + c.now).join(', ') + ' (runs passed of ' + RUNS + ')'];
+}
+
+/**
  * @param {Plan} plan @param {Doc | null} head
  * @param {Doc | null} [base] null when it wrote no result; left out when it was not run, which only an unjudged head allows
  * @returns {{ code: number, lines: string[], outcome: string }} outcome is what the workflow reads, '' for any other reason
@@ -229,7 +256,7 @@ export function judge(plan, head, base) {
   const worse = cases.filter((c) => c.worse).length;
   const [now, was] = [head?.costUsd, base?.costUsd];
   const both = usd(now) && usd(was) ? usd(/** @type {number} */ (now) + /** @type {number} */ (was)) + ' at list price' : 'total not reported';
-  lines.push(...cases.map((c) => c.line), 'cost  ' + both + ', both versions',
+  lines.push(...cases.map((c) => c.line), ...plan.cases.flatMap((name) => checks(plan, name, base, head)), 'cost  ' + both + ', both versions',
     worse ? '::error::skills-eval: ' + worse + ' of ' + plan.cases.length + ' cases are worse than the version in force. The result is final for these two texts: change the text'
       : 'skills-eval: PASS, no case is worse than the version in force');
   return { code: worse ? 1 : 0, lines, outcome: worse ? 'failure' : 'success' };
@@ -272,7 +299,8 @@ export function compare({ root, repo = root, work, head, base, version }) {
   }
   const [now, was] = ['head', 'base'].map((v) => content(path.join(work, v)));
   const pair = createHash('sha256').update(JSON.stringify([version, MODEL, JUDGE, RUNS, DROP, was, now])).digest('hex').slice(0, 16);
-  const plan = { version, cases: caseNames(root), same: now === was, pair };
+  const cases = caseNames(root);
+  const plan = { version, cases, checks: Object.fromEntries(cases.map((name) => [name, graderNames(root, name)])), same: now === was, pair };
   fs.writeFileSync(path.join(work, 'plan.json'), JSON.stringify(plan) + '\n');
   return plan;
 }

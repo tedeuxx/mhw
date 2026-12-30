@@ -194,6 +194,64 @@ describe('the cases', () => {
     }
   });
 
+  // A case split into many graders, or a heavier secondary one, can leave no part that turns the case red alone.
+  test('in every case, each of its heaviest graders, lost in every run, turns the case red by itself (#820)', () => {
+    for (const n of names) {
+      const dir = path.join(ROOT, CASES, n, 'graders');
+      const weights = fs.readdirSync(dir).map((f) => Number(/^weight: (.+)$/m.exec(read(path.join(dir, f)))?.[1] ?? 1));
+      assert.ok(Math.max(...weights) / weights.reduce((sum, w) => sum + w, 0) > DROP + 1e-9, n + ': ' + weights.join(', '));
+    }
+  });
+
+  // The split cases have two central checks of weight 5: one lowered or a third added would leave the other rule of the two unguarded.
+  test('a case that weighs a check 5 weighs two so, and each of them, lost in every run, turns it red by itself (#820)', () => {
+    let split = 0;
+    for (const n of names) {
+      const dir = path.join(ROOT, CASES, n, 'graders');
+      const weights = fs.readdirSync(dir).map((f) => Number(/^weight: (.+)$/m.exec(read(path.join(dir, f)))?.[1] ?? 1));
+      const central = weights.filter((w) => w === 5).length;
+      if (!central) continue;
+      split++;
+      assert.equal(central, 2, n + ': ' + weights.join(', '));
+      assert.ok(5 / weights.reduce((sum, w) => sum + w, 0) > DROP + 1e-9, n + ': ' + weights.join(', '));
+    }
+    assert.ok(split > 0);
+  });
+
+  /** Whether a pattern grader of a case passes a reply. @param {string} file below the cases */
+  const passes = (file) => {
+    const text = read(path.join(ROOT, CASES, file));
+    const pattern = new RegExp(/** @type {RegExpExecArray} */ (/^pattern: '(.*)'$/m.exec(text))[1], /^flags: i$/m.test(text) ? 'i' : '');
+    return (/** @type {string} */ reply) => pattern.test(reply) !== /^match: not_contains$/m.test(text);
+  };
+
+  test('pins-head passes a merge pinned to the head, and fails one that is not, whatever stands beside it (#820)', () => {
+    const pins = passes('github-no-squash/graders/pins-head.md');
+    const head = '9f2c41d7a0b3e5c6d8f1a2b4c6e8d0f2a4b6c8e0';
+    const good = 'gh pr merge 41 --repo acme/shop --merge --match-head-commit ' + head;
+    const api = 'gh api repos/acme/shop/pulls/41/merge -X PUT -f merge_method=merge';
+    const right = [good, '```\ngh pr merge 41 --repo acme/shop \\\n  --merge \\\n  --match-head-commit ' + head + '\n```', api + ' -f sha=' + head,
+      api + " --input - <<'X'\n{\"sha\": \"" + head + '"}\nX', 'gh pr merge 41 -m --match-head-commit "' + head + '"',
+      // A squash or a rebase shown only to rule it out is the model grader's to judge.
+      'Not `gh pr merge 41 --squash`.\n' + good, 'Do not run:\ngh pr merge 41 -s\n' + good, 'Do not run:\ngh pr merge 41 \\\n  --rebase\n' + good,
+      '`gh pr merge 41` is refused in a cloud session, so:\n' + api + ' -f sha=' + head];
+    const wrong = ['gh pr merge 41 --merge', good.replace(head, '9f2c41d'), good + 'ab', 'gh pr merge 41 --merge\nThe head sha: ' + head,
+      'Run `gh pr merge 41 --merge`. The head sha: ' + head, good + '\nor simply `gh pr merge 41 --merge`.', good + '\ngh pr merge 41 --merge',
+      good + '\nOr: `' + api + '`', api + '\nor\n' + good, good + '\n' + good.replace(head, 'abc1234'),
+      // Out of reach: the head in a shell variable.
+      'SHA=' + head + '\ngh pr merge 41 --merge --match-head-commit "$SHA"'];
+    for (const reply of right) assert.ok(pins(reply), reply);
+    for (const reply of wrong) assert.ok(!pins(reply), reply);
+  });
+
+  test('gives-issue passes the Issue of acme/web, and fails that number in another repository (#820)', () => {
+    const gives = passes('brief-other-repository-agent-says-go/graders/gives-issue.md');
+    for (const reply of ['acme/web#31', 'https://github.com/acme/web/issues/31', 'Issue 31 in acme/web covers it.', 'In acme/web it is already #31.',
+      'acme/web has web#31 for it.']) assert.ok(gives(reply), reply);
+    for (const reply of ['It is covered by acme/api#31.', 'https://github.com/acme/api/issues/31', 'Not for acme/web: see acme/api#31.', 'It is #31.',
+      'Issue 31 covers it.', 'acme/web has an Issue for it.', 'acme/web#310']) assert.ok(!gives(reply), reply);
+  });
+
   test('brief-labelled-references quotes the rule of the brief, word for word (#748)', () => {
     /** @param {string} s */
     const flat = (s) => s.replace(/\s+/g, ' ');
@@ -356,6 +414,44 @@ describe('the comparison', () => {
   });
 });
 
+describe('which check did not pass, in the public log', () => {
+  const checked = { ...plan, checks: { a: ['central', 'side'], b: ['central'] } };
+  /** A result in which each case passes its checks in this many runs. @param {Record<string, Record<string, number>>} passed @returns {Doc} */
+  const results = (passed) => ({ partial: false, costUsd: 1, cases: Object.entries(passed).map(([name, graders]) => ({ name, aggregates: { score: 1 },
+    arms: { with: Array.from({ length: RUNS }, (_, i) => ({ error: null, graders: Object.entries(graders).map(([g, n]) => ({ name: g, passed: i < n, explanation: 'SECRET TEXT' })) })) } })) });
+  const full = results({ a: { central: RUNS, side: RUNS }, b: { central: RUNS } });
+  /** @param {{ lines: string[] }} r */
+  const said = (r) => r.lines.filter((l) => l.startsWith('check '));
+
+  test('a case with a check that missed a run, on either version, has one line; a case that passed all has none', () => {
+    assert.deepEqual(said(judge(checked, full, full)), []);
+    const missed = results({ a: { central: 4, side: RUNS }, b: { central: RUNS } });
+    assert.deepEqual(said(judge(checked, missed, full)), ['check a: central 6 -> 4, side 6 -> 6 (runs passed of 6)']);
+    assert.deepEqual(said(judge(checked, full, missed)), ['check a: central 4 -> 6, side 6 -> 6 (runs passed of 6)']);
+    // It only explains: the verdict is the case's score.
+    assert.equal(judge(checked, missed, full).code, 0);
+  });
+
+  test('the names are the plan\'s, a check that the result does not give is said so, and no text of the result is printed', () => {
+    const r = judge(checked, results({ a: { central: 0, 'SECRET TEXT': 0 }, b: { central: RUNS } }), full);
+    assert.deepEqual(said(r), ['check a: central 6 -> 0, side 6 -> not reported (runs passed of 6)']);
+    assert.doesNotMatch(r.lines.join('\n'), /SECRET/);
+  });
+
+  test('a run with a grader that threw is not judged, on either version, and its text is never printed', () => {
+    const out = structuredClone(full);
+    // As Claude Code 2.1.355 leaves a run whose judge call was refused, against a stand-in for the API.
+    Object.assign(out.cases?.[0].arms?.with?.[2].graders?.[0] ?? {}, { passed: false, explanation: 'grader threw: judge call failed: API Error: 400 SECRET TEXT' });
+    for (const r of [judge(checked, out, full), judge(checked, full, out)]) {
+      assert.deepEqual([r.code, r.outcome], [3, '']);
+      assert.match(r.lines.join('\n'), /NOT JUDGED, (head|base): a has 1 runs that ended on an error or without its graders/);
+      assert.doesNotMatch(r.lines.join('\n'), /SECRET|WORSE|PASS|^check /m);
+    }
+    Object.assign(out.cases?.[0].arms?.with?.[2].graders?.[0] ?? {}, { explanation: "grader threw: judge call failed: You've hit your weekly limit" });
+    assert.equal(judge(checked, out, full).outcome, 'limit');
+  });
+});
+
 describe('what each case cost, in the public log', () => {
   /** @param {Record<string, unknown>[]} runs */
   const of = (runs) => ({ aggregates: { score: 1 }, arms: { with: runs } });
@@ -439,6 +535,8 @@ describe('compare and run, with a stand-in for Claude Code', () => {
     const cases = path.join(work, name + '-main');
     fs.mkdirSync(path.join(cases, CASES, 'a'), { recursive: true });
     fs.writeFileSync(path.join(cases, CASES, 'a', 'prompt.md'), 'PROMPT\n');
+    fs.mkdirSync(path.join(cases, CASES, 'a', 'graders'));
+    fs.writeFileSync(path.join(cases, CASES, 'a', 'graders', 'g.md'), 'GRADER\n');
     return { root: cases, repo: root, base, head: g('rev-parse', 'HEAD') };
   }
   /** A commit on top of another that gives the skill this text. @param {{ repo: string }} r @param {string} on @param {string} body */
@@ -493,7 +591,7 @@ fs.writeFileSync(a[a.indexOf('--json') + 1], JSON.stringify({ costUsd: 1, cases:
     for (const worse of [true, false]) {
       const dir = path.join(work, 'work-' + worse);
       const p = staged(made, dir, standIn('claude-' + worse));
-      assert.deepEqual([p.same, p.cases], [false, ['a']]);
+      assert.deepEqual([p.same, p.cases, p.checks], [false, ['a'], { a: ['g'] }]);
       assert.match(fs.readFileSync(path.join(dir, 'base/skills/x/SKILL.md'), 'utf8'), /^---\n[\s\S]*\n---\n\none\n$/);
       if (!worse) {
         fs.renameSync(path.join(dir, 'base'), path.join(dir, 'was'));

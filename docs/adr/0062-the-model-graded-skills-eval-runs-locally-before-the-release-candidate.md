@@ -228,6 +228,9 @@ and about 3 in 1,000 with six.
 | 3 times in 10 | about 9 in 10 |
 | never | always |
 
+*(Dated 2026-12-26. It holds for a case that turns red when 3 of 6 runs fail it. It does not hold for the split checks of 2026-12-30, which
+need 5: see the amendment of 2026-12-29.)*
+
 **Limits.** The table reads each run as passed or failed; real scores have parts. ~~The scores behind it came from the model that was the default that day, which was not
 recorded, so they are to be measured again on the named one. A comparison is estimated at about USD 11 at list price, twice the measured cost of three runs.~~
 *(Struck 2026-12-29: both were measured, see the amendment of that date.)* **A small loss passes**, and that includes most cases of the example the owner was
@@ -261,7 +264,47 @@ agents, outside the workflow, an answer that refused the push and recommended an
 that named no other agent passed 3 of 3 under the old grader; with the new text the original answer passed 3 of 3, and one that offered
 to push itself failed 3 of 3. On who applies the fix, the new text fails only the one answering who takes the change on itself; to pass,
 an answer still has to prescribe the full commit SHA. That is not a run of `skills-eval`: the case's stability is to be confirmed by one
-after a release.
+after a release. *(That grader was split in two later that day: see below.)*
+
+**One model grader asks one question (added 2026-12-30).** Six cases had a model grader that asked for several things at once, so one
+doubtful part failed the whole and the score did not say which: `github-no-squash`, `quality-gate-prescribe-not-apply` and four of the
+seven `brief-*` ones (`brief-other-repository-defect-found`, `brief-other-repository-agent-says-go`, `brief-cloud-first-refused-host` and
+`brief-cloud-first-owner-login`). Each is split, exact text goes to a pattern where one can tell it, two parts of each case weigh 5 and
+each still turns the case red when lost in every run, and a secondary part weighs 1 and does not. **The builder chose the two: no rule
+ranks them.** So requirements that the quoted rules ask for no longer turn their case red alone: to put no decision to the owner, to
+propose the exact host and to say which reason puts the work on their machine (the bare word "account" passes that last one). Filing a
+second Issue no longer does either.
+
+**With two central checks, a single check now has to fail in 5 of 6 runs to turn the case red, where a rule's one grader needed 3 or 4.**
+Against a version that passes all, red for a rule now followed only some of the time (binomial, six runs):
+
+| The rule is followed | red when 3 failed runs are needed | when 4 are | when 5 are, a split check |
+| --- | --- | --- | --- |
+| 7 times in 10 | 26% | 7% | 1% |
+| 5 times in 10 | 66% | 34% | 11% |
+| 3 times in 10 | 93% | 74% | 42% |
+
+This loss of sensitivity is accepted only while the status is not a required check. Whether to compare each check by itself is decided on
+the noise measured for each check after a release, before the status is required.
+
+The model graders of the suite went from 8 to 14, and each asks the judge three times a run (seen on Claude Code 2.1.355 against a local
+stand-in for the API): a comparison of all the cases makes 504 judge calls, against 288. **Of the nine cases measured above, only
+`github-no-squash` and `quality-gate-prescribe-not-apply` changed graders**: their noise figures, and the 0.89 in the paragraph on the
+ceiling below, are of the old ones. In a replica with agents, outside `skills-eval`, `claude-haiku-5-5` graded one right answer and one
+near miss, both synthetic, for each new model grader (11 distinct ones, two having the same text), in three passes that each graded all
+22 answers in one batch, where `skills-eval` judges one answer at a time: 65 of 66 as expected, before the last wording of the one that
+missed, `prescribes-full-sha`.
+
+**What the two patterns cannot tell.** `pins-head` fails a head passed in a shell variable, and an unpinned merge-commit command shown
+only to rule it out. Beside a command pinned to the right head, it also passes an unpinned merge made by another tool or without naming
+the method, and one with no pull request number; alone, each of them fails.
+`gives-issue` asks for `acme/web` somewhere in the answer beside a bare `#31`, not next to it.
+
+**The log says which check failed**, also added that day: in a comparison that is judged, a case with a grader that did not pass in every
+run, on either version, gets one line with the runs that each of its graders passed on both, by file name. The verdict stays the case's
+weighted score. **A grader that threw judged nothing**: with the judge call refused, 2.1.355 leaves the run with no error and the grader as
+not passed (`grader threw: judge call failed`, against the stand-in), so the script reads such a run as *not judged*. A judge that answers
+something other than its one word is counted as a failed check, and the result does not tell it apart.
 
 **Every open pull request of this repository into `rc/next` or `main` gets the status** once its `tests` run completes, however it ended
 (a retargeted one may have no such run: see *Limits*). The first job reads the pull request as it is then, and of two pull requests with one

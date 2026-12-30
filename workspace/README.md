@@ -391,7 +391,7 @@ It is not a required check yet. The status says why, and its link opens the run.
 
 | The status says | Do this |
 | --- | --- |
-| A case is worse | Change the text of the skill or agent. A re-run keeps the result. |
+| A case is worse | The run's log has a `check` line with the runs that each grader of a case passed. Change the text of the skill or agent. A re-run keeps the result. |
 | Allowance used up | Wait for the reset, then "Re-run failed jobs" on the run. |
 | Waits for the tests to pass (`pending`) | Make `tests` pass. Its new run posts the status again. |
 | A fork is not evaluated | Nothing to re-run: a pull request from a fork is not delivered here (`review/route`). |
