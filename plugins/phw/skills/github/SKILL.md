@@ -489,7 +489,7 @@ comment whole.
 | `review/route` | a slice has its own branch into `rc/next`; `main` takes only `rc/next`; no forks |
 | `review/quality-assurance` | the newest trusted gate verdict, in its four-line header, names this head or carries to it, and says `APPROVE-AND-MERGE` |
 | `review/harness-engineer` | (`rc/next` only) no harness path changed, or the newest lens marker is `the lens is CLOSED` at this head or carries to it |
-| `review/issue` | (`rc/next`, where posted; declared, not applied yet) a referenced open, `ready` Issue's `build` event names the PR; stuck: phw's `workspace/README.md` |
+| `review/issue` | (`rc/next`, where the repo posts it; declared, not applied yet) a cited open `ready` Issue's `build` event names the PR |
 
 **Where no ruleset is applied, nothing requires a status: your reading is the whole check.**
 Anyone with write access can post a status.
@@ -504,10 +504,10 @@ exists, `node .github/scripts/review-status.js --pr N --dry-run` only prints the
    `gh api repos/OWNER/REPO/pulls/N -X GET --jq '[.head.sha, .head.ref, .base.ref, .state, .merged, .mergeable_state, .head.repo.full_name] | @tsv'`.
    If it is already merged, go to *After the merge*.
 2. **Every status in the table is success on this head**, in its newest run. A newer failed or running run blocks, and a
-   status not there yet is pending, never a pass. Two exceptions:
-   - **Where no review status can be posted**, with no `review-status` workflow on the default
-     branch, check what each `review/` row says, or by the dry run. Merge only when each holds.
-   - **`review/harness-engineer` does not apply to a release candidate.** Nor does `review/issue`.
+   status that is not there yet is pending, never a pass. Two exceptions:
+   - **Where no review status can be posted**, because the repository has no `review-status` workflow on its default
+     branch, check directly what each `review/` row says, or by the dry run. Merge only when each one holds.
+   - **`review/harness-engineer` does not apply to a release candidate.** Nor `review/issue`.
 3. **No other check on the head is failed or pending**: read
    `shell`, *The checks on a commit*. Stop unless each newest run is a success,
    except a skipped job that `delivery-ci` accepts for this pull request's base branch. No ruleset holds this.
