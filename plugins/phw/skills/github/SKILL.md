@@ -489,9 +489,7 @@ comment whole.
 | `review/route` | a slice has its own branch into `rc/next`; `main` takes only `rc/next`; no forks |
 | `review/quality-assurance` | the newest trusted gate verdict, in its four-line header, names this head or carries to it, and says `APPROVE-AND-MERGE` |
 | `review/harness-engineer` | (`rc/next` only) no harness path changed, or the newest lens marker is `the lens is CLOSED` at this head or carries to it |
-
-`review/issue`, which no ruleset requires, is success on a slice whose referenced Issue is open, `ready` and has a
-`build` worklog event naming the pull request.
+| `review/issue` | (`rc/next` only) a referenced open, `ready` Issue has a `build` event naming it; stuck in phw: `workspace/README.md` |
 
 **Where no ruleset is applied, nothing requires a status: your reading is the whole check.**
 Anyone with write access can post a status.
@@ -509,7 +507,7 @@ exists, `node .github/scripts/review-status.js --pr N --dry-run` only prints the
    status that is not there yet is pending, never a pass. Two exceptions:
    - **Where no review status can be posted**, because the repository has no `review-status` workflow on its default
      branch, check directly what each `review/` row says, or by the dry run. Merge only when each one holds.
-   - **`review/harness-engineer` does not apply to a release candidate.**
+   - **`review/harness-engineer` does not apply to a release candidate.** Nor does `review/issue`.
 3. **No other check on the head is failed or pending**: read
    `shell`, *The checks on a commit*. Stop unless each newest run is a success,
    except a skipped job that `delivery-ci` accepts for this pull request's base branch. No ruleset holds this.

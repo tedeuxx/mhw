@@ -151,9 +151,9 @@ between the two is a defect.
 - Follow `workspace/README.md` and `workspace/session-policy.json`. The route is GitHub's own protection plus the `github`
   method skill. The rulesets in `global/github-repo-settings.json` require, on `rc/next` and `main`, `delivery-ci`, `scan`,
   `semver-label`, Sonar, `review/route` and `review/quality-assurance`, and on `rc/next` also
-  `review/harness-engineer`, a pull request, merge commits only and an up-to-date head. `.github/workflows/review-status.yml`
-  posts two statuses from verdict comments (an approving `quality-assurance` verdict that counts at that head; on
-  harness paths, the `harness-engineer` lens CLOSED at that head or carried forward; templates in
+  `review/harness-engineer` and `review/issue` (declared, not applied yet), a pull request, merge
+  commits only and an up-to-date head. `review-status.yml` posts two statuses from verdict comments (an approving
+  `quality-assurance` verdict that counts at that head; on harness paths, the `harness-engineer` lens CLOSED at that head or carried forward; templates in
   `workspace/README.md`), `review/route` from the branches (into `main` only from `rc/next`) and `review/issue` from
   Issue label and worklog.
 - The executor merges with `gh pr merge N --merge --match-head-commit SHA`, or, where a cloud session refuses that,
