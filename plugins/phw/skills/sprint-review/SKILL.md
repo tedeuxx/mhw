@@ -27,7 +27,7 @@ badly on a phone.
 ## The trigger, and where it sits among the three rites
 
 It runs when the sprint ends, or when the owner asks. It is the first of the three:
-`sprint-review`, then `sprint-retrospective`, which reads this report, then `sprint-planning`. Nothing fires it and nothing
+`sprint-review`, then `sprint-retrospective`, which reads what this one returned, then `sprint-planning`. Nothing fires it and nothing
 notices that it was skipped.
 
 ## The main session: before the dispatch
@@ -82,6 +82,8 @@ gh api repos/<owner>/<repo>/pulls/<n>/files -X GET -f per_page=100 -f page=<page
 
 Read page 1, 2 and so on until a page says fewer than 100.
 
+**Give it also the `Not filed` lines of every milestone**, open and closed (`sprint-coordination`, *What a closing rite files*).
+
 ## The sweep
 
 **Open every route, on a phone viewport and on a desktop one, in every locale.** On each page:
@@ -100,8 +102,8 @@ Then:
 
 ## The report
 
-**`product-lead` writes it, to `docs/iteration-sweep/<iteration>.md` in the project's repository**, and returns its path. The
-main session commits it and never rewrites or summarises it in place of the file.
+**`product-lead` returns it as text, and writes no file in the repository.** Screenshots stay in the session scratchpad. The main session
+passes it on word for word.
 
 1. **`routes emitted: N` and `routes visited: N` come first**, then that the sweep is a lower bound.
 2. **Mechanical**: evidence. For each route, what did not render, what failed to load, what the console says. "It looked fine"
@@ -112,19 +114,22 @@ main session commits it and never rewrites or summarises it in place of the file
 
 The two halves are never merged, and **an empty half says that it is empty**.
 
+**`product-lead` ends each finding with `file` or `do not file`, with why.**
+
 **The report says `FAILED`, never "no findings", when any of these holds**: the routes could not be listed; the browser did not
-start or the first page failed; fewer routes were visited than emitted, for any reason. If the report cannot be written,
-return `FAILED` and its text. If you were dispatched with no browser tools, return `SWEEP-BROWSER-UNREADY` and write
-nothing.
+start or the first page failed; fewer routes were visited than emitted, for any reason. If you were dispatched with no browser
+tools, return `SWEEP-BROWSER-UNREADY` and nothing else.
 
 ## After the sweep
 
-**The findings are proposals.** Nothing here opens an Issue. `sprint-planning` reads the judgement half beside the
-retrospective's proposals, and the owner decides what becomes work. Tell him at once about a mechanical finding that breaks the
-product for a reader.
+**Tell the owner at once about a mechanical finding that breaks the product for a reader.**
 
-**Then the main session records the run**, a `FAILED` one too, as `github-milestones`, *Rites ran*, says: the line is what shows that
-the rite ran. If the update fails, tell the owner.
+**Then dispatch `tech-lead` once, with the findings word for word.** It answers each one: file, do not file, with why, or already covered by
+`#n`. **A finding is filed when `product-lead` and `tech-lead` both agree.** File as `sprint-coordination`, *What a closing rite files*, says.
+A `FAILED` sweep files none.
+
+**Then the main session records the run**, a `FAILED` one too: the result, the findings not filed and the rite's line, as
+`github-milestones`, *Rites ran*, says. The line is what shows that the rite ran. If the update fails, tell the owner.
 
 ## What this rite cannot see
 
@@ -135,4 +140,5 @@ the rite ran. If the update fails, tell the owner.
 - **Whether a finding is worth acting on.** There is no ruler for layout, and none for wording unless the project names one.
 - **Defects of the method.** Those are the retrospective's.
 
-Nothing checks that the rite ran over the right iteration, or that `product-lead` wrote only its report.
+Nothing checks that the rite ran over the right iteration, that the two leads agreed, or that `product-lead` wrote nothing in the
+repository.

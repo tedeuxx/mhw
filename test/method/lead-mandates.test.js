@@ -73,7 +73,7 @@ const LIMITS = {
     '**In the browser you only look.** Never log in, send a form or type a credential.', '**Say what you could not see**'],
   'tech-lead': ['**Read what was already decided before you propose.**', '**First ask whether the instrumentation that a document claims exists at all.** Collecting anything about a reader is the owner\'s to decide.',
     '**A claim about the system is checked, or you say that it is not.**', '**SOUND**, with what you checked; **ADJUST**, with the part to change and what keeping it costs; **RECONSIDER**, with the record or the measurement it goes against.',
-    "A decision about the harness or the loop is `harness-engineer`'s to record", '**`Write` and `Edit` are for the decision records, `docs/adr/`, and your own retrospective file and scratch files.**'],
+    "A decision about the harness or the loop is `harness-engineer`'s to record", '**`Write` and `Edit` are for the decision records, `docs/adr/`, and scratch files.**'],
   'harness-engineer': ['**Every finding says how to check it**', 'Without one it is a hypothesis, and you call it that.', 'the file wins, and you say so.',
     '**When nothing you can show to be false remains, close the lens and stop.** Never make up a finding, and never hold a change for tidiness.',
     'A moved head needs a new one; never edit an old one.', '**Before there is a pull request, your findings go on the Issue, without that marker**'],
@@ -142,7 +142,7 @@ const MOVED = [
   ['sprint-review', 'The report', 'The two halves are never merged, and **an empty half says that it is empty**.'],
   ['sprint-review', 'The report', 'the routes could not be listed; the browser did not start or the first page failed; fewer routes were visited than emitted, for any reason.'],
   ['sprint-review', 'After the sweep', 'as `github-milestones`, *Rites ran*, says'],
-  ['sprint-review', 'After the sweep', '**The findings are proposals.** Nothing here opens an Issue.'],
+  ['sprint-review', 'After the sweep', '**A finding is filed when `product-lead` and `tech-lead` both agree.**'],
 ];
 test('each procedure that left a brief is in the skill that owns it, and in no brief', () => {
   for (const [name, heading, words] of MOVED) {

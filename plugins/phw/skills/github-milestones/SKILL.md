@@ -84,7 +84,7 @@ Two sessions may write the same description, and nothing locks it:
 
 ```
 ## Rites ran
-- sprint-review 2026-01-15 https://github.com/<owner>/<repo>/blob/<commit>/<report path>
+- sprint-review 2026-01-15 https://github.com/<owner>/<repo>/milestone/<number>
 ```
 
 The line is `- <rite> <YYYY-MM-DD> <https link>`, with single spaces. The rites are `sprint-review`, `sprint-retrospective`,
@@ -92,8 +92,9 @@ The line is `- <rite> <YYYY-MM-DD> <https link>`, with single spaces. The rites 
 
 ### Write the line
 
-**Each rite writes its own line once its report is committed and pushed**, with today's UTC date and the report's link at its commit. A second
-run replaces the line. Compose the new description, then update it under the guard above:
+**Each rite writes its own line when it ends**, with today's UTC date and a link: `sprint-review` and `sprint-retrospective` link the
+milestone's page, and any other rite its report, committed and pushed, at its commit. A second run replaces the line. Compose the new
+description, then update it under the guard above:
 
 ```
 # rite-record: write
@@ -126,6 +127,44 @@ then error("rite record: a bad rite name, date or report link") else . end
 
 On a failed read, or a bad rite, date or link, it prints nothing and exits non-zero. If the update fails, tell the owner: until the line is there,
 the rite reads as not run.
+
+### The result of a review or a retrospective
+
+**The milestone is the record of `sprint-review` and `sprint-retrospective`.** In the text that the write block composed, add their lines
+before `## Rites ran`, and update once:
+
+```
+Result of sprint-retrospective 2026-01-15: 4 asked, 5 findings, filed #<n> #<n>, 3 not filed
+Not filed, sprint-retrospective 2026-01-15: <the finding> (<the reason, in a few words>)
+Result of sprint-review 2026-01-15: FAILED, <why>; filed none
+```
+
+- **Every run writes its result**, one with `0 findings, filed none, 0 not filed` too. The review's has no `asked`. `filed` names each
+  Issue that a finding became or was added to, as `<owner>/<repo>#<n>` for one of another repository.
+- **`content` findings are counted apart**: add `, <n> content for the owner` to the result.
+- **Each other finding not filed has one `Not filed` line**, with its reason.
+- **A second run replaces its own lines**, those that start with `Result of <rite> ` or `Not filed, <rite> `. It writes again each
+  finding of them that is still declined, and keeps their `filed` numbers in its result.
+- **A rite that files a declined finding removes its old `Not filed` line**, in whichever milestone holds it, as *Update a description*
+  says.
+- **If GitHub refuses the length, shorten the reasons and keep every finding.**
+
+### The declined findings
+
+Run it in each repository of the record:
+
+```
+# rite-declined: read
+(p=1; while r=$(gh api repos/<owner>/<repo>/milestones -X GET -f state=all -f per_page=100 -f page=$p) && printf '%s\n' "$r"; do
+  [ "$(printf '%s\n' "$r" | jq length)" = 100 ] || { echo '"gh-ok"'; break; }; p=$((p+1)); done) | jq -rs '
+if length < 2 or .[-1] != "gh-ok" or any(.[:-1][]; type != "array")
+then error("declined findings: the milestone read failed") else .[:-1] | add end
+| [.[] | .title as $t | (.description // "") | gsub("\r"; "") | split("\n")[] | select(startswith("Not filed, ")) | "\($t): \(.)"]
+| if length == 0 then "no declined finding in any milestone" else .[] end'
+```
+
+**A failed read prints nothing and exits non-zero: tell the owner and the agents that the declined findings were not read**, never that
+there are none.
 
 ### Read when each one last ran
 
