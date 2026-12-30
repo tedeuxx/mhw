@@ -1,6 +1,6 @@
 # ADR-0032: This repository is the single source of the working method, rendered into each agent harness's native user-level carriers
 
-- **Status:** ~~proposed~~ accepted (2026-11-17, the owner's ratification recorded on [Issue #24](https://github.com/tedeuxx/mhw/issues/24#issuecomment-6961990569); see the amendment "2026-11-17: accepted" below). The 2026-12-30 amendment is proposed.
+- **Status:** ~~proposed~~ accepted (2026-11-17, the owner's ratification recorded on [Issue #24](https://github.com/tedeuxx/mhw/issues/24#issuecomment-6961990569); see the amendment "2026-11-17: accepted" below). ~~The 2026-12-30 amendment is proposed.~~ The 2026-12-30 amendment is accepted, by [the owner's comment](https://github.com/tedeuxx/phw/pull/902#issuecomment-8231604166).
 - **Date:** 2026-10-05
 - **Deciders:** the owner (written by agents-lead)
 - **Builds on:** [ADR-0014](0014-purpose-boundary-firewall-vs-plugin.md),
@@ -2011,8 +2011,8 @@ merge contract from version 6 to 7. In force once a release carries it to `main`
 
 ## Amendment 2026-12-30: the act asked of the owner depends on what the base branch requires (#811)
 
-**Status of this amendment: proposed** (agent-written, awaiting the owner's comment on the pull request that carries it).
-Once ratified, it is in force when a release carries it to `main`.
+**Status of this amendment: accepted 2026-12-30** (agent-written), by [the owner's comment](https://github.com/tedeuxx/phw/pull/902#issuecomment-8231604166).
+In force once a release carries it to `main`.
 
 **Context.** Where a branch requires `review/quality-assurance` and nobody has a bypass, GitHub's rules refuse the owner's
 own merge while the newest verdict is `APPROVE-PENDING-HUMAN` or `APPROVE-EXECUTOR-BLOCKED`. The `github` skill handed
