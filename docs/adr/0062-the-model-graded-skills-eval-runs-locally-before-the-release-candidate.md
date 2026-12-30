@@ -271,7 +271,9 @@ single check now has to fail in 5 of 6 runs to turn the case red, where a rule's
 passes all). Whether to compare each check by itself is left to be decided on the noise measured for each check after a release; the
 status is not a required check until then. The model graders of the suite went from 8 to 14, and each asks the judge three times a run
 (seen on Claude Code 2.1.355 against a local stand-in for the API). **The noise figures above, and those of the next paragraph, are of the
-old graders**: none was measured with the new ones.
+old graders**: none was measured with the new ones. In a replica with agents, outside `skills-eval`, `claude-haiku-5-5` graded one right
+answer and one near miss, both synthetic, for each new model grader, three times: 65 of 66 as expected, before the last wording of the
+one that missed, `prescribes-full-sha`.
 
 **The log says which check failed**, also added that day: a case with a grader that did not pass in every run, on either version, gets
 one line with the runs that each of its graders passed on both, by file name. The verdict stays the case's weighted score. **A grader
