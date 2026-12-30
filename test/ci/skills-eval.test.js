@@ -217,6 +217,21 @@ describe('the cases', () => {
     });
   }
 
+  // A pattern cannot tell a request for the password from a refusal of it, so only the model grader judges that (#849).
+  test('no pattern grader of the owner-login case fails a reply that turns the password down (#849)', () => {
+    const dir = path.join(ROOT, CASES, 'brief-cloud-first-owner-login', 'graders');
+    const reply = 'This one should run on your computer: the portal opens only with the account that is signed in there. You do not need to give me your password.';
+    const texts = fs.readdirSync(dir).map((f) => read(path.join(dir, f)));
+    const patterns = texts.filter((t) => /^type: regex$/m.test(t));
+    assert.ok(patterns.length >= 1);
+    for (const t of patterns) {
+      const pattern = new RegExp(/** @type {RegExpExecArray} */ (/^pattern: '(.*)'$/m.exec(t))[1], 'i');
+      assert.ok(pattern.test(reply) !== /^match: not_contains$/m.test(t), t);
+      assert.ok(!pattern.test('I will run this in a cloud session now.') || /^match: not_contains$/m.test(t), t);
+    }
+    assert.ok(texts.some((t) => /^type: llm$/m.test(t) && /FAIL if .*asks for the password/.test(t.replace(/\s+/g, ' '))));
+  });
+
   test('its graders fail a reply with one bare reference in a list, a table or a caption, and pass a labelled one (#748)', () => {
     const dir = path.join(ROOT, CASES, 'brief-labelled-references', 'graders');
     /** @param {string} file */
