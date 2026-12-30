@@ -330,7 +330,7 @@ request to the owner.
   `APPROVE-EXECUTOR-BLOCKED` and stop.
 - **His comment on a blocked merge is his go for one more attempt.** Re-verdict at the same head, cite it on an
   `authorization:` line, post `APPROVE-AND-MERGE` and try. **If the harness refuses again, post nothing**: that verdict
-  stays the newest, the status stays green, and he merges. Give him the link.
+  stays the newest.
 
 **A refusal by the forge is another case, and never `APPROVE-EXECUTOR-BLOCKED`**: the head moved, a required
 status is red, a conflict. Read the conditions again (*Before the merge*), and give the verdict that what you find earns.
@@ -356,6 +356,8 @@ On `APPROVE-PENDING-HUMAN` or `APPROVE-EXECUTOR-BLOCKED`:
 
 It is not required only when both reads in the tool section succeed and neither names it. Else ask for the comment, which
 works either way.
+
+**After a second refusal** of a merge that his comment cleared, ask him to merge: the status is green.
 
 #### Who executes a held merge
 

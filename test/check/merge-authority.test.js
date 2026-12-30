@@ -403,7 +403,8 @@ describe('the act asked of the owner on a held or blocked merge (#811)', () => {
       'Where the base branch requires `review/quality-assurance`, ask for his comment on the pull request: the forge refuses his own merge.',
       'Where it does not, ask him to merge. On a hold, his comment works too.',
       'It is not required only when both reads in the tool section succeed and neither names it.',
-      'Else ask for the comment, which works either way.']) assert.ok(text.includes(ma.flatten(needle)), needle);
+      'Else ask for the comment, which works either way.',
+      '**After a second refusal** of a merge that his comment cleared, ask him to merge: the status is green.']) assert.ok(text.includes(ma.flatten(needle)), needle);
   });
 
   test('the tool section reads the rulesets and classic protection, which the rulesets do not list', () => {
@@ -416,7 +417,7 @@ describe('the act asked of the owner on a held or blocked merge (#811)', () => {
     const text = ma.flatten(read(HOME));
     for (const needle of ['**Once per head, never in a retry loop.**',
       '**His comment on a blocked merge is his go for one more attempt.** Re-verdict at the same head, cite it on an `authorization:` line, post `APPROVE-AND-MERGE` and try.',
-      '**If the harness refuses again, post nothing**: that verdict stays the newest, the status stays green, and he merges.',
+      '**If the harness refuses again, post nothing**: that verdict stays the newest.',
       'No agent merges on this literal.']) assert.ok(text.includes(ma.flatten(needle)), needle);
   });
 
@@ -431,6 +432,15 @@ describe('the act asked of the owner on a held or blocked merge (#811)', () => {
     assert.ok(after.includes(ma.flatten('**the URL of that verdict, when it is `APPROVE-AND-MERGE`**: the gate had cleared the merge, a second refused one included (`github`, *The act to ask of him*), and its `closes:` line is the one read;')));
     assert.ok(after.includes(ma.flatten('the `closes:` line of the `APPROVE-AND-MERGE` verdict at the merged head')));
     assert.ok(!after.includes('There is no clearance to cite'));
+  });
+
+  test('the owner gets the link while the one status that his comment turns green is red, and no other', () => {
+    for (const [rel, words] of [['method/skills/workflow/SKILL.md', 'Give him one only when every check but `review/quality-assurance` is green and the act is his.'],
+      ['method/skills/autonomy/SKILL.md', 'every check but `review/quality-assurance` is complete and successful.** A skipped job counts as above. Any other running or red check is the loop\'s work, not his.']]) {
+      const flat = read(rel).split(/\s+/).join(' ');
+      assert.ok(flat.includes(words), rel);
+      assert.ok(!flat.includes('review/harness-engineer'), rel + ': no other status is excepted');
+    }
   });
 
   test('workflow and autonomy point to it, and do not restate it', () => {

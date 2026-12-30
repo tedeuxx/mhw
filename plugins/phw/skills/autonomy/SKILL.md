@@ -26,7 +26,7 @@ tool list are mechanical, where the workstation installed them.
 
 ## The modes
 
-Resolve `$ARGUMENTS` to exactly one row. **The first token is the mode. Nothing else is.**
+Resolve `$ARGUMENTS` to exactly one row. **The first token is the mode.**
 
 | mode | what it does | ends with |
 |---|---|---|
@@ -36,7 +36,7 @@ Resolve `$ARGUMENTS` to exactly one row. **The first token is the mode. Nothing 
 | *(no argument)* | prints this table and stops | nothing |
 
 - **A `[repo]` may follow the mode**, and defaults to the current one. `/autonomy <some-repo>` is an unrecognised mode.
-- **Bare `/autonomy`** does not say whether autonomy is on: nothing records that.
+- **Bare `/autonomy`** does not say whether autonomy is on.
 - **An unrecognised first token is refused by name.** Print the table and stop. Never guess a mode.
 
 # Mode: `on`
@@ -179,8 +179,8 @@ the queue"*.
 
 ### Do not hand the owner a link he cannot act on
 
-- **He gets a pull request link only when it is ready to merge and every check is complete and successful.** A skipped job counts as above. A
-  running or red pipeline is the loop's work, not his.
+- **He gets a pull request link only when it is ready to merge and every check but `review/quality-assurance` is complete and successful.** A skipped job
+  counts as above. Any other running or red check is the loop's work, not his.
 - **Ready for him is a verdict**: `APPROVE-PENDING-HUMAN`, where the decision is his, or `APPROVE-EXECUTOR-BLOCKED`, where only the act is (`github`,
   *The four verdicts*). `REQUEST-CHANGES` goes to the builder, and `APPROVE-AND-MERGE` is the gate's
   own, unless refused twice (*The act to ask of him*).
