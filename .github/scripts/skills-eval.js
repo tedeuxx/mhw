@@ -21,7 +21,11 @@
 // pair that was not judged runs again. Why these numbers: ADR-0062, the amendment of 2026-12-26.
 //
 // The log is public. It gets case names, scores, counts, the cost and the version, never a prompt, an answer, a judge's
-// words or what Claude Code printed; the reports stay in <dir>, and nothing uploads them.
+// words or what Claude Code printed; the reports stay in <dir>, and nothing uploads them. The cost is each version's total
+// and, under it, each case of the plan with the runs that its figure covers, also when nothing was judged; a run's cost
+// includes its judge's, and a case says how many of its runs went without theirs. A figure that the result does not give is
+// said to be missing, never shown as 0. When the pull request's version cannot be judged, the version in force is not run,
+// and the log says so.
 //
 // Exit 0 no case is worse, or nothing to compare; 1 a case is worse; 3 nothing was judged: a run missing, cut short or ended on an error, which
 // scores zero and would read as a worse skill. When the token did not work, the allowance ran out or the ceiling was reached, the
@@ -54,7 +58,7 @@ export const STATUS = 'evals/method';
 
 /** @typedef {{ version: string, cases: string[], same: boolean, pair: string, bin?: string }} Plan */
 /** @typedef {{ context: string, state: string, description?: string | null, target_url?: string | null, creator?: { login?: string } | null }} Status */
-/** @typedef {{ error?: string | null, aborted?: unknown, skippedPaidGraders?: boolean }} Run */
+/** @typedef {{ error?: string | null, aborted?: unknown, skippedPaidGraders?: boolean, costUsd?: number }} Run */
 /** @typedef {{ partial?: boolean, partialReason?: string, costUsd?: number, cases?: { name: string, aggregates?: { score?: number }, arms?: { with?: Run[] } }[] }} Doc */
 
 /** Code-unit order, so no locale changes it. @param {string} a @param {string} b */
@@ -166,6 +170,36 @@ function unjudged(doc, cases) {
   return '';
 }
 
+/** An amount of a result, or '' when it is missing or not one. @param {unknown} v */
+const usd = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? 'USD ' + v.toFixed(2) : '');
+/** @param {number} n */
+const count = (n) => n + (n === 1 ? ' run' : ' runs');
+
+/** What one case of the plan cost, and over how many runs. @param {Run[]} runs */
+function spent(runs) {
+  const priced = runs.filter((r) => usd(r?.costUsd));
+  if (!priced.length) return runs.length ? 'cost not reported for its ' + count(runs.length) : 'no run in the result';
+  const failed = priced.filter((r) => r.error).length;
+  const judgeless = priced.filter((r) => r.skippedPaidGraders).length;
+  const notes = [failed && failed + ' ended on an error', judgeless && judgeless + ' without ' + (judgeless === 1 ? 'its' : 'their') + ' judge'].filter(Boolean);
+  const unpriced = runs.length - priced.length;
+  const more = unpriced === 1 ? ' more run' : ' more runs';
+  return usd(priced.reduce((sum, r) => sum + /** @type {number} */ (r.costUsd), 0)) + ' for ' + count(priced.length)
+    + (notes.length ? ' (' + notes.join(', ') + ')' : '')
+    + (unpriced ? ', ' + unpriced + more + ' with no cost reported' : '');
+}
+
+/**
+ * One version's cost lines. The names are the plan's, and a result gives numbers only, so none of its text reaches the log.
+ * @param {string} who @param {Doc | null} doc @param {string[]} cases
+ */
+function costs(who, doc, cases) {
+  if (!doc) return ['cost  ' + who + ': not reported, no result was written'];
+  const total = usd(doc.costUsd);
+  return ['cost  ' + who + ': ' + (total ? total + ' at list price' : 'total not reported'),
+    ...cases.map((name) => 'cost  ' + who + '  ' + name + ': ' + spent(doc.cases?.find((c) => c.name === name)?.arms?.with ?? []))];
+}
+
 /** One case on both versions: is it worse, and its line. @param {string} name @param {number} was @param {number} now */
 function compared(name, was, now) {
   const worse = was - now > DROP + 1e-9;
@@ -177,21 +211,25 @@ function compared(name, was, now) {
 }
 
 /**
- * @param {Plan} plan @param {Doc | null} head @param {Doc | null} base
+ * @param {Plan} plan @param {Doc | null} head
+ * @param {Doc | null} [base] null when it wrote no result; left out when it was not run, which only an unjudged head allows
  * @returns {{ code: number, lines: string[], outcome: string }} outcome is what the workflow reads, '' for any other reason
  */
 export function judge(plan, head, base) {
   const lines = ['Claude Code ' + plan.version + ', ' + plan.cases.length + ' cases, ' + RUNS + ' runs each'];
-  for (const [who, doc] of /** @type {[string, Doc | null][]} */ ([['head', head], ['base', base]])) {
-    const why = unjudged(doc, plan.cases);
-    if (why) return { code: 3, outcome: blocker(doc), lines: [...lines, '::error::skills-eval: NOT JUDGED, ' + who + ': ' + why + '. Nothing here says that a skill is worse'] };
+  lines.push(...costs('head', head, plan.cases),
+    ...(base === undefined ? ['cost  base: the version in force was not run, because the pull request\'s version could not be judged'] : costs('base', base, plan.cases)));
+  for (const [who, doc] of /** @type {const} */ ([['head', head], ['base', base]])) {
+    const why = unjudged(doc ?? null, plan.cases);
+    if (why) return { code: 3, outcome: blocker(doc ?? null), lines: [...lines, '::error::skills-eval: NOT JUDGED, ' + who + ': ' + why + '. Nothing here says that a skill is worse'] };
   }
   /** @param {Doc | null} doc @param {string} name */
   const score = (doc, name) => /** @type {number} */ (doc?.cases?.find((c) => c.name === name)?.aggregates?.score);
-  const cases = plan.cases.map((name) => compared(name, score(base, name), score(head, name)));
+  const cases = plan.cases.map((name) => compared(name, score(base ?? null, name), score(head, name)));
   const worse = cases.filter((c) => c.worse).length;
-  const cost = (head?.costUsd ?? 0) + (base?.costUsd ?? 0);
-  lines.push(...cases.map((c) => c.line), 'cost  USD ' + cost.toFixed(2) + ' at list price, both versions',
+  const [now, was] = [head?.costUsd, base?.costUsd];
+  const both = usd(now) && usd(was) ? usd(/** @type {number} */ (now) + /** @type {number} */ (was)) + ' at list price' : 'total not reported';
+  lines.push(...cases.map((c) => c.line), 'cost  ' + both + ', both versions',
     worse ? '::error::skills-eval: ' + worse + ' of ' + plan.cases.length + ' cases are worse than the version in force. The result is final for these two texts: change the text'
       : 'skills-eval: PASS, no case is worse than the version in force');
   return { code: worse ? 1 : 0, lines, outcome: worse ? 'failure' : 'success' };
@@ -298,8 +336,8 @@ export function run(work, log) {
     }
   };
   const head = one('head');
-  // With no token that works, or no allowance, the other version would only fail the same way.
-  const { code, lines, outcome } = judge(plan, head, ['auth', 'limit'].includes(blocker(head)) ? null : one('base'));
+  // Nothing can be judged without the head's result, so the version in force would only spend again.
+  const { code, lines, outcome } = judge(plan, head, unjudged(head, plan.cases) ? undefined : one('base'));
   lines.forEach(log);
   return { code, outcome };
 }
