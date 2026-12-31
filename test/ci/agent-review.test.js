@@ -427,6 +427,9 @@ describe('the answer', () => {
       assert.ok(text.includes('neither releases nor holds this version') && text.includes('begins with `APPROVE-AND-MERGE`'), text);
     }
     assert.equal(new Set(Object.values(review.VERDICTS)).size, 3);
+    // A comment does not hold a merge, so a verdict that he may want to act on names the act that does.
+    for (const [verdict, means] of Object.entries(review.VERDICTS)) assert.equal(means.includes('"Convert to draft"'), verdict !== 'APPROVE-AND-MERGE', verdict);
+    assert.ok(review.running(HEAD, 'u').includes('can be released before this review ends'));
     assert.equal(review.cut('abc', 3), 'abc');
     assert.equal(review.cut('abcd', 3), 'abc [cut: the whole text is in the run\'s summary]');
   });

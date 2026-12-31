@@ -4,7 +4,8 @@
 # It informs: it clears no merge and holds none. It posts no commit status, because the gate's merge stops on any failed or pending
 # one; its result is one comment on the pull request, which review-status.yml does not read. `lookup` also runs after the tests of a
 # pull request into another base, and says that it reviewed nothing: no reviewer job starts and no model is called there.
-# `evals/method` starts on the same event and usually ends later: not there yet, it is named in the comment as not read, never as green.
+# `evals/method` starts on the same event, and on the last five releases was posted 9 to 27 minutes after the tests: not there yet,
+# it is named in the comment as not read, never as green.
 #
 # Which copy runs is the point of the trigger, as in review-status.yml and skills-eval.yml, and it is never the pull request's:
 # `workflow_run` runs the workflow, the script, the agents and the skills of the DEFAULT branch (main), after the `tests` run of a

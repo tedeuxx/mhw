@@ -51,7 +51,9 @@ Option 1: `.github/workflows/agent-review.yml` and `.github/scripts/agent-review
   The tenth reads a file inside the folder and must succeed, or the trial proves nothing.
 - **The token** is the secret `CLAUDE_CODE_OAUTH_TOKEN` of the environment `agent-review`, limited to `main`. Two steps hold it, neither with a GitHub token. An answer that holds a piece of it is not published.
 - **The result** is one comment on the pull request, and no commit status. `lookup` writes that the review is running, with the link to the run, and `publish` rewrites it with the verdict and what it means, or says that
-  nothing was judged. Neither job has the Claude token, and they alone write. The comment has an envelope of its own and its author is `github-actions`, which `review-status.js` does not trust.
+  nothing was judged. Neither job has the Claude token, and they alone write.
+  On a refusal, or a verdict that the owner should decide, the comment names the act that stops the merge: converting the pull request to draft, which GitHub does not merge. A comment from him is only a request that nothing
+  enforces. While the review runs, the comment says that the version can be released before it ends. The comment has an envelope of its own and its author is `github-actions`, which `review-status.js` does not trust.
 - **An older run never rewrites a newer one's comment.** A cancelled run still publishes, so each comment carries its run's id, and a run with a lower one leaves it. Whether GitHub holds the new run back until the cancelled one ends was not confirmed.
 - **No text of the reviewer or the pull request becomes a command of the runner.** Both of its command forms are broken in every line of the log, and a job takes another's output only when that job succeeded, so a step that fails hands nothing on.
 - **With no environment nothing is reviewed**, and the first job says so.
