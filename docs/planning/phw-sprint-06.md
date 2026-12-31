@@ -53,6 +53,7 @@ Its process findings:
 | - | Coverage by risk (now #914) | out | it waits for slice 1 of #895 |
 | - | #895, slices 1 and 2 | out | no room; slice 2 waits for the noise figures |
 | - | #906 | out | first to drop in the ranking |
+| - | #898 | out, then in | it was outside the three fronts; the owner added it at 20:55 UTC (the activation log) |
 | - | #749, #839, #855, #856, #860, #863, #880, #882, #886, #899, #901, #905 | out | outside the three fronts |
 
 ## The activation log
@@ -91,7 +92,9 @@ It is in the description of the milestone phw-sprint-06, due on 2027-01-07.
 
 ## Estimation
 
-The three agents that estimate `loop` items did so on the same day, each without the others' numbers. The labels carry the medians.
+The three agents that estimate `loop` items estimated #888, #910, #864, #911, #898, #912, #913 and #819 on the same day, each without
+the others' numbers, and those labels carry the medians. #820, #858, #859 and #881 keep the labels they had before this planning. No
+admitted item lacks an estimate.
 
 ## What could not be assembled
 
