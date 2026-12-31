@@ -1,0 +1,448 @@
+{
+  "schema": "phw-follow-up-report:v1",
+  "repo": "acme/widgets",
+  "read_at": "2026-11-05T12:00:00.000Z",
+  "time_zone": "America/Sao_Paulo",
+  "window": {
+    "since": "2026-11-01",
+    "until": "2026-11-03"
+  },
+  "slice_branch": "rc/next",
+  "limits": [
+    "One account can author, label, comment and merge for the owner and for every agent: who did an act is not read.",
+    "An Issue is cited by refs, closes, fixes or resolves #N. Each rule that rests on the Issue is judged on the citations that start a line, and again on every one anywhere in the body, lists included: where one reading follows the rule and the other does not, it is not readable; where both depart, it is a departure, described by the wider reading.",
+    "A citation with no such keyword before it is not read.",
+    "issue-first is not readable when some cited Issues opened before the pull request and some after: which one describes the change is not read.",
+    "Build and usage events are read per Issue, not per pull request: one event covers every pull request that cites it.",
+    "A comment or a body edited later is read as it is now.",
+    "Rules are judged only on pull requests merged to the slice branch.",
+    "gate-approved-head is not readable when the newest verdict approves an earlier head: whether it still counted, because only the base moved, is not read here.",
+    "usage-recorded is met by an event that says unavailable, so it can be followed while the cost reads not recorded.",
+    "issue-in-sprint is met by any milestone, not only the active sprint's.",
+    "A session is a worklog run_id. Cost counts each session once, by the record that stands: a measured one, then the one posted last. Events with no session id and sessions not measured are left out of the sums.",
+    "A session's cost is its total so far: two windows can hold the same tokens, so their costs are not added.",
+    "A session that worked several Issues posts its total on one of them: the cost of the active iteration, and the Issue of a by_session row, depend on which one.",
+    "A correction event is not applied: a wrong figure stands as it was first posted.",
+    "A list price is an estimate, not money spent.",
+    "by_agent counts input tokens only, cache included, and can be partial.",
+    "A split or a list price is summed over the sessions that carry it, never taken for the whole."
+  ],
+  "loop_mode": "scrum",
+  "iterations": {
+    "state": "listed",
+    "active": {
+      "state": "active",
+      "number": 2,
+      "title": "sprint-2"
+    },
+    "list": [
+      {
+        "number": 1,
+        "title": "sprint-1",
+        "state": "closed",
+        "created_at": "2026-11-01T00:00:00Z",
+        "due_on": "not set",
+        "closed_at": "2026-11-02T12:00:00Z",
+        "issues_open": 0,
+        "issues_closed": 1
+      },
+      {
+        "number": 2,
+        "title": "sprint-2",
+        "state": "open",
+        "created_at": "2026-11-01T00:00:00Z",
+        "due_on": "2026-11-09T00:00:00Z",
+        "closed_at": null,
+        "issues_open": 1,
+        "issues_closed": 0
+      }
+    ]
+  },
+  "backlog": {
+    "in_iteration": [
+      {
+        "number": 2,
+        "url": "https://github.com/acme/widgets/issues/2",
+        "type": "loop",
+        "ready": true,
+        "blocked": false,
+        "estimate": 5
+      }
+    ],
+    "outside_iteration": [
+      {
+        "number": 3,
+        "url": "https://github.com/acme/widgets/issues/3",
+        "type": "loop",
+        "ready": false,
+        "blocked": false,
+        "estimate": null
+      }
+    ]
+  },
+  "days": [
+    {
+      "date": "2026-11-01",
+      "partial": false,
+      "slices_merged": {
+        "count": 0,
+        "search": "repo:acme/widgets is:pr base:rc/next merged:2026-11-01T00:00:00-03:00..2026-11-01T23:59:59-03:00",
+        "numbers": []
+      },
+      "other_merged": {
+        "count": 0,
+        "search": "repo:acme/widgets is:pr -base:rc/next merged:2026-11-01T00:00:00-03:00..2026-11-01T23:59:59-03:00",
+        "numbers": []
+      },
+      "issues_opened": {
+        "count": 2,
+        "search": "repo:acme/widgets is:issue created:2026-11-01T00:00:00-03:00..2026-11-01T23:59:59-03:00",
+        "numbers": [
+          1,
+          2
+        ]
+      },
+      "issues_closed": {
+        "count": 0,
+        "search": "repo:acme/widgets is:issue closed:2026-11-01T00:00:00-03:00..2026-11-01T23:59:59-03:00",
+        "numbers": []
+      },
+      "slices_with_ready": {
+        "count": 0,
+        "of": 0,
+        "numbers": [],
+        "not_readable": 0,
+        "not_readable_numbers": []
+      }
+    },
+    {
+      "date": "2026-11-02",
+      "partial": false,
+      "slices_merged": {
+        "count": 3,
+        "search": "repo:acme/widgets is:pr base:rc/next merged:2026-11-02T00:00:00-03:00..2026-11-02T23:59:59-03:00",
+        "numbers": [
+          10,
+          11,
+          12
+        ]
+      },
+      "other_merged": {
+        "count": 1,
+        "search": "repo:acme/widgets is:pr -base:rc/next merged:2026-11-02T00:00:00-03:00..2026-11-02T23:59:59-03:00",
+        "numbers": [
+          13
+        ]
+      },
+      "issues_opened": {
+        "count": 1,
+        "search": "repo:acme/widgets is:issue created:2026-11-02T00:00:00-03:00..2026-11-02T23:59:59-03:00",
+        "numbers": [
+          3
+        ]
+      },
+      "issues_closed": {
+        "count": 1,
+        "search": "repo:acme/widgets is:issue closed:2026-11-02T00:00:00-03:00..2026-11-02T23:59:59-03:00",
+        "numbers": [
+          1
+        ]
+      },
+      "slices_with_ready": {
+        "count": 1,
+        "of": 3,
+        "numbers": [
+          10
+        ],
+        "not_readable": 1,
+        "not_readable_numbers": [
+          12
+        ]
+      }
+    },
+    {
+      "date": "2026-11-03",
+      "partial": false,
+      "slices_merged": {
+        "count": 0,
+        "search": "repo:acme/widgets is:pr base:rc/next merged:2026-11-03T00:00:00-03:00..2026-11-03T23:59:59-03:00",
+        "numbers": []
+      },
+      "other_merged": {
+        "count": 0,
+        "search": "repo:acme/widgets is:pr -base:rc/next merged:2026-11-03T00:00:00-03:00..2026-11-03T23:59:59-03:00",
+        "numbers": []
+      },
+      "issues_opened": {
+        "count": 0,
+        "search": "repo:acme/widgets is:issue created:2026-11-03T00:00:00-03:00..2026-11-03T23:59:59-03:00",
+        "numbers": []
+      },
+      "issues_closed": {
+        "count": 0,
+        "search": "repo:acme/widgets is:issue closed:2026-11-03T00:00:00-03:00..2026-11-03T23:59:59-03:00",
+        "numbers": []
+      },
+      "slices_with_ready": {
+        "count": 0,
+        "of": 0,
+        "numbers": [],
+        "not_readable": 0,
+        "not_readable_numbers": []
+      }
+    }
+  ],
+  "rules": [
+    {
+      "id": "issue-first",
+      "source": "workflow: How work enters",
+      "followed": 2,
+      "total": 3,
+      "not_readable": 0
+    },
+    {
+      "id": "issue-ready",
+      "source": "workflow: How work enters",
+      "followed": 1,
+      "total": 3,
+      "not_readable": 1
+    },
+    {
+      "id": "issue-estimated",
+      "source": "workflow: The loop-mode contract",
+      "followed": 1,
+      "total": 3,
+      "not_readable": 1
+    },
+    {
+      "id": "issue-in-sprint",
+      "source": "github-milestones: GitHub milestones",
+      "followed": 1,
+      "total": 3,
+      "not_readable": 1
+    },
+    {
+      "id": "build-recorded",
+      "source": "worklog: Who records it",
+      "followed": 2,
+      "total": 3,
+      "not_readable": 0
+    },
+    {
+      "id": "usage-recorded",
+      "source": "worklog: Who records it",
+      "followed": 2,
+      "total": 3,
+      "not_readable": 0
+    },
+    {
+      "id": "gate-approved-head",
+      "source": "github: Merge authority",
+      "followed": 1,
+      "total": 3,
+      "not_readable": 0
+    }
+  ],
+  "departures": [
+    {
+      "rule": "issue-first",
+      "pull": 11,
+      "url": "https://github.com/acme/widgets/pull/11",
+      "issues": [
+        3
+      ],
+      "expected": "issue-opened-before-pull-request",
+      "happened": "issue-opened-after-pull-request"
+    },
+    {
+      "rule": "issue-ready",
+      "pull": 11,
+      "url": "https://github.com/acme/widgets/pull/11",
+      "issues": [
+        3
+      ],
+      "expected": "ready-at-open",
+      "happened": "no-issue-before-pull-request"
+    },
+    {
+      "rule": "issue-estimated",
+      "pull": 11,
+      "url": "https://github.com/acme/widgets/pull/11",
+      "issues": [
+        3
+      ],
+      "expected": "estimate-at-open",
+      "happened": "no-issue-before-pull-request"
+    },
+    {
+      "rule": "issue-in-sprint",
+      "pull": 11,
+      "url": "https://github.com/acme/widgets/pull/11",
+      "issues": [
+        3
+      ],
+      "expected": "milestone-at-open",
+      "happened": "no-issue-before-pull-request"
+    },
+    {
+      "rule": "build-recorded",
+      "pull": 11,
+      "url": "https://github.com/acme/widgets/pull/11",
+      "issues": [
+        3
+      ],
+      "expected": "build-event",
+      "happened": "no-build-event"
+    },
+    {
+      "rule": "usage-recorded",
+      "pull": 11,
+      "url": "https://github.com/acme/widgets/pull/11",
+      "issues": [
+        3
+      ],
+      "expected": "usage-event",
+      "happened": "no-usage-event"
+    },
+    {
+      "rule": "gate-approved-head",
+      "pull": 11,
+      "url": "https://github.com/acme/widgets/pull/11",
+      "issues": [
+        3
+      ],
+      "expected": "approve-and-merge-that-counts-at-merged-head",
+      "happened": "no-verdict"
+    },
+    {
+      "rule": "gate-approved-head",
+      "pull": 12,
+      "url": "https://github.com/acme/widgets/pull/12",
+      "issues": [
+        1,
+        2
+      ],
+      "expected": "approve-and-merge-that-counts-at-merged-head",
+      "happened": "request-changes"
+    }
+  ],
+  "cost": {
+    "window": {
+      "state": "recorded",
+      "events": 3,
+      "events_without_session_id": 0,
+      "sessions": 3,
+      "sessions_measured": 2,
+      "tokens_input": 140,
+      "tokens_output": 14,
+      "list_price_usd_estimate": 0.5,
+      "sessions_with_list_price": 1,
+      "sessions_with_by_model": 1,
+      "sessions_with_by_agent": 1,
+      "by_model": [
+        {
+          "model": "m",
+          "tokens_input": 40,
+          "tokens_output": 4,
+          "list_price_usd_estimate": 0.5
+        }
+      ],
+      "by_agent": [
+        {
+          "agent": "main",
+          "tokens_input": 30
+        }
+      ],
+      "by_agent_coverage": {
+        "tokens_input_in_by_agent": 30,
+        "tokens_input_of_those_sessions": 40
+      },
+      "by_session": [
+        {
+          "session_id": "run-1",
+          "issue": 1,
+          "tokens_input": 100,
+          "tokens_output": 10,
+          "list_price_usd_estimate": "not recorded",
+          "by_model": "not recorded",
+          "by_agent": "not recorded"
+        },
+        {
+          "session_id": "run-2",
+          "issue": 2,
+          "tokens_input": 40,
+          "tokens_output": 4,
+          "list_price_usd_estimate": 0.5,
+          "by_model": [
+            {
+              "model": "m",
+              "tokens_input": 40,
+              "tokens_output": 4,
+              "list_price_usd_estimate": 0.5
+            }
+          ],
+          "by_agent": [
+            {
+              "agent": "main",
+              "tokens_input": 30
+            }
+          ]
+        }
+      ]
+    },
+    "active_iteration": {
+      "state": "recorded",
+      "events": 2,
+      "events_without_session_id": 0,
+      "sessions": 2,
+      "sessions_measured": 1,
+      "tokens_input": 40,
+      "tokens_output": 4,
+      "list_price_usd_estimate": 0.5,
+      "sessions_with_list_price": 1,
+      "sessions_with_by_model": 1,
+      "sessions_with_by_agent": 1,
+      "by_model": [
+        {
+          "model": "m",
+          "tokens_input": 40,
+          "tokens_output": 4,
+          "list_price_usd_estimate": 0.5
+        }
+      ],
+      "by_agent": [
+        {
+          "agent": "main",
+          "tokens_input": 30
+        }
+      ],
+      "by_agent_coverage": {
+        "tokens_input_in_by_agent": 30,
+        "tokens_input_of_those_sessions": 40
+      },
+      "by_session": [
+        {
+          "session_id": "run-2",
+          "issue": 2,
+          "tokens_input": 40,
+          "tokens_output": 4,
+          "list_price_usd_estimate": 0.5,
+          "by_model": [
+            {
+              "model": "m",
+              "tokens_input": 40,
+              "tokens_output": 4,
+              "list_price_usd_estimate": 0.5
+            }
+          ],
+          "by_agent": [
+            {
+              "agent": "main",
+              "tokens_input": 30
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
