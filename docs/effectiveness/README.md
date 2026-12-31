@@ -62,3 +62,24 @@ merged to `--slice-branch` (default `rc/next`) with each departure and each rule
 that worklog events record, split by session, model and agent. Each day's count names the GitHub search that reproduces
 it. The one exception is "had ready", which lists its pull requests instead. The document's `limits` say what the
 reading cannot tell. `--time-zone` defaults to UTC.
+
+### The same figures, sprint by sprint
+
+```sh
+node method/scripts/follow-up-report.js --repo=tedeuxx/phw --by-iteration
+```
+
+Read-only too ([#913](https://github.com/tedeuxx/phw/issues/913)). It takes no window: it reads from the first sprint's creation to
+now, where a sprint is a milestone whose title ends in `sprint-<number>`. It prints another JSON document, and the one above does
+not change.
+
+- **Which sprint a pull request belongs to:** the one that its cited Issue was in when it merged. With none, the only sprint open at
+  that moment. Otherwise it is listed under `not_given_to_one_sprint` with the reason, and counts for no sprint.
+- **For each sprint:** the share of its slices that followed each rule, over those that could be read; how many had measured usage;
+  and tokens and list price for each pull request, over those whose Issue recorded the figure. The numbers of the pull requests
+  stand beside every figure.
+- **What was not recorded reads `not recorded`**, never zero. A sprint still open has `partial: true`.
+- **It does not say when a rule came into force**, so a rule newer than a sprint reads as not followed there.
+
+On 2026-12-31, over 230 merged pull requests, it made 219 calls and took about two minutes. Both grow with the history, and it stops
+with exit code 1 if the repository passes 10,000 comments.
