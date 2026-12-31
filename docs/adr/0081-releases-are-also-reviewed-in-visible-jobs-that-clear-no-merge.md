@@ -3,7 +3,9 @@
 - **Status:** proposed; only the owner ratifies it
 - **Deciders:** the owner, in his project thread of 2026-12-26 ("so you can run in an action a session with a Claude agent
   customised by you"; and of `quality-assurance`: "who controls all of that and takes the approval decision is the qa", translated); and which pull
-  requests are reviewed live: only the ones into `main`, his answer in the project chat the same day; the mechanism is Claude's
+  requests are reviewed live: only the ones into `main`, his answer in the project chat the same day; and how much each release spends, on a decision card in his project thread of 2026-12-31: he picked the full form, whose text
+  said, translated: "Full review, with proof: about USD 4 to 10 per version at list price, ceiling USD 20. The QA reads, asks for tests, they run and it decides, all live." The
+  mechanism is Claude's
 - **Date:** 2026-12-26; brought up to `rc/next` and measured again on 2026-12-31 ([#819](https://github.com/tedeuxx/phw/issues/819))
 - **Builds on:** [ADR-0045](0045-delivery-on-github-rulesets-and-a-skill-with-review-verdicts-as-statuses.md) (the verdicts as statuses),
   [ADR-0062](0062-the-model-graded-skills-eval-runs-locally-before-the-release-candidate.md) (a token that only `main` can use)
@@ -115,4 +117,3 @@ Measured on 2026-12-31, on Linux in a cloud session, on [#908](https://github.co
 ## Open, for the owner
 
 - Whether the job's verdict replaces the one from the session, once some releases have both.
-- How much each release spends. This builds the full form: ask, run, decide. Cheaper ones are one read-only pass, without the jobs `ask` and `prove`, or a run only on request, which is another trigger.
