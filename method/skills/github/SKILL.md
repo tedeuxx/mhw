@@ -505,7 +505,7 @@ comment whole.
 | `review/route` | a slice has its own branch into `rc/next`; `main` takes only `rc/next`; no forks |
 | `review/quality-assurance` | the newest trusted gate verdict, in its four-line header, names this head or carries to it, and says `APPROVE-AND-MERGE` |
 | `review/harness-engineer` | (`rc/next` only) no harness path changed, or the newest lens marker is `the lens is CLOSED` at this head or carries to it |
-| `review/issue` | (`rc/next`, where the repo posts it; declared, not applied yet) a cited open `ready` Issue's `build` event names the PR |
+| `review/issue` | (`rc/next`, if posted) a cited open `ready` Issue's `build` event names the PR; stuck: `workspace/README.md` |
 
 **Where no ruleset is applied, nothing requires a status: your reading is the whole check.**
 Anyone with write access can post a status.

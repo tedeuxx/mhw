@@ -93,8 +93,8 @@ pending; a pause for questions publishes nothing.
    `global/github-repo-settings.json`: on `rc/next` they require `delivery-ci` (every job the `tests`
    workflow aggregates, so a "CLEAN" PR on which no tests ran cannot merge), `scan`,
    `semver-label` (on both bases since #591), Sonar and three review statuses, plus a pull request,
-   merge commits only and an up-to-date head (a stale or conflicting head is refused). The declaration
-   also lists `review/issue` for `rc/next` (#854): declared, not applied yet. The skill's
+   merge commits only and an up-to-date head (a stale or conflicting head is refused). `rc/next` also
+   requires `review/issue`, since 2026-12-31 (#854). The skill's
    steps hold the rest: no other check pending or failed (`gh pr checks`), a clean merge state read and
    named, and the owner's go on a hold that is still his (his cited comment, or his own merge while
    the newest verdict at that head is `APPROVE-PENDING-HUMAN`, #737; without a bypass on `main`, GitHub refuses
@@ -148,8 +148,9 @@ pending; a pause for questions publishes nothing.
    URL. `usage` is never read. When no Issue qualifies, it is `failure` if the body references none, or each
    number it references is closed, a pull request or in another repository; otherwise it is `pending`: a label
    or the event is missing, or something cannot be read. The declared `delivery: rc/next` ruleset lists it, pinned to
-   the GitHub Actions app, and `delivery: main` does not, because a release candidate is not judged. It is declared,
-   not applied yet: until the owner applies it, the ruleset does not block on it. Whoever builds posts that checkpoint once the pull request is open. A label added or removed, a close, a reopen and a comment on the
+   the GitHub Actions app, and `delivery: main` does not, because a release candidate is not judged. The owner applied
+   it on 2026-12-31, so the status is required on `rc/next`; no merge refused by this status alone has been seen yet.
+   Whoever builds posts that checkpoint once the pull request is open. A label added or removed, a close, a reopen and a comment on the
    Issue post this status again on the open pull requests that reference it. It proves that someone with write
    access labelled the Issue and posted such an event, not who did the work or that the event is true.
 
