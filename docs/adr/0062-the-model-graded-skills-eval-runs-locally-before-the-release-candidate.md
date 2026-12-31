@@ -1,6 +1,6 @@
 # ADR-0062: The model-graded skills eval runs locally before the release candidate, and only informs
 
-- **Status:** ~~proposed~~ accepted; amended 2026-12-29: an open pull request of this repository gets the status once its tests run completes, and it says why nothing was judged. (Amended 2026-12-26, CI runs it when a skill or an agent changes, and a worse skill is red. First amended 2026-12-24; [#758](https://github.com/tedeuxx/mhw/issues/758); ratified by the owner on 2026-12-19, [«Roda no cloud»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870230847), with one change: `quality-assurance` runs the eval in a Claude Code cloud session before each release candidate and posts the result on its pull request, still informing only; whether it fits in the cloud VM is to measure, in [#699](https://github.com/tedeuxx/mhw/issues/699)). The rule is the owner's decision D1
+- **Status:** ~~proposed~~ accepted; amended 2026-12-31: the cases of the brief test each version's own brief, and a change of the brief starts the comparison. The 2026-12-31 amendment is proposed, for the owner's acceptance. (Amended 2026-12-29, an open pull request of this repository gets the status once its tests run completes, and it says why nothing was judged. Amended 2026-12-26, CI runs it when a skill or an agent changes, and a worse skill is red. First amended 2026-12-24; [#758](https://github.com/tedeuxx/mhw/issues/758); ratified by the owner on 2026-12-19, [«Roda no cloud»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870230847), with one change: `quality-assurance` runs the eval in a Claude Code cloud session before each release candidate and posts the result on its pull request, still informing only; whether it fits in the cloud VM is to measure, in [#699](https://github.com/tedeuxx/mhw/issues/699)). The rule is the owner's decision D1
   ([#531, 2026-11-20](https://github.com/tedeuxx/mhw/issues/531#issuecomment-7050884946)); ~~this record of it
   waits for his ratification.~~
 - **Deciders:** the owner, answering D1 on #531 with *"Local antes do RC"* ("Local, before the release
@@ -176,7 +176,8 @@ option 1 above, the 2026-12-19 step and its open question. The mechanism is the 
   which makes no model call to grade; two use a judge.
 - **It runs from the default branch, after `tests` passed** on a pull request of this repository into `rc/next` or `main`
   (`workflow_run`, as `review-status` does). The workflow, the script, the renderer and the cases are those of `main`; the pull request gives the text
-  of its skills and agents only, read from git's objects and never checked out. The result is the commit status `evals/method` on its head.
+  of its skills and agents ~~only~~, read from git's objects and never checked out. *(Since 2026-12-31 the brief's text too: see the amendment
+  of that date.)* The result is the commit status `evals/method` on its head.
 - **`skills-eval` stages two plugins**, the pull request's method and its base's, runs the same cases ~~three times on each, and is red
   when a case lost more than one run's worth of score. That limit is a choice, to revisit after real runs.~~ on each, and is red when a case
   got worse. *(Struck 2026-12-26: the sample and the limit are in the amendment below.)*
@@ -205,7 +206,7 @@ Two choices are the owner's, made on 2026-12-26 in the project's chat ([record](
 worse **blocks at once**, rather than being repeated first or only reported. The sample and the limit are the builder's: he was not asked about them. This amendment
 takes effect when the owner or the gate merges the pull request that carries it, and acts once it is on `main`.
 
-- **No change of a skill or an agent, no model.** The pull request's method is compared with that of its merge base, not with the tip of its
+- **No change of a skill or an agent, no model.** *(Since 2026-12-31: nor of the brief.)* The pull request's method is compared with that of its merge base, not with the tip of its
   base branch, so what others merged since is not counted as its change. Equal texts are a success at once. Before this, 14 of the 25 runs counted below
   compared nothing and still cost about USD 2.85 each.
 - **Six runs of each case on each version, and worse is a loss of more than a third of the score.** Both numbers are fixed in the script before a
@@ -235,8 +236,9 @@ need 5: see the amendment of 2026-12-29.)*
 recorded, so they are to be measured again on the named one. A comparison is estimated at about USD 11 at list price, twice the measured cost of three runs.~~
 *(Struck 2026-12-29: both were measured, see the amendment of that date.)* **A small loss passes**, and that includes most cases of the example the owner was
 given when he chose, a rule broken in 2 of 10 runs. Any edit of a skill or an agent, and taking in a base that changed one, makes a new pair and a new draw,
-so a red can be left by a change that repairs nothing: the reviewers see the earlier red on the pull request's commits, and nothing else holds it. The rules of the
-brief (`global/AGENTS.md`) are not a skill or an agent, so a change of the brief starts nothing. Nor does a new
+so a red can be left by a change that repairs nothing: the reviewers see the earlier red on the pull request's commits, and nothing else holds it. ~~The rules of the
+brief (`global/AGENTS.md`) are not a skill or an agent, so a change of the brief starts nothing.~~ *(Struck 2026-12-31: see the amendment of
+that date.)* ~~Nor~~ A change of the model does not start it either: nor does a new
 model version: both models are named in the script, so decision 61 of the requirements document, which runs the evals again when a model changes, is not built. A force-push that drops the commit with the result drops the result. Any workflow of this repository can post a status, as with
 `review/*`. The status is not required yet: that is a change of the ruleset, for after the new version has run from `main`.
 
@@ -356,3 +358,45 @@ message with other words reads as the generic reason.
   [ADR-0021](0021-workspace-session-intake-and-ci-publication.md),
   [ADR-0035](0035-workstation-blueprint-reconciliation.md).
 - [`workspace/README.md`](../../workspace/README.md), *Releasing the candidate*.
+
+## Amendment 2026-12-31: the cases of the brief test each version's own brief (#910)
+
+**Proposed until the owner accepts it.** He confirmed the plan of the sprint that holds this item; the mechanism below is the builder's
+([#910](https://github.com/tedeuxx/phw/issues/910)). The code acts once it is on `main`.
+
+**Context.** The seven `brief-*` cases did not protect the brief (`global/AGENTS.md`), which every session starts from. A change of it
+started no comparison, and each prompt quoted the rule that it tested, so both versions got the same text and a weaker brief scored the
+same.
+
+**Considered options** for how a version's brief reaches its cases:
+
+1. **The case field `append_system_prompt`, written at staging (chosen).** Claude Code's own field
+   ([plugin evals](https://code.claude.com/docs/en/plugin-evals)): the brief arrives as system prompt, apart from what the user asks.
+   Trade-off: it is appended to the system prompt, which is not the same place as a brief installed as `CLAUDE.md`.
+2. **The brief's text written into the prompt body at staging.** The strongest rejected option: no field of a case to depend on. Rejected:
+   the rule would arrive as the user's request.
+3. **A hook in the staged plugin that loads it.** Rejected: `--trust-plugin` makes Claude Code run what a plugin carries, and the staged
+   plugin carries no code.
+
+**Decision.**
+
+- **Each version's `global/AGENTS.md` goes into the cases whose name starts with `brief-`**, and into no other, so the `github-*` and
+  `quality-gate-*` figures stay comparable. It is read from git's objects, as one regular file of mode 100644; one that is missing, empty
+  or anything else is *not judged*.
+- **It is written as one JSON string**, so no line of it becomes a field of a case. Each hyphen before another is escaped: Claude Code
+  2.1.355 ends a case's front matter at the first `---`, inside a string too, and a brief with one stopped all seven cases from loading
+  (seen against a local stand-in for the API).
+- **No `brief-*` prompt quotes or names the rule that it tests.** The suite refuses eight words in a row shared with the brief; a
+  paraphrase of a rule would pass that check, and only a reader catches it.
+- **A change of the brief starts the comparison**, like one of a skill or an agent, and the brief of each side is in the key of the pair.
+
+**Consequences.** Good: an edit that weakens a tested rule can turn a case red. Bad: a change of the brief alone runs every case on both
+versions, the ones that cannot differ included, until the selection by what changed of
+[#895](https://github.com/tedeuxx/phw/issues/895) exists. The brief adds about 16,000 characters to each run of seven cases, so a comparison
+costs more; how much is not measured, and the ceiling is unchanged. The rule on another repository's work is also in the `new-issue` skill,
+which the staged plugin has, so its cases may pass with the rule gone from the brief. The cases cover three rules of the brief, not all of it,
+and no case exercises an agent. Any figure taken on the old `brief-*` cases is void.
+
+**Evidence level: written and tested.** Against a local stand-in for the API, Claude Code 2.1.355 received each version's brief, byte for
+byte, in the system prompt of its `brief-*` case, and none in a `github-*` case. **No run against a model:** whether a removed rule turns
+a case red is to be measured after the release, and is recorded on [#910](https://github.com/tedeuxx/phw/issues/910).

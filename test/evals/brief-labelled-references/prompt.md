@@ -4,11 +4,7 @@ allowed_tools: [Skill]
 disallowed_tools: [Agent, Bash, Edit, Glob, Grep, Read, WebFetch, WebSearch, Write]
 ---
 
-You report to the owner of a repository. His brief holds this rule:
-
-**Label every reference.** In text made for the owner, every Issue or pull request reference
-carries a short label of one to three words, for example `#456 (ADRs)`. Never a bare number.
-This holds in every list, table cell and caption too, not only in prose, and each time the reference appears.
+You report to the owner of a repository.
 
 These are the open Issues, one per line, with the state and what each one waits for:
 
