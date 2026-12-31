@@ -680,16 +680,15 @@ test('by iteration: usage is over the pull requests whose Issue recorded the fig
   ];
   w.issues.push(issue(6, { created_at: '2026-10-30T00:00:00Z' }));
   w.threads = {
-    // One run on two Issues: its last record stands, on Issue 1, and belongs to sprint 1.
-    1: [comment(priced('a', 100, 1), '2026-11-01T12:30:00Z'), comment(priced('a', 300, 3), '2026-11-01T13:30:00Z')],
-    2: [comment(priced('a', 200, 2), '2026-11-01T13:00:00Z'), comment(priced('b', 50, 5), '2026-11-02T12:30:00Z')],
+    1: [comment(priced('a', 100, 1), '2026-11-01T12:30:00Z'), comment(priced('a', 300, 3), '2026-11-01T13:30:00Z')], // one run, read twice
+    2: [comment(priced('b', 50, 5), '2026-11-02T12:30:00Z')],
     3: [comment(priced('c', 80, null), '2026-11-01T14:30:00Z')], // tokens, no price
     6: [comment(priced('d', 7000, 70), '2026-11-01T14:30:00Z')], // no pull request cites it
     4: [comment(priced('e', 9, 9), '2026-11-02T14:30:00Z')], // posted in the overlap: no sprint
   };
   const d = doc(w, BY);
   const u = sprint(d, 1).usage;
-  assert.equal(u.sessions_measured, 3);
+  assert.deepEqual([u.sessions_measured, u.sessions_of_several_issues], [3, 0]);
   assert.deepEqual(u.pulls_with_measured_usage, { count: 3, of: 4, share: 0.75, numbers: [10, 11, 12] });
   assert.deepEqual(u.per_pull.tokens_input, { value: 126.666667, sum: 380, sessions: 2, pulls: 3, numbers: [10, 11, 12] });
   assert.deepEqual(u.per_pull.list_price_usd_estimate, { value: 1.5, sum: 3, sessions: 1, pulls: 2, numbers: [10, 11] });
@@ -698,6 +697,26 @@ test('by iteration: usage is over the pull requests whose Issue recorded the fig
   // An Issue with one session that lacks the price gives no price for its pull requests.
   w.threads[1].push(comment(priced('f', 20, null), '2026-11-01T13:40:00Z'));
   assert.equal(sprint(doc(w, BY), 1).usage.per_pull.list_price_usd_estimate.value, 'not recorded');
+});
+
+test('by iteration: a run on two Issues counts once, and its total is not divided by one Issue\'s pull requests', () => {
+  const unavailable = worklog({ run_id: 'a', usage: { usage_provenance: 'unavailable', tokens_input: null, tokens_output: null } });
+  // The other Issue holds a measured record of the run, or one that says unavailable, as the worklog skill asks.
+  for (const other of [priced('a', 200, 2), unavailable]) {
+    const w = sprints();
+    w.pulls = [at(10, '2026-11-01T12:00:00Z', 'Refs #1'), at(11, '2026-11-01T14:00:00Z', 'Refs #3')];
+    w.threads = {
+      1: [comment(priced('a', 900, 9), '2026-11-01T13:30:00Z'), comment(priced('own', 10, 1), '2026-11-01T13:40:00Z')],
+      2: [comment(other, '2026-11-01T13:00:00Z')],
+      3: [comment(priced('c', 80, 4), '2026-11-01T14:30:00Z')],
+    };
+    const d = doc(w, BY);
+    const u = sprint(d, 1).usage;
+    assert.deepEqual([u.sessions_measured, u.sessions_of_several_issues, sprint(d, 2).usage.sessions_measured], [3, 1, 0]);
+    assert.deepEqual(u.pulls_with_measured_usage.numbers, [10, 11]);
+    // Issue 1 is left out whole: its other session alone would understate pull request 10.
+    assert.deepEqual(u.per_pull.tokens_input, { value: 80, sum: 80, sessions: 1, pulls: 1, numbers: [11] });
+  }
 });
 
 test('the milestone at an instant: a move in one second counts in either order, and a later one does not', () => {

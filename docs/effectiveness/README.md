@@ -73,11 +73,13 @@ Read-only too ([#913](https://github.com/tedeuxx/phw/issues/913)). It takes no w
 now, where a sprint is a milestone whose title ends in `sprint-<number>`. It prints another JSON document, and the one above does
 not change.
 
-- **Which sprint a pull request belongs to:** the one that its cited Issue was in when it merged. With none, the only sprint open at
+- **Which sprint a pull request merged to the slice branch belongs to:** the one that its cited Issue was in when it merged. With none, the only sprint open at
   that moment. Otherwise it is listed under `not_given_to_one_sprint` with the reason, and counts for no sprint.
+  Pull requests merged to other branches are only counted, in `merged.to_other_branches`.
 - **For each sprint:** the share of its slices that followed each rule, over those that could be read; how many had measured usage;
-  and tokens and list price for each pull request, over those whose Issue recorded the figure. The numbers of the pull requests
-  stand beside every figure.
+  and tokens and list price for each pull request, over those whose Issue recorded the figure. A session that posted
+  usage on several Issues is left out of these averages, because its total covers them all, and is counted in
+  `sessions_of_several_issues`. The numbers of the pull requests stand beside every figure.
 - **What was not recorded reads `not recorded`**, never zero. A sprint still open has `partial: true`.
 - **It does not say when a rule came into force**, so a rule newer than a sprint reads as not followed there.
 
