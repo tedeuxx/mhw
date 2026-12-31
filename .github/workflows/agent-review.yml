@@ -1,7 +1,9 @@
 # quality-assurance as jobs that the owner can watch, on the pull requests into main (ADR-0081), ONCE HE HAS MADE THE ENVIRONMENT AND STORED THE TOKEN.
 # Until then the first job says that nothing was reviewed, and the others are SKIPPED, which is grey and not green.
 #
-# It informs and clears no merge: its status, `agent-review/quality-assurance`, is in no ruleset, and review-status.yml does not read its comment.
+# It informs: it clears no merge and holds none. It posts no commit status, because the gate's merge stops on any failed or pending
+# one; its result is one comment on the pull request, which review-status.yml does not read. `lookup` also runs after the tests of a
+# pull request into another base, and says that it reviewed nothing: no reviewer job starts and no model is called there.
 # `evals/method` starts on the same event and usually ends later: not there yet, it is named in the comment as not read, never as green.
 #
 # Which copy runs is the point of the trigger, as in review-status.yml and skills-eval.yml, and it is never the pull request's:
@@ -39,8 +41,7 @@ jobs:
     permissions:
       actions: read
       contents: read
-      pull-requests: read
-      statuses: write
+      pull-requests: write
     outputs:
       number: ${{ steps.look.outputs.number }}
     steps:
@@ -122,7 +123,8 @@ jobs:
         env:
           NUMBER: ${{ needs.lookup.outputs.number }}
           HEAD: ${{ github.event.workflow_run.head_sha }}
-          REQUESTS: ${{ needs.ask.outputs.requests }}
+          # Only from a job that succeeded, here and below: a step that fails leaves whatever its output already held.
+          REQUESTS: ${{ needs.ask.result == 'success' && needs.ask.outputs.requests || '' }}
         run: node .github/scripts/agent-review.js prove
 
   # It runs even when the proof is not whole, and then it cannot approve.
@@ -156,7 +158,7 @@ jobs:
           PASS: review
           NUMBER: ${{ needs.lookup.outputs.number }}
           HEAD: ${{ github.event.workflow_run.head_sha }}
-          PROOF: ${{ needs.prove.outputs.proof }}
+          PROOF: ${{ needs.prove.result == 'success' && needs.prove.outputs.proof || '' }}
         run: node .github/scripts/agent-review.js prepare
       - id: run
         name: review
@@ -166,7 +168,7 @@ jobs:
         run: node .github/scripts/agent-review.js run
 
   publish:
-    name: post the review on the pull request
+    name: write the result on the pull request
     needs: [lookup, review]
     if: always() && needs.lookup.outputs.number != ''
     runs-on: ubuntu-latest
@@ -174,7 +176,6 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
-      statuses: write
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -182,10 +183,10 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: 26.13.1
-      - name: agent-review/quality-assurance, and one comment
+      - name: rewrite the one comment
         env:
           GH_TOKEN: ${{ github.token }}
           NUMBER: ${{ needs.lookup.outputs.number }}
           HEAD: ${{ github.event.workflow_run.head_sha }}
-          REVIEW: ${{ needs.review.outputs.review }}
+          REVIEW: ${{ needs.review.result == 'success' && needs.review.outputs.review || '' }}
         run: node .github/scripts/agent-review.js publish

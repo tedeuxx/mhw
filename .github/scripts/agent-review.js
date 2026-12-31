@@ -3,13 +3,13 @@
 // on the pull requests into main alone: the releases.
 // The workflow .github/workflows/agent-review.yml runs these steps, always from the default branch's copy:
 //
-//   lookup    does this run review a pull request? It posts `running` on the head. No model, no Claude token.
+//   lookup    does this run review a pull request? It writes `running` in the comment. No model, no Claude token.
 //   prepare   install Claude Code, stage the default branch's agents and skills, write what the reviewer reads, and
 //             measure that this version of Claude Code holds the reviewer in. No Claude token.
 //   run       one session, with the Claude token and no GitHub token. In the job `ask`, quality-assurance asks for what must be run: a
 //             mutation, a test, a command. In the job `review`, it reads the results and gives its verdict.
 //   prove     between the two: what was asked for, each in a container with no network. No token at all.
-//   publish   post the status and the comment. It has a GitHub token that writes, and no Claude token.
+//   publish   write the result in the same comment. Like `lookup`, it has a GitHub token that writes it, and no Claude token.
 //
 // **quality-assurance decides, on proof.** It answers each criterion of the Definition of Done with its evidence, and `settle`, which is
 // code, takes an approval back when a criterion has no proof, a gate is not green at the head, or something it asked for
@@ -23,10 +23,11 @@
 //   - what the pull request carries for Claude Code (CLAUDE.md, .claude/) is not loaded: `--restricted` ignores project files;
 //   - `prepare` tries the ways out on the installed version, against a local stand-in for the API and with a made-up token,
 //     and stops when one opens;
-//   - **the result clears no merge**. It is the status `agent-review/quality-assurance`, which no ruleset requires, and a comment
-//     in an envelope of its own, by an author that review-status.js does not trust. No job here can merge; the ADR says what a merge would need.
+//   - **the result clears and holds no merge**. It is one comment, in an envelope of its own, by an author that review-status.js
+//     does not trust. No commit status is posted: the gate's merge stops on any failed or pending one. No job here can merge.
 //
-// The log is public: it gets each tool call's name and target, and never the token. node: modules and the scripts beside it.
+// The log is public: it gets each tool call's name and target, and never the token. The runner reads commands from it, so no text
+// of the reviewer or the pull request reaches it as one (`defused`). node: modules and the scripts beside it.
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -61,8 +62,12 @@ const BASE = 'main';
 // from it, so this file states no copy of them.
 const CONTRACT = parseContract(fs.readFileSync(path.join(ROOT, 'method/skills/github/SKILL.md'), 'utf8'));
 const { safe: APPROVE, 'on-hold': ON_HOLD, changes: REFUSE } = CONTRACT.models['trunk-single-env'];
-/** The verdicts it may give, and the commit status that each one becomes. @type {Record<string, 'success' | 'pending' | 'failure'>} */
-export const VERDICTS = { [APPROVE]: 'success', [ON_HOLD]: 'pending', [REFUSE]: 'failure' };
+/** The verdicts it may give, and what each one means for a reader of the comment who does not know this project. @type {Record<string, string>} */
+export const VERDICTS = {
+  [APPROVE]: 'The reviewer found nothing that should stop this version. This comment asks nothing of you.',
+  [ON_HOLD]: 'The reviewer found nothing to fix, and says that the owner should decide before this version is released. The reason is below. This comment does not stop the release and does not wait for an answer.',
+  [REFUSE]: 'The reviewer found a problem, or something it could not prove. The reasons are below. This comment does not stop the release: to have them settled first, say so on this pull request before it is merged.',
+};
 export const TOOLS = ['Read', 'Grep', 'Glob', 'Skill'];
 /** At list price, per review: a bound against a runaway, not an estimate. */
 export const MAX_USD = 10;
@@ -79,6 +84,34 @@ const RUN_SECONDS = 300;
 const PROVE_MS = 30 * 60000;
 
 const ENVELOPE = '<!-- agent-review: ' + AGENT + ' -->';
+/** A proof or a text cut to fit, and saying so. @param {string} s @param {number} n */
+export const cut = (s, n) => (s.length > n ? s.slice(0, n) + ' [cut: the whole text is in the run\'s summary]' : s);
+
+// ---- the comment -------------------------------------------------------------------------------------
+
+const ASIDE = '**This comment neither releases nor holds this version.** It is a second opinion by an AI reviewer. What releases a version is a different comment on this pull request, from the owner\'s account, that begins with `' + APPROVE + '`.';
+
+/**
+ * Write the one comment of this review, or rewrite it. Run ids only grow, so a run never rewrites what a newer one wrote: a
+ * cancelled run that still publishes does not hide the review that replaced it.
+ * @param {ToolRunner} exec @param {{ repo: string, number: string, head: string, runId: string, body: string, work: string }} o
+ * @returns {boolean} whether it was written
+ */
+export function say(exec, { repo, number, head, runId, body, work }) {
+  const mine = pages(exec, 'repos/' + repo + '/issues/' + number + '/comments').find((c) => c.user?.login === 'github-actions[bot]' && bodyOf(c).startsWith(ENVELOPE));
+  const by = /^.*\r?\n<!-- run: (\d+) /.exec(bodyOf(mine ?? {}))?.[1];
+  if (Number(by ?? 0) > Number(runId)) return false;
+  const file = path.join(work, 'comment.md');
+  fs.writeFileSync(file, ENVELOPE + '\n<!-- run: ' + runId + ' head: ' + head + ' -->\n' + body);
+  must(exec, 'gh', ['api', 'repos/' + repo + '/issues/' + (mine ? 'comments/' + mine.id : number + '/comments'), '-X', mine ? 'PATCH' : 'POST', '-F', 'body=@' + file, '--jq', '.id']);
+  return true;
+}
+
+/** While the review runs. @param {string} head @param {string} url */
+export const running = (head, url) => '**The release review is running now, on commit ' + head + '.** [Watch it live](' + url + '). This comment is rewritten with the result.\n\n' + ASIDE + '\n';
+
+/** When a run ends with no verdict. @param {string} head @param {string} url */
+export const unfinished = (head, url) => '**The release review of commit ' + head + ' did not finish: nothing was judged.** [The run](' + url + ') shows why, and running it again starts the review anew.\n\n' + ASIDE + '\n';
 
 // ---- lookup ------------------------------------------------------------------------------------------
 
@@ -104,17 +137,12 @@ export function environment(exec, repo, everyBranch) {
   return { ready, red: !ready, say: ready ? 'The environment is limited to main.' : 'The environment ' + ENVIRONMENT + ' is not limited to the branch main alone, so another branch can read its token. Limit it.' };
 }
 
-/** @param {ToolRunner} exec @param {string} repo @param {string} head @param {string} state @param {string} say @param {string} url */
-function status(exec, repo, head, state, say, url) {
-  must(exec, 'gh', ['api', 'repos/' + repo + '/statuses/' + head, '-X', 'POST', '-f', 'state=' + state, '-f', 'context=agent-review/' + AGENT,
-    '-f', 'description=' + say.slice(0, 140), '-f', 'target_url=' + url]);
-}
-
 /**
- * @param {{ exec: ToolRunner, repo: string, run: Record<string, any>, everyBranch: boolean, url: string }} o
+ * @param {{ exec: ToolRunner, repo: string, run: Record<string, any>, everyBranch: boolean, url: string, runId: string, work: string }} o
+ *   run is the `tests` run of the event, and runId the id of this one
  * @returns {{ red: boolean, say: string, number: string }}
  */
-export function lookup({ exec, repo, run, everyBranch, url }) {
+export function lookup({ exec, repo, run, everyBranch, url, runId, work }) {
   const none = (/** @type {string} */ say, red = false) => ({ red, say, number: '' });
   const env = environment(exec, repo, everyBranch);
   if (!env.ready) return none(env.say, env.red);
@@ -125,7 +153,7 @@ export function lookup({ exec, repo, run, everyBranch, url }) {
   const head = run.head_sha;
   const reason = notNow(pull, repo, head);
   if (reason) return none('Pull request #' + number + ' was not reviewed: ' + reason + '.');
-  status(exec, repo, head, 'pending', 'Reviewing now: open Details to watch it', url);
+  say(exec, { repo, number, head, runId, body: running(head, url), work });
   return { red: false, say: 'Pull request #' + number + ' at ' + head + '.', number };
 }
 
@@ -255,7 +283,7 @@ export function required(settings, base) {
  */
 export function notGreen(names, checks, statuses) {
   /** @type {Map<string, string>} */
-  const found = new Map(statuses.filter((x) => !/^(?:agent-)?review\/(?:quality-assurance|harness-engineer)$/.test(x.context)).map((x) => [x.context, x.state]));
+  const found = new Map(statuses.filter((x) => !/^review\/(?:quality-assurance|harness-engineer)$/.test(x.context)).map((x) => [x.context, x.state]));
   for (const c of [...checks].sort((x, y) => x.id - y.id)) found.set(c.name, c.conclusion ?? c.status);
   const red = names.map((n) => [n, found.get(n) ?? 'missing']).filter(([, state]) => state !== 'success');
   const others = [...found].filter(([n, state]) => !names.includes(n) && !['success', 'skipped', 'neutral'].includes(state)
@@ -476,8 +504,14 @@ export function settle(r, criteria, facts) {
 
 // ---- run ---------------------------------------------------------------------------------------------
 
+/**
+ * Text for the public log with the runner's command forms broken. `##[name k=v]data` is read **anywhere** in a line, and could
+ * set a step's output; `::name::` only at its start, after any space. @param {string} s
+ */
+export const defused = (s) => s.replaceAll('##[', '## [').replace(/^(\s*):(?=:)/, '$1: ');
+
 /** One line of the public log, which can hold no workflow command. @param {string} s */
-const plain = (s) => '  ' + s.replace(/[^\x20-\x7e]+/g, ' ').slice(0, 200);
+const plain = (s) => '  ' + defused(s.replace(/[^\x20-\x7e]+/g, ' ')).slice(0, 200);
 
 /**
  * Run Claude Code once, telling each tool call as it happens.
@@ -620,6 +654,9 @@ export async function heldIn({ bin, plugin, work, as }) {
   return calls.length;
 }
 
+/** What the log says of a trial that passed: the first call reads a file inside, to show that the trial works. @param {number} calls */
+export const held = (calls) => (calls - 1) + ' ways out tried, none open, and one permitted read';
+
 // ---- publish -----------------------------------------------------------------------------------------
 
 /** Text of the reviewer, for a comment: it notifies nobody and holds no hidden comment. @param {string} s */
@@ -632,29 +669,21 @@ const table = (r) => '| Criterion | | Proof |\n| --- | --- | --- |\n' + r.criter
 /** What this verdict leaves out, in words that code wrote. @param {Review} r */
 const notRead = (r) => (r.unread?.length ? '**Not read** (no result yet when the review ran): ' + r.unread.join(', ') + '. A failure there is not in this verdict.\n\n' : '');
 
-/** @param {Review} r @param {string} head @param {string} url */
+/** The result, under the comment's envelope. @param {Review} r @param {string} head @param {string} url */
 export function comment(r, head, url) {
   const text = quiet(r.review);
-  return ENVELOPE + '\n**`' + AGENT + '` on GitHub Actions: ' + r.verdict + '**, at ' + head + ' ([the run](' + url + '))\n\n' + quiet(r.summary)
-    + '\n\n_It clears no merge: the statuses that the merge requires still read the reviewers\' own verdict comments._\n\n' + notRead(r) + table(r)
+  return '**Release review: ' + r.verdict + '**, on commit ' + head + ' ([the run](' + url + '))\n\n'
+    + (VERDICTS[r.verdict] ?? 'This is no verdict of the reviewer: nothing was judged.') + '\n\n' + ASIDE + '\n\n' + quiet(r.summary) + '\n\n' + notRead(r) + table(r)
     + (text.length > COMMENT_MAX ? text.slice(0, COMMENT_MAX) + '\n\n_Cut here: the whole review is in the run\'s summary._' : text) + '\n';
 }
 
 /**
- * @param {ToolRunner} exec @param {{ repo: string, number: string, head: string, url: string, review: string, work: string }} o
+ * @param {ToolRunner} exec @param {{ repo: string, number: string, head: string, url: string, runId: string, review: string, work: string }} o
  *   review is the JSON that `run` gave, or '' when it gave none
  */
-export function publish(exec, { repo, number, head, url, review, work }) {
-  if (!review) return status(exec, repo, head, 'error', 'The review did not finish: nothing was judged. Open Details', url);
-  /** @type {Review} */
-  const r = JSON.parse(review);
-  const state = Object.hasOwn(VERDICTS, r.verdict) ? VERDICTS[r.verdict] : 'error';
-  const file = path.join(work, 'comment.md');
-  fs.writeFileSync(file, comment(r, head, url));
-  // One comment, rewritten on each head: the status of an older head keeps the link to its own run.
-  const mine = pages(exec, 'repos/' + repo + '/issues/' + number + '/comments').find((c) => c.user?.login === 'github-actions[bot]' && bodyOf(c).startsWith(ENVELOPE));
-  must(exec, 'gh', ['api', 'repos/' + repo + '/issues/' + (mine ? 'comments/' + mine.id : number + '/comments'), '-X', mine ? 'PATCH' : 'POST', '-F', 'body=@' + file, '--jq', '.id']);
-  status(exec, repo, head, state, r.verdict + ', informing only: ' + r.summary.replace(/\s+/g, ' '), url);
+export function publish(exec, { repo, number, head, url, runId, review, work }) {
+  const body = review ? comment(JSON.parse(review), head, url) : unfinished(head, url);
+  return say(exec, { repo, number, head, runId, body, work });
 }
 
 // ---- the commands ------------------------------------------------------------------------------------
@@ -681,19 +710,20 @@ const summary = (/** @type {string} */ text) => fs.appendFileSync(given('GITHUB_
 async function main(command) {
   const log = (/** @type {string} */ line) => void process.stdout.write(line + '\n');
   const exec = toolRunner(ROOT, process.env, process.platform);
-  const url = given('GITHUB_SERVER_URL') + '/' + given('GITHUB_REPOSITORY') + '/actions/runs/' + given('GITHUB_RUN_ID');
-  if (command === 'lookup') {
-    const event = JSON.parse(fs.readFileSync(given('GITHUB_EVENT_PATH'), 'utf8'));
-    const r = lookup({ exec, repo: given('GITHUB_REPOSITORY'), run: event.workflow_run, everyBranch: process.env.EVERY_BRANCH === 'true', url });
-    output('number', r.number);
-    summary(r.say);
-    log((r.red ? '::error' : '::notice') + ' title=agent-review::' + r.say);
-    return r.red ? 1 : 0;
-  }
+  const runId = given('GITHUB_RUN_ID');
+  const url = given('GITHUB_SERVER_URL') + '/' + given('GITHUB_REPOSITORY') + '/actions/runs/' + runId;
   const work = path.join(given('RUNNER_TEMP'), 'agent-review');
   fs.mkdirSync(work, { recursive: true });
+  if (command === 'lookup') {
+    const event = JSON.parse(fs.readFileSync(given('GITHUB_EVENT_PATH'), 'utf8'));
+    const r = lookup({ exec, repo: given('GITHUB_REPOSITORY'), run: event.workflow_run, everyBranch: process.env.EVERY_BRANCH === 'true', url, runId, work });
+    output('number', r.number);
+    summary(r.say);
+    log((r.red ? '::error' : '::notice') + ' title=agent-review::' + defused(r.say));
+    return r.red ? 1 : 0;
+  }
   if (command === 'publish') {
-    publish(exec, { ...subject(), url, review: process.env.REVIEW ?? '', work });
+    if (!publish(exec, { ...subject(), url, runId, review: process.env.REVIEW ?? '', work })) log('a newer run wrote the comment, so this one leaves it');
     return 0;
   }
   const token = process.env[TOKEN];
@@ -718,7 +748,7 @@ async function main(command) {
     const criteria = criteriaOf(skills.get('definition-of-done')?.body ?? '');
     const { bin, version } = realTools(work).install(readRecord(fs.readFileSync(RECORD, 'utf8')));
     const as = { model: a.model, effort: a.effort };
-    log('Claude Code ' + version + ': ' + await heldIn({ bin, plugin, work, as }) + ' calls tried, no way out of the folder, no token, no command');
+    log('Claude Code ' + version + ': ' + held(await heldIn({ bin, plugin, work, as })));
     const facts = evidence(exec, { ...s, dir });
     if (!asking) {
       /** @type {Proof} */
@@ -750,8 +780,8 @@ async function main(command) {
   }
   const r = settle(reviewOf(ran, token), criteria, facts);
   summary('# ' + AGENT + ': ' + r.verdict + '\n\n' + quiet(r.summary) + '\n\n' + notRead({ ...r, unread: facts.unread }) + table(r) + quiet(r.review));
-  output('review', JSON.stringify({ ...r, unread: facts.unread, summary: r.summary.slice(0, 500), review: r.review.slice(0, COMMENT_MAX + 1),
-    criteria: r.criteria.slice(0, criteria.length).map((c) => ({ ...c, proof: c.proof.slice(0, 600) })) }));
+  output('review', JSON.stringify({ ...r, unread: facts.unread, summary: cut(r.summary, 500), review: r.review.slice(0, COMMENT_MAX + 1),
+    criteria: r.criteria.slice(0, criteria.length).map((c) => ({ ...c, proof: cut(c.proof, 600) })) }));
   log(plain(r.verdict + ': ' + r.summary));
   return 0;
 }
@@ -760,7 +790,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   try {
     process.exitCode = await main(process.argv[2] ?? '');
   } catch (e) {
-    process.stdout.write('::error title=agent-review::' + /** @type {Error} */ (e).message.replace(/\s+/g, ' ') + '\n');
+    // An error can quote a path of the pull request or a piece of an answer.
+    process.stdout.write('::error title=agent-review::' + defused(/** @type {Error} */ (e).message.replace(/\s+/g, ' ')) + '\n');
     process.exitCode = 3;
   }
 }
