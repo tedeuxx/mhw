@@ -238,8 +238,8 @@ recorded, so they are to be measured again on the named one. A comparison is est
 given when he chose, a rule broken in 2 of 10 runs. Any edit of a skill or an agent, and taking in a base that changed one, makes a new pair and a new draw,
 so a red can be left by a change that repairs nothing: the reviewers see the earlier red on the pull request's commits, and nothing else holds it. ~~The rules of the
 brief (`global/AGENTS.md`) are not a skill or an agent, so a change of the brief starts nothing.~~ *(Struck 2026-12-31: see the amendment of
-that date.)* ~~Nor~~ A change of the model does not start it either: nor does a new
-model version: both models are named in the script, so decision 61 of the requirements document, which runs the evals again when a model changes, is not built. A force-push that drops the commit with the result drops the result. Any workflow of this repository can post a status, as with
+that date.)* ~~Nor does a new
+model version:~~ A new model version starts nothing either: both models are named in the script, so decision 61 of the requirements document, which runs the evals again when a model changes, is not built. A force-push that drops the commit with the result drops the result. Any workflow of this repository can post a status, as with
 `review/*`. The status is not required yet: that is a change of the ruleset, for after the new version has run from `main`.
 
 ## Amendment 2026-12-29: the status on every path, its words, and the ceiling (#820)
