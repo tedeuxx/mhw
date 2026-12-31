@@ -331,6 +331,7 @@ Each is raised one at a time, when a slice reaches it.
 | [0078](0078-mhw-is-renamed-phw-with-one-major-of-alias.md) | mhw is renamed phw, with `mhw` kept as an alias for one major | accepted |
 | [0079](0079-a-generated-plugin-carries-phw-into-project-threads.md) | A generated plugin carries phw into claude.ai project threads | accepted; amended 2026-12-29: a second hook exception |
 | [0080](0080-the-gate-decides-releases-and-lens-escalations-in-this-repository.md) | The gate decides releases and lens escalations in this repository | accepted |
+| [0081](0081-releases-are-also-reviewed-in-visible-jobs-that-clear-no-merge.md) | Releases are also reviewed in visible jobs on GitHub Actions, which clear no merge | proposed |
 | [0082](0082-a-merge-that-publishes-to-production-waits-for-the-owner.md) | A merge that publishes to production waits for the owner | accepted |
 | [0083](0083-the-basic-package-is-a-plugin-of-its-own.md) | The basic package is a plugin of its own, and its welcome is a lesson | proposed |
 | [0084](0084-phw-publishes-what-a-run-cost-at-list-price.md) | phw publishes what each run cost at list price, and other projects publish no cost and no split by agent | accepted |

@@ -1,0 +1,191 @@
+# quality-assurance as jobs that the owner can watch, on the pull requests into main (ADR-0081), ONCE HE HAS MADE THE ENVIRONMENT AND STORED THE TOKEN.
+# Until then the first job says that nothing was reviewed, and the others are SKIPPED, which is grey and not green.
+#
+# It informs and clears no merge: its status, `agent-review/quality-assurance`, is in no ruleset, and review-status.yml does not read its comment.
+# `evals/method` starts on the same event and usually ends later: not there yet, it is named in the comment as not read, never as green.
+#
+# Which copy runs is the point of the trigger, as in review-status.yml and skills-eval.yml, and it is never the pull request's:
+# `workflow_run` runs the workflow, the script, the agents and the skills of the DEFAULT branch (main), after the `tests` run of a
+# pull request has passed. The pull request is read as text, and its code runs in one job, `prove`, which has no token and runs it
+# in containers with no network. The script's header says what holds the reviewer in.
+#
+# The token is the secret CLAUDE_CODE_OAUTH_TOKEN of the ENVIRONMENT `agent-review`, which only the branch `main` may use, so a
+# workflow edited in another branch is refused. The first job is red when any branch could read it. It is made with
+# `claude setup-token`, draws on the owner's subscription and lasts one year. Two steps hold it, and neither has a GitHub token.
+#
+# Open: whoever can push to main, or administer the repository, reaches the token. A change here acts once it is on main.
+name: agent-review
+
+on:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
+
+permissions: {}
+
+# Each run spends the owner's allowance: a new push stops the review of the old head.
+concurrency:
+  group: agent-review-${{ github.event.workflow_run.pull_requests[0].number || github.event.workflow_run.head_sha }}
+  cancel-in-progress: true
+
+jobs:
+  lookup:
+    name: agent-review lookup (reviews nothing)
+    if: >-
+      github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+      statuses: write
+    outputs:
+      number: ${{ steps.look.outputs.number }}
+    steps:
+      # actions/checkout v6.1.0 and actions/setup-node v7.1.0, the pins of tests.yml. The default branch, never the pull request's.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 26.13.1
+      - id: look
+        name: say whether this pull request is reviewed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # Whether it exists, never its value. This job names no environment, so it sees only a secret that every branch sees.
+          EVERY_BRANCH: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+        run: node .github/scripts/agent-review.js lookup
+
+  ask:
+    name: quality-assurance asks for proof
+    needs: lookup
+    if: needs.lookup.outputs.number != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: agent-review
+    permissions:
+      actions: read
+      checks: read
+      contents: read
+      issues: read
+      pull-requests: read
+      statuses: read
+    outputs:
+      requests: ${{ steps.run.outputs.requests }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 26.13.1
+      - name: gather what the reviewer reads, and try the ways out (no Claude token here)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PASS: ask
+          NUMBER: ${{ needs.lookup.outputs.number }}
+          HEAD: ${{ github.event.workflow_run.head_sha }}
+        run: node .github/scripts/agent-review.js prepare
+      - id: run
+        name: read the change and ask
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          PASS: ask
+        run: node .github/scripts/agent-review.js run
+
+  # The pull request's code runs here, and only here: no environment, no secret, no GitHub token in any step after the checkout.
+  prove:
+    name: run what it asked for (no token)
+    needs: [lookup, ask]
+    if: ${{ !cancelled() && needs.lookup.outputs.number != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    outputs:
+      proof: ${{ steps.prove.outputs.proof }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 26.13.1
+      - id: prove
+        name: run each request in its own container
+        env:
+          NUMBER: ${{ needs.lookup.outputs.number }}
+          HEAD: ${{ github.event.workflow_run.head_sha }}
+          REQUESTS: ${{ needs.ask.outputs.requests }}
+        run: node .github/scripts/agent-review.js prove
+
+  # It runs even when the proof is not whole, and then it cannot approve.
+  review:
+    name: quality-assurance decides
+    needs: [lookup, ask, prove]
+    if: ${{ !cancelled() && needs.lookup.outputs.number != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: agent-review
+    permissions:
+      actions: read
+      checks: read
+      contents: read
+      issues: read
+      pull-requests: read
+      statuses: read
+    outputs:
+      review: ${{ steps.run.outputs.review }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 26.13.1
+      - name: gather what the reviewer reads, and try the ways out (no Claude token here)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PASS: review
+          NUMBER: ${{ needs.lookup.outputs.number }}
+          HEAD: ${{ github.event.workflow_run.head_sha }}
+          PROOF: ${{ needs.prove.outputs.proof }}
+        run: node .github/scripts/agent-review.js prepare
+      - id: run
+        name: review
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          PASS: review
+        run: node .github/scripts/agent-review.js run
+
+  publish:
+    name: post the review on the pull request
+    needs: [lookup, review]
+    if: always() && needs.lookup.outputs.number != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+      statuses: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 26.13.1
+      - name: agent-review/quality-assurance, and one comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ needs.lookup.outputs.number }}
+          HEAD: ${{ github.event.workflow_run.head_sha }}
+          REVIEW: ${{ needs.review.outputs.review }}
+        run: node .github/scripts/agent-review.js publish
