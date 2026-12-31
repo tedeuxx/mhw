@@ -335,8 +335,7 @@ docker (`CONTAINER_RUNTIME`).
    `skills-eval` workflow, and posts `evals/method`, red when a case is worse than the version in force. **Until the owner makes the environment
    `skills-eval` and stores the token `CLAUDE_CODE_OAUTH_TOKEN` in it, nothing is evaluated**: `skills-eval` is skipped, and the verdict
    says that this layer did not run. *(Both exist since 2026-12-26: [the first comparison of a release
-   candidate](https://github.com/tedeuxx/phw/actions/runs/52024971117). Until a release carries ADR-0062's amendment of 2026-12-26 to `main`,
-   the cases still run on every pull request. Until a release carries the brief to that copy, a change of the brief alone starts nothing.)* It is not a required check. `--trust-plugin` is for that job, over this repository's
+   candidate](https://github.com/tedeuxx/phw/actions/runs/52024971117). Until a release carries that part of the workflow to `main`, a change of the brief alone starts nothing.)* It is not a required check. `--trust-plugin` is for that job, over this repository's
    own suite: `quality-assurance` does not pass the flag in a session. What CI runs without a token are the structural check
    `skills-structural-check` (#553), Claude Code's own validation, `native-validation` (#758, ADR-0075), and the
    text checks of `test/method/harness-text.test.js`: they prove structure and wording, not that a skill triggers or helps.

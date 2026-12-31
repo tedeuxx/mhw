@@ -176,7 +176,7 @@ option 1 above, the 2026-12-19 step and its open question. The mechanism is the 
   which makes no model call to grade; two use a judge.
 - **It runs from the default branch, after `tests` passed** on a pull request of this repository into `rc/next` or `main`
   (`workflow_run`, as `review-status` does). The workflow, the script, the renderer and the cases are those of `main`; the pull request gives the text
-  of its skills and agents ~~only~~, read from git's objects and never checked out. *(Since 2026-12-31 the brief's text too: see the amendment
+  of its skills and agents ~~only~~, read from git's objects and never checked out. *(By the proposed amendment of 2026-12-31, the brief's text too: see the amendment
   of that date.)* The result is the commit status `evals/method` on its head.
 - **`skills-eval` stages two plugins**, the pull request's method and its base's, runs the same cases ~~three times on each, and is red
   when a case lost more than one run's worth of score. That limit is a choice, to revisit after real runs.~~ on each, and is red when a case
@@ -206,7 +206,7 @@ Two choices are the owner's, made on 2026-12-26 in the project's chat ([record](
 worse **blocks at once**, rather than being repeated first or only reported. The sample and the limit are the builder's: he was not asked about them. This amendment
 takes effect when the owner or the gate merges the pull request that carries it, and acts once it is on `main`.
 
-- **No change of a skill or an agent, no model.** *(Since 2026-12-31: nor of the brief.)* The pull request's method is compared with that of its merge base, not with the tip of its
+- **No change of a skill or an agent, no model.** *(By the proposed amendment of 2026-12-31: nor of the brief.)* The pull request's method is compared with that of its merge base, not with the tip of its
   base branch, so what others merged since is not counted as its change. Equal texts are a success at once. Before this, 14 of the 25 runs counted below
   compared nothing and still cost about USD 2.85 each.
 - **Six runs of each case on each version, and worse is a loss of more than a third of the score.** Both numbers are fixed in the script before a
