@@ -16,7 +16,7 @@ command and commit the result; on a merge conflict in the table, take either sid
 The status cell is the first lifecycle word (`accepted`, `proposed`, `superseded`, `rejected`) left in
 the record's `Status` field once struck text is removed, plus what supersedes the record, or parts of
 it, where that field says so. Dates, scope and the status of an amendment stay in the record, which
-wins. The titles are the records' own; the short summaries the hand-kept table carried are gone.
+wins; an amendment that is still proposed also shows in the cell. The titles are the records' own; the short summaries the hand-kept table carried are gone.
 
 **The owner asks below are hand-written, deliberately** (Issue #430): some carry no record at all (a
 credential, an interview), so the records cannot generate them. The generator keeps everything outside
@@ -242,6 +242,9 @@ Each is raised one at a time, when a slice reaches it.
 54. ~~**Ratify the 2026-12-24 amendments of [ADR-0007](0007-session-start-model-and-effort-defaults.md) and
    [ADR-0035](0035-workstation-blueprint-reconciliation.md)**, *the main session's model is an alias* and *decision 8 is
    reversed*.~~ Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)).
+55. ~~**Ratify the 2026-12-30 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md),
+    *the act asked of the owner depends on what the base branch requires*** ([#811](https://github.com/tedeuxx/phw/issues/811)).~~
+    Done 2026-12-30 ([the owner's comment](https://github.com/tedeuxx/phw/pull/902#issuecomment-8231604166)).
 
 ## Index
 
@@ -332,7 +335,8 @@ Each is raised one at a time, when a slice reaches it.
 | [0083](0083-the-basic-package-is-a-plugin-of-its-own.md) | The basic package is a plugin of its own, and its welcome is a lesson | proposed |
 | [0084](0084-phw-publishes-what-a-run-cost-at-list-price.md) | phw publishes what each run cost at list price, and other projects publish no cost and no split by agent | accepted |
 | [0085](0085-a-review-stays-valid-when-only-the-base-moved.md) | A review stays valid when only the base moved | accepted |
-| [0086](0086-a-status-for-a-ready-issue-and-a-build-worklog.md) | A commit status says whether a slice has a ready Issue and a build worklog | accepted |
+| [0086](0086-a-status-for-a-ready-issue-and-a-build-worklog.md) | A commit status says whether a slice has a ready Issue and a build worklog | accepted; amended 2026-12-30: rc/next requires the status, applied by the owner and so accepted on 2026-12-31 |
 | [0087](0087-a-scrum-sprint-runs-week-by-week.md) | A scrum sprint runs week by week, and stops only for a verdict that waits for the owner | accepted |
 | [0088](0088-the-push-hook-asks-for-a-ready-issue.md) | The plugin's push hook asks for a ready Issue | accepted |
+| [0089](0089-the-closing-rites-file-issues-by-agreement.md) | The sprint review and the retrospective file Issues by agreement, and write no files | proposed |
 <!-- adr-index:end -->

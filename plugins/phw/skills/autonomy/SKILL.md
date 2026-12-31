@@ -26,7 +26,7 @@ tool list are mechanical, where the workstation installed them.
 
 ## The modes
 
-Resolve `$ARGUMENTS` to exactly one row. **The first token is the mode. Nothing else is.**
+Resolve `$ARGUMENTS` to exactly one row. **The first token is the mode.**
 
 | mode | what it does | ends with |
 |---|---|---|
@@ -68,7 +68,7 @@ intake; do not build it.
 nothing new.
 
 **3. Take the snapshot.** Run the pool query **once, at entry**, after the preflight passes, and hold the Issue **numbers**, not a count, in this
-session. The drain works that set. A second `/autonomy on` takes a fresh one.
+session. A second `/autonomy on` takes a fresh one.
 
 **An Issue that arrives later is outside the snapshot: it blocks nothing and escalates nothing.** In `scrum` it waits for the next planning, unless the
 owner names it (`new-issue`); in `kanban` the next preflight meets it.
@@ -81,8 +81,8 @@ owner names it (`new-issue`); in `kanban` the next preflight meets it.
 - **`kanban`:** arrival order, `loop` first and then `product`.
 - Never sort by what flows without a human.
 
-**At session open, report how many `ready` Issues carry no milestone**, in every repository of the record: the size of the backlog, not a
-defect. For it and the reports below, read page 1, 2 and so on until a page says fewer than 100:
+**At session open, report how many `ready` Issues carry no milestone**, in every repository of the record. For it and the reports
+below, read page 1, 2 and so on until a page says fewer than 100:
 
 ```
 gh api repos/<owner>/<repo>/issues -X GET -f state=open -f per_page=100 -f page=<page> --jq '"\(length) on this page", (.[] | select(.pull_request | not) | [.number, .updated_at, (.milestone.number // "none"), ([.labels[].name] | join(","))] | @tsv)'
@@ -138,8 +138,8 @@ Follow `/workflow`. Nothing here relaxes it.
   is on the pull request.
 - **The worklog.** Each agent posts its own event on the Issue, as `worklog` says: the implementation start, which freezes the estimate; a checkpoint
   or handoff; the outcome, with public evidence. The main session records `usage` on each Issue it dispatched work for.
-- **Adjacent debt is named in the report, never filed by a review.** No subagent but `software-engineer` files Issues. The main session may open what
-  the owner asked for, and he decides on each (`workflow`, *Review does not open work*).
+- **Adjacent debt is named in the report, never filed by a review.** No subagent but `software-engineer` files Issues. The main session opens what
+  he asked for and what a closing rite agreed (`workflow`, *Review does not open work*).
 
 ## What autonomy does NOT extend to
 
@@ -179,10 +179,11 @@ the queue"*.
 
 ### Do not hand the owner a link he cannot act on
 
-- **He gets a pull request link only when it is ready to merge and every check is complete and successful.** A skipped job counts as above. A
-  running or red pipeline is the loop's work, not his.
+- **He gets a pull request link only when it is ready to merge and every check but `review/quality-assurance` is complete and successful.** A skipped job
+  counts as above. Any other running or red check is the loop's work, not his.
 - **Ready for him is a verdict**: `APPROVE-PENDING-HUMAN`, where the decision is his, or `APPROVE-EXECUTOR-BLOCKED`, where only the act is (`github`,
-  *The four verdicts*). `REQUEST-CHANGES` goes to the builder, and `APPROVE-AND-MERGE` is the gate's own.
+  *The four verdicts*). `REQUEST-CHANGES` goes to the builder, and `APPROVE-AND-MERGE` is the gate's
+  own, unless refused twice (*The act to ask of him*).
 - **Do not end a turn owing him that link** (`workflow`, end-of-turn check 7). **The ask goes first in the message.**
 - **One other case**: the ask is a decision he holds, such as a title, and the sentence states that decision.
 - **Otherwise name an item without a link.**

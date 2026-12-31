@@ -132,7 +132,7 @@ test suite fail while the block is stale.
 
 ### `/new-issue`
 
-**What it is for:** make filing the cheap path, because the owner is the only origin of work and untracked requests were the standing cost of that rule.
+**What it is for:** make filing the cheap path, because nothing is worked without an Issue, and requests that nobody filed were the standing cost of that rule.
 
 **Example:** `/new-issue the install summary should name the backup it kept`
 

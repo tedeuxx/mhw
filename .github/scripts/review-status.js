@@ -101,7 +101,8 @@ export const CONTEXT = Object.freeze({
   gate: 'review/quality-assurance',
   lens: 'review/harness-engineer',
 });
-// Posted on slices. CONTEXT holds the contexts that global/github-repo-settings.json lists, and this is not one.
+// Posted on slices, and listed by global/github-repo-settings.json for rc/next only. It is apart from CONTEXT because
+// it is judged and posted last, and evaluate() does not return it.
 export const ISSUE_CONTEXT = 'review/issue';
 export const READY_LABEL = 'ready';
 export const BUILD_EVENT_TYPES = Object.freeze(['checkpoint', 'handoff', 'outcome']);

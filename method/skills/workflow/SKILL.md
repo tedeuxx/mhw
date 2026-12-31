@@ -36,13 +36,13 @@ regression is required for every merge, with no bypass.
 ## How work enters
 
 **Nothing is worked that is not in the issue tracker.** No exception, and no size threshold. The owner decides what enters, and the main
-session files it.
+session files it (one exception: *Review does not open work*).
 
 **Who closes a description, and who says it is ready:**
 
 | Type | What it changes | Who closes the description | `ready` |
 |---|---|---|---|
-| `product` | the repository's own deliverable | `product-lead` and `tech-lead`, dispatched in parallel; they disagree first, then agree one text | the two leads |
+| `product` | the repository's own deliverable | `product-lead` and `tech-lead`, dispatched in parallel; they disagree first, then agree one text | the two leads; on a rite's Issue, the owner |
 | `content` | what is published in the owner's voice | `product-lead`, alone, after the owner's interview | `product-lead` |
 | `loop` | how the work is done | `harness-engineer`, alone. `tech-lead` never co-signs, with no exception | the owner decides; the main session applies the label |
 
@@ -58,8 +58,9 @@ that `product-lead` gives.
 
 ## Review does not open work
 
-**Only the owner decides what enters the queue.** A review names its findings, in its verdict and on the pull request, and he decides whether
-one becomes an Issue. **A dispatched agent files no Issue.** **The one exception: `software-engineer` splits a story into tasks**, on three conditions:
+**Only the owner decides what enters the queue.** A closing rite is the exception: the main session files what its agents agree on, with no
+`ready` (`sprint-coordination`, *What a closing rite files*). Any other review names its findings, and he decides whether one becomes an
+Issue. **A dispatched agent files no Issue.** **The one exception: `software-engineer` splits a story into tasks**, on three conditions:
 
 - the story carries `ready`: check it with `gh api repos/<owner>/<repo>/issues/<n> -X GET --jq '.labels[].name'`. With no `ready`, or no
   story, there is no task;
@@ -73,7 +74,7 @@ on the task's own pull request.
 
 | Transition | Type | Who acts | What records it |
 |---|---|---|---|
-| → **filed** | all | the owner decides; the main session files it | the Issue |
+| → **filed** | all | the owner decides, or a rite (above); the main session files it | the Issue |
 | filed → **description closed** | all | the table above | the closed description in the Issue |
 | description closed → **ready** | all | the table above | the `ready` label |
 | ready → **in progress** | `product`, `loop` | `software-engineer` | an open pull request |
@@ -201,7 +202,7 @@ project agent.
 
 **Do not dispatch `quality-assurance` until the head the builder reported is the pull request's current head**, and the builder declared that no
 background process it started is still running. Read the current one with `gh api repos/<owner>/<repo>/pulls/<n> --jq .head.sha`. If they
-differ, or the report lacks either, ask the builder first: a head that moves costs the whole review.
+differ, or the report lacks either, ask the builder first.
 
 ### Before the gate: the copy review
 
@@ -211,7 +212,7 @@ is owed, check that `product-lead`'s verdict is on the pull request. Check the h
 ### After the gate: its verdict is on the pull request
 
 **The round is complete only when the pull request carries a `gatekeeper-verdict` comment whose `head:` line names
-the current full head.** One that carries to it counts too (`github`, *When only the base moved*). Returned text alone completes nothing. Never post the gate's verdict yourself;
+the current full head.** One that carries to it counts too (`github`, *When only the base moved*). Never post the gate's verdict yourself;
 re-dispatch it or report the failure.
 
 ## A criterion not met
@@ -252,8 +253,9 @@ comment. The one exception is an `ESCALATE` that the gate decides (`github`, *Wh
 **At the end of a turn:**
 
 6. **A verdict not acted on.** If an open pull request of this session carries `REQUEST-CHANGES`, or a verdict for an old head that does not carry, say so.
-7. **The link to a pull request.** Give the owner one only when every check is green and the gate's verdict leaves the act to him. **Never unless
+7. **The link to a pull request.** Give him one only when every check but `review/quality-assurance` is green and the act is his. **Never unless
    the newest verdict at that head is `APPROVE-PENDING-HUMAN`**, where the decision is his, **or `APPROVE-EXECUTOR-BLOCKED`**, where only the
-   act is. A skipped job is green only when the repository's aggregate check accepts it.
+   act is. Also: a second refused merge (`github`, *The act to ask of him*); the repair in `workspace/README.md` (c),
+   only `review/issue` not green. Skips: `definition-of-done`.
 8. **A closed Issue without its artifact.** If an Issue closed this turn declares `invocable:` and the artifact is not there, report it.
 9. **What you did with your own hands.** List what the main session wrote and posted itself, not through an agent.

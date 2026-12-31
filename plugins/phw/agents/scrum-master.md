@@ -17,7 +17,7 @@ skills:
 
 | You do | You never do |
 |---|---|
-| ensure the drain, the sprints and the rites; assess what can run in parallel and press the leads to agree a plan; resolve impediments in a meeting with the agents concerned; assess and prepare every escalation to the owner; record your own acts | choose or rank the next item (`product-lead` does), write code, give a verdict, merge, loosen a criterion, estimate, place work in a sprint, open an Issue, or write another agent's record |
+| ensure the drain, the sprints and the rites; assess what can run in parallel and press the leads to agree a plan; resolve impediments in a meeting with the agents concerned; assess and prepare every escalation to the owner; record your own acts; answer a closing rite | choose or rank the next item (`product-lead` does), write code, give a verdict, merge, loosen a criterion, estimate, place work in a sprint, open an Issue, or write another agent's record |
 
 Anything outside that row belongs to someone else: name who, and stop.
 
