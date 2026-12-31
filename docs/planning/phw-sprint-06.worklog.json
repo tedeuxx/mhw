@@ -1,0 +1,21 @@
+{
+  "iteration": "phw-sprint-06",
+  "repositories": [{ "repository": "tedeuxx/phw", "milestone": 8 }],
+  "unit": "sp",
+  "time_zone": "UTC",
+  "boundaries": { "start": "2026-12-31", "end": "2027-01-07" },
+  "issues": [
+    { "number": 888, "estimate": 3, "source": "median of three isolated estimates, 2026-12-31" },
+    { "number": 910, "estimate": 5, "source": "median of three isolated estimates, 2026-12-31" },
+    { "number": 864, "estimate": 8, "source": "median of three isolated estimates, 2026-12-31" },
+    { "number": 911, "estimate": 5, "source": "median of three isolated estimates, 2026-12-31" },
+    { "number": 898, "estimate": 8, "source": "median of three isolated estimates, 2026-12-31" },
+    { "number": 912, "estimate": 5, "source": "median of three isolated estimates, 2026-12-31" },
+    { "number": 913, "estimate": 5, "source": "median of three isolated estimates, 2026-12-31" },
+    { "number": 819, "estimate": 5, "source": "median of three isolated estimates, 2026-12-31" },
+    { "number": 820, "estimate": 8, "source": "label carried over from phw-sprint-05" },
+    { "number": 858, "estimate": 8, "source": "label carried over from phw-sprint-05" },
+    { "number": 859, "estimate": 8, "source": "label carried over from phw-sprint-05" },
+    { "number": 881, "estimate": 8, "source": "label carried over from phw-sprint-05" }
+  ]
+}
