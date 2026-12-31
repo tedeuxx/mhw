@@ -267,6 +267,20 @@ phw wrote and restores the values it replaced.
   rules. Whether a model follows them is not measured. Each method agent's tool list is native
   configuration: *loaded, probed* in Claude Code 2.1.289.
 
+**Since v13.4.0.** All of it is *written and tested*, and most of it is instructions for the agents. At its release, no session had
+loaded it from an account's plugin, and no sprint had closed with the new rites:
+
+- **The sprint review and the retrospective file Issues by agreement, and write no files.** Until now each finding waited in a file
+  for the next planning. Now the agents answer each other's findings, and one that they agree on becomes an Issue with no
+  `ready` and no milestone, without asking you first. You still decide which ones become work. The sprint's milestone keeps the
+  result, and names each finding that was not filed.
+- **When a merge waits for you, the agents ask for the act that GitHub accepts**: your comment where the branch requires the
+  `review/quality-assurance` status, your merge where it does not. If the harness refused a merge that the gate had cleared, your
+  comment gives the gate one more attempt. If that is refused too, you merge.
+- **A request for an act of yours names the act and the link**, never a button or a merge method.
+- **In `tedeuxx/phw` itself**, each rule that grades a behaviour eval checks one thing. The log of an eval says what each case cost and, when a
+  check failed, which one. An eval on a pull request uses the rules of `main`, so the release itself was judged by the earlier ones.
+
 **Since v13.3.0.** All of it is *written and tested*, and most of it is instructions for the agents. At its release, no session had
 loaded it from an account's plugin:
 
