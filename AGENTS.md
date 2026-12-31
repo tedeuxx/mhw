@@ -154,7 +154,7 @@ between the two is a defect.
   `review/harness-engineer`, a pull request, merge commits only and an up-to-date head. `review-status.yml` posts two statuses from verdict comments (an approving
   `quality-assurance` verdict that counts at that head; on harness paths, the `harness-engineer` lens CLOSED at that head or carried forward; templates in
   `workspace/README.md`), `review/route` from the branches (into `main` only from `rc/next`) and `review/issue` from
-  Issue label and worklog (declared for `rc/next`, not applied yet).
+  Issue label and worklog (required on `rc/next`).
 - The executor merges with `gh pr merge N --merge --match-head-commit SHA`, or, where a cloud session refuses that,
   `gh api repos/O/R/pulls/N/merge -X PUT -f merge_method=merge -f sha=SHA`. The rulesets are active on
   this repository. They do not check who decides a hold: that is an instruction nothing enforces.

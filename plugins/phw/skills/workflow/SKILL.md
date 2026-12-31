@@ -259,7 +259,7 @@ comment. The one exception is an `ESCALATE` that the gate decides (`github`, *Wh
 6. **A verdict not acted on.** If an open pull request of this session carries `REQUEST-CHANGES`, or a verdict for an old head that does not carry, say so.
 7. **The link to a pull request.** Give him one only when every check but `review/quality-assurance` is green and the act is his. **Never unless
    the newest verdict at that head is `APPROVE-PENDING-HUMAN`**, where the decision is his, **or `APPROVE-EXECUTOR-BLOCKED`**, where only the
-   act is. The one other case is a second refused merge (`github`, *The act to ask of him*). A skipped job is green
-   only when the repository's aggregate check accepts it.
+   act is. Also: a second refused merge (`github`, *The act to ask of him*); the repair in `workspace/README.md` (c),
+   only `review/issue` not green. Skips: `definition-of-done`.
 8. **A closed Issue without its artifact.** If an Issue closed this turn declares `invocable:` and the artifact is not there, report it.
 9. **What you did with your own hands.** List what the main session wrote and posted itself, not through an agent.

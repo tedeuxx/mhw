@@ -359,8 +359,8 @@ The same script also posts `review/issue` on a slice: a referenced Issue is `rea
 names the pull request. It is judged from the tracker, not from a verdict comment on the pull request, so the workflow also
 starts on an Issue's events and may read Issues (`issues: read`).
 
-*(2026-12-30, [#854](https://github.com/tedeuxx/phw/issues/854), proposed: the declared `delivery: rc/next` ruleset also
-requires `review/issue`; declared, not applied yet. See the 2026-12-30 amendment of
+*(2026-12-30, [#854](https://github.com/tedeuxx/phw/issues/854), ~~proposed~~ accepted 2026-12-31: the declared `delivery: rc/next` ruleset also
+requires `review/issue`; ~~declared, not applied yet~~ the owner applied it on 2026-12-31. See the 2026-12-30 amendment of
 [ADR-0086](0086-a-status-for-a-ready-issue-and-a-build-worklog.md).)*
 
 ## Links

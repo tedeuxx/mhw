@@ -18,7 +18,8 @@ was «fail fast eh o goal»: the push is to fail early, the pull request is to h
 - Fail at the first push, not at the merge.
 - A false refusal costs more than a miss here: a miss leaves things as they were before this check. `review/issue` is not yet
   such a lock: no ruleset requires it (requiring it is [#854](https://github.com/tedeuxx/phw/issues/854) and the owner's act),
-  and when this was decided it did not run yet: a release had to carry it to `main`.
+  and when this was decided it did not run yet: a release had to carry it to `main`. *(2026-12-31: the owner applied the
+  ruleset, which now requires it on `rc/next`, [ADR-0086](0086-a-status-for-a-ready-issue-and-a-build-worklog.md).)*
 - Nothing changes for a repository that did not ask for it, except that it can get the line where the hook cannot tell
   which checkout is pushed, or cannot read it.
 - The credential check at the push must not be weakened.

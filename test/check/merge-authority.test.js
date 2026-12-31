@@ -451,7 +451,7 @@ describe('the act asked of the owner on a held or blocked merge (#811)', () => {
       assert.ok(flat.includes('*The act to ask of him*'), rel);
       assert.ok(!flat.includes('requires `review/quality-assurance`'), rel);
     }
-    assert.ok(read('method/skills/workflow/SKILL.md').split(/\s+/).join(' ').includes('The one other case is a second refused merge (`github`, *The act to ask of him*).'));
+    assert.ok(read('method/skills/workflow/SKILL.md').split(/\s+/).join(' ').includes('Also: a second refused merge (`github`, *The act to ask of him*); the repair in `workspace/README.md` (c), only `review/issue` not green.'));
     assert.ok(read('method/skills/autonomy/SKILL.md').split(/\s+/).join(' ').includes("`APPROVE-AND-MERGE` is the gate's own, unless refused twice (*The act to ask of him*)."));
   });
 });
