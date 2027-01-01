@@ -97,7 +97,7 @@ The groups of the deny list in `global/permissions.json`. The rules match comman
 | `Publishing, or deleting on a service` | deny group | package publishing, releases, repository deletion and visibility | acts that cannot be undone stay with you | governance |
 | `GitHub API` | deny group | delete calls, reviews and odd hosts through `gh api` | the allowed API calls stay bounded | governance |
 | `Changing a ruleset or a branch protection` | deny group | writes to rulesets and branch protection | an agent cannot weaken the merge route | governance |
-| `Cloud and infrastructure` | deny group | workflow starts and `terraform` state commands | infrastructure changes come from the pipeline | governance |
+| `Cloud and infrastructure` | deny group | workflow starts, and `terraform` and `tofu` commands that change or show state | infrastructure changes come from the pipeline | governance |
 | `Rewriting a remote` | deny group | forced and mirror pushes | shared history is not overwritten | governance |
 | `Rewriting history or deleting local work` | deny group | hard reset, forced clean and recursive force delete | local work is not lost | governance |
 | `Pushing to the trunk (until every repository has its rulesets)` | deny group | direct pushes that name `main` | changes reach the trunk by pull request | governance |
