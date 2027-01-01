@@ -57,11 +57,11 @@ function runner(w, calls = [], fail = '') {
   };
 }
 
-/** @param {Partial<World>} over @param {{ now?: Date, calls?: string[], fail?: string }} [io] */
-function read(over, { now = NOW, calls = [], fail = '' } = {}) {
+/** @param {Partial<World>} over @param {{ now?: Date, calls?: string[], fail?: string, args?: string[] }} [io] */
+function read(over, { now = NOW, calls = [], fail = '', args = [] } = {}) {
   let out = '';
   let err = '';
-  const code = main(['--repo=' + REPO], {}, { run: runner(world(over), calls, fail), now, write: (s) => { out += s; }, error: (s) => { err += s; } });
+  const code = main(['--repo=' + REPO, ...args], {}, { run: runner(world(over), calls, fail), now, write: (s) => { out += s; }, error: (s) => { err += s; } });
   return { code, out, err };
 }
 /** The text of one `###` group, or ''. @param {string} out @param {string} name */
@@ -143,6 +143,15 @@ describe('the page', () => {
     assert.match(out, /^\| {2}\| 01 \| 02\* \| 03\* \|$/m);
     assert.match(out, /^\| The build was recorded \| – \| 0% \| – \|$/m);
     assert.match(out, /^\| Tokens read for each pull request \| ··· \| – \| – \|$/m);
+  });
+  test('the time ends when the due day starts in UTC, shown in the page\'s time zone', () => {
+    const late = { milestones: [sprint(2, { due_on: '2026-11-08T08:00:00Z' })], issues: [issue(1)] };
+    assert.match(read(late).out, /until 8 Nov, 00:00\./);
+    assert.match(read(late, { args: ['--time-zone=America/Sao_Paulo'] }).out, /4 days left, until 7 Nov, 21:00\./);
+    assert.match(read(late, { now: new Date('2026-11-08T00:00:00Z') }).out, /\*\*Overdue\*\*/);
+  });
+  test('usage posted in an earlier sprint is not called unmeasured', () => {
+    assert.match(read(four).out, /\*\*Usage:\*\* 0 of 2 pull requests have figures recorded in this sprint\. Figures posted in an earlier sprint count there\./);
   });
   test('with every item closed, the sprint is still the open one, and it is finished', () => {
     assert.match(read({ issues: [issue(1, { state: 'closed', closed_at: '2026-11-03T00:00:00Z' })] }).out, /\*\*Finished\*\*/);
