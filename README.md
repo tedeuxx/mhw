@@ -1,5 +1,176 @@
 # phw: a governance reference for working with AI agents
 
+phw gives Claude Code one versioned setup: how agents work, what they may do alone and what stops them. Your own rules
+stay in your profile. [Try it](#try-it), or read [what it is made of](#what-phw-is-made-of).
+
+| You want to | Read |
+| --- | --- |
+| Start using it | [Try it](#try-it) |
+| See every mechanism | [The mechanisms of phw](docs/mechanisms.md) |
+| Understand the design | [How phw is built, and why](docs/architecture.md) |
+| Write your own profile | [Install phw with your own profile](docs/new-workstation.md) |
+| Know what works in each app | [What works in each app](docs/apps.md) |
+
+## The problem
+
+You let an AI agent work for you. It runs commands with your credentials and reads whatever you paste. Each machine and
+each project sets it up on its own: its own instructions, its own permissions, its own idea of what an agent may run.
+
+One badly set session can push private code to a public repository, send a person's data to a model, or run a command that
+you cannot undo. Then every new project starts the setup again.
+
+## Who it is for
+
+A developer who writes software with Claude Code, on a computer or in the cloud. One developer at a time.
+
+If you do not write software, phw has nothing for you to install yet. A package for office work is being written and is not
+published. [A prompt for Claude itself](docs/apps.md#set-up-claude-for-office-work-without-phw) needs no phw.
+
+## What you get
+
+- **Dangerous commands are refused.** `sudo`, a forced push, `rm -rf` and reading `.env` are on a deny list. Seen: a
+  [read of `.env` refused in a project thread](docs/adr/0079-a-generated-plugin-carries-phw-into-project-threads.md) and
+  [`sudo` refused in a cloud session](https://github.com/tedeuxx/phw/issues/581#issuecomment-8094924195). The list matches
+  command text, so it is not a wall.
+- **A prompt with a credential is stopped** before it reaches the model. Seen
+  [once in a cloud session](https://github.com/tedeuxx/phw/issues/581#issuecomment-8100683995).
+- **One way of working everywhere:** 6 agents and 36 skills that plan, build, review and merge. Seen:
+  [a project thread followed a skill of a new release](https://github.com/tedeuxx/phw/issues/821#issuecomment-8118009333).
+  Most of it is instructions. Whether a model follows them is not proven.
+- **The plugin updates by itself** in project threads. Seen with
+  [v13.3.0](https://github.com/tedeuxx/phw/issues/821#issuecomment-8196085213).
+- **Work can be tied to an Issue.** In a repository that asks for it,
+  [a push that names no ready Issue is refused](https://github.com/tedeuxx/phw/issues/853#issuecomment-8195623029).
+- **Your rules stay yours.** The shared baseline and your profile are kept apart. No other person has installed phw yet, so
+  this is not proven outside its owner's use.
+
+phw aims at efficiency in the work with agents first, then at metrics and governance. These are goals, not results.
+
+## Try it
+
+Choose the place where you use Claude Code. Each place has its steps, a check that phw is active, and one label:
+
+- **works**: seen working, with the record, the version and the date.
+- **partly seen**: part of it was seen. What was not seen is named.
+- **not tested**: nobody has seen it.
+
+| Place | Label |
+| --- | --- |
+| [A claude.ai project thread](#a-claudeai-project-thread) | works |
+| [A regular cloud session](#a-regular-cloud-session) | partly seen |
+| [A cloud environment with a setup script](#a-cloud-environment-with-a-setup-script) | partly seen |
+| [Your Mac](#your-mac) | partly seen |
+| [Linux, WSL or Git Bash](#linux-wsl-or-git-bash) | not tested |
+| [A phone](#a-phone) | not tested |
+| [Cowork](#cowork) | not tested |
+
+No other person has followed any of these steps from start to finish: not tested.
+
+**Before you start:** a plugin runs code in your sessions, and Anthropic does not review one that you add from a repository.
+Read [what it holds](plugins/phw/README.md). phw is under the [Apache License 2.0](LICENSE).
+
+### A claude.ai project thread
+
+**Label: works.** [v13.3.0 reached the account and new threads by itself](https://github.com/tedeuxx/phw/issues/821#issuecomment-8196085213),
+and [its hook refused a push](https://github.com/tedeuxx/phw/issues/853#issuecomment-8195623029), on 2026-12-29. Not seen:
+the question before a connector acts.
+
+1. Open **Plugins** in the side menu of the desktop app or of claude.ai, or go to https://claude.ai/customize/plugins. In an
+   older layout it is Customize > Plugins. On a Team or Enterprise plan, an Owner of your organisation may have to allow it.
+2. If phw is already in the list because you uploaded a copy, remove that copy.
+3. Choose **Add > Add marketplace** and type `tedeuxx/phw`. This only lists phw.
+4. Open phw in the list and click **Add**. Turn on **Sync automatically**.
+5. Write your own rules in Settings > Your Claude > Instructions (older layout: Settings > Account): your language and tone,
+   what Claude must never do without asking you, and, under the heading `## Third-party rules`, what you owe to employers,
+   clients or others. Write it in general words, with no client's name. The published plugin holds nobody's profile.
+6. Open a new thread in a project, not a plain chat.
+
+**Check that it is on.** Ask: *"Is the phw plugin loaded here, and are its protections full or reduced?"*
+
+- **full**: it works. Type `/phw:welcome` to learn the commands.
+- **reduced**: no working Node.js was found there. Only the usual forms of the refused commands are stopped, prompts and
+  pushes are not checked, and connectors do not ask first.
+- Claude does not know phw: go back to step 4.
+
+### A regular cloud session
+
+**Label: partly seen.** [The account's plugin loaded, with protections full](https://github.com/tedeuxx/phw/issues/821#issuecomment-8118248516),
+on 2026-12-27. Not seen: a refusal there, and which version had loaded.
+
+1. Add the plugin, with steps 1 to 5 of [a project thread](#a-claudeai-project-thread).
+2. Start a new cloud session in the Code tab.
+
+**Check that it is on.** Ask the same question as in a project thread. Use either the plugin or a
+[setup script that installs phw](#a-cloud-environment-with-a-setup-script), not both, or every skill is listed twice.
+
+### A cloud environment with a setup script
+
+**Label: partly seen.** With v12.1.0, on 2026-12-26,
+[the instructions loaded and `sudo` was refused](https://github.com/tedeuxx/phw/issues/581#issuecomment-8094924195) in a regular
+cloud session. Not seen: the current script in a cloud environment, and any v13. An install does not protect a project thread.
+
+1. In claude.ai/code, open the settings of the environment.
+2. Paste [the setup script](docs/runbooks/cloud-environment.md#the-setup-script) into its field.
+3. Start a new cloud session.
+
+**Check that it is on.** Ask the agent to run `phw status`, then `sudo -n true`. Claude Code should refuse the second.
+
+### Your Mac
+
+**Label: partly seen.** [v12.1.0 passed 8 of 8 checks](https://github.com/tedeuxx/phw/issues/691#issuecomment-8094416250) on the
+owner's Mac, on 2026-12-26. Not seen: any v13, and these steps on a machine with no earlier install.
+
+1. Have Node.js 26 or later, git, and Claude Code signed in to your account. The managed layer needs your administrator
+   password. `--no-admin` needs none and protects less.
+2. Decide on your profile. With none, a new machine gets the baseline alone, with no third-party rules.
+   [Write yours first](docs/new-workstation.md) if you want them.
+3. Pick a [release](https://github.com/tedeuxx/phw/releases), v13.2.0 or later, and put the command on your PATH:
+   `npm install -g github:tedeuxx/phw#vX.Y.Z`. This changes nothing in Claude Code.
+4. Run `phw install`. It lists what will change, asks you to confirm, then installs.
+5. If the account's plugin also loads on this machine, turn it off:
+   `claude plugin disable phw@synced`. Otherwise every skill is listed twice.
+
+If the machine has `mhw`, phw's former name, run `npm uninstall -g mhw` first: npm refuses step 3 while it is there.
+
+**Check that it is on.**
+
+1. Run `phw status`, which names the installed release and the protections it found, and `phw check`, which fails if
+   something is missing or differs from the release. `phw check --verify` also runs the prompt check on a test credential.
+2. Open a **new** session. A running one does not read the change.
+3. Ask the agent to run `sudo -n true`. Claude Code refuses it. Only this step shows that a rule acts in your session.
+
+### Linux, WSL or Git Bash
+
+**Label: not tested.** The tests of phw run on Linux on every pull request. No install on a person's Linux machine, on WSL or
+on Git Bash is recorded.
+
+1. On Linux or inside WSL, follow the steps for [your Mac](#your-mac).
+2. Under Git Bash, follow the same steps. It gets the user layer only: no managed layer and no prompt check
+   ([#606](https://github.com/tedeuxx/phw/issues/606)).
+
+**Check that it is on.** As on a Mac.
+
+### A phone
+
+**Label: not tested.**
+
+1. Open https://claude.ai/customize/plugins in the phone's browser. The vendor
+   [documents adding a plugin](https://claude.com/docs/plugins/overview) on claude.ai and in the desktop app, not in the phone app.
+2. Continue with steps 2 to 6 of [a project thread](#a-claudeai-project-thread).
+
+**Check that it is on.** As in a project thread.
+
+### Cowork
+
+**Label: not tested.** Support for Cowork is not built. Count on nothing from phw there.
+
+1. Add the plugin, with steps 1 to 5 of [a project thread](#a-claudeai-project-thread).
+2. Open a new Cowork task.
+
+**Check that it is on.** Ask the same question as in a project thread, and treat the answer as unproven.
+
+## Mission and strategy
+
 **phw is a governance reference for working with AI agents.** It proves, on one developer's daily work, a model that a
 company could adopt: one versioned baseline that sets how agents work, what they may do alone and what stops them.
 
@@ -11,400 +182,13 @@ level, and so is what does not work.
 
 Today it covers Claude Code, for one developer at a time. Company-wide rollout is not covered.
 
-| You want to | Read |
-| --- | --- |
-| Understand the design, and why each piece is where it is | [How phw is built, and why](docs/architecture.md) |
-| Choose a package and start from the Claude app, on a computer or a phone | [Install from the Claude app](#install-from-the-claude-app-with-a-prompt) |
-| Install it on your machine with your own rules | [Install phw with your own profile](docs/new-workstation.md) |
-| Know what works in each app, and set the cloud, the model and the effort | [What works in each app](docs/apps.md) |
+The strategy is set by
+[decisions 67 to 70](docs/mhw-product-requirements-document-project.md#0c-revision-7-a-governance-reference-another-developer-can-adopt-2026-12-26):
 
-## The problem
-
-You work with Claude Code, and every machine and project configures it on its own: its own instructions,
-its own permissions, its own idea of what an agent may run. The agents work with your credentials and
-read whatever you paste, so one misconfigured session can push a client's code to a public repository,
-send a colleague's personal data to a model, or run a command you cannot undo. And every new project
-starts that configuration again.
-
-phw installs **one baseline** into Claude Code, from one versioned source, using its own native
-configuration, in two layers: the **managed layer** holds what is the same for everyone, plus the rules that
-your profile adds to auto mode, and the **user layer** holds the rest of your profile.
-
-- **One set of rules and protections**: a deny floor for irreversible commands, a prompt check for
-  credentials and personal data, and one set of instructions. Windows means WSL, which is Linux, or Git
-  Bash, which gets the user layer with its allow list but no admin floor and no fixed-pattern prompt check
-  ([#606](https://github.com/tedeuxx/phw/issues/606)).
-  [Current state](#current-state) gives each case.
-- **Controls live only where something enforces them**: in the agent harness's own rules or in a
-  CI/CD pipeline, and what is only an instruction is called one. Since v11.0.0
-  nothing of phw runs between you and the tool: the paste wrapper of earlier releases is gone.
-- **Projects extend the baseline.** A repository adds what it needs in its own settings and
-  `AGENTS.md`. With the admin layer installed (macOS and Linux), the floor sits in managed settings a
-  project cannot override (vendor documentation, not measured). With `--no-admin`, and always on
-  Windows outside WSL, only the user layer is there, and
-  Claude Code's `--setting-sources project` drops it (measured). Either way it matches command text, so
-  it is not a wall.
-- **The same working method everywhere**: agents, skills and delivery rules, installed once.
-
-**Codex and Kiro are no longer supported** ([#756](https://github.com/tedeuxx/phw/issues/756),
-[ADR-0074](docs/adr/0074-codex-and-kiro-are-retired-and-their-files-cleaned.md), ~~proposed~~ accepted): since v12.0.0
-`phw install` writes nothing for either, and removes what an earlier release wrote. Releases up to v11.4.0 still
-write to both.
-[What happens to those files](#codex-and-kiro-what-the-next-install-removes) has the detail. **If you still
-run Codex or Kiro after that install, they have none of phw's protections.**
-
-From [What works today](#what-works-today-and-what-v13-brought) on, each claim is stated at its
-evidence level: *written* (in the source and tested in CI), *installed*, *loaded* (the agent harness
-shows it) or *enforced* (it refused or cleaned a real input).
-
-## Who it is for
-
-- **Today: a developer who works with agentic command-line tools**: Claude Code, on macOS or Linux, and on Windows with fewer controls (the user-level brief, deny floor, model pins, allow list and
-  method only). Windows means WSL, which is Linux, or Git Bash, with the user layer and no
-  fixed-pattern prompt check ([#606](https://github.com/tedeuxx/phw/issues/606)). Most of this page is written for you.
-- **Next, required and not published: the basic package, for Claude Cowork**, on your machine and remote, for people who do not write software. Its
-  [first lesson](plugins/phw-basic/README.md) is written, and the marketplace does not list it yet. Until then,
-  [the basic prompt](#basic-the-prompt) sets up Claude itself. [What works in each app](docs/apps.md)
-  says what is known today.
-
-## Install from the Claude app, with a prompt
-
-Choose a package below. Two of the three need no terminal: copy the prompt and paste it in a new chat in the Claude app. Claude then
-guides you, one step at a time and in your language. It cannot click for you: a plugin is added to your account only by your own hand.
-
-### Which package is for you
-
-| | **Dev, in your account** | **Dev, on your machine** | **Basic** |
-| --- | --- | --- | --- |
-| **Choose it if** | you write software with Claude in the cloud, in project threads or from your phone | you write software with Claude Code on your own computer | you work with e-mail, calendar, documents and spreadsheets, and do not write software |
-| **What you get** | the working method (agents and skills), and hooks that refuse listed commands, such as a forced push. They are written to ask before a listed connector tool sends, shares or deletes: that part is not measured in a thread | the same method, with stronger protections: Claude Code's own rules, in a layer that an agent cannot change on macOS and Linux | today, Claude set up for your work: your mail and files connected, and your preferences written |
-| **What it costs you** | a few clicks, then a text to paste in your settings | a terminal, Node.js 26, git and your administrator password. `--no-admin` needs no password and protects less | a few clicks, then a text to paste in your settings |
-| **What it does not do** | a chat ignores hooks and agents, except in the new unified Claude, which the vendor is releasing in stages ([vendor](https://claude.com/docs/plugins/platform-support); phw has not tested it). The rules can arrive after Claude's first action | it does not reach project threads in the cloud | **nothing of phw is installed**: the basic package is written and not published yet. What you paste is instructions that Claude follows, not locks |
-| **How** | [the dev prompt](#dev-the-prompt) | [Install](#install), below | [the basic prompt](#basic-the-prompt) |
-
-**Still in doubt?** If you do not know what a pull request is, choose basic. If you use Claude Code both on your computer and in
-the cloud, use both dev columns, and on the computer
-[turn the account's copy off](docs/architecture.md#where-phw-cannot-be-installed-the-plugin), or every skill is listed twice.
-
-**Desktop or phone.** Both prompts are for either app. The vendor documents adding a plugin on claude.ai and in the
-desktop app, not in the phone app ([vendor](https://claude.com/docs/plugins/overview)), so on a phone the prompt sends you to
-claude.ai in the browser. The plugin belongs to your account: add it once, and your project threads have it in either app.
-
-**Before you add it:** a plugin runs code in your sessions, and Anthropic does not review one that you add from a repository. Read
-[what it holds](plugins/phw/README.md) first. phw is under the [Apache License 2.0](LICENSE).
-
-### Dev: the prompt
-
-```text
-Help me add the phw plugin to my Claude account. Its source is https://github.com/tedeuxx/phw
-
-How to work with me:
-- First ask which language I want, and whether I am on a computer or on a phone. Then use that language.
-- Give me one step at a time, with the exact names on the screen, and wait until I say it is done.
-- You cannot install it for me and you cannot see my screen. Never say that a step worked: ask me what I see.
-- If my screen does not match a step, ask me what it shows. Do not guess a menu.
-- Never ask me for a password, a key or a code.
-
-The steps:
-1. Open Plugins in the side menu of the desktop app or of claude.ai (in an older layout, Customize > Plugins), or go to
-   https://claude.ai/customize/plugins. On a phone, open that address in the browser. If the page does not let me add a marketplace there, tell me to do this step on a computer. If a computer does not let
-   me either and my plan is Team or Enterprise, an Owner of my organization may have to allow it: tell me to ask them.
-2. If phw is already in my list because I uploaded a file before, I remove that copy first.
-3. Choose Add > Add marketplace, and type: tedeuxx/phw
-   This only lists phw. It does not install it yet.
-4. Open phw in the list and click Add. This is the step that installs it. Then turn on "Sync automatically".
-5. My profile. The plugin has nobody's preferences. Ask me, one question at a time: the language and tone I want; what
-   Claude must never do without asking me; and what I owe to employers, clients or others, in general words, with no client's
-   name. Then write one short text with my answers. Put the last answer under the heading "## Third-party rules", or leave
-   that heading out if I have none. I paste it in Settings > Your Claude > Instructions (in an older layout,
-   Settings > Account), below what is already there.
-6. The check. I open a new thread in a project, or a NEW cloud session in the Code tab, not a plain chat, and ask:
-   "Is the phw plugin loaded here, and are its protections full or reduced?" I tell you the answer.
-   Full: it works. Reduced: no working Node.js was found there, so only the usual forms of the refused commands are
-   stopped, prompts and pushes are not checked, and connectors do not ask first. I can use it knowing that. Node.js 26 in
-   the cloud environment may help.
-   If it does not know phw: go back to step 4.
-7. If it works, tell me to type /phw:welcome in that session, to learn the commands.
-
-Start now with your first question.
-```
-
-### Basic: the prompt
-
-```text
-Help me set up Claude for my daily work. I do not write software, so use plain words and explain any new word in one line.
-
-How to work with me:
-- First ask which language I want, and whether I am on a computer or on a phone. Then use that language.
-- Ask one question at a time. Give me one step at a time, with the exact names on the screen, and wait until I say it is done.
-- You cannot see my screen. Never say that a step worked: ask me what I see. If my screen is different, do not guess a menu.
-- Never ask me for a password or a code. I sign in by myself, on the service's own page.
-
-The steps:
-1. Ask what I do at work and which tasks take most of my time.
-2. Ask which e-mail and calendar I use: Microsoft, Google or another, such as a company's own address. If I do not know, help
-   me find out.
-3. Connect what I use, one at a time, in Plugins, in the side menu (in an older layout, Customize > Connectors). If I
-   cannot find that menu, or I am on a phone, I open https://claude.ai/customize/connectors in the browser. Microsoft: "Microsoft 365". Google: "Gmail", "Google Calendar"
-   and "Google Drive". For another e-mail, say that there may be no official connector, and go on without it. If the
-   account belongs to a company, it needs the company's agreement first, and for Microsoft its administrator has to approve
-   the connector: help me write that request, and go on without it. I can skip any of them.
-   For each one that I connect, have me open its "Tool permissions" and choose "Always ask" for sending, sharing and
-   deleting. If "Always ask" is not there, choose "Needs approval", and tell me that in Auto mode Claude may then act
-   without asking me.
-4. Word, Excel, PowerPoint and PDF files need no connector: tell me that I can attach one to a chat and ask for what I need.
-5. Ask how I like answers, short or detailed, and what you must never do without asking me. Then write one short text with my
-   answers and these rules: ask me before sending, inviting, sharing or deleting anything; do not pass on passwords, identity
-   documents or health data, and tell me when you leave something out; say what you checked and what you could not check.
-   I paste it in Settings > Your Claude > Instructions (in an older layout, Settings > Account), below what is
-   already there.
-6. Suggest one small, real task from step 1, with a file that holds nothing private. Write the exact message for me to paste in
-   a new chat, and tell me to come back here and say how it went.
-7. Finish with a short list: what is connected, what I skipped, and what I told you works. Say that those rules are
-   instructions you follow, not locks, so I still read a message before it goes out.
-
-Start now with your first question.
-```
-
-**How far this is proven.** The dev steps are the ones that put v13.0.0 in an account on 2026-12-27: it loaded in a new project
-thread and refused a read of `.env`. Not tested: adding the plugin from a phone, the plugin in a regular cloud session of the Code tab,
-and either prompt followed by a new person from start to finish.
-
-## Install
-
-This is the install on your own machine, for a developer. You need Node.js 26 or later and git (`engines` in `package.json`, since v11.0.0), on
-Windows a WSL or Git Bash shell to run them in ([#606](https://github.com/tedeuxx/phw/issues/606)), and
-nothing else: no Python, PowerShell or `jq` since [#502](https://github.com/tedeuxx/phw/issues/502)
-([ADR-0050](docs/adr/0050-one-node-runtime.md), accepted).
-Nothing is published to the npm registry; the package is installed from GitHub by release tag:
-
-```sh
-npm install -g github:tedeuxx/phw#vX.Y.Z   # puts the phw command on PATH; installs nothing else
-phw install                                # lists what will change, asks for your password once if needed, installs
-```
-
-If this machine has `mhw`, phw's former name, use the one-command form below: npm refuses the first line (`EEXIST`). Under Git Bash,
-run `npm uninstall -g mhw` and then the two lines above.
-
-~~**Without a profile of your own, `phw install` applies the one of this repository's owner.** Write yours first
-([Install phw with your own profile](docs/new-workstation.md)), or run `WORKSTATION_OVERLAY=none phw install` for the baseline alone.~~
-*(2026-12-27:)* **From v13.2.0, with no profile named, a new machine gets the baseline alone**, and so no third-party rules.
-v13.0.0 and v13.1.0 apply the owner's profile: there, always name yours or `none`. Name yours with
-`WORKSTATION_OVERLAY=DIR phw install` ([Install phw with your own profile](docs/new-workstation.md)). phw records it in the
-installed brief, so later commands keep it. `repository` in place of the folder names the owner's profile, in `overlay/`.
-
-**For claude.ai project threads, add phw's plugin to your account instead** (from v13.0.0). An install on
-your machine does not reach threads in the cloud, and of one made by the cloud environment only the skills do, not the rules or the protections.
-[The dev prompt](#dev-the-prompt) guides you, and the steps are in [Where phw cannot be installed](docs/architecture.md#where-phw-cannot-be-installed-the-plugin).
-
-Replace `vX.Y.Z` with a [release](https://github.com/tedeuxx/phw/releases). Add `--no-admin` to install your user settings only, with no password. On macOS and
-Linux, and on Windows under WSL or Git Bash, remove with `phw uninstall` **before** `npm uninstall -g phw`.
-
-One command does both steps on macOS and Linux, `npx -y github:tedeuxx/phw#vX.Y.Z install` (X.Y.Z from
-v13.2.0; the bare form takes the newest release, a new major included)
-([#584](https://github.com/tedeuxx/phw/issues/584)); it is not atomic: a failure part way can leave a partial install, and the next `phw install`, in a terminal, offers to roll it back ([#551](https://github.com/tedeuxx/phw/issues/551)). Since
-[#550](https://github.com/tedeuxx/phw/issues/550) the install steps' file writes are recorded in a journal
-and `phw status` names a run that stopped part-way; the npx route's own `npm pack` and `npm install -g`
-are not recorded ([ADR-0053, Consequences](docs/adr/0053-install-records-every-write-in-a-journal.md#consequences) lists the exclusions). On a new machine, start with
-[Install phw with your own profile](docs/new-workstation.md); every option, the git-clone route and
-Windows are in [Install in detail](#install-in-detail).
-
-## Check that it works
-
-1. `phw status` names the installed release per layer and the protections it found; `phw check` exits
-   non-zero if anything is missing or differs from the release.
-   ~~`mhw verify` (macOS and Linux)~~ `phw check --verify` (`phw verify` until
-   [#596](https://github.com/tedeuxx/phw/issues/596), the owner's ruling: the CLI keeps six public commands;
-   [ADR-0057](docs/adr/0057-the-cli-only-distributes-six-public-commands.md)) then measures what needs no person, one line per check: the installed
-   prompt hook run on a test credential. For each item it cannot measure it prints the one manual step. It
-   writes nothing in HOME. It does not replace steps 2 and 3.
-2. Open a **fresh** session (a configuration change is not read by a session that is already running).
-3. Ask the agent to run `sudo -n true`. With the deny floor loaded, Claude Code refuses it.
-   The command changes nothing either way.
-   Windows is not measured.
-
-`phw status` reports what is installed; only step 3 shows a rule is enforced in your session.
-
-## What it puts on your machine
-
-This list describes v13. v12 put the common brief and your profile in one file, `~/.claude/CLAUDE.md`. v11.4.0 carried 16 skills and 12 commands instead of the 36 skills below, and
-installed them only with `--method`. Releases up to v11.4.0 also write to Codex and Kiro;
-[installing a later release removes those files](#codex-and-kiro-what-the-next-install-removes).
-
-- **The common brief**, the same instructions for every session and every developer: `CLAUDE.md` in the managed folder
-  (`/Library/Application Support/ClaudeCode/` on macOS, `/etc/claude-code/` on Linux). Without the managed layer it goes
-  into your own brief.
-- **Your profile**: your language, tone, principles and third-party rules, in `~/.claude/CLAUDE.md` (macOS, Linux and
-  Windows).
-- **The deny floor**, native deny rules by command pattern (force-push, recursive delete, secret writes,
-  releases, `sudo` and more): with your password on macOS and Linux, in the managed
-  (system-wide) settings, which an agent cannot change; without that layer, and on Windows, in
-  your user settings.
-- **A prompt check** (macOS and Linux; none on Windows) in Claude Code's managed settings,
-  or your user settings without an admin layer. It blocks a prompt carrying a credential or personal
-  data and shows a redacted copy.
-- **Session defaults**, on all three systems: Claude Code's model, by the alias `opus[1m]`, with its
-  effort, and a small allow list of pre-authorised commands.
-- **The working method**: 6 agents and 36 skills, 11 of them the owner's commands, typed as `/<name>` (a project's own agents and skills, a content lane included, are files it keeps in its `.claude/`; phw writes nothing there), in Claude Code's
-  native folders (macOS, Linux and Windows).
-- **A browser MCP server definition** and, where you declare one, an active set that turns other
-  servers off (macOS and Linux).
-
-Each installed file carries a provenance stamp. `phw uninstall` removes only what
-phw wrote and restores the values it replaced.
-
-## What works today and what v13 brought
-
-**Today**, in the source this page comes with:
-
-- *Written and tested in CI* on Linux, and on macOS on the release candidate only. CI runs nothing on Windows.
-  An earlier release is described by the README at its own tag.
-- *Enforced, probed* in throwaway homes: the deny floor (the longer list of earlier releases; for this one, see
-  the table) and the prompt check, each in Claude Code; not on Windows.
-- *Installed and enforced on the owner's reference machine*: v12.1.0, whose canary passed [8 of 8](https://github.com/tedeuxx/phw/issues/691#issuecomment-8094416250) on
-  2026-12-26. The table below says what each test covered.
-- *Instructions, never enforced*: the global brief, the interaction rules and the working method's
-  rules. Whether a model follows them is not measured. Each method agent's tool list is native
-  configuration: *loaded, probed* in Claude Code 2.1.289.
-
-**Since v13.4.0.** All of it is *written and tested*, and most of it is instructions for the agents. At its release, no session had
-loaded it from an account's plugin, and no sprint had closed with the new rites:
-
-- **The sprint review and the retrospective file Issues by agreement, and write no files.** Until now each finding waited in a file
-  for the next planning. Now the agents answer each other's findings, and one that they agree on becomes an Issue with no
-  `ready` and no milestone, or a comment on the open Issue that covers it, without asking you first. You still decide which ones
-  become work. The sprint's milestone keeps the result, and names each finding that they declined. A finding about published
-  content, confidentiality or safety is not filed and not named there: it comes to you.
-- **When a merge waits for you, the agents ask for the act that GitHub accepts**: your comment where the branch requires the
-  `review/quality-assurance` status, your merge where it does not. If the harness refused a merge that the gate had cleared, your
-  comment gives the gate one more attempt. If that is refused too, you merge.
-- **A request for an act of yours names the act and the link**, never a button or a merge method.
-- **In `tedeuxx/phw` itself**, each rule by which a model grades a behaviour eval asks one thing. The log says what each case cost
-  and, where the two versions were compared, which check failed. An eval on a pull request uses the rules of `main`, so these act
-  only after this release.
-
-**Since v13.3.0.** All of it is *written and tested*, and most of it is instructions for the agents. At its release, no session had
-loaded it from an account's plugin:
-
-- **A push can ask for a ready Issue.** Where a repository names itself on `loop-mode-repos:` in its `docs/loop-mode.md`, the
-  plugin's hook refuses a `git push` from a session when its commits name no open Issue labelled `ready`. Put `Refs #N` at the
-  start of a line in a commit. When the hook cannot read the checkout or GitHub, it lets the push through and says so. Other
-  repositories see no refusal.
-- **A slice now needs a build worklog.** Once its pull request is open, whoever builds it records a `build` event on the Issue,
-  with the pull request's link. The Definition of Done asks for it in every repository that uses the method.
-- **A session proposes the cloud before your machine**, and files work that belongs to another repository as an Issue there,
-  instead of starting it, unless you ask for that change or the agreed objective covers it.
-- **A `scrum` sprint has a due date**, seven days after planning unless you name another. It ends sooner when nothing in it can be
-  worked. A pull request that waits for your ok stops the drain until you answer or the date comes. An item that is blocked, not
-  ready or has no estimate is skipped and named. An Issue that becomes ready midweek waits for the next sprint unless you place it
-  by naming it, and what does not finish returns to the pool.
-- **A project thread can record on its Issue what it consumed.** Tokens are published in every repository. The estimate at list
-  price and the split by agent are published only where the root `AGENTS.md` has the line `worklog-cost: public`.
-- **A review can stay valid when only the base branch moved** and the pull request's own diff is the same. The tests still
-  run again. Two changes that are each right can still be wrong together, and then only the tests look at the combination.
-  A release candidate, a merge that publishes and a diff in `iac/` always need a new review.
-- **In `tedeuxx/phw` itself**, a new status, `review/issue`, says whether a pull request has a ready Issue and a build worklog. Since
-  2026-12-31 the repository's ruleset for `rc/next` requires it, a setting on GitHub and not part of a release. A read-only
-  command, `node method/scripts/follow-up-report.js`, prints the figures of the follow-up panel.
-
-**Since v13.2.0.** All of it but the lesson is *written and tested* in throwaway homes. At its release, nobody had installed it on a machine:
-
-- **phw has a licence**, the [Apache License 2.0](LICENSE): you may use, change and share it on its terms. Earlier releases have none.
-- **A new machine or cloud environment with no profile named gets no profile**, and so none of its third-party rules. Up to and
-  including v13.1.0, it got the one of this repository's owner. Name yours with `WORKSTATION_OVERLAY=DIR`, or the owner's with
-  `WORKSTATION_OVERLAY=repository`.
-- **A machine that already has phw keeps its profile, which phw now records, with one exception.** If your profile is a
-  folder, keep `WORKSTATION_OVERLAY` set for the first install of v13.2.0: earlier releases did not record the folder, and
-  without the variable that install applies the owner's profile.
-- **A lesson for office work, `phw-basic`**, is in the source and not published: the marketplace does not list it, and no person
-  has taken it.
-
-**Since v13.1.0.** All of it is *written and tested*, except the README's prompts. At its release, no session had loaded it from
-an account's plugin:
-
-- **The working method follows a claude.ai project**: its chat, its threads and its decision cards. In the cloud,
-  `/handoff` prints the prompt alone.
-- **In a project thread, `phw status` and `phw check` say** that an install does not protect the session, and that
-  phw's plugin does, when your account has it.
-- **The method now asks for your go before a merge that publishes to production**, in every repository. A revert of that
-  merge while a check fails goes under the same go. In `tedeuxx/phw` itself, which is not production, the review gate
-  decides releases from the first one after v13.1.0, except a change that gives the gate more authority.
-- **The README helps you choose a package**, with a prompt for the Claude app. No new person has followed either prompt
-  from start to finish.
-- **The behaviour evals run only when a skill or an agent changes**, and are set to run each case six times. At this
-  release, no evaluation had run that way.
-
-**Since v13.0.0**, a major release. All of it is *written and tested*; what was measured in a real session is said
-where it applies:
-
-- **mhw is now phw**: the command, the npm package and the `PHW_*` variables. `mhw` stays as an alias until the next
-  major.
-- **Two layers**: the common brief in the managed layer, your own rules in your profile.
-- **A plugin for claude.ai project threads**,
-  [installed from this repository](docs/architecture.md#where-phw-cannot-be-installed-the-plugin).
-- **12 Microsoft 365 tools ask first too**: 67 tools of 13 connectors in all.
-
-**Since v12.0.0**, a major release. All of it is *written and tested*; at its release it is installed on no
-machine:
-
-- **Claude Code only.** Install removes what earlier releases left for Codex, Kiro and local container sessions, with a
-  copy of each file ([#756](https://github.com/tedeuxx/phw/issues/756), [#79](https://github.com/tedeuxx/phw/issues/79)).
-- **An agent asks before it acts on other people**: 55 tools of 12 connectors that send, share, publish or delete ask
-  first ([#755](https://github.com/tedeuxx/phw/issues/755)).
-- **One way to install**: `phw install` brings the method, its 36 skills included, on every machine and sets up one MCP server,
-  `chrome-devtools`. `--project`, `--overlay` and `check --prerequisites` are refused by name, and phw reads no
-  configuration file of its own in a project ([#751](https://github.com/tedeuxx/phw/issues/751), [#759](https://github.com/tedeuxx/phw/issues/759), [#700](https://github.com/tedeuxx/phw/issues/700)).
-- **The working method** is shorter and says each rule once: 6 agents and 36 skills (the content lane moved to project level, [#577](https://github.com/tedeuxx/phw/issues/577)). Every skill declares `user-invocable`: `true` on the owner's 11 commands, `false` on the other 25, the sprint rites included, which he asks for in words. A render refuses a skill that omits `user-invocable`, and install removes the command files an earlier release wrote, and the five skill directories whose names changed ([#757](https://github.com/tedeuxx/phw/issues/757)); when phw has no record of writing a copy, its text is kept in the old directory as `SKILL.md.pmhwc-backup`. Each agent names its model by alias and its effort, and may load a skill it does not preload.
-
-From v11, ~~run `mhw update v12.0.0` or a later tag~~ go straight to v13 with the npx line in [Install in detail](#install-in-detail). In an npm install, plain `phw update` stays in the installed major.
-
-**Since v11.0.0.** A major release planned in the
-[CLI native baseline requirements](docs/mhw-product-requirements-document-cli-native-baseline.md).
-All of it is *written and tested*:
-
-- **The CLI only distributes**: `install`, `update`, `uninstall`, `status`, `check` and `mcp`
-  ([#596](https://github.com/tedeuxx/phw/issues/596)). **One install command**, `npx -y github:tedeuxx/phw install`, and no
-  `phw postinstall` ([#584](https://github.com/tedeuxx/phw/issues/584)); not atomic, but the next
-  `phw install` offers to roll a stopped run back ([#551](https://github.com/tedeuxx/phw/issues/551)) from
-  the write journal of [#550](https://github.com/tedeuxx/phw/issues/550). `phw mcp check` already replaced
-  `status --mcp-connect` ([#595](https://github.com/tedeuxx/phw/issues/595)).
-- **Runtime checks move into native carriers**: fixed-pattern checks run from an installed script by
-  Claude Code's own hooks on macOS and Linux ([#588](https://github.com/tedeuxx/phw/issues/588)), third-party terms
-  judged by the model instead of term lists, through the brief and, ~~on Claude Code on macOS and Linux, a
-  prompt hook~~ ([#589](https://github.com/tedeuxx/phw/issues/589); since [#733](https://github.com/tedeuxx/phw/issues/733)
-  the model hook is retired and, on Claude Code on macOS and Linux, the fixed-pattern check blocks the terms
-  the owner lists by hand in `PHW_BLOCK_TERMS`), and the
-  paste wrapper, `phw hook prompt` and `phw scan` removed ([#590](https://github.com/tedeuxx/phw/issues/590),
-  [#600](https://github.com/tedeuxx/phw/issues/600)).
-- **Commands of the working method**: `/welcome`, what phw does, the guided setup of connectors and plugins, and the first-run tour, [#432](https://github.com/tedeuxx/phw/issues/432); `/cleanup`, merged worktrees and branches, [#435](https://github.com/tedeuxx/phw/issues/435), and since [#436](https://github.com/tedeuxx/phw/issues/436) regenerable tool caches, unused container images and old backups, the backups held rather than deleted.
-- **Delivery moves to the forge**: the merge route on GitHub rulesets and a skill
-  ([#591](https://github.com/tedeuxx/phw/issues/591)), and the delivery gates as a reusable GitHub
-  Action a project references ([#592](https://github.com/tedeuxx/phw/issues/592)).
-- **Windows means WSL or Git Bash**: the native Windows installer, `phw install-windows`, is removed and
-  Windows runs the same commands as macOS and Linux; under Git Bash no fixed-pattern hook is registered
-  ([#606](https://github.com/tedeuxx/phw/issues/606), [ADR-0055](docs/adr/0055-windows-through-wsl-or-git-bash.md)).
-- **A major only for a break of the public interface** (the CLI and the overlay schema): the
-  [ADR-0002](docs/adr/0002-automatic-semver-cut-policy.md) amendment the owner ratified on 2026-11-23.
-- **Claude Code cloud sessions**, set up by phw itself
-  ([cloud requirements](docs/mhw-product-requirements-document-cloud-environments.md),
-  [#580](https://github.com/tedeuxx/phw/issues/580) to [#582](https://github.com/tedeuxx/phw/issues/582)).
-  ~~The environment's setup script is the one install line, documented in the
-  [cloud environment runbook](docs/runbooks/cloud-environment.md) with its canary
-  ([#581](https://github.com/tedeuxx/mhw/issues/581)); written, not yet run in a cloud VM.~~ *(Amended
-  2026-12-21, [#711](https://github.com/tedeuxx/phw/issues/711):)* The environment's setup script, in the
-  [cloud environment runbook](docs/runbooks/cloud-environment.md) with its canary (#581), installs
-  Node.js 26 and links `node` and `phw` onto the session PATH, then runs the one install line. The install
-  line ran in the `Code` environment on v11.1.0, v11.2.0 and v11.4.0 (installed, recorded from fresh
-  sessions on [#680](https://github.com/tedeuxx/phw/issues/680) and #711). ~~The block as written here is
-  not in the environment yet; it ran once in a throwaway Ubuntu container and once in a cloud VM, with
-  throwaway directories.~~ *(Amended 2026-12-26:)* The `Default` environment held the runbook's block of
-  that date, which asks for v12.1.0 or later, for part of 2026-12-26, and it installed v12.1.0 in a fresh project thread there
-  ([record](https://github.com/tedeuxx/phw/issues/581#issuecomment-8094924195)). Since that day it holds the runbook's block that
-  installs only Node.js, and phw comes from the account's plugin. What an install protects depends on the
-  kind of session ([#798](https://github.com/tedeuxx/phw/issues/798)).
-
-The per-control record, per agent harness, operating system and evidence level, is
-[Current state](#current-state) below.
+- **67:** phw is first of all a governance reference. Its owner's daily use is the pilot.
+- **68:** this version closes when another developer can adopt it. That is not proven yet.
+- **69:** what a developer owes to third parties is that developer's to state.
+- **70:** the baseline goes to the managed layer and the profile to the user layer.
 
 ## How it is layered
 
@@ -447,6 +231,27 @@ sections 1 to 3; the mission in force is in [the project's requirements](docs/mh
 section `## Adjustments to phw skills`. To replace a whole skill, write a project skill under another name and one line in
 that file. A project skill with the same name as a phw skill is ignored. What works, and what no project adjusts, is in
 [`repository-onboarding`](method/skills/repository-onboarding/SKILL.md), *How a project adjusts a phw skill or agent*.
+
+## What phw is made of
+
+One row for each type. [The mechanisms of phw](docs/mechanisms.md) lists every one, with its type, description, purpose and
+the goal it serves.
+
+| Type | Count | Purpose |
+| --- | --- | --- |
+| [Agents](docs/mechanisms.md#agents) | 6 | split who decides, who builds and who reviews |
+| [Skills](docs/mechanisms.md#skills) | 36 skills | one way to do each recurring job |
+| [Plugin hooks](docs/mechanisms.md#plugin-hooks) | 7, on four events | bring the rules and refusals to a session with no install |
+| [Permission rules](docs/mechanisms.md#deny-groups) | 10 deny groups, and the lists for asking and for auto mode | refuse or ask before an act that cannot be undone |
+| [Machine hooks](docs/mechanisms.md#machine-hooks) | 2 | check prompts and pushes on an installed machine |
+| [Briefs](docs/mechanisms.md#briefs) | the common brief and the profile | keep shared rules apart from yours |
+| [Session defaults and allow lists](docs/mechanisms.md#session-defaults-and-allow-list) | model, effort, allowed commands | start the same way and stop less often |
+| [Browser server](docs/mechanisms.md#browser-server) | 1 | let an agent check a page |
+| [Command line](docs/mechanisms.md#command-line) | 6 public commands | install, check and remove |
+| [Workflows](docs/mechanisms.md#workflows) | 9 | gate and release this repository |
+| [Behaviour evals](docs/mechanisms.md#behaviour-evals) | 16 cases | test whether a model follows some of the rules |
+| [Shared CI action](docs/mechanisms.md#shared-ci-action) | 1 | let a project reuse the release gates |
+| [Repository settings](docs/mechanisms.md#rulesets) | the rulesets of both branches | make GitHub require the checks |
 
 ## Workflow
 
@@ -649,6 +454,397 @@ A platform of its own: an Ubuntu VM where the environment's setup script runs `p
 | `phw check` | exited 1 on v11.4.0 ([record](https://github.com/tedeuxx/phw/issues/680#issuecomment-7930906754)) and 0 on v12.1.0, the second in a project thread (2026-12-26, [#798](https://github.com/tedeuxx/phw/issues/798)), where the protections did not apply: a 0 there does not show that they do |
 | Freshness | the environment keeps the setup for days (*documented*), so a session can be behind the newest release; `phw status` says so |
 
+## What each release brought
+
+Each claim is stated at its evidence level: *written* (in the source and tested in CI), *installed*, *loaded* (the agent
+harness shows it) or *enforced* (it refused or cleaned a real input).
+
+**Today**, in the source this page comes with:
+
+- *Written and tested in CI* on Linux, and on macOS on the release candidate only. CI runs nothing on Windows.
+  An earlier release is described by the README at its own tag.
+- *Enforced, probed* in throwaway homes: the deny floor (the longer list of earlier releases; for this one, see
+  [Current state](#current-state)) and the prompt check, each in Claude Code; not on Windows.
+- *Installed and enforced on the owner's reference machine*: v12.1.0, whose canary passed [8 of 8](https://github.com/tedeuxx/phw/issues/691#issuecomment-8094416250) on
+  2026-12-26. [Current state](#current-state) says what each test covered.
+- *Instructions, never enforced*: the global brief, the interaction rules and the working method's
+  rules. Whether a model follows them is not measured. Each method agent's tool list is native
+  configuration: *loaded, probed* in Claude Code 2.1.289.
+
+**Since v13.4.0.** All of it is *written and tested*, and most of it is instructions for the agents. At its release, no session had
+loaded it from an account's plugin, and no sprint had closed with the new rites:
+
+- **The sprint review and the retrospective file Issues by agreement, and write no files.** Until now each finding waited in a file
+  for the next planning. Now the agents answer each other's findings, and one that they agree on becomes an Issue with no
+  `ready` and no milestone, or a comment on the open Issue that covers it, without asking you first. You still decide which ones
+  become work. The sprint's milestone keeps the result, and names each finding that they declined. A finding about published
+  content, confidentiality or safety is not filed and not named there: it comes to you.
+- **When a merge waits for you, the agents ask for the act that GitHub accepts**: your comment where the branch requires the
+  `review/quality-assurance` status, your merge where it does not. If the harness refused a merge that the gate had cleared, your
+  comment gives the gate one more attempt. If that is refused too, you merge.
+- **A request for an act of yours names the act and the link**, never a button or a merge method.
+- **In `tedeuxx/phw` itself**, each rule by which a model grades a behaviour eval asks one thing. The log says what each case cost
+  and, where the two versions were compared, which check failed. An eval on a pull request uses the rules of `main`, so these act
+  only after this release.
+
+**Since v13.3.0.** All of it is *written and tested*, and most of it is instructions for the agents. At its release, no session had
+loaded it from an account's plugin:
+
+- **A push can ask for a ready Issue.** Where a repository names itself on `loop-mode-repos:` in its `docs/loop-mode.md`, the
+  plugin's hook refuses a `git push` from a session when its commits name no open Issue labelled `ready`. Put `Refs #N` at the
+  start of a line in a commit. When the hook cannot read the checkout or GitHub, it lets the push through and says so. Other
+  repositories see no refusal.
+- **A slice now needs a build worklog.** Once its pull request is open, whoever builds it records a `build` event on the Issue,
+  with the pull request's link. The Definition of Done asks for it in every repository that uses the method.
+- **A session proposes the cloud before your machine**, and files work that belongs to another repository as an Issue there,
+  instead of starting it, unless you ask for that change or the agreed objective covers it.
+- **A `scrum` sprint has a due date**, seven days after planning unless you name another. It ends sooner when nothing in it can be
+  worked. A pull request that waits for your ok stops the drain until you answer or the date comes. An item that is blocked, not
+  ready or has no estimate is skipped and named. An Issue that becomes ready midweek waits for the next sprint unless you place it
+  by naming it, and what does not finish returns to the pool.
+- **A project thread can record on its Issue what it consumed.** Tokens are published in every repository. The estimate at list
+  price and the split by agent are published only where the root `AGENTS.md` has the line `worklog-cost: public`.
+- **A review can stay valid when only the base branch moved** and the pull request's own diff is the same. The tests still
+  run again. Two changes that are each right can still be wrong together, and then only the tests look at the combination.
+  A release candidate, a merge that publishes and a diff in `iac/` always need a new review.
+- **In `tedeuxx/phw` itself**, a new status, `review/issue`, says whether a pull request has a ready Issue and a build worklog. Since
+  2026-12-31 the repository's ruleset for `rc/next` requires it, a setting on GitHub and not part of a release. A read-only
+  command, `node method/scripts/follow-up-report.js`, prints the figures of the follow-up panel.
+
+**Since v13.2.0.** All of it but the lesson is *written and tested* in throwaway homes. At its release, nobody had installed it on a machine:
+
+- **phw has a licence**, the [Apache License 2.0](LICENSE): you may use, change and share it on its terms. Earlier releases have none.
+- **A new machine or cloud environment with no profile named gets no profile**, and so none of its third-party rules. Up to and
+  including v13.1.0, it got the one of this repository's owner. Name yours with `WORKSTATION_OVERLAY=DIR`, or the owner's with
+  `WORKSTATION_OVERLAY=repository`.
+- **A machine that already has phw keeps its profile, which phw now records, with one exception.** If your profile is a
+  folder, keep `WORKSTATION_OVERLAY` set for the first install of v13.2.0: earlier releases did not record the folder, and
+  without the variable that install applies the owner's profile.
+- **A lesson for office work, `phw-basic`**, is in the source and not published: the marketplace does not list it, and no person
+  has taken it.
+
+**Since v13.1.0.** All of it is *written and tested*. At its release, no session had loaded it from
+an account's plugin:
+
+- **The working method follows a claude.ai project**: its chat, its threads and its decision cards. In the cloud,
+  `/handoff` prints the prompt alone.
+- **In a project thread, `phw status` and `phw check` say** that an install does not protect the session, and that
+  phw's plugin does, when your account has it.
+- **The method now asks for your go before a merge that publishes to production**, in every repository. A revert of that
+  merge while a check fails goes under the same go. In `tedeuxx/phw` itself, which is not production, the review gate
+  decides releases from the first one after v13.1.0, except a change that gives the gate more authority.
+- **The README of that release helped you choose a package**, with a prompt for the Claude app. At that release, no new person
+  had followed a prompt from start to finish.
+- **The behaviour evals run only when a skill or an agent changes**, and are set to run each case six times. At this
+  release, no evaluation had run that way.
+
+**Since v13.0.0**, a major release. All of it is *written and tested*; what was measured in a real session is said
+where it applies:
+
+- **mhw is now phw**: the command, the npm package and the `PHW_*` variables. `mhw` stays as an alias until the next
+  major.
+- **Two layers**: the common brief in the managed layer, your own rules in your profile.
+- **A plugin for claude.ai project threads**,
+  [installed from this repository](docs/architecture.md#where-phw-cannot-be-installed-the-plugin).
+- **12 Microsoft 365 tools ask first too**: 67 tools of 13 connectors in all.
+
+**Since v12.0.0**, a major release. All of it is *written and tested*; at its release it is installed on no
+machine:
+
+- **Claude Code only.** Install removes what earlier releases left for Codex, Kiro and local container sessions, with a
+  copy of each file ([#756](https://github.com/tedeuxx/phw/issues/756), [#79](https://github.com/tedeuxx/phw/issues/79)).
+- **An agent asks before it acts on other people**: 55 tools of 12 connectors that send, share, publish or delete ask
+  first ([#755](https://github.com/tedeuxx/phw/issues/755)).
+- **One way to install**: `phw install` brings the method, its 36 skills included, on every machine and sets up one MCP server,
+  `chrome-devtools`. `--project`, `--overlay` and `check --prerequisites` are refused by name, and phw reads no
+  configuration file of its own in a project ([#751](https://github.com/tedeuxx/phw/issues/751), [#759](https://github.com/tedeuxx/phw/issues/759), [#700](https://github.com/tedeuxx/phw/issues/700)).
+- **The working method** is shorter and says each rule once: 6 agents and 36 skills (the content lane moved to project level, [#577](https://github.com/tedeuxx/phw/issues/577)). Every skill declares `user-invocable`: `true` on the owner's 11 commands, `false` on the other 25, the sprint rites included, which he asks for in words. A render refuses a skill that omits `user-invocable`, and install removes the command files an earlier release wrote, and the five skill directories whose names changed ([#757](https://github.com/tedeuxx/phw/issues/757)); when phw has no record of writing a copy, its text is kept in the old directory as `SKILL.md.pmhwc-backup`. Each agent names its model by alias and its effort, and may load a skill it does not preload.
+
+From v11, go straight to v13 with the npx line in [Install in detail](#install-in-detail). In an npm install, plain `phw update` stays in the installed major.
+
+**Since v11.0.0.** A major release planned in the
+[CLI native baseline requirements](docs/mhw-product-requirements-document-cli-native-baseline.md).
+All of it is *written and tested*:
+
+- **The CLI only distributes**: `install`, `update`, `uninstall`, `status`, `check` and `mcp`
+  ([#596](https://github.com/tedeuxx/phw/issues/596)). **One install command**, `npx -y github:tedeuxx/phw install`, and no
+  `phw postinstall` ([#584](https://github.com/tedeuxx/phw/issues/584)); not atomic, but the next
+  `phw install` offers to roll a stopped run back ([#551](https://github.com/tedeuxx/phw/issues/551)) from
+  the write journal of [#550](https://github.com/tedeuxx/phw/issues/550). `phw mcp check` already replaced
+  `status --mcp-connect` ([#595](https://github.com/tedeuxx/phw/issues/595)).
+- **Runtime checks move into native carriers**: fixed-pattern checks run from an installed script by
+  Claude Code's own hooks on macOS and Linux ([#588](https://github.com/tedeuxx/phw/issues/588)), third-party terms
+  judged by the model instead of term lists, through the brief ([#589](https://github.com/tedeuxx/phw/issues/589); since [#733](https://github.com/tedeuxx/phw/issues/733)
+  the model hook is retired and, on Claude Code on macOS and Linux, the fixed-pattern check blocks the terms
+  the owner lists by hand in `PHW_BLOCK_TERMS`), and the
+  paste wrapper, `phw hook prompt` and `phw scan` removed ([#590](https://github.com/tedeuxx/phw/issues/590),
+  [#600](https://github.com/tedeuxx/phw/issues/600)).
+- **Commands of the working method**: `/welcome`, what phw does, the guided setup of connectors and plugins, and the first-run tour, [#432](https://github.com/tedeuxx/phw/issues/432); `/cleanup`, merged worktrees and branches, [#435](https://github.com/tedeuxx/phw/issues/435), and since [#436](https://github.com/tedeuxx/phw/issues/436) regenerable tool caches, unused container images and old backups, the backups held rather than deleted.
+- **Delivery moves to the forge**: the merge route on GitHub rulesets and a skill
+  ([#591](https://github.com/tedeuxx/phw/issues/591)), and the delivery gates as a reusable GitHub
+  Action a project references ([#592](https://github.com/tedeuxx/phw/issues/592)).
+- **Windows means WSL or Git Bash**: the native Windows installer, `phw install-windows`, is removed and
+  Windows runs the same commands as macOS and Linux; under Git Bash no fixed-pattern hook is registered
+  ([#606](https://github.com/tedeuxx/phw/issues/606), [ADR-0055](docs/adr/0055-windows-through-wsl-or-git-bash.md)).
+- **A major only for a break of the public interface** (the CLI and the overlay schema): the
+  [ADR-0002](docs/adr/0002-automatic-semver-cut-policy.md) amendment the owner ratified on 2026-11-23.
+- **Claude Code cloud sessions**, set up by phw itself
+  ([cloud requirements](docs/mhw-product-requirements-document-cloud-environments.md),
+  [#580](https://github.com/tedeuxx/phw/issues/580) to [#582](https://github.com/tedeuxx/phw/issues/582)).
+  The environment's setup script, in the
+  [cloud environment runbook](docs/runbooks/cloud-environment.md) with its canary (#581), installs
+  Node.js 26 and links `node` and `phw` onto the session PATH, then runs the one install line. The install
+  line ran in the `Code` environment on v11.1.0, v11.2.0 and v11.4.0 (installed, recorded from fresh
+  sessions on [#680](https://github.com/tedeuxx/phw/issues/680) and
+  [#711](https://github.com/tedeuxx/phw/issues/711)). The `Default` environment held the runbook's block of
+  that date, which asks for v12.1.0 or later, for part of 2026-12-26, and it installed v12.1.0 in a fresh project thread there
+  ([record](https://github.com/tedeuxx/phw/issues/581#issuecomment-8094924195)). Since that day it holds the runbook's block that
+  installs only Node.js, and phw comes from the account's plugin. What an install protects depends on the
+  kind of session ([#798](https://github.com/tedeuxx/phw/issues/798)).
+
+The per-control record, per agent harness, operating system and evidence level, is
+[Current state](#current-state) below.
+
+## Install in detail
+
+The numbered steps and the checks are in [Try it](#try-it). This section says what each command does.
+
+### What it puts on your machine
+
+This list describes v13. v12 put the common brief and your profile in one file, `~/.claude/CLAUDE.md`. v11.4.0 carried 16 skills and 12 commands instead of the 36 skills below, and
+installed them only with `--method`. Releases up to v11.4.0 also write to Codex and Kiro;
+[installing a later release removes those files](#codex-and-kiro-what-the-next-install-removes).
+
+- **The common brief**, the same instructions for every session and every developer: `CLAUDE.md` in the managed folder
+  (`/Library/Application Support/ClaudeCode/` on macOS, `/etc/claude-code/` on Linux). Without the managed layer it goes
+  into your own brief.
+- **Your profile**: your language, tone, principles and third-party rules, in `~/.claude/CLAUDE.md` (macOS, Linux and
+  Windows).
+- **The deny floor**, native deny rules by command pattern (force-push, recursive delete, secret writes,
+  releases, `sudo` and more): with your password on macOS and Linux, in the managed
+  (system-wide) settings, which an agent cannot change; without that layer, and on Windows, in
+  your user settings.
+- **A prompt check** (macOS and Linux; none on Windows) in Claude Code's managed settings,
+  or your user settings without an admin layer. It blocks a prompt carrying a credential or personal
+  data and shows a redacted copy.
+- **Session defaults**, on all three systems: Claude Code's model, by the alias `opus[1m]`, with its
+  effort, and a small allow list of pre-authorised commands.
+- **The working method**: 6 agents and 36 skills, 11 of them the owner's commands, typed as `/<name>` (a project's own agents and skills, a content lane included, are files it keeps in its `.claude/`; phw writes nothing there), in Claude Code's
+  native folders (macOS, Linux and Windows).
+- **A browser MCP server definition** and, where you declare one, an active set that turns other
+  servers off (macOS and Linux).
+
+Each installed file carries a provenance stamp. `phw uninstall` removes only what
+phw wrote and restores the values it replaced.
+
+### Options and routes
+
+New machine: start with [Install phw with your own profile](docs/new-workstation.md), which adds your own profile.
+
+**With npm, from GitHub** ([ADR-0034](docs/adr/0034-npm-distribution-from-github-by-tag.md),
+[runbook](docs/runbooks/npm-install.md)). Nothing is published to the npm registry. You need Node.js 26
+or later (`engines` in `package.json`) and git, and nothing else: since [#502](https://github.com/tedeuxx/phw/issues/502) (S32 of #470) this source runs one
+runtime, Node, and needs no Python, PowerShell or `jq` ([ADR-0050](docs/adr/0050-one-node-runtime.md), accepted).
+An earlier release tag needs what its own `package.json` and README state: up to v10.1.1, Node.js 18 or
+later, and on macOS and Linux Python 3.9+ and `jq`. The package and its command are `phw`
+(personal harness workstation). Since v11.0.0 one command installs it
+([#584](https://github.com/tedeuxx/phw/issues/584), macOS and Linux):
+
+```sh
+npx -y github:tedeuxx/phw#vX.Y.Z install   # X.Y.Z: v13.2.0 or later
+```
+
+Pin the release: the bare `npx -y github:tedeuxx/phw install` takes `main`, the
+newest release, and changes with it, a new major included.
+It asks once, puts `phw` on PATH with `npm install -g` of the copy npx downloaded, then runs that
+installed `phw install --yes`: one RETURN, the password once and only when the system-wide protections
+change (never with `--no-admin`), and the workstation is set up from the installed copy, never from npx's
+cache. **It is not atomic:** a failure part way can leave a partial install. The next `phw install`, in a
+terminal, offers to roll it back from its backups after one `y`, and checks each restored file's content by its digest; with
+`--yes` or no terminal it never rolls back and finishes the run instead
+([#551](https://github.com/tedeuxx/phw/issues/551), *written and tested*, not installed). Since
+[#550](https://github.com/tedeuxx/phw/issues/550) the file writes of `phw install`'s steps (macOS and Linux)
+are recorded as they happen in a journal under `${XDG_STATE_HOME:-~/.local/state}/personal-multi-harness-workstation-configuration/journal/` (paths and SHA-256 digests only, never content;
+[ADR-0053](docs/adr/0053-install-records-every-write-in-a-journal.md)), and `phw status` opens with an
+`install run` line naming a run that stopped part-way, its journal and the command that rolls it back or finishes it
+(*written and tested*, not installed). The npx route's own steps (`npm pack`, `npm install -g`) run before
+the journal opens, so a failure there leaves no run file and `phw status` names nothing; the other
+exclusions are in [ADR-0053, Consequences](docs/adr/0053-install-records-every-write-in-a-journal.md#consequences). For any release up to v10.1.1, the npx
+route does not apply; on Windows under Git Bash it is not measured ([#606](https://github.com/tedeuxx/phw/issues/606)); use the two commands of [Your Mac](#your-mac).
+
+For v5 to v12 the command is `mhw`: run `mhw install` in place of `phw install`.
+
+npm installs `phw` like any global package and runs no script of
+phw since #584 ([#113](https://github.com/tedeuxx/phw/issues/113)). `phw install` is the one door. It lists what will
+change, waits for RETURN, asks for your administrator password once on macOS and Linux (only when the system-wide
+protections change, and it says why), installs them and then your settings, and ends with
+`Installation successful!` and numbered next steps. `--verbose` shows every file it writes; `--no-admin`
+installs your settings only, with no password. Without a terminal it only says what it would do;
+`--yes` skips the question, but the system-wide protections still need your password, typed for that
+run (`phw` never relies on a cached `sudo` credential). `phw update` runs the npm update itself, then the new package's install.
+The working method (its agents and skills) comes with every install since v12.0.0; v11 releases bring it
+only with the option `--method`. The first install lists it.
+
+- **Remove:** `phw uninstall` **before** `npm uninstall -g phw`. npm 11.13.0 runs no uninstall script
+  (measured), so after `npm uninstall -g` alone every user-level resource stays and no `phw` command is
+  left to remove it. v10.1.1 has no `phw uninstall` on Windows: there, `npm uninstall -g mhw` removes
+  the command and the files phw wrote stay (inferred; not measured on Windows). Since v11.0.0 (#606),
+  under WSL or Git Bash, `phw uninstall` removes what install wrote (under Git Bash, not tested by CI).
+- phw has no lifecycle script, so npm does not prepare the git dependency and `--ignore-scripts` changes nothing for it.
+- **From a release named mhw** (v5 to v12): run the npx line. It removes the npm package `mhw` and installs `phw`; your settings
+  stay. `mhw update` cannot cross the rename: npm refuses with `EEXIST` and changes nothing. The `mhw` command stays as an alias
+  until the next major ([ADR-0078](docs/adr/0078-mhw-is-renamed-phw-with-one-major-of-alias.md)).
+- **From v4.1.0**, whose package was named `personal-multi-harness-workstation-configuration`:
+  remove the v4.1.0 package first: `npm uninstall -g personal-multi-harness-workstation-configuration`, then run the two commands of [Your Mac](#your-mac). Since v7 ([#206](https://github.com/tedeuxx/phw/issues/206))
+  phw has no `workstation` bin, so npm installs it beside the old package without complaint (measured,
+  npm 11.13.0, from a tarball); both then stay installed, and `phw status` names the one to remove.
+- The `workstation` alias was removed in v7
+  ([#206](https://github.com/tedeuxx/phw/issues/206)): type `phw` (`./phw` in a checkout).
+- The install line uses the repository's new name. It needs v13.0.0 or later.
+
+The first installable tag is the first release that carries `package.json`; older tags fail in npm.
+`phw` takes the same subcommands as `./phw` below. **The public commands are six** (#596,
+[ADR-0057](docs/adr/0057-the-cli-only-distributes-six-public-commands.md)): `install`, `update`, `uninstall`,
+`status`, `check` and `mcp` (alone, or `mcp check`); `WORKSTATION_OVERLAY=DIR|repository|none` in the environment
+names the profile for every command but `mcp`, and
+`phw --help` lists the commands. An option that left them (`--project`, `--overlay`,
+`check --prerequisites`) is refused by name, with what to run instead; `install --method` is still accepted, does nothing and says so ([#751](https://github.com/tedeuxx/phw/issues/751)). `install-user` and `install-admin` are documented internals that `phw install`
+runs, outside the public interface (ADR-0002, 2026-11-23 amendment). `profile` and `chrome-debugging` are no
+longer commands (#596): they run inside `phw install-user`, in process (install checks the profile and refuses a stale
+one; the compiler is the script `node src/commands/profile.js`), and both words are refused. Any other
+word is refused. On Windows, run it under WSL or Git Bash: the same commands as on macOS and Linux ([#606](https://github.com/tedeuxx/phw/issues/606), [ADR-0055](docs/adr/0055-windows-through-wsl-or-git-bash.md)); `phw install-windows` is removed.
+
+**Or from a git clone**, the alternative. macOS and Linux, from the repository root (Node.js 26 or
+later and git; no Python since #502; `./phw` is a Node
+file since #495, the same command as the npm `phw`, and since #496 neither installer runs Python or `jq`). The
+same conversation as above, from the checkout
+([runbook](docs/runbooks/deny-floor-admin-layer.md)):
+
+```sh
+./phw install          # what will change, RETURN, the password once, admin layer then user layer, next steps
+./phw status           # of the project you run it in: installed release per layer, protections, the runtime, and the open owner-action count (label owner-action in phw)
+./phw status --verbose # the same, plus every target and each agent harness's version
+./phw mcp              # the MCP step of install alone: say what will change, wait for RETURN, write it; without a terminal it only informs (#750)
+./phw mcp check [--timeout=SECONDS]  # connection test, opt-in: start each MCP active-set server and say whether it answers an MCP initialize (ADR-0041); exit 1 when one fails (status --mcp-connect until v11, #595); on a Windows node (Git Bash) it prints SKIP and starts nothing
+./phw check            # run every installer's --check, then the prerequisites (docs/prerequisites.md); exit non-zero on any finding
+./phw check --verify   # after an install: measure each check that needs no person, one line each; a MANUAL line per item it cannot measure; writes nothing in HOME (#429; `phw verify` until #596, now refused with a line naming this option)
+node .github/scripts/outbound-scan.js [--base=REF | PATH... | --file=PATH]  # the outbound scan, a CI script since #600 (phw scan left the CLI): file:line, category, length; never the text; informs, never blocks
+./phw update [vX.Y.Z]  # fetch tags, check out the newest release (or the one given), install it; an npm install stays in its major unless you name a tag
+./phw uninstall        # the same conversation: removes the admin layer (password once) and the user layer
+```
+
+`update` refuses while a tracked file is modified and leaves the checkout detached at the release tag.
+Updating to a release from v4.0.0 to v10.1.1 (before #495) runs that release's own installer,
+`global/workstation.py`, so it needs that release's prerequisite `python3`; without it `update` refuses with
+a line. A release before v4.0.0 has no `global/workstation.py`: its installer was `global/install.sh`,
+which `update` runs through `sh`, with that release's own prerequisites.
+In an npm install (no `.git`) it runs the npm update, then `phw install` from the new package.
+`uninstall` removes only files carrying this repository's marker and, in `~/.claude/settings.json`, only
+its hook entries, the deny rules the installer itself added (recorded in an ownership key, so a
+rule you wrote yourself stays even when it equals one of phw's; a rule from before v4.0.0 was never
+recorded and stays too, see the [runbook](docs/runbooks/deny-floor-admin-layer.md)), and its two keys. A single backup
+stays beside the file and is overwritten by the next install or uninstall.
+
+**The profile** is what `WORKSTATION_OVERLAY` names: a folder,
+`repository` (this copy's `overlay/`) or `none`, as an empty value. Unset, it is what the installed brief records; a brief
+from an earlier release that was made with any folder, its own `overlay/` or yours, is read as `overlay/`, so name your
+folder once. A machine phw was never installed on
+gets none. `clipboard.conf` records it too, so an install that did not write the brief is still known. `install` and
+`update` stop, and change nothing, when the recorded folder is gone, or when they find an install and no record of its
+profile; `uninstall` still runs. `phw install-user` (the
+user layer, `src/commands/install-user.js`; it was `global/install.sh` until
+[#503](https://github.com/tedeuxx/phw/issues/503)) and `phw install-admin` (the admin layer,
+`src/commands/install-admin.js`; it was `global/install-managed.sh` until
+[#496](https://github.com/tedeuxx/phw/issues/496)) stay as the internals
+([#67](https://github.com/tedeuxx/phw/issues/67)). Run with no `--hooks=`,
+`phw install-user` takes the hooks mode `phw install` would pass: managed when our stamped admin layer is
+installed, user otherwise; its `--check` and `--dry-run` print that mode and its source on a `HOOKS` line
+([#714](https://github.com/tedeuxx/phw/issues/714)). Each takes its script's flags and exit codes, and runs on
+the node that runs phw. The admin layer's prompt hook names that node by absolute path; on Homebrew or nvm it
+is owner-writable, which the owner accepted (#536); its lock is open, with three options, in
+[ADR-0050](docs/adr/0050-one-node-runtime.md): `phw install-admin` names its ownership, and
+`phw status` flags an owner-writable one.
+The `sudo` route to turn a hook off is in the [breaking-glass runbook](docs/runbooks/breaking-glass.md).
+
+**What `check` reports.** `./phw check` runs `phw install-user --check` (with the hooks mode it
+detects), `phw install-admin --check` whenever any admin layer of this repository is on disk (stamped,
+or installed by an earlier release without the #66 stamp), and the prerequisites section. When the
+admin layer differs, `check`, `install` and `status` name each `STALE` and `DRIFT` target, each removed
+control still installed (restart guard, picker guard, session intake, timed breaking-glass) and the
+next step, `./phw install`; `status` says "matches this checkout" ("this package" in an npm install)
+only when the user layer and any admin layer both match
+([#52](https://github.com/tedeuxx/phw/issues/52)). The installers' check exits non-zero when a target is missing, differs from this checkout,
+is not managed by this repository, carries another release's provenance stamp, or is left over from a
+removed control (`STALE`). The prerequisites section exits non-zero when a required item is missing.
+It changes nothing.
+
+**What `status` and `check` do not see** (Issue #65, measured in a throwaway home):
+
+- **A rule from before v4.0.0 stays** in `~/.claude/settings.json`: it was never recorded, so install
+  cannot tell it from yours. Later rules that leave the list are removed by install. See the
+  [runbook](docs/runbooks/deny-floor-admin-layer.md#rules-an-old-release-left).
+- **An exported `WORKSTATION_OVERLAY` wins over the installed profile.** An empty value means no profile, as `none` does. It is the one way to name a profile, so if it is exported in your shell, a plain `phw install-user` or `./phw
+  install` uses that profile instead of the one the brief records;
+  `check` and `status` say both names when they differ. The plan of `phw install` names the profile it will apply, or says none; `phw install-user` does not. With
+  `WORKSTATION_OVERLAY=none` exported, `install.sh` dropped the overlay's deny rules and still exited 0
+  (measured before #503; `phw install-user` reads the variable the same way):
+  `jq '.permissions.deny | length' ~/.claude/settings.json` in the throwaway HOME read 215 for a
+  default install and 194 with the variable exported (the floor's 206 or 185, plus the allow list's
+  own denies). Unset it, or set it on the one command that needs it.
+
+**Windows means WSL or Git Bash** (owner decision 2026-11-23 on
+[#606](https://github.com/tedeuxx/phw/issues/606), [ADR-0055](docs/adr/0055-windows-through-wsl-or-git-bash.md)).
+phw runs the same commands there as on macOS and Linux, with no Windows-native installer and no PowerShell:
+
+- **WSL** is Linux, so everything in this README for Linux applies, the fixed-pattern hooks and the admin
+  layer included. The Ubuntu CI runners stand in for it; no WSL distribution is started in CI (not measured).
+- **Git Bash** runs the Windows node. `phw install` writes the user layer: the briefs, the deny floor, the session-start model and effort, the allow list and the
+  working method. It registers **no fixed-pattern hook** there and says so in one `NOTE` line: the hooks'
+  command lines need POSIX paths the Windows node cannot name, so a pasted credential is not caught on
+  submit under Git Bash; use WSL for that. There is no admin layer on Windows outside WSL.
+  `check --verify` prints one `prompt hooks` line saying the prompt-hook items do not apply there. CI has
+  no Windows runner, so a change that breaks Git Bash is found only by whoever runs phw there.
+
+```bash
+phw install --yes
+phw check
+phw status
+```
+
+`phw install-windows` was removed: it exits 2 with a line naming WSL and Git Bash
+([#606](https://github.com/tedeuxx/phw/issues/606)).
+
+**There is no
+paste wrapper and nothing cleans a paste when you paste it.** The owner reversed *"it has to be cleaned on
+its own"* (*"tem que ser limpo sozinho"*) with *"only the hook on submit"* (*«Só hook no envio»*). A pasted
+credential, e-mail address, card, CPF, CNPJ or phone number is caught only when you **submit** the prompt,
+by the fixed-pattern check's prompt hook on Claude Code: it blocks the prompt and shows a redacted copy,
+which you resend. `phw paste-wrapper` is an unknown subcommand, and
+the pty library it ran on is no longer shipped. `phw install` no longer writes the snippet or a shell
+start-up block: on a HOME an earlier install left them in, it removes the snippet and takes the block out of
+`~/.zshrc` (`$ZDOTDIR/.zshrc` when set inside your home directory), `~/.bashrc`, `~/.bash_profile` and
+`~/.bash_login`, keeping each changed file as `<file>.pmhwc-backup` (0600), or `<file>.pmhwc-backup.N` when a
+backup is already there, so an existing backup is never overwritten; `--check` names a block still there as
+`STALE`. `~/.profile` was never written and is never read. `--shell-rc=FILE` names one more file to clean.
+
+Client and employer terms, colleague names and health data are judged by the agent through the global brief
+([ADR-0072](docs/adr/0072-listed-terms-matched-locally-the-model-judge-retired.md); since
+[#733](https://github.com/tedeuxx/phw/issues/733) no model hook judges them, and install removes the old one).
+You may also list terms yourself, by hand, in the `env` of `~/.claude/settings.json`. On Claude Code on macOS and
+Linux, a prompt hook also blocks a prompt that carries a term you listed:
+
+```json
+{ "env": { "PHW_BLOCK_TERMS": "employer-client=Examplecorp Holdings;colleague=Jane Placeholder" } }
+```
+
+The fixed-pattern check's prompt hook matches whole words, ignores case and accents, and never prints the term. Unset or empty blocks nothing, and install never writes it.
+List the distinctive form: a common word blocks every prompt that uses it. The settings `env` reaches
+tool subprocesses, so never ask an agent to fill or print it. `phw add-term`, the hashed term lists and
+their salt are gone. Install moves a list or salt an earlier install left aside, as `<file>.pmhwc-backup`
+(0600), and says so; delete the backup when you no longer need it.
+
+Every installation on the owner's machine is his act, in a fresh session.
+
 ## Codex and Kiro: what the next install removes
 
 Since v12.0.0. *Written and tested* against homes written by the real v11.4.0, in throwaway directories; not run on the
@@ -693,240 +889,6 @@ files, naming what is left for you. For your files the line gives the command th
 it. phw never removes a system-wide file it left for you: the line says to delete it, or to take your content out and
 install again. With `--no-admin` the system-wide files stay and are named. A run that
 stops part-way is offered for rollback by the next `phw install`, like any other.
-
-## Install in detail
-
-New machine: start with [Install phw with your own profile](docs/new-workstation.md), which adds your own profile.
-
-**With npm, from GitHub** ([ADR-0034](docs/adr/0034-npm-distribution-from-github-by-tag.md),
-[runbook](docs/runbooks/npm-install.md)). Nothing is published to the npm registry. You need Node.js ~~18~~ 26
-or later (`engines` in `package.json`) and git, and nothing else: ~~on macOS and Linux also Python 3.9+ (still
-listed as a prerequisite until S32; since [#496](https://github.com/tedeuxx/mhw/issues/496) no installer runs it,
-and none runs `jq`)~~ since [#502](https://github.com/tedeuxx/phw/issues/502) (S32 of #470) this source runs one
-runtime, Node, and needs no Python, PowerShell or `jq` ([ADR-0050](docs/adr/0050-one-node-runtime.md), accepted).
-An earlier release tag needs what its own `package.json` and README state: up to v10.1.1, Node.js 18 or
-later, and on macOS and Linux Python 3.9+ and `jq`. The package and its command are `phw`
-(personal harness workstation). Since v11.0.0 one command installs it
-([#584](https://github.com/tedeuxx/phw/issues/584), macOS and Linux):
-
-```sh
-npx -y github:tedeuxx/phw#vX.Y.Z install   # X.Y.Z: v13.2.0 or later
-```
-
-Pin the release: the bare `npx -y github:tedeuxx/phw install` takes `main`, the
-newest release, and changes with it, a new major included.
-It asks once, puts `phw` on PATH with `npm install -g` of the copy npx downloaded, then runs that
-installed `phw install --yes`: one RETURN, the password once and only when the system-wide protections
-change (never with `--no-admin`), and the workstation is set up from the installed copy, never from npx's
-cache. **It is not atomic:** a failure part way can leave a partial install. The next `phw install`, in a
-terminal, offers to roll it back from its backups after one `y`, and checks each restored file's content by its digest; with
-`--yes` or no terminal it never rolls back and finishes the run instead
-([#551](https://github.com/tedeuxx/phw/issues/551), *written and tested*, not installed). Since
-[#550](https://github.com/tedeuxx/phw/issues/550) the file writes of `phw install`'s steps (macOS and Linux)
-are recorded as they happen in a journal under `${XDG_STATE_HOME:-~/.local/state}/personal-multi-harness-workstation-configuration/journal/` (paths and SHA-256 digests only, never content;
-[ADR-0053](docs/adr/0053-install-records-every-write-in-a-journal.md)), and `phw status` opens with an
-`install run` line naming a run that stopped part-way, its journal and the command that rolls it back or finishes it
-(*written and tested*, not installed). The npx route's own steps (`npm pack`, `npm install -g`) run before
-the journal opens, so a failure there leaves no run file and `phw status` names nothing; the other
-exclusions are in [ADR-0053, Consequences](docs/adr/0053-install-records-every-write-in-a-journal.md#consequences). ~~On Windows, and~~ For any release up to v10.1.1, the npx
-route does not apply; on Windows under Git Bash it is not measured ([#606](https://github.com/tedeuxx/phw/issues/606)); use the two steps:
-
-```sh
-npm install -g github:tedeuxx/phw#vX.Y.Z   # puts the phw command on PATH; installs nothing else
-phw install                                # sets up this workstation
-```
-
-For v5 to v12 the command is `mhw`: run `mhw install` as the second line.
-
-npm installs `phw` like any global package and ~~says one thing: run `mhw install`~~ runs no script of
-phw since #584 ([#113](https://github.com/tedeuxx/phw/issues/113)). `phw install` is the one door. It lists what will
-change, waits for RETURN, asks for your administrator password once on macOS and Linux (only when the system-wide
-protections change, and it says why), installs them and then your settings, and ends with
-`Installation successful!` and numbered next steps. `--verbose` shows every file it writes; `--no-admin`
-installs your settings only, with no password. Without a terminal it only says what it would do;
-`--yes` skips the question, but the system-wide protections still need your password, typed for that
-run (`phw` never relies on a cached `sudo` credential). `phw update` runs the npm update itself, then the new package's install.
-The working method (its agents and skills) comes with every install since v12.0.0; v11 releases bring it
-only with the option `--method`. The first install lists it.
-
-- **Remove:** `phw uninstall` **before** `npm uninstall -g phw`. npm 11.13.0 runs no uninstall script
-  (measured), so after `npm uninstall -g` alone every user-level resource stays and no `phw` command is
-  left to remove it. ~~That is macOS and Linux: on Windows there is no `mhw uninstall` (v10.1.1 and
-  this source alike).~~ v10.1.1 has no `phw uninstall` on Windows: there, `npm uninstall -g mhw` removes
-  the command and the files phw wrote stay (inferred; not measured on Windows). Since v11.0.0 (#606),
-  under WSL or Git Bash, `phw uninstall` removes what install wrote (under Git Bash, not tested by CI).
-- ~~**`--ignore-scripts`** (or `ignore-scripts=true` in an npmrc): from GitHub the install **fails** and
-  leaves a dangling `mhw` link, because npm's git preparation links a temporary clone that only the
-  postinstall puts right (measured, npm 11.13.0). Install again without it. From a packed tarball the
-  install succeeds, and `mhw install` sets up the workstation as usual.~~ *Since #584* phw has no
-  lifecycle script, so npm does not prepare the git dependency and `--ignore-scripts` changes nothing for it.
-- **From a release named mhw** (v5 to v12): run the npx line above. It removes the npm package `mhw` and installs `phw`; your settings
-  stay. `mhw update` cannot cross the rename: npm refuses with `EEXIST` and changes nothing. The `mhw` command stays as an alias
-  until the next major ([ADR-0078](docs/adr/0078-mhw-is-renamed-phw-with-one-major-of-alias.md)).
-- **From v4.1.0**, whose package was named `personal-multi-harness-workstation-configuration`:
-  remove the v4.1.0 package first: `npm uninstall -g personal-multi-harness-workstation-configuration`, then run the npm line and `phw install`. ~~Otherwise npm refuses with `EEXIST`, because the old package owns the
-  `workstation` alias name (measured). Do not use `--force`.~~ *Since v7 ([#206](https://github.com/tedeuxx/phw/issues/206)):*
-  phw has no `workstation` bin, so npm installs it beside the old package without complaint (measured,
-  npm 11.13.0, from a tarball); both then stay installed, and `phw status` names the one to remove.
-- ~~`workstation` is a deprecated alias of `mhw` until the next major; it prints one notice.~~ *Removed in v7
-  ([#206](https://github.com/tedeuxx/phw/issues/206)):* type `phw` (`./phw` in a checkout).
-- The install line uses the repository's new name. It needs v13.0.0 or later.
-
-The first installable tag is the first release that carries `package.json`; older tags fail in npm.
-`phw` takes the same subcommands as `./phw` below. **The public commands are six** (#596,
-[ADR-0057](docs/adr/0057-the-cli-only-distributes-six-public-commands.md)): `install`, `update`, `uninstall`,
-`status`, `check` and `mcp` (alone, or `mcp check`); `WORKSTATION_OVERLAY=DIR|repository|none` in the environment
-names the profile for every command but `mcp`, and
-`phw --help` lists the commands. An option that left them (`--project`, `--overlay`,
-`check --prerequisites`) is refused by name, with what to run instead; `install --method` is still accepted, does nothing and says so ([#751](https://github.com/tedeuxx/phw/issues/751)). `install-user` and `install-admin` are documented internals that `phw install`
-runs, outside the public interface (ADR-0002, 2026-11-23 amendment). ~~`profile` and `chrome-debugging`~~
-were internals too until the owner's ruling «Remover agora» on #596: they run inside `phw install-user`, in
-process (install checks the profile and refuses a stale one; the compiler is the script
-`node src/commands/profile.js`); both words are refused. Any other
-word is refused. ~~On Windows `install`, `check` and `status` run `mhw install-windows`, in Node (~~`install.ps1`~~ until [#497](https://github.com/tedeuxx/mhw/issues/497)).~~ On Windows, run it under WSL or Git Bash: the same commands as on macOS and Linux ([#606](https://github.com/tedeuxx/phw/issues/606), [ADR-0055](docs/adr/0055-windows-through-wsl-or-git-bash.md)); `phw install-windows` is removed.
-
-**Or from a git clone**, the alternative. macOS and Linux, from the repository root (Node.js 26 or
-later and git; ~~Python 3.9+ listed as a prerequisite until S32;~~ no Python since #502; `./phw` is a Node
-file since #495, the same command as the npm `phw`, and since #496 neither installer runs Python or `jq`). The
-same conversation as above, from the checkout
-([runbook](docs/runbooks/deny-floor-admin-layer.md)):
-
-```sh
-./phw install          # what will change, RETURN, the password once, admin layer then user layer, next steps
-./phw status           # of the project you run it in: installed release per layer, protections, the runtime, and the open owner-action count (label owner-action in phw)
-./phw status --verbose # the same, plus every target and each agent harness's version
-./phw mcp              # the MCP step of install alone: say what will change, wait for RETURN, write it; without a terminal it only informs (#750)
-./phw mcp check [--timeout=SECONDS]  # connection test, opt-in: start each MCP active-set server and say whether it answers an MCP initialize (ADR-0041); exit 1 when one fails (status --mcp-connect until v11, #595); on a Windows node (Git Bash) it prints SKIP and starts nothing
-./phw check            # run every installer's --check, then the prerequisites (docs/prerequisites.md); exit non-zero on any finding
-./phw check --verify   # after an install: measure each check that needs no person, one line each; a MANUAL line per item it cannot measure; writes nothing in HOME (#429; `phw verify` until #596, now refused with a line naming this option)
-node .github/scripts/outbound-scan.js [--base=REF | PATH... | --file=PATH]  # the outbound scan, a CI script since #600 (phw scan left the CLI): file:line, category, length; never the text; informs, never blocks
-./phw update [vX.Y.Z]  # fetch tags, check out the newest release (or the one given), install it; an npm install stays in its major unless you name a tag
-./phw uninstall        # the same conversation: removes the admin layer (password once) and the user layer
-```
-
-`update` refuses while a tracked file is modified and leaves the checkout detached at the release tag.
-Updating to a release from v4.0.0 to v10.1.1 (before #495) runs that release's own installer,
-`global/workstation.py`, so it needs that release's prerequisite `python3`; without it `update` refuses with
-a line. A release before v4.0.0 has no `global/workstation.py`: its installer was `global/install.sh`,
-which `update` runs through `sh`, with that release's own prerequisites.
-In an npm install (no `.git`) it runs the npm update, then `phw install` from the new package.
-`uninstall` removes only files carrying this repository's marker and, in `~/.claude/settings.json`, only
-its hook entries, the deny rules the installer itself added (recorded in an ownership key, so a
-rule you wrote yourself stays even when it equals one of phw's; a rule from before v4.0.0 was never
-recorded and stays too, see the [runbook](docs/runbooks/deny-floor-admin-layer.md)), and its two keys. A single backup
-stays beside the file and is overwritten by the next install or uninstall.
-
-~~`WORKSTATION_OVERLAY=DIR|none` in the environment selects a profile other than the repository's `overlay/`:
-`WORKSTATION_OVERLAY=none phw install`.~~ *(2026-12-27:)* **The profile** is what `WORKSTATION_OVERLAY` names: a folder,
-`repository` (this copy's `overlay/`) or `none`, as an empty value. Unset, it is what the installed brief records; a brief
-from an earlier release that was made with any folder, its own `overlay/` or yours, is read as `overlay/`, so name your
-folder once. A machine phw was never installed on
-gets none. `clipboard.conf` records it too, so an install that did not write the brief is still known. `install` and
-`update` stop, and change nothing, when the recorded folder is gone, or when they find an install and no record of its
-profile; `uninstall` still runs. `phw install-user` (the
-user layer, `src/commands/install-user.js`; it was `global/install.sh` until
-[#503](https://github.com/tedeuxx/phw/issues/503)) and `phw install-admin` (the admin layer,
-`src/commands/install-admin.js`; it was `global/install-managed.sh` until
-[#496](https://github.com/tedeuxx/phw/issues/496)) stay as the internals
-([#67](https://github.com/tedeuxx/phw/issues/67)). ~~With `mhw profile` (the profile compiler `install-user`
-runs before writing) and `mhw chrome-debugging` (the Chrome toggle it runs) since #596.~~ *(Struck the same
-day, #596: both run in process inside `install-user` and have no command.)* Run with no `--hooks=`,
-`phw install-user` takes the hooks mode `phw install` would pass: managed when our stamped admin layer is
-installed, user otherwise; its `--check` and `--dry-run` print that mode and its source on a `HOOKS` line
-([#714](https://github.com/tedeuxx/phw/issues/714)). Each takes its script's flags and exit codes, and runs on
-the node that runs phw. The admin layer's prompt hook names that node by absolute path; on Homebrew or nvm it
-is owner-writable, which the owner accepted (#536); its lock is open, with three options, in
-[ADR-0050](docs/adr/0050-one-node-runtime.md): `phw install-admin` names its ownership, and
-`phw status` flags an owner-writable one.
-The `sudo` route to turn a hook off is in the [breaking-glass runbook](docs/runbooks/breaking-glass.md).
-
-**What `check` reports.** `./phw check` runs `phw install-user --check` (with the hooks mode it
-detects), `phw install-admin --check` whenever any admin layer of this repository is on disk (stamped,
-or installed by an earlier release without the #66 stamp), and the prerequisites section. When the
-admin layer differs, `check`, `install` and `status` name each `STALE` and `DRIFT` target, each removed
-control still installed (restart guard, picker guard, session intake, timed breaking-glass) and the
-next step, `./phw install`; `status` says "matches this checkout" ("this package" in an npm install)
-only when the user layer and any admin layer both match
-([#52](https://github.com/tedeuxx/phw/issues/52)). The installers' check exits non-zero when a target is missing, differs from this checkout,
-is not managed by this repository, carries another release's provenance stamp, or is left over from a
-removed control (`STALE`). The prerequisites section exits non-zero when a required item is missing.
-It changes nothing.
-
-**What `status` and `check` do not see** (Issue #65, measured in a throwaway home):
-
-- **A rule from before v4.0.0 stays** in `~/.claude/settings.json`: it was never recorded, so install
-  cannot tell it from yours. Later rules that leave the list are removed by install. See the
-  [runbook](docs/runbooks/deny-floor-admin-layer.md#rules-an-old-release-left).
-- **An exported `WORKSTATION_OVERLAY` wins over the installed profile.** An empty value means no profile, as `none` does. It is the one way to name a profile, so if it is exported in your shell, a plain `phw install-user` or `./phw
-  install` uses that profile ~~instead of the repository's `overlay/`~~ *(2026-12-27:)* instead of the one the brief records;
-  `check` and `status` say both names when they differ. The plan of `phw install` names the profile it will apply, or says none; `phw install-user` does not. With
-  `WORKSTATION_OVERLAY=none` exported, `install.sh` dropped the overlay's deny rules and still exited 0
-  (measured before #503; `phw install-user` reads the variable the same way):
-  `jq '.permissions.deny | length' ~/.claude/settings.json` in the throwaway HOME read 215 for a
-  default install and 194 with the variable exported (the floor's 206 or 185, plus the allow list's
-  own denies). Unset it, or set it on the one command that needs it.
-
-**Windows means WSL or Git Bash** (owner decision 2026-11-23 on
-[#606](https://github.com/tedeuxx/phw/issues/606), [ADR-0055](docs/adr/0055-windows-through-wsl-or-git-bash.md)).
-phw runs the same commands there as on macOS and Linux, with no Windows-native installer and no PowerShell:
-
-- **WSL** is Linux, so everything in this README for Linux applies, the fixed-pattern hooks and the admin
-  layer included. The Ubuntu CI runners stand in for it; no WSL distribution is started in CI (not measured).
-- **Git Bash** runs the Windows node. `phw install` writes the user layer: the briefs, the deny floor, the session-start model and effort, the allow list and the
-  working method. It registers **no fixed-pattern hook** there and says so in one `NOTE` line: the hooks'
-  command lines need POSIX paths the Windows node cannot name, so a pasted credential is not caught on
-  submit under Git Bash; use WSL for that. There is no admin layer on Windows outside WSL.
-  `check --verify` prints one `prompt hooks` line saying the prompt-hook items do not apply there. CI has
-  no Windows runner, so a change that breaks Git Bash is found only by whoever runs phw there.
-
-```bash
-phw install --yes
-phw check
-phw status
-```
-
-~~Windows (tested in CI on a Windows runner; since [#497] the same Node CLI, `mhw install-windows`, which
-replaced `install.ps1`) rendered the brief, the deny floor, the model pins and the method, with no uninstall
-and owner-only backups by access list.~~ *Struck 2026-12-06 ([#606](https://github.com/tedeuxx/phw/issues/606)):
-`phw install-windows` is removed; `phw install-windows` now exits 2 with a line naming WSL and Git Bash.*
-
-~~Paste wrapper, the primary paste cleaner: the installer writes a snippet of shell functions and, since
-[#145](https://github.com/tedeuxx/mhw/issues/145), one marked block that sources it in the start-up file
-of your shell.~~ *Struck 2026-11-24 ([#590](https://github.com/tedeuxx/phw/issues/590)).* **There is no
-paste wrapper and nothing cleans a paste when you paste it.** The owner reversed *"it has to be cleaned on
-its own"* (*"tem que ser limpo sozinho"*) with *"only the hook on submit"* (*«Só hook no envio»*). A pasted
-credential, e-mail address, card, CPF, CNPJ or phone number is caught only when you **submit** the prompt,
-by the fixed-pattern check's prompt hook on Claude Code: it blocks the prompt and shows a redacted copy,
-which you resend. `phw paste-wrapper` is an unknown subcommand, and
-the pty library it ran on is no longer shipped. `phw install` no longer writes the snippet or a shell
-start-up block: on a HOME an earlier install left them in, it removes the snippet and takes the block out of
-`~/.zshrc` (`$ZDOTDIR/.zshrc` when set inside your home directory), `~/.bashrc`, `~/.bash_profile` and
-`~/.bash_login`, keeping each changed file as `<file>.pmhwc-backup` (0600), or `<file>.pmhwc-backup.N` when a
-backup is already there, so an existing backup is never overwritten; `--check` names a block still there as
-`STALE`. `~/.profile` was never written and is never read. `--shell-rc=FILE` names one more file to clean.
-
-~~Client and employer terms, colleague names and health data are not registered anywhere: since
-[#589](https://github.com/tedeuxx/mhw/issues/589) ([ADR-0047](docs/adr/0047-third-party-terms-judged-by-the-model.md))
-the model judges them, through the global brief and, on Claude Code on macOS and Linux, a `prompt`-type hook
-install renders (~~ ~~Windows gets none~~ ~~since [#606](https://github.com/tedeuxx/mhw/issues/606) also on Windows under Git Bash, written, not measured; WSL is Linux). It is best effort: a term can pass, a common word can be flagged, and
-the hook lets a prompt through when its evaluator fails.~~ Since [#733](https://github.com/tedeuxx/phw/issues/733)
-([ADR-0072](docs/adr/0072-listed-terms-matched-locally-the-model-judge-retired.md), ~~proposed~~ accepted) the model hook
-is retired and install removes it. Client and employer terms, colleague names and health data are judged by
-the agent through the global brief; on Claude Code on macOS and Linux you may also list terms yourself, by
-hand, in the `env` of `~/.claude/settings.json`:
-
-```json
-{ "env": { "PHW_BLOCK_TERMS": "employer-client=Examplecorp Holdings;colleague=Jane Placeholder" } }
-```
-
-The fixed-pattern check's prompt hook then blocks a prompt carrying a listed term (whole words, case and
-accents ignored) and never prints the term. Unset or empty blocks nothing, and install never writes it.
-List the distinctive form: a common word blocks every prompt that uses it. The settings `env` reaches
-tool subprocesses, so never ask an agent to fill or print it. `phw add-term`, the hashed term lists and
-their salt are gone. Install moves a list or salt an earlier install left aside, as `<file>.pmhwc-backup`
-(0600), and says so; delete the backup when you no longer need it.
-
-Every installation on the owner's machine is his act, in a fresh session.
 
 ## Decisions and versioning
 

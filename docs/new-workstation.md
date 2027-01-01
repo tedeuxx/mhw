@@ -11,6 +11,8 @@ with an example.
 > third-party rules of yours. **v13.0.0 and v13.1.0 apply the profile of this repository's owner instead**, so with those never
 > install before step 3. Step 3 names yours. phw records it in the installed brief, so later installs and updates keep it.
 
+The install steps and the checks for each place are in [Try it](../README.md#try-it). This page is about the profile.
+
 ## Before you start
 
 - macOS or Linux. On Windows, use WSL, or Git Bash with [fewer controls](../README.md#current-state).

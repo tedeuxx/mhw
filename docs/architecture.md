@@ -141,32 +141,28 @@ third step and not the first: it carries less than an install does.
 - **On a workstation, the install.** Its rules are native. If the account's plugin also loads there, turn it off on that machine:
   `claude plugin disable phw@synced`.
 - **In the cloud, the plugin.** The environment's setup script then does not install phw. A regular cloud session loses the native
-  permission rules, and the plugin's hooks refuse in their place; that setup is not measured there yet.
+  permission rules, and the plugin's hooks refuse in their place. Such a session
+  [loaded the plugin with protections full](https://github.com/tedeuxx/phw/issues/821#issuecomment-8118248516); a refusal there is not seen.
 
 **What the plugin does not cover:** the starting permission mode and the block on the bypass mode, a program whose name is built at run
 time, a script file, a path with a wildcard, and a credential file that a recursive search meets. Nobody but the account's
 owner is protected by it. It was measured in two project threads, on 2026-12-26: the rules
-arrived, and `.env`, `rm -rf` and a forced push were refused. The question before a connector act, a regular cloud session without
-the install, and Cowork are not measured.
+arrived, and `.env`, `rm -rf` and a forced push were refused. The question before a connector act, a refusal in a regular cloud
+session without the install, and Cowork are not measured.
 
-**To put it in your account**, from v13.0.0:
-
-1. If you uploaded a copy of phw before, remove it: claude.ai > Customize > Plugins > phw > Remove.
-2. Put your profile where a thread reads it, because the published plugin holds nobody's: in your account's preferences, or
-   in the project's instructions.
-3. In Customize > Plugins, choose Add > Add marketplace and type `tedeuxx/phw`. That only lists phw:
-   open it, click Add, and turn on *Sync automatically*.
-4. Open a new thread. The plugin belongs to the account, so no project needs a setting of its own.
-
-Installed this way on 2026-12-27, v13.0.0 loaded in a new thread and refused a read of `.env`.
+**To put it in your account**, from v13.0.0, follow the numbered steps for
+[a claude.ai project thread](../README.md#a-claudeai-project-thread) in the README. Installed this way on 2026-12-27, v13.0.0 loaded in a
+new thread and refused a read of `.env`.
 
 The marketplace is this repository: `.claude-plugin/marketplace.json` at its root names `plugins/phw/`. The plugin has no version
 number, so its commit serves as the version
 ([vendor](https://code.claude.com/docs/en/plugins/loading)). The vendor's page does not say which branch a personal account
 reads; the default branch, `main`, is assumed. Installing from GitHub was tested with Claude Code's command line on 2026-12-26, from
-`rc/next`. ~~Installing through an account, a new version reaching it, and the plugin in a second project are not tested.~~ *(Amended 2026-12-27.)* The
-plugin loaded in a second project on 2026-12-27, where `/phw:need-me` ran; its refusals were not tried there. A new version reaching the
-account by itself is not tested.
+`rc/next`. The plugin loaded in a second project on 2026-12-27, where `/phw:need-me` ran; its refusals were not tried there. A new
+version reached the account by itself and project threads loaded it, seen with
+[v13.1.0](https://github.com/tedeuxx/phw/issues/821#issuecomment-8118009333) and
+[v13.3.0](https://github.com/tedeuxx/phw/issues/821#issuecomment-8196085213). That is not seen in a regular cloud session or in
+Cowork, nor for a release that reverts another.
 
 **To try a change, or to carry your profile inside the plugin,** build a copy with `--mine`, zip the `phw` folder that it names,
 and upload the zip under Customize > Plugins > Add > Upload plugin. Use it in place of the marketplace's copy, not beside it.
