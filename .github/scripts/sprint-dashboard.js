@@ -284,7 +284,7 @@ export function page(o, direct, now) {
       ...s.rules.map((/** @type {any} */ r) => '| ' + (RULES[/** @type {keyof typeof RULES} */ (r.id)] ?? r.id) + ' | ' + r.followed + ' of ' + r.readable + ' | '
         + (link(r.departed_numbers) || '–') + ' |'),
       '',
-      '**Usage:** ' + used.count + ' of ' + some(used.of, 'pull request') + ' have figures; the others recorded that it could not be measured, or nothing. '
+      '**Usage:** ' + used.count + ' of ' + some(used.of, 'pull request') + ' have figures recorded in this sprint. Figures posted in an earlier sprint count there. '
         + (typeof tokens.value === 'number' ? 'On average, ' + millions(tokens.value) + ' tokens read for each of the ' + tokens.pulls + ' that can be averaged' : 'Tokens ' + NOT_RECORDED)
         + '. The share of the weekly allowance is ' + NOT_RECORDED + ' on GitHub.',
       '',
