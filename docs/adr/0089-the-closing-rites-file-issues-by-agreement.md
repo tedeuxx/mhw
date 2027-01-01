@@ -1,6 +1,7 @@
 # ADR-0089: The sprint review and the retrospective file Issues by agreement, and write no files
 
-- **Status:** proposed
+- **Status:** ~~proposed~~ accepted (2027-01-01; the owner's answer in the project's chat, «sim», after the first real closing,
+  recorded on [#881](https://github.com/tedeuxx/phw/issues/881#issuecomment-8280918981))
 - **Deciders:** the owner, through his words of 2026-12-29 on [#881](https://github.com/tedeuxx/phw/issues/881) and his
   choice, on a decision card, that the change enters phw-sprint-05; written by the developer lane for #881
 - **Date:** 2026-12-29
@@ -58,7 +59,8 @@ Claude session, chose them on the recommendation of `harness-engineer`, recorded
 - Bad: a session that dies before filing loses the answers, and the rite runs again.
 - Bad: the length a milestone description accepts is not known; reasons may have to be shortened.
 - Bad: nothing enforces the agreement, the record or the reading of declined findings. They are instructions.
-- Bad: this record was written before any closing ran this way; the last criterion of #881 is that proof.
+- ~~Bad: this record was written before any closing ran this way; the last criterion of #881 is that proof.~~ The first real
+  closing ran this way on 2026-12-31, for phw-sprint-05. Its result is on #881, in the comment that the Status cites.
 
 ## Links
 
