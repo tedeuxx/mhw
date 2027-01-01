@@ -50,7 +50,8 @@ open work*.
 
 The `Not filed` lines, and reading them in the next rites, were not decided by the owner: the project's coordinator, a
 Claude session, chose them on the recommendation of `harness-engineer`, recorded on
-[#881](https://github.com/tedeuxx/phw/issues/881#issuecomment-8202515728). Ratifying this record decides them too.
+[#881](https://github.com/tedeuxx/phw/issues/881#issuecomment-8202515728). ~~Ratifying this record decides them too.~~
+The acceptance of 2027-01-01 covers them.
 
 ## Consequences
 
@@ -60,7 +61,9 @@ Claude session, chose them on the recommendation of `harness-engineer`, recorded
 - Bad: the length a milestone description accepts is not known; reasons may have to be shortened.
 - Bad: nothing enforces the agreement, the record or the reading of declined findings. They are instructions.
 - ~~Bad: this record was written before any closing ran this way; the last criterion of #881 is that proof.~~ The first real
-  closing ran this way on 2026-12-31, for phw-sprint-05. Its result is on #881, in the comment that the Status cites.
+  closing ran this way on 2026-12-31, for phw-sprint-05. It exercised the retrospective only: `sprint-review` ended as
+  `FAILED` with nothing to file, because this repository has no pages to sweep
+  ([#912](https://github.com/tedeuxx/phw/issues/912)). The agreement between `product-lead` and `tech-lead` has not run yet.
 
 ## Links
 
