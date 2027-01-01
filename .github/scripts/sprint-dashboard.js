@@ -288,7 +288,7 @@ export function page(o, direct, now) {
       ...s.rules.map((/** @type {any} */ r) => '| ' + (RULES[/** @type {keyof typeof RULES} */ (r.id)] ?? r.id) + ' | ' + r.followed + ' of ' + r.readable + ' | '
         + (link(r.departed_numbers) || '–') + ' |'),
       '',
-      '**Usage:** ' + used.count + ' of ' + some(used.of, 'Issue') + ' with a pull request merged have figures. '
+      '**Usage:** ' + used.count + ' of ' + some(used.of, 'Issue') + ' with a pull request merged in this sprint have figures. '
         + (typeof tokens.value === 'number' ? 'On average, ' + millions(tokens.value) + ' tokens read for each of the ' + tokens.issues + ' that can be averaged, with all that the Issue used, also before this sprint' : 'Tokens ' + (averaged(tokens) === NOT_AVERAGED ? 'recorded, but they cannot be averaged' : NOT_RECORDED))
         + '. The share of the weekly allowance is ' + NOT_RECORDED + ' on GitHub.',
       '',
@@ -320,7 +320,7 @@ export function page(o, direct, now) {
         ...metrics.map((m) => [m.name, ...m.values.map(m.show)])]),
       '',
       '**The usage count changed on 1 January 2027.** It was for each pull request, so a second one on the same Issue looked like a saving. It is now for each Issue, '
-        + 'and every earlier sprint was counted again the same way. An Issue worked in two sprints counts once, in the sprint of its last merge. '
+        + 'and every earlier sprint was counted again the same way. An Issue worked in two sprints counts once, in the sprint of its last merge, so the figure of a closed sprint changes when one of its Issues gets a new merge. '
         + '"' + NOT_AVERAGED + '": usage was recorded, and cannot be given to one Issue, because the same session worked on several.',
       '',
       'A rule is judged in every sprint, also in one older than the rule. A better figure after a change does not show that the change caused it. '

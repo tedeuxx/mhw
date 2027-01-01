@@ -151,15 +151,16 @@ describe('the page', () => {
     assert.match(read(late, { now: new Date('2026-11-08T00:00:00Z') }).out, /\*\*Overdue\*\*/);
   });
   test('usage is counted for each Issue, and the page says that the count changed', () => {
-    assert.match(read(four).out, /\*\*Usage:\*\* 0 of \d Issues? with a pull request merged have figures\./);
+    assert.match(read(four).out, /\*\*Usage:\*\* 0 of \d Issues? with a pull request merged in this sprint have figures\./);
     assert.match(read(four).out, /usage count changed on 1 January 2027/);
+    assert.match(read(four).out, /the figure of a closed sprint changes when one of its Issues gets a new merge/);
   });
   const used = (/** @type {string} */ run, /** @type {number} */ input) => record('done', { run_id: run, usage: { usage_provenance: 'native', tokens_input: input, tokens_output: 9_900_000 } });
   const three = { issues: [1, 2, 3].map((n) => issue(n)), timelines: Object.fromEntries([1, 2, 3].map((n) => [n, [{ event: 'milestoned', created_at: '2026-11-01T10:00:00Z', milestone: { title: 'sprint-02' } }]])),
     pulls: [pull(10, 1), pull(11, 1), pull(12, 2), pull(13, 3)] };
   test('shows the average of input tokens over Issues, not sessions, pull requests or output', () => {
     const { out } = read({ ...three, threads: { 1: [used('a', 2_000_000), used('b', 4_000_000)], 2: [used('c', 3_000_000)] } });
-    assert.match(out, /\*\*Usage:\*\* 2 of 3 Issues with a pull request merged have figures\. On average, 4\.5M tokens read for each of the 2 that can be averaged, with all/);
+    assert.match(out, /\*\*Usage:\*\* 2 of 3 Issues with a pull request merged in this sprint have figures\. On average, 4\.5M tokens read for each of the 2 that can be averaged, with all/);
     assert.match(out, /^\| The Issue has usage figures \| ▆ \| 67% \|$/m);
     assert.match(out, /^\| Tokens read for each Issue \| █ \| 4\.5M \|$/m);
   });

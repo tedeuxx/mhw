@@ -84,7 +84,7 @@ not change.
   An Issue counts once, with all its usage, in the sprint of the last pull request merged for it. One that gets a pull request in
   a later sprint moves there, and the earlier sprint's figures change. A session that posted usage on several Issues is
   left out of the averages, with the Issue that carries its total, because that total covers them all. It is counted in
-  `sessions_of_several_issues`; where no average is left, the Issue is named in `recorded_but_left_out` and the page says "not averaged".
+  `sessions_of_several_issues`; each such Issue is named in `recorded_but_left_out`, and where no average is left the page says "not averaged".
 - **What was not recorded reads `not recorded`**, never zero. A sprint still open has `partial: true`.
 - **It does not say when a rule came into force**, so a rule newer than a sprint reads as not followed there.
 
