@@ -31,7 +31,8 @@ package is there (`EEXIST`). Your settings and protections stay in place.
 npm install -g github:tedeuxx/phw#vX.Y.Z
 ```
 
-This puts the `phw` command on your PATH. It changes nothing in Claude Code.
+This puts the `phw` command on your PATH. It changes nothing in Claude Code. [Your Mac](../README.md#your-mac) does it
+in one command; here there are two, so that you write your profile between them.
 
 ## 2. Write your profile
 

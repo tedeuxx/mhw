@@ -131,7 +131,7 @@ third step and not the first: it carries less than an install does.
 | Prompt check | credentials, personal data in a fixed format, your listed terms | credentials only |
 | Push check | the commits that a push sends | the commits, or the command's text alone where the hook cannot read the checkout; in a repository that declares itself, also an open `ready` Issue ([ADR-0088](adr/0088-the-push-hook-asks-for-a-ready-issue.md)) |
 | Working rules | in the managed layer, read before the first message | sent at session start; they can arrive after the first action |
-| Your profile | the user layer | not in the published plugin: it goes in your account's preferences or the project's instructions. Or in a copy you build for yourself, from a checkout: `node src/plugin/build.js --mine`. Set `WORKSTATION_OVERLAY` to your profile's folder first: ~~without it, the copy takes this repository's `overlay/`, which is its owner's~~ *(2026-12-27:)* without it, the build refuses |
+| Your profile | the user layer | not in the published plugin: it goes in your account's preferences or the project's instructions. Or in a copy you build for yourself, from a checkout: `node src/plugin/build.js --mine`. Set `WORKSTATION_OVERLAY` to your profile's folder first: without it, the build refuses |
 | Agents and skills | installed | all but `/cleanup`, which clears an installed machine; an agent answers to `phw:<name>`. The method asks the project chat to play the main session, with one thread for each Issue: `workflow`, *In a claude.ai project* |
 | Files that a skill runs | on the machine | in the plugin; whether a thread's shell can reach them is not measured |
 | Model and effort defaults | the user's settings | not in the plugin: each project has its own setting |

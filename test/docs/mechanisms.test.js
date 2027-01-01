@@ -54,7 +54,7 @@ function findings(doc, sources) {
       const cells = row.split('|').slice(1, -1).map((c) => c.trim());
       if (cells.length !== 5) { out.push(section + ': a row without five cells: ' + row); continue; }
       if (cells.some((c) => !c)) out.push(section + ': an empty cell: ' + row);
-      for (const m of cells[4].split(',').map((x) => x.trim()).filter(Boolean)) {
+      for (const m of cells[4].split(',').map((x) => x.trim())) {
         if (!MANDATES.includes(m)) out.push(section + ': unknown mandate "' + m + '": ' + row);
       }
       names.push(...[...cells[0].matchAll(/`([^`]+)`/g)].map((x) => x[1]));
@@ -91,6 +91,7 @@ test('each planted fault is found', () => {
   for (const [what, doc, says] of [
     ['an empty cell', DOC.replace(row, row.replace('| agent |', '|  |')), 'an empty cell'],
     ['an unknown mandate', DOC.replace(row, row.replace('| governance |', '| speed |')), 'unknown mandate "speed"'],
+    ['a mandate that is only a comma', DOC.replace(row, row.replace('| governance |', '| , |')), 'unknown mandate ""'],
     ['a table with no row', DOC.replace(/(## Machine hooks[^]*?\| --- \|.*\n)(?:\|.*\n)+/, '$1'), 'Machine hooks: the list is empty'],
     ['a tested section gone', DOC.replace(/^## Rulesets[^]*?(?=^## )/m, ''), 'Rulesets: the inventory gives an empty list'],
     ['a row listed twice', DOC.replace(row, row + '\n' + row), 'listed twice: tech-lead'],
