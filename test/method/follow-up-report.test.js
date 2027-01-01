@@ -648,10 +648,10 @@ test('by iteration: a sprint with no pull request and an open one read "not reco
   for (const n of [2, 3]) {
     assert.equal(sprint(d, n).pulls.count, 0);
     assert.ok(sprint(d, n).rules.every((/** @type {any} */ r) => r.share === 'not recorded' && r.readable === 0));
-    assert.equal(sprint(d, n).usage.pulls_with_measured_usage.share, 'not recorded');
+    assert.equal(sprint(d, n).usage.issues_with_measured_usage.share, 'not recorded');
   }
-  assert.deepEqual(sprint(d, 1).usage.per_pull.tokens_input, { value: 'not recorded', sum: 'not recorded', sessions: 0, pulls: 0, numbers: [] });
-  assert.equal(sprint(d, 1).usage.pulls_with_measured_usage.share, 0, 'a pull request with no usage is counted, and is a true zero');
+  assert.deepEqual(sprint(d, 1).usage.per_issue.tokens_input, { value: 'not recorded', sum: 'not recorded', sessions: 0, issues: 0, numbers: [] });
+  assert.equal(sprint(d, 1).usage.issues_with_measured_usage.share, 0, 'an Issue with no usage is counted, and is a true zero');
 });
 
 test('by iteration: a rule\'s share is over the pull requests that could be read, each named', () => {
@@ -669,7 +669,7 @@ test('by iteration: a rule\'s share is over the pull requests that could be read
   assert.deepEqual([s.followed_numbers, s.departed_numbers, s.share], [[10, 11, 13], [12], 0.75]);
 });
 
-test('by iteration: usage is over the pull requests whose Issue recorded the figure, each session once', () => {
+test('by iteration: usage is for each Issue that recorded the figure, each session once', () => {
   const w = sprints();
   w.pulls = [
     at(10, '2026-11-01T12:00:00Z', 'Refs #1'),
@@ -684,22 +684,49 @@ test('by iteration: usage is over the pull requests whose Issue recorded the fig
     2: [comment(priced('b', 50, 5), '2026-11-02T12:30:00Z')],
     3: [comment(priced('c', 80, null), '2026-11-01T14:30:00Z')], // tokens, no price
     6: [comment(priced('d', 7000, 70), '2026-11-01T14:30:00Z')], // no pull request cites it
-    4: [comment(priced('e', 9, 9), '2026-11-02T14:30:00Z')], // posted in the overlap: no sprint
+    4: [comment(priced('e', 9, 9), '2026-11-02T14:30:00Z')], // posted in the overlap: its pull request still gives the sprint
   };
   const d = doc(w, BY);
   const u = sprint(d, 1).usage;
   assert.deepEqual([u.sessions_measured, u.sessions_of_several_issues], [3, 0]);
-  assert.deepEqual(u.pulls_with_measured_usage, { count: 3, of: 4, share: 0.75, numbers: [10, 11, 12] });
-  assert.deepEqual(u.per_pull.tokens_input, { value: 126.666667, sum: 380, sessions: 2, pulls: 3, numbers: [10, 11, 12] });
-  assert.deepEqual(u.per_pull.list_price_usd_estimate, { value: 1.5, sum: 3, sessions: 1, pulls: 2, numbers: [10, 11] });
-  assert.deepEqual(sprint(d, 2).usage.per_pull.list_price_usd_estimate, { value: 5, sum: 5, sessions: 1, pulls: 1, numbers: [20] });
+  assert.deepEqual(u.issues, { count: 3, numbers: [1, 3, 4] });
+  assert.deepEqual(u.issues_with_measured_usage, { count: 3, of: 3, share: 1, numbers: [1, 3, 4] });
+  // Issue 1 has two pull requests and counts once.
+  assert.deepEqual(u.per_issue.tokens_input, { value: 129.666667, sum: 389, sessions: 3, issues: 3, numbers: [1, 3, 4] });
+  assert.deepEqual(u.per_issue.list_price_usd_estimate, { value: 6, sum: 12, sessions: 2, issues: 2, numbers: [1, 4] });
+  assert.deepEqual(sprint(d, 2).usage.per_issue.list_price_usd_estimate, { value: 5, sum: 5, sessions: 1, issues: 1, numbers: [2] });
   assert.equal(d.not_given_to_one_sprint.sessions_measured, 1);
-  // An Issue with one session that lacks the price gives no price for its pull requests.
+  // An Issue with one session that lacks the price gives no price.
   w.threads[1].push(comment(priced('f', 20, null), '2026-11-01T13:40:00Z'));
-  assert.equal(sprint(doc(w, BY), 1).usage.per_pull.list_price_usd_estimate.value, 'not recorded');
+  assert.deepEqual(sprint(doc(w, BY), 1).usage.per_issue.list_price_usd_estimate.numbers, [4]);
 });
 
-test('by iteration: a run on two Issues counts once, and its total is not divided by one Issue\'s pull requests', () => {
+test('by iteration: an Issue worked in two sprints counts once, whole, in the sprint of its last merge', () => {
+  const w = sprints();
+  w.timelines[1].push(moved('demilestoned', 'x-sprint-1', '2026-11-04T01:00:00Z'), moved('milestoned', 'x-sprint-3', '2026-11-04T01:00:00Z'));
+  w.threads = { 1: [comment(priced('a', 100, 1), '2026-11-01T12:30:00Z'), comment(priced('b', 40, 2), '2026-11-04T12:30:00Z')] };
+  const first = at(10, '2026-11-01T12:00:00Z', 'Refs #1');
+  w.pulls = [first];
+  const tokens = (/** @type {any} */ d) => d.sprints.map((/** @type {any} */ s) => s.usage.per_issue.tokens_input.sum);
+  assert.deepEqual(tokens(doc(w, BY)), [140, 'not recorded', 'not recorded']);
+  // The newer pull request has the lower number: the time of the merge decides.
+  w.pulls = [at(9, '2026-11-04T12:00:00Z', 'Refs #1'), first];
+  const d = doc(w, BY);
+  assert.deepEqual(tokens(d), ['not recorded', 'not recorded', 140]);
+  assert.deepEqual([sprint(d, 1).usage.issues.count, sprint(d, 1).pulls.numbers, sprint(d, 3).usage.per_issue.tokens_input.issues], [0, [10], 1]);
+});
+
+test('by iteration: a second pull request on an Issue does not change its usage', () => {
+  const w = sprints();
+  w.threads = { 1: [comment(priced('a', 100, 1), '2026-11-01T12:30:00Z')] };
+  w.pulls = [at(10, '2026-11-01T12:00:00Z', 'Refs #1')];
+  const before = sprint(doc(w, BY), 1).usage;
+  w.pulls.push(at(11, '2026-11-01T13:00:00Z', 'Refs #1'));
+  assert.deepEqual(sprint(doc(w, BY), 1).usage, before);
+  assert.equal(before.per_issue.tokens_input.value, 100);
+});
+
+test('by iteration: a run on two Issues counts once, and its total is not one Issue\'s usage', () => {
   const unavailable = worklog({ run_id: 'a', usage: { usage_provenance: 'unavailable', tokens_input: null, tokens_output: null } });
   // The other Issue holds a measured record of the run, or one that says unavailable, as the worklog skill asks.
   for (const other of [priced('a', 200, 2), unavailable]) {
@@ -713,9 +740,9 @@ test('by iteration: a run on two Issues counts once, and its total is not divide
     const d = doc(w, BY);
     const u = sprint(d, 1).usage;
     assert.deepEqual([u.sessions_measured, u.sessions_of_several_issues, sprint(d, 2).usage.sessions_measured], [3, 1, 0]);
-    assert.deepEqual(u.pulls_with_measured_usage.numbers, [10, 11]);
-    // Issue 1 is left out whole: its other session alone would understate pull request 10.
-    assert.deepEqual(u.per_pull.tokens_input, { value: 80, sum: 80, sessions: 1, pulls: 1, numbers: [11] });
+    assert.deepEqual(u.issues_with_measured_usage.numbers, [1, 3]);
+    // Issue 1 is left out whole: its other session alone would understate it.
+    assert.deepEqual(u.per_issue.tokens_input, { value: 80, sum: 80, sessions: 1, issues: 1, numbers: [3] });
   }
 });
 

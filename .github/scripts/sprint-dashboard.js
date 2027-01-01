@@ -274,8 +274,8 @@ export function page(o, direct, now) {
     const s = (figures.sprints ?? []).find((/** @type {any} */ x) => x.number === sprint?.number);
     const head = ['## Is the process followed?', ''];
     if (!s?.pulls.count) return [...head, 'No pull request was merged in this sprint yet.', ''];
-    const used = s.usage.pulls_with_measured_usage;
-    const tokens = s.usage.per_pull.tokens_input;
+    const used = s.usage.issues_with_measured_usage;
+    const tokens = s.usage.per_issue.tokens_input;
     return [
       ...head,
       'Over ' + some(s.pulls.count, 'pull request') + ' merged in this sprint:',
@@ -284,8 +284,8 @@ export function page(o, direct, now) {
       ...s.rules.map((/** @type {any} */ r) => '| ' + (RULES[/** @type {keyof typeof RULES} */ (r.id)] ?? r.id) + ' | ' + r.followed + ' of ' + r.readable + ' | '
         + (link(r.departed_numbers) || '–') + ' |'),
       '',
-      '**Usage:** ' + used.count + ' of ' + some(used.of, 'pull request') + ' have figures recorded in this sprint. Figures posted in an earlier sprint count there. '
-        + (typeof tokens.value === 'number' ? 'On average, ' + millions(tokens.value) + ' tokens read for each of the ' + tokens.pulls + ' that can be averaged' : 'Tokens ' + NOT_RECORDED)
+      '**Usage:** ' + used.count + ' of ' + some(used.of, 'Issue') + ' with a pull request merged have figures. '
+        + (typeof tokens.value === 'number' ? 'On average, ' + millions(tokens.value) + ' tokens read for each of the ' + tokens.issues + ' that can be averaged' : 'Tokens ' + NOT_RECORDED)
         + '. The share of the weekly allowance is ' + NOT_RECORDED + ' on GitHub.',
       '',
     ];
@@ -295,11 +295,11 @@ export function page(o, direct, now) {
     const shown = (figures.sprints ?? []).slice(-SHOWN);
     if (!shown.length) return [];
     const rule = (/** @type {string} */ id) => shown.map((/** @type {any} */ s) => s.rules.find((/** @type {any} */ r) => r.id === id).share);
-    const tokens = shown.map((/** @type {any} */ s) => s.usage.per_pull.tokens_input.value);
+    const tokens = shown.map((/** @type {any} */ s) => s.usage.per_issue.tokens_input.value);
     const metrics = [
       ...Object.entries(RULES).map(([id, name]) => ({ name, values: rule(id), top: 1, show: percent })),
-      { name: 'The usage has figures', values: shown.map((/** @type {any} */ s) => s.usage.pulls_with_measured_usage.share), top: 1, show: percent },
-      { name: 'Tokens read for each pull request', values: tokens, top: Math.max(0, ...tokens.filter((/** @type {unknown} */ v) => typeof v === 'number')), show: millions },
+      { name: 'The Issue has usage figures', values: shown.map((/** @type {any} */ s) => s.usage.issues_with_measured_usage.share), top: 1, show: percent },
+      { name: 'Tokens read for each Issue', values: tokens, top: Math.max(0, ...tokens.filter((/** @type {unknown} */ v) => typeof v === 'number')), show: millions },
     ];
     const number = (/** @type {any} */ s) => (SPRINT.exec(s.title)?.[1] ?? s.number) + (s.partial ? '*' : '');
     return [
@@ -314,6 +314,9 @@ export function page(o, direct, now) {
       '',
       ...table(['', ...shown.map(number)], [['Pull requests merged', ...shown.map((/** @type {any} */ s) => s.pulls.count)],
         ...metrics.map((m) => [m.name, ...m.values.map(m.show)])]),
+      '',
+      '**The usage count changed on 1 January 2027.** It was for each pull request, so a second one on the same Issue looked like a saving. It is now for each Issue, '
+        + 'and every earlier sprint was counted again the same way. An Issue worked in two sprints counts once, in the sprint of its last merge.',
       '',
       'A rule is judged in every sprint, also in one older than the rule. A better figure after a change does not show that the change caused it. '
         + 'How each figure is read, and what it leaves out: [the follow-up figures](' + site + '/blob/' + o.sliceBranch + '/docs/effectiveness/README.md).',
