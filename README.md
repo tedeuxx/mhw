@@ -466,6 +466,11 @@ flowchart LR
 
 ## CI
 
+There are two kinds. [Harness CI](#harness-ci-this-repository) is what runs in this repository. [Project CI](#project-ci-a-repository-that-uses-phw)
+is how CI works in a project that uses phw.
+
+### Harness CI: this repository
+
 A change reaches `main` in two pull requests. A **slice**, one small change, goes into the integration branch `rc/next`. The
 **release candidate** then takes `rc/next` into `main`, and that merge publishes a release. GitHub's rulesets require
 [checks](#what-each-branch-requires) before both merges, and an agent, `quality-assurance`, reviews and merges both.
@@ -488,8 +493,8 @@ his go, a comment on the pull request, only when it gives the review gate more a
 | [`semver-label.yml`](.github/workflows/semver-label.yml) | a pull request into `rc/next` or `main`, and a label change | asks for exactly one `semver:` label; into `main`, also the matching version | yes: `semver-label` |
 | [`review-status.yml`](.github/workflows/review-status.yml) | the end of `tests` or `pr-edited`, a comment, an Issue labelled, closed or reopened | turns review verdicts, branches and Issues into `review/` statuses | yes: the `review/` statuses |
 | [`pr-edited.yml`](.github/workflows/pr-edited.yml) | an edit of a pull request | starts `review-status` again | no |
-| [`skills-eval.yml`](.github/workflows/skills-eval.yml) | the end of `tests` | has a model compare a changed skill or agent with the version in force, and posts `evals/method` | not in the rulesets. The merging agent is told to stop on a failed or pending one |
-| [`agent-review.yml`](.github/workflows/agent-review.yml) | the end of `tests` | shows a review of a release as jobs that can be watched | no |
+| [`skills-eval.yml`](.github/workflows/skills-eval.yml) | the end of `tests` | once the tests pass, has a model compare a changed skill or agent with the version in force, and posts `evals/method` | not in the rulesets. The merging agent is told to stop on a failed or pending one |
+| [`agent-review.yml`](.github/workflows/agent-review.yml) | a `tests` run that passed | shows a review of a release as jobs that can be watched | no |
 | [`version-main.yml`](.github/workflows/version-main.yml) | a merge into `main` | creates the tag and the GitHub Release | no: it runs after the merge |
 | [`changelog-review.yml`](.github/workflows/changelog-review.yml) | Mondays, or by hand | lists, in an Issue, new Claude Code changelog entries about configuration | no |
 
@@ -501,7 +506,7 @@ his go, a comment on the pull request, only when it gives the review gate more a
 only and does not run, and `skills-eval` does not yet compare the common brief: see the rows *Visible reviews* and
 *Behaviour evals* in [Current state](#current-state), which holds the evidence for each control.
 
-### What each branch requires
+#### What each branch requires
 
 Read from the GitHub API (`repos/tedeuxx/phw/rules/branches/<branch>`) on 2027-01-01.
 
@@ -511,8 +516,34 @@ Read from the GitHub API (`repos/tedeuxx/phw/rules/branches/<branch>`) on 2027-0
 - **`rc/next` only:** `review/harness-engineer` (a second review, when files that steer the agents changed) and `review/issue`
   (the pull request has a ready Issue and a record of the build).
 
-**Projects that use phw** each keep their own CI, documented in their own README, such as
-[that of `tadeumendonca-io`](https://github.com/tedeuxx/tadeumendonca-io/blob/main/README.md).
+### Project CI: a repository that uses phw
+
+**phw installs no workflow and no ruleset in a project.** What phw brings there is mostly instructions to the agents. GitHub
+refuses only what the project itself has set up.
+
+| What phw brings | What the project owns |
+| --- | --- |
+| skills that say how to [wire a pipeline](method/skills/github-actions/SKILL.md), set up a [repository's merge route](method/skills/repository-settings/SKILL.md) and [provision infrastructure](method/skills/terraform/SKILL.md) | its workflows, branch protection or rulesets, secrets, environments and cloud roles |
+| a [Definition of Done](method/skills/definition-of-done/SKILL.md) with its CI gates; a project may only add to it | its thresholds and extra criteria, never lower than that |
+| the `quality-assurance` agent, which reviews and merges by the [merge rules](method/skills/github/SKILL.md) | in its `AGENTS.md`: the branch that changes go into, what is sensitive, and whether a merge publishes to production |
+| an optional [GitHub Action](docs/reference-cicd.md#what-the-action-still-checks) for the version and for an environment's required reviewer | its own description of its CI, in its README |
+
+**What stops a change:**
+
+- **GitHub**, where the project has set it up: a protected branch, required checks and an environment that waits for a
+  reviewer.
+- **The agents' instructions:** no merge until every gate of the Definition of Done is green and the review approves. Lint,
+  type checks, tests with at least 85% coverage, static analysis and security scans are among the gates. Nothing on GitHub
+  makes an agent follow this.
+- **A deployment:** the pipeline deploys, never an agent. The [evidence to check before it](docs/reference-cicd.md) is for the
+  project's pipeline to enforce, because no phw gate checks it.
+
+phw's `review/` statuses come from this repository's own workflow. A project has none unless it builds one.
+
+**Where the owner comes in:** he sets up the secrets and the branch protections. The agents ask for his go before a merge that
+publishes to production, a release candidate, a change under `iac/` (infrastructure), a change that gives the review gate more
+authority, or when a specialist reviewer escalates. A project with staging and production also asks for sensitive changes, such
+as a new architecture. The [merge rules](method/skills/github/SKILL.md#merge-authority--the-canonical-contract) have the full list.
 
 ## Current state
 
@@ -567,7 +598,7 @@ A row that names an older date was not measured again.
 | Harness text check: `test/method/harness-text.test.js`, in the `node` CI job ([#758](https://github.com/tedeuxx/phw/issues/758)) | not an agent harness control | | any (CI) | written and tested; each check must find faults planted in a copy of the tree. Over every Markdown file of `method/` and `global/` and the root brief it refuses history, a citation, a file over its ceiling, a pointer to nothing, a native name, and a sentence listed in `test/method/harness-text.json` that is lost, reworded, hidden or moved to another heading; what each agent never does is listed whole. It refuses the Markdown it does not read (a heading not written as `#` at the start of its line, HTML, an unlisted comment). A change that loosens that record is shown as a warning and needs the owner's go, which nothing enforces. **It catches drift, not somebody determined to get round it**: it reads sentences, so a rule contradicted by another one passes |
 | Behaviour evals: the `skills-eval` workflow, `node .github/scripts/skills-eval.js` ([ADR-0062](docs/adr/0062-the-model-graded-skills-eval-runs-locally-before-the-release-candidate.md), amended 2026-12-24, 2026-12-26, 2026-12-29 and, proposed, 2026-12-31; [#758](https://github.com/tedeuxx/phw/issues/758)) | not an agent harness control | | any (CI) | written, tested against a stand-in, and running since 2026-12-26, when the owner made the environment `skills-eval`, limited to `main`, with the secret `CLAUDE_CODE_OAUTH_TOKEN`; without them the job is skipped and says so. Up to and including v13.2.0, `main`'s copy of the workflow runs nine cases, eight on `github` and `quality-gate` and one on the brief's rule that every reference carries a label ([#748](https://github.com/tedeuxx/phw/issues/748)). From v13.3.0 it runs six more, on two other rules of the brief: the cloud first ([#849](https://github.com/tedeuxx/phw/issues/849)) and work that belongs to another repository ([#850](https://github.com/tedeuxx/phw/issues/850)). v13.4.0 adds one on `github`, for a merge that the harness blocked, which makes 16. Up to and including v13.4.0, the seven on the brief quote their rule, so they show whether a model follows it, never whether an edit of the brief made it worse, and a change of the brief alone starts no eval. Once a later release carries [#910](https://github.com/tedeuxx/phw/issues/910) to `main`, no prompt quotes its rule, each version's own brief goes into those seven cases, and a change of the brief starts the comparison: written and tested against a stand-in, with no run against a model yet. It runs after the tests of a pull request pass, on its text and on the version in force (which is not run when that text cannot be judged), and a worse case is red; not a required check. [The first comparison of a release candidate](https://github.com/tedeuxx/phw/actions/runs/52024971117) (2026-12-26, v13.0.0) found no case worse and cost USD 5.69 at list price, for both versions; that is one run, not an estimate. Since v13.1.0 ([#816](https://github.com/tedeuxx/phw/issues/816)), only a change of a skill or an agent (and, once [#910](https://github.com/tedeuxx/phw/issues/910) is released, of the brief) calls the model, each case runs six times, and a pair of texts keeps its result |
 | Visible reviews: the `agent-review` workflow, `node .github/scripts/agent-review.js` ([ADR-0081](docs/adr/0081-releases-are-also-reviewed-in-visible-jobs-that-clear-no-merge.md), proposed) | not an agent harness control | | any (CI) | written, and tested against a stand-in; **not running**: it acts only from `main`, and waits for the owner to make the environment `agent-review`, limited to `main`, with the secret `CLAUDE_CODE_OAUTH_TOKEN`. With them, `quality-assurance` reviews each pull request of the owner's into `main` as jobs with a live log, after its tests pass. `quality-assurance` first asks for the mutations and commands it needs, a job with no token runs them in a container with no network, and then it answers each criterion of the Definition of Done with its proof; code takes back an approval with a criterion unproved or a gate not green. The live link and the result are one comment on the pull request, with no commit status. `evals/method` was posted 9 to 27 minutes after the tests on the last five releases, so it may come after this review: failed, it is red; absent or pending, the comment says it was not read. **They clear and hold no merge**: the merge still reads the reviewers' own verdict comments. After the tests of a slice, only the job that looks up the pull request runs: no reviewer job and no model. No review has run against a model. Its cost is an estimate, never measured: about USD 4 to 10 for a release at list price. The ceiling is USD 10 for each of the two sessions, USD 20 for a run, and a new head or a run again spends again |
-| Changelog review: the weekly `changelog-review` workflow, `node .github/scripts/changelog-review.js` ([ADR-0075](docs/adr/0075-claude-codes-changelog-and-validator-are-followed-at-their-latest.md), ~~proposed~~ accepted; [#758](https://github.com/tedeuxx/phw/issues/758)) | not an agent harness control | | any (CI) | written and tested against a stand-in for GitHub; ~~never run on a schedule~~ first seen to run on its schedule, with success, on [2026-12-28](https://github.com/tedeuxx/phw/actions/runs/52352895663); a schedule runs only from the default branch. It lists, in one Issue, the changelog entries newer than the version in `.github/changelog-review.json` that name a configuration element, for a person to close as *adopt*, *migrate* or *nothing to do*. Versions before 2.1.355 were not reviewed |
+| Changelog review: the weekly `changelog-review` workflow, `node .github/scripts/changelog-review.js` ([ADR-0075](docs/adr/0075-claude-codes-changelog-and-validator-are-followed-at-their-latest.md), ~~proposed~~ accepted; [#758](https://github.com/tedeuxx/phw/issues/758)) | not an agent harness control | | any (CI) | written and tested against a stand-in for GitHub; first seen to run on its schedule, with success, on [2026-12-28](https://github.com/tedeuxx/phw/actions/runs/52352895663); a schedule runs only from the default branch. It lists, in one Issue, the changelog entries newer than the version in `.github/changelog-review.json` that name a configuration element, for a person to close as *adopt*, *migrate* or *nothing to do*. Versions before 2.1.355 were not reviewed |
 | Workspace `ANTHROPIC_BASE_URL` redirect check, in `phw status`, run from the workspace, and ~~`mhw scan`~~ the outbound scan script (#600) ([ADR-0003](docs/adr/0003-distribution-requirements-access-modes.md) h1, [#27](https://github.com/tedeuxx/phw/issues/27)) | written and tested: names an `env.ANTHROPIC_BASE_URL` in a workspace's `.claude/settings.json` or `.claude/settings.local.json` as `file:line` and the category `anthropic-base-url`, never the value; a check you run, not *enforced*: no exit code changes and nothing blocks a session | none | macOS, Linux (~~`mhw scan`~~ the outbound scan script and `phw status`; on Windows `phw status` is `install-windows --check`, which does not run it) | not installed |
 | Provenance stamp ([ADR-0029](docs/adr/0029-provenance-stamp-in-every-installed-file.md)) | written; stamped files loaded, probed | none | macOS, Linux; Windows under Git Bash, not tested by CI | not installed. A record, not a protection |
 | `./phw` (formerly `./workstation`), `status` and `check` ([ADR-0030](docs/adr/0030-version-key-and-one-entry-point.md); its version key was removed by [#700](https://github.com/tedeuxx/phw/issues/700)) | written | none | macOS, Linux | not run. A report, never a block. Since [#38](https://github.com/tedeuxx/phw/issues/38) the runtime summary (`status --summary`) names user- and admin-layer `--check` drift on its `protections` line, by category only, with `phw install` as the next step: written and tested, not installed. Since [#453](https://github.com/tedeuxx/phw/issues/453) a target whose content matches but carries another source's stamp is its own `stamp: N target(s) from <stamp>` clause, never counted as `drift:`, and the `workstation` line names the source it compared with (`package <release> @ <commit>` or `checkout <release> @ <commit>`): written and tested, not installed. Windows has no `status --summary` (read from `bin/phw.js`, which maps `status` to ~~`install.ps1 -Check`~~ `phw install-windows --check` (#497) and refuses `--summary`; not run on Windows), so this change does not reach it |
