@@ -462,7 +462,7 @@ flowchart LR
   class W4,W5,W7 agents
 ```
 
-*Read left to right. Blue: the owner decides or acts. Green: the agents build, gate and merge each slice into `rc/next`, and `quality-assurance` merges the release candidate `rc/next` → `main` too (#699, PRD revision 5, decisions 2, 3 and 6). ~~The release candidate waits for the owner's explicit go~~ Until a release carries [the owner's decision of 2026-12-26](docs/adr/0080-the-gate-decides-releases-and-lens-escalations-in-this-repository.md) to `main`, only a high-risk candidate (`semver:major`, or a change to the deny floor, the hooks, the global brief, the admin installer or the merge route, computed by `node .github/scripts/release-risk.js`) waits for his go: ~~cited by URL~~ his own comment, cited by URL, or, since #737, his own merge while the gate's newest verdict at its head is `APPROVE-PENDING-HUMAN`, with no comment and no re-verdict; with no bypass on `main`, the rules refuse that merge in this repository (not yet seen), so here the go is the comment. From then on the gate decides a high-risk one too, and a change that gives the gate more authority still waits for his cited comment. The install and canary after a release are his.*
+*Read left to right. Blue: the owner decides or acts. Green: the agents build, gate and merge each slice into `rc/next`, and `quality-assurance` merges the release candidate `rc/next` → `main` too (#699, PRD revision 5, decisions 2, 3 and 6). Since v13.1.0, `main` carries [the owner's decision of 2026-12-26](docs/adr/0080-the-gate-decides-releases-and-lens-escalations-in-this-repository.md), so the gate decides a high-risk candidate too (`semver:major`, or a change to the deny floor, the hooks, the global brief, the admin installer or the merge route, computed by `node .github/scripts/release-risk.js`). A change that gives the gate more authority still waits for his go: his own comment, cited by URL, or, since #737, his own merge while the gate's newest verdict at its head is `APPROVE-PENDING-HUMAN`, with no comment and no re-verdict; with no bypass on `main`, the rules refuse that merge in this repository (not yet seen), so here the go is the comment. The install and canary after a release are his.*
 
 ## CI
 
@@ -482,18 +482,19 @@ flowchart LR
 
 *Read left to right.*
 
-**Where the owner comes in:** he decides what gets built, and installs and tests a release on his machine. A release waits for
-his go, a comment on the pull request, only when it gives the review gate more authority and its slice had no go.
-[Workflow](#workflow) has the full rule.
+**Where the owner comes in:** he decides what gets built, and installs and tests a release on his machine. A change that gives
+the review gate more authority waits for his go, a comment on the pull request, when it enters `rc/next`; the release waits too
+if he gave none then. A confidentiality or safety finding, and an act only he may perform, also go to him.
+[Workflow](#workflow) has the release rule.
 
 | Workflow, in `.github/workflows/` | Starts on | What it does | Stops a merge |
 | --- | --- | --- | --- |
 | [`tests.yml`](.github/workflows/tests.yml) | a pull request into `rc/next` or `main` | ten Linux jobs, and three macOS jobs only into `main`; the `delivery-ci` job collects them | yes: `delivery-ci` |
-| [`outbound-scan.yml`](.github/workflows/outbound-scan.yml) | any pull request | looks for credentials and personal data, and prints what it finds | only when the scan cannot run: `scan`. A finding never fails it |
+| [`outbound-scan.yml`](.github/workflows/outbound-scan.yml) | any pull request | looks for credentials and personal data; prints the place, category and length of each finding, never the matched text | only when the scan cannot run: `scan`. A finding never fails it |
 | [`semver-label.yml`](.github/workflows/semver-label.yml) | a pull request into `rc/next` or `main`, and a label change | asks for exactly one `semver:` label; into `main`, also the matching version | yes: `semver-label` |
 | [`review-status.yml`](.github/workflows/review-status.yml) | the end of `tests` or `pr-edited`, a comment, an Issue labelled, closed or reopened | turns review verdicts, branches and Issues into `review/` statuses | yes: the `review/` statuses |
 | [`pr-edited.yml`](.github/workflows/pr-edited.yml) | an edit of a pull request | starts `review-status` again | no |
-| [`skills-eval.yml`](.github/workflows/skills-eval.yml) | the end of `tests` | once the tests pass, has a model compare a changed skill or agent with the version in force, and posts `evals/method` | not in the rulesets. The merging agent is told to stop on a failed or pending one |
+| [`skills-eval.yml`](.github/workflows/skills-eval.yml) | the end of `tests` | once the tests pass, has a model compare a changed skill, agent or shared instructions file with the version before the change, and posts `evals/method` | not in the rulesets. The merging agent is told to stop on a failed or pending one |
 | [`agent-review.yml`](.github/workflows/agent-review.yml) | a `tests` run that passed | shows a review of a release as jobs that can be watched | no |
 | [`version-main.yml`](.github/workflows/version-main.yml) | a merge into `main` | creates the tag and the GitHub Release | no: it runs after the merge |
 | [`changelog-review.yml`](.github/workflows/changelog-review.yml) | Mondays, or by hand | lists, in an Issue, new Claude Code changelog entries about configuration | no |
@@ -502,9 +503,9 @@ his go, a comment on the pull request, only when it gives the review gate more a
 `SonarCloud Code Analysis`, stops a merge.
 
 **A change here does not always act at once.** `review-status`, `skills-eval`, `agent-review` and the scheduled run of
-`changelog-review` use the copy on `main`, so a change to them acts only after a release. Today `agent-review` is on `rc/next`
-only and does not run, and `skills-eval` does not yet compare the common brief: see the rows *Visible reviews* and
-*Behaviour evals* in [Current state](#current-state), which holds the evidence for each control.
+`changelog-review` use the copy on `main`, so a change to them acts only after a release. `agent-review` also needs an
+environment that the owner creates. The rows *Visible reviews* and *Behaviour evals* in [Current state](#current-state) say
+what runs, with the evidence.
 
 #### What each branch requires
 
@@ -512,9 +513,11 @@ Read from the GitHub API (`repos/tedeuxx/phw/rules/branches/<branch>`) on 2027-0
 
 - **Both `rc/next` and `main`:** a pull request, merged with a merge commit, up to date with its base; no force push and no
   deletion; and six checks: `delivery-ci`, `scan`, `semver-label`, `SonarCloud Code Analysis`, `review/route` (the branch may
-  merge there) and `review/quality-assurance` (the review gate approved this commit).
-- **`rc/next` only:** `review/harness-engineer` (a second review, when files that steer the agents changed) and `review/issue`
-  (the pull request has a ready Issue and a record of the build).
+  merge there) and `review/quality-assurance` (the review gate approved this commit, or an earlier one when only the base branch
+  moved since).
+- **`rc/next` only:** `review/harness-engineer` (a second review, when any file changed outside `docs/`, `powers/`, `README.md`,
+  `VERSION`, `.bumpversion.toml` and `LICENSE`) and `review/issue` (the pull request names a ready Issue, and a comment on that
+  Issue records the build).
 
 ### Project CI: a repository that uses phw
 
@@ -532,6 +535,9 @@ refuses only what the project itself has set up.
 
 - **GitHub**, where the project has set it up: a protected branch, required checks and an environment that waits for a
   reviewer.
+- **phw's own hook**, where phw is installed or its plugin is loaded: it stops a `git push` or a pull request that would send a
+  credential or personal data in a fixed format, such as an e-mail address. It needs a working Node.js, the install does not add
+  it under Git Bash, and it does not see a push from your own terminal.
 - **The agents' instructions:** no merge until every gate of the Definition of Done is green and the review approves. Lint,
   type checks, tests with at least 85% coverage, static analysis and security scans are among the gates. Nothing on GitHub
   makes an agent follow this.
