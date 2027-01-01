@@ -30,14 +30,14 @@ to do is in [Current state](../README.md#current-state).
 
 ## Skills
 
-A skill that is your command is typed as `/name`. The agents load the others when the task needs them.
+A skill that is your command is typed as `/name` after an install and as `/phw:name` with the plugin. The agents load the others when the task needs them.
 
 | Name | Type | Description | Purpose | Mandate |
 | --- | --- | --- | --- | --- |
 | `autonomy` | skill, your command | turns the drain of ready work on or off, or reads the sprint status | no working mode is entered by accident | efficiency, governance |
 | `backlog-grooming` | skill, your command | refines the whole open backlog in one pass with one confirmation | planning starts from a backlog that says what it means | efficiency |
 | `blueprint` | skill, your command | exports or imports a project's agent setup as a document | carry a setup from one project to another | efficiency |
-| `cleanup` | skill, your command | removes merged worktrees, branches, caches and old images under one confirmation | nothing is removed that could lose work | efficiency |
+| `cleanup` | skill, your command | removes merged worktrees, branches, caches and old images under one confirmation; comes with an install, not with the plugin | nothing is removed that could lose work | efficiency |
 | `copy-review` | skill | reviews what a reader will see before it merges | no public claim ships unreviewed | governance |
 | `definition-of-done` | skill | the one list of criteria a change must meet | merge decisions rest on written criteria | governance |
 | `definition-of-ready` | skill | the bar a work item clears before a build | the review gate has something written to measure against | governance |
@@ -118,7 +118,7 @@ The groups of the deny list in `global/permissions.json`. The rules match comman
 | Name | Type | Description | Purpose | Mandate |
 | --- | --- | --- | --- | --- |
 | `UserPromptSubmit` | machine hook | stops a prompt with a credential, personal data in a fixed format or a term you listed | such data does not reach the model | governance |
-| `PreToolUse on Bash` | machine hook | stops a push or a pull request that would send such data | nothing private leaves through git | governance |
+| `PreToolUse on Bash` | machine hook | stops a push or a pull request that would send a credential or personal data in a fixed format; it does not read your listed terms | that data does not leave through git | governance |
 
 ## Briefs
 

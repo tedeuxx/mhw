@@ -29,7 +29,8 @@ For office work, phw has nothing to install yet: that package is not published.
 - **A prompt with a credential is stopped** before it reaches the model.
   [Seen once in a cloud session](https://github.com/tedeuxx/phw/issues/581#issuecomment-8100683995); its environment and
   phw version are not confirmed.
-- **One way of working everywhere:** 6 agents and 36 skills that plan, build, review and merge. Seen:
+- **One way of working everywhere:** 6 agents and 36 skills that plan, build, review and merge (the plugin carries 35,
+  all but `/cleanup`). Seen:
   [a project thread followed a skill of a new release](https://github.com/tedeuxx/phw/issues/821#issuecomment-8118009333).
   Most of it is instructions. Whether a model follows them is not proven.
 - **The plugin updates by itself** in project threads. Seen with
@@ -43,7 +44,7 @@ phw aims at efficiency in the work with agents first, then at metrics and govern
 
 ## Try it
 
-**Or let Claude guide you** (not tested). Paste this into Claude:
+**Let Claude guide you** (not tested). Paste this into Claude:
 
 > Open https://github.com/tedeuxx/phw and follow "Try it" in its README for the place where I use Claude Code. Ask me
 > which place that is. Give me one step at a time. Never claim that a step worked. Never ask me for a password or a code.
@@ -60,8 +61,8 @@ Labels: **works** (seen, with record and date), **partly seen** (the rest is nam
 | [A phone](#a-phone) | the plugin, added by phone | not tested |
 | [Cowork](#cowork) | the plugin; Cowork support is not built | not tested |
 
-In the cloud, prefer the plugin: it updates by itself and reaches project threads, which an install does not. The cost: a
-`sudo` refusal was seen with the setup script, not with the plugin in a regular session.
+In the cloud, prefer the plugin: it reaches project threads, which an install does not, and was seen to update by itself
+there. The cost: a `sudo` refusal was seen with the setup script, not with the plugin in a regular session.
 
 Nobody else has followed these steps from start to finish. To undo them, see [Remove it](#remove-it).
 
@@ -86,7 +87,8 @@ on 2026-12-29. Not seen: the question before a connector (a link to a service su
 
 **Check that it is on.** Ask: *"Is the phw plugin loaded here, and are its protections full or reduced?"*
 
-- **full**: it works. Type `/phw:welcome` to learn the commands.
+- **full**: the checks can run. It shows no refusal: ask Claude to run `sudo -n true`, which should be refused. Type
+  `/phw:welcome` to learn the commands.
 - **reduced**: no working Node.js was found there. Only the usual forms of the refused commands are stopped, prompts and
   pushes are not checked, and connectors do not ask first.
 - Claude does not know phw: go back to step 4.
@@ -126,6 +128,8 @@ owner's Mac, on 2026-12-26. Not seen: any v13, and these steps on a machine with
   server: refuse Chrome's question. Keep Chrome open while you install, and remote debugging stays as it was.
 - **Claude in Chrome** is turned off in Claude Code. No option avoids it. `phw uninstall` brings it back.
 - **Model and effort** are set over yours only if your profile has a `model-defaults.json`. With no profile they stay.
+- **Commands without a question.** It adds [an allow list](global/allow-list.conf), so some commands run without asking
+  you. The list is longer with the managed layer.
 - **Permission mode.** With the managed layer (system-wide settings that an agent cannot change), sessions start in auto
   mode and bypass mode is off. `--no-admin` skips that layer: it needs no password and protects less.
 
@@ -133,7 +137,7 @@ owner's Mac, on 2026-12-26. Not seen: any v13, and these steps on a machine with
 2. Decide on your profile. With none, a new machine gets the baseline alone, with no third-party rules.
    [Write yours first](docs/new-workstation.md) if you want them.
 3. Pick a [release](https://github.com/tedeuxx/phw/releases), v13.2.0 or later, and run
-   `npx -y github:tedeuxx/phw#vX.Y.Z install`. It puts `phw` on your PATH, lists what will change and asks you to confirm.
+   `npx -y github:tedeuxx/phw#vX.Y.Z install`. It lists what will change, asks you to confirm, then puts `phw` on your PATH and installs.
 4. If the account's plugin also loads on this machine, turn it off:
    `claude plugin disable phw@synced`. Otherwise every skill is listed twice.
 
@@ -177,7 +181,7 @@ If the machine has `mhw`, phw's former name, the same command replaces it.
 ### Remove it
 
 - **The plugin:** claude.ai > Customize > Plugins > phw > Remove. To only turn it off, use its switch, or
-  `claude plugin disable phw@phw` in Claude Code.
+  `claude plugin disable phw@synced` in Claude Code.
 - **An install:** `phw uninstall` first, then `npm uninstall -g phw`. The other order leaves phw's files in place. Chrome's
   remote debugging is not turned off: do that at `chrome://inspect/#remote-debugging`.
 - **A setup script:** delete it from the environment's settings.
@@ -618,7 +622,7 @@ All of it is *written and tested*:
   kind of session ([#798](https://github.com/tedeuxx/phw/issues/798)).
 
 The per-control record, per agent harness, operating system and evidence level, is
-[Current state](#current-state) below.
+[Current state](#current-state) above.
 
 ## Install in detail
 
@@ -642,8 +646,8 @@ installed them only with `--method`. Releases up to v11.4.0 also write to Codex 
 - **A prompt check** (macOS and Linux; none on Windows) in Claude Code's managed settings,
   or your user settings without an admin layer. It blocks a prompt carrying a credential or personal
   data and shows a redacted copy.
-- **Session defaults**, on all three systems: Claude Code's model, by the alias `opus[1m]`, with its
-  effort, and a small allow list of pre-authorised commands.
+- **Session defaults**, on all three systems: a small allow list of pre-authorised commands and, only where your profile
+  has a `model-defaults.json`, Claude Code's model and effort (the reference profile asks for the alias `opus[1m]`).
 - **The working method**: 6 agents and 36 skills, 11 of them the owner's commands, typed as `/<name>` (a project's own agents and skills, a content lane included, are files it keeps in its `.claude/`; phw writes nothing there), in Claude Code's
   native folders (macOS, Linux and Windows).
 - **A browser MCP server definition** and, where you declare one, an active set that turns other
@@ -815,7 +819,7 @@ phw runs the same commands there as on macOS and Linux, with no Windows-native i
 
 - **WSL** is Linux, so everything in this README for Linux applies, the fixed-pattern hooks and the admin
   layer included. The Ubuntu CI runners stand in for it; no WSL distribution is started in CI (not measured).
-- **Git Bash** runs the Windows node. `phw install` writes the user layer: the briefs, the deny floor, the session-start model and effort, the allow list and the
+- **Git Bash** runs the Windows node. `phw install` writes the user layer: the briefs, the deny floor, the session-start model and effort where your profile sets them, the allow list and the
   working method. It registers **no fixed-pattern hook** there and says so in one `NOTE` line: the hooks'
   command lines need POSIX paths the Windows node cannot name, so a pasted credential is not caught on
   submit under Git Bash; use WSL for that. There is no admin layer on Windows outside WSL.
