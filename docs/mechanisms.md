@@ -166,6 +166,7 @@ The groups of the deny list in `global/permissions.json`. The rules match comman
 | `agent-review.yml` | workflow | shows the review of a release as jobs | the review can be watched | metrics |
 | `version-main.yml` | workflow | creates the tag and the GitHub Release | releases are automatic | efficiency, governance |
 | `changelog-review.yml` | workflow | lists new Claude Code settings changes in an Issue | the baseline does not fall behind the vendor | governance |
+| `sprint-dashboard.yml` | workflow | rewrites one Issue with the health of the sprint and the trend of each metric | the state of the sprint can be read | metrics |
 
 ## Behaviour evals
 
