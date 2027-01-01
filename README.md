@@ -1,39 +1,34 @@
 # phw: a governance reference for working with AI agents
 
-phw gives Claude Code one versioned setup: how agents work, what they may do alone and what stops them. Your own rules
-stay in your profile. [Try it](#try-it), or read [what it is made of](#what-phw-is-made-of).
+A governance reference is a working model of rules for agents that others can copy. phw gives Claude Code one versioned
+setup: how agents work, what they may do alone and what stops them. Your own rules stay in your profile, a folder that you
+control. [Try it](#try-it), or read [what it is made of](#what-phw-is-made-of).
 
-| You want to | Read |
-| --- | --- |
-| Start using it | [Try it](#try-it) |
-| See every mechanism | [The mechanisms of phw](docs/mechanisms.md) |
-| Understand the design | [How phw is built, and why](docs/architecture.md) |
-| Write your own profile | [Install phw with your own profile](docs/new-workstation.md) |
-| Know what works in each app | [What works in each app](docs/apps.md) |
+More: [every mechanism](docs/mechanisms.md), [how phw is built](docs/architecture.md),
+[your own profile](docs/new-workstation.md), [what works in each app](docs/apps.md).
 
 ## The problem
 
-You let an AI agent work for you. It runs commands with your credentials and reads whatever you paste. Each machine and
-each project sets it up on its own: its own instructions, its own permissions, its own idea of what an agent may run.
-
-One badly set session can push private code to a public repository, send a person's data to a model, or run a command that
-you cannot undo. Then every new project starts the setup again.
+An AI agent runs commands with your credentials and reads what you paste. Each machine and project sets it up on its own.
+One bad setup can push private code to a public repository, send a person's data to a model, or run a command that you
+cannot undo.
 
 ## Who it is for
 
-A developer who writes software with Claude Code, on a computer or in the cloud. One developer at a time.
+One developer at a time who writes software with Claude Code.
 
-If you do not write software, phw has nothing for you to install yet. A package for office work is being written and is not
-published. [A prompt for Claude itself](docs/apps.md#set-up-claude-for-office-work-without-phw) needs no phw.
+For office work, phw has nothing to install yet: that package is not published.
+[A prompt for Claude itself](docs/apps.md#set-up-claude-for-office-work-without-phw) needs no phw.
 
 ## What you get
 
 - **Dangerous commands are refused.** `sudo`, a forced push, `rm -rf` and reading `.env` are on a deny list. Seen: a
   [read of `.env` refused in a project thread](docs/adr/0079-a-generated-plugin-carries-phw-into-project-threads.md) and
-  [`sudo` refused in a cloud session](https://github.com/tedeuxx/phw/issues/581#issuecomment-8094924195). The list matches
-  command text, so it is not a wall.
-- **A prompt with a credential is stopped** before it reaches the model. Seen
-  [once in a cloud session](https://github.com/tedeuxx/phw/issues/581#issuecomment-8100683995).
+  [`sudo` refused in a cloud session installed by the setup script](https://github.com/tedeuxx/phw/issues/581#issuecomment-8094924195).
+  The list matches command text, so it is not a wall.
+- **A prompt with a credential is stopped** before it reaches the model.
+  [Seen once in a cloud session](https://github.com/tedeuxx/phw/issues/581#issuecomment-8100683995); its environment and
+  phw version are not confirmed.
 - **One way of working everywhere:** 6 agents and 36 skills that plan, build, review and merge. Seen:
   [a project thread followed a skill of a new release](https://github.com/tedeuxx/phw/issues/821#issuecomment-8118009333).
   Most of it is instructions. Whether a model follows them is not proven.
@@ -48,23 +43,27 @@ phw aims at efficiency in the work with agents first, then at metrics and govern
 
 ## Try it
 
-Choose the place where you use Claude Code. Each place has its steps, a check that phw is active, and one label:
+**Or let Claude guide you** (not tested). Paste this into Claude:
 
-- **works**: seen working, with the record, the version and the date.
-- **partly seen**: part of it was seen. What was not seen is named.
-- **not tested**: nobody has seen it.
+> Open https://github.com/tedeuxx/phw and follow "Try it" in its README for the place where I use Claude Code. Ask me
+> which place that is. Give me one step at a time. Never claim that a step worked. Never ask me for a password or a code.
 
-| Place | Label |
-| --- | --- |
-| [A claude.ai project thread](#a-claudeai-project-thread) | works |
-| [A regular cloud session](#a-regular-cloud-session) | partly seen |
-| [A cloud environment with a setup script](#a-cloud-environment-with-a-setup-script) | partly seen |
-| [Your Mac](#your-mac) | partly seen |
-| [Linux, WSL or Git Bash](#linux-wsl-or-git-bash) | not tested |
-| [A phone](#a-phone) | not tested |
-| [Cowork](#cowork) | not tested |
+Labels: **works** (seen, with record and date), **partly seen** (the rest is named), **not tested**.
 
-No other person has followed any of these steps from start to finish: not tested.
+| Place | What it is, and when to choose it | Label |
+| --- | --- | --- |
+| [A claude.ai project thread](#a-claudeai-project-thread) | a chat in a project; nothing runs on your machine | works |
+| [A regular cloud session](#a-regular-cloud-session) | cloud Claude Code with the plugin; one setup covers threads too | partly seen |
+| [A cloud environment with a setup script](#a-cloud-environment-with-a-setup-script) | cloud Claude Code with phw installed; for native deny rules | partly seen |
+| [Your Mac](#your-mac) | a full install; for local files and sign-ins | partly seen |
+| [Linux, WSL or Git Bash](#linux-wsl-or-git-bash) | a full install there | not tested |
+| [A phone](#a-phone) | the plugin, added by phone | not tested |
+| [Cowork](#cowork) | the plugin; Cowork support is not built | not tested |
+
+In the cloud, prefer the plugin: it updates by itself and reaches project threads, which an install does not. The cost: a
+`sudo` refusal was seen with the setup script, not with the plugin in a regular session.
+
+Nobody else has followed these steps from start to finish. To undo them, see [Remove it](#remove-it).
 
 **Before you start:** a plugin runs code in your sessions, and Anthropic does not review one that you add from a repository.
 Read [what it holds](plugins/phw/README.md). phw is under the [Apache License 2.0](LICENSE).
@@ -72,8 +71,8 @@ Read [what it holds](plugins/phw/README.md). phw is under the [Apache License 2.
 ### A claude.ai project thread
 
 **Label: works.** [v13.3.0 reached the account and new threads by itself](https://github.com/tedeuxx/phw/issues/821#issuecomment-8196085213),
-and [its hook refused a push](https://github.com/tedeuxx/phw/issues/853#issuecomment-8195623029), on 2026-12-29. Not seen:
-the question before a connector acts.
+and [its hook (a script run before an action) refused a push](https://github.com/tedeuxx/phw/issues/853#issuecomment-8195623029),
+on 2026-12-29. Not seen: the question before a connector (a link to a service such as Gmail) acts.
 
 1. Open **Plugins** in the side menu of the desktop app or of claude.ai, or go to https://claude.ai/customize/plugins. In an
    older layout it is Customize > Plugins. On a Team or Enterprise plan, an Owner of your organisation may have to allow it.
@@ -95,7 +94,7 @@ the question before a connector acts.
 ### A regular cloud session
 
 **Label: partly seen.** [The account's plugin loaded, with protections full](https://github.com/tedeuxx/phw/issues/821#issuecomment-8118248516),
-on 2026-12-27. Not seen: a refusal there, and which version had loaded.
+on 2026-12-27. Not seen: a refusal with the plugin there, and which version had loaded.
 
 1. Add the plugin, with steps 1 to 5 of [a project thread](#a-claudeai-project-thread).
 2. Start a new cloud session in the Code tab.
@@ -120,33 +119,39 @@ cloud session. Not seen: the current script in a cloud environment, and any v13.
 **Label: partly seen.** [v12.1.0 passed 8 of 8 checks](https://github.com/tedeuxx/phw/issues/691#issuecomment-8094416250) on the
 owner's Mac, on 2026-12-26. Not seen: any v13, and these steps on a machine with no earlier install.
 
-1. Have Node.js 26 or later, git, and Claude Code signed in to your account. The managed layer needs your administrator
-   password. `--no-admin` needs none and protects less.
+**What else the install changes.** Read this first.
+
+- **Your browser.** It adds the `chrome-devtools` server, which attaches to your running Chrome, with its logins. Chrome
+  asks you first. If Chrome is closed during the install, phw also turns on Chrome's remote debugging. No option skips the
+  server: refuse Chrome's question. Keep Chrome open while you install, and remote debugging stays as it was.
+- **Claude in Chrome** is turned off in Claude Code. No option avoids it. `phw uninstall` brings it back.
+- **Model and effort** are set over yours only if your profile has a `model-defaults.json`. With no profile they stay.
+- **Permission mode.** With the managed layer (system-wide settings that an agent cannot change), sessions start in auto
+  mode and bypass mode is off. `--no-admin` skips that layer: it needs no password and protects less.
+
+1. Have Node.js 26 or later, git, Claude Code signed in, and your administrator password.
 2. Decide on your profile. With none, a new machine gets the baseline alone, with no third-party rules.
    [Write yours first](docs/new-workstation.md) if you want them.
-3. Pick a [release](https://github.com/tedeuxx/phw/releases), v13.2.0 or later, and put the command on your PATH:
-   `npm install -g github:tedeuxx/phw#vX.Y.Z`. This changes nothing in Claude Code.
-4. Run `phw install`. It lists what will change, asks you to confirm, then installs.
-5. If the account's plugin also loads on this machine, turn it off:
+3. Pick a [release](https://github.com/tedeuxx/phw/releases), v13.2.0 or later, and run
+   `npx -y github:tedeuxx/phw#vX.Y.Z install`. It puts `phw` on your PATH, lists what will change and asks you to confirm.
+4. If the account's plugin also loads on this machine, turn it off:
    `claude plugin disable phw@synced`. Otherwise every skill is listed twice.
 
-If the machine has `mhw`, phw's former name, run `npm uninstall -g mhw` first: npm refuses step 3 while it is there.
+If the machine has `mhw`, phw's former name, the same command replaces it.
 
 **Check that it is on.**
 
-1. Run `phw status`, which names the installed release and the protections it found, and `phw check`, which fails if
-   something is missing or differs from the release. `phw check --verify` also runs the prompt check on a test credential.
+1. Run `phw status` and `phw check`. The second fails if something is missing or differs from the release.
 2. Open a **new** session. A running one does not read the change.
-3. Ask the agent to run `sudo -n true`. Claude Code refuses it. Only this step shows that a rule acts in your session.
+3. Ask the agent to run `sudo -n true`. Claude Code refuses it. Only this shows that a rule acts in your session.
 
 ### Linux, WSL or Git Bash
 
-**Label: not tested.** The tests of phw run on Linux on every pull request. No install on a person's Linux machine, on WSL or
-on Git Bash is recorded.
+**Label: not tested.** The tests of phw run on Linux. No install on a person's Linux, WSL or Git Bash is recorded.
 
 1. On Linux or inside WSL, follow the steps for [your Mac](#your-mac).
-2. Under Git Bash, follow the same steps. It gets the user layer only: no managed layer and no prompt check
-   ([#606](https://github.com/tedeuxx/phw/issues/606)).
+2. Under Git Bash, the one command is not measured: run `npm install -g github:tedeuxx/phw#vX.Y.Z`, then `phw install`.
+   It gets the user layer only: no managed layer and no prompt check ([#606](https://github.com/tedeuxx/phw/issues/606)).
 
 **Check that it is on.** As on a Mac.
 
@@ -169,6 +174,14 @@ on Git Bash is recorded.
 
 **Check that it is on.** Ask the same question as in a project thread, and treat the answer as unproven.
 
+### Remove it
+
+- **The plugin:** claude.ai > Customize > Plugins > phw > Remove. To only turn it off, use its switch, or
+  `claude plugin disable phw@phw` in Claude Code.
+- **An install:** `phw uninstall` first, then `npm uninstall -g phw`. The other order leaves phw's files in place. Chrome's
+  remote debugging is not turned off: do that at `chrome://inspect/#remote-debugging`.
+- **A setup script:** delete it from the environment's settings.
+
 ## Mission and strategy
 
 **phw is a governance reference for working with AI agents.** It proves, on one developer's daily work, a model that a
@@ -186,7 +199,7 @@ The strategy is set by
 [decisions 67 to 70](docs/mhw-product-requirements-document-project.md#0c-revision-7-a-governance-reference-another-developer-can-adopt-2026-12-26):
 
 - **67:** phw is first of all a governance reference. Its owner's daily use is the pilot.
-- **68:** this version closes when another developer can adopt it. That is not proven yet.
+- **68:** the current version counts as done only when another developer can adopt phw. Nobody else has installed it yet.
 - **69:** what a developer owes to third parties is that developer's to state.
 - **70:** the baseline goes to the managed layer and the profile to the user layer.
 
@@ -267,7 +280,7 @@ flowchart LR
   class W4,W5,W7 agents
 ```
 
-*Read left to right. Blue: the owner decides or acts. Green: the agents build, gate and merge each slice into `rc/next`, and `quality-assurance` merges the release candidate `rc/next` → `main` too (#699, PRD revision 5, decisions 2, 3 and 6). Since v13.1.0, `main` carries [the owner's decision of 2026-12-26](docs/adr/0080-the-gate-decides-releases-and-lens-escalations-in-this-repository.md), so the gate decides a high-risk candidate too (`semver:major`, or a change to the deny floor, the hooks, the global brief, the admin installer or the merge route, computed by `node .github/scripts/release-risk.js`). A change that gives the gate more authority still waits for his go: his own comment, cited by URL, or, since #737, his own merge while the gate's newest verdict at its head is `APPROVE-PENDING-HUMAN`, with no comment and no re-verdict; with no bypass on `main`, the rules refuse that merge in this repository (not yet seen), so here the go is the comment. The install and canary after a release are his.*
+*Read left to right. Blue: the owner, the person who uses phw there, decides or acts. Green: the agents build, gate and merge each slice into `rc/next`, and `quality-assurance` merges the release candidate `rc/next` → `main` too (#699, PRD revision 5, decisions 2, 3 and 6). Since v13.1.0, `main` carries [the owner's decision of 2026-12-26](docs/adr/0080-the-gate-decides-releases-and-lens-escalations-in-this-repository.md), so the gate decides a high-risk candidate too (`semver:major`, or a change to the deny floor, the hooks, the global brief, the admin installer or the merge route, computed by `node .github/scripts/release-risk.js`). A change that gives the gate more authority still waits for his go: his own comment, cited by URL, or, since #737, his own merge while the gate's newest verdict at its head is `APPROVE-PENDING-HUMAN`, with no comment and no re-verdict; with no bypass on `main`, the rules refuse that merge in this repository (not yet seen), so here the go is the comment. The install and canary after a release are his.*
 
 ## CI
 
@@ -352,7 +365,7 @@ refuses only what the project itself has set up.
 
 phw's `review/` statuses come from this repository's own workflow. A project has none unless it builds one.
 
-**Where the owner comes in:** he sets up the secrets and the branch protections. The agents ask for his go before a merge that
+**Where the owner, the person who uses phw there, comes in:** he sets up the secrets and the branch protections. The agents ask for his go before a merge that
 publishes to production, a release candidate, a change under `iac/` (infrastructure), a change that gives the review gate more
 authority, or when a specialist reviewer escalates. A project with staging and production also asks for sensitive changes, such
 as a new architecture. The [merge rules](method/skills/github/SKILL.md#merge-authority--the-canonical-contract) have the full list.
@@ -411,7 +424,7 @@ A row that names an older date was not measured again.
 | Behaviour evals: the `skills-eval` workflow, `node .github/scripts/skills-eval.js` ([ADR-0062](docs/adr/0062-the-model-graded-skills-eval-runs-locally-before-the-release-candidate.md), amended 2026-12-24, 2026-12-26, 2026-12-29 and, proposed, 2026-12-31; [#758](https://github.com/tedeuxx/phw/issues/758)) | not an agent harness control | | any (CI) | written, tested against a stand-in, and running since 2026-12-26, when the owner made the environment `skills-eval`, limited to `main`, with the secret `CLAUDE_CODE_OAUTH_TOKEN`; without them the job is skipped and says so. Up to and including v13.2.0, `main`'s copy of the workflow runs nine cases, eight on `github` and `quality-gate` and one on the brief's rule that every reference carries a label ([#748](https://github.com/tedeuxx/phw/issues/748)). From v13.3.0 it runs six more, on two other rules of the brief: the cloud first ([#849](https://github.com/tedeuxx/phw/issues/849)) and work that belongs to another repository ([#850](https://github.com/tedeuxx/phw/issues/850)). v13.4.0 adds one on `github`, for a merge that the harness blocked, which makes 16. Up to and including v13.4.0, the seven on the brief quote their rule, so they show whether a model follows it, never whether an edit of the brief made it worse, and a change of the brief alone starts no eval. Once a later release carries [#910](https://github.com/tedeuxx/phw/issues/910) to `main`, no prompt quotes its rule, each version's own brief goes into those seven cases, and a change of the brief starts the comparison: written and tested against a stand-in, with no run against a model yet. It runs after the tests of a pull request pass, on its text and on the version in force (which is not run when that text cannot be judged), and a worse case is red; not a required check. [The first comparison of a release candidate](https://github.com/tedeuxx/phw/actions/runs/52024971117) (2026-12-26, v13.0.0) found no case worse and cost USD 5.69 at list price, for both versions; that is one run, not an estimate. Since v13.1.0 ([#816](https://github.com/tedeuxx/phw/issues/816)), only a change of a skill or an agent (and, once [#910](https://github.com/tedeuxx/phw/issues/910) is released, of the brief) calls the model, each case runs six times, and a pair of texts keeps its result |
 | Visible reviews: the `agent-review` workflow, `node .github/scripts/agent-review.js` ([ADR-0081](docs/adr/0081-releases-are-also-reviewed-in-visible-jobs-that-clear-no-merge.md), proposed) | not an agent harness control | | any (CI) | written, and tested against a stand-in; **not running**: it acts only from `main`, and waits for the owner to make the environment `agent-review`, limited to `main`, with the secret `CLAUDE_CODE_OAUTH_TOKEN`. With them, `quality-assurance` reviews each pull request of the owner's into `main` as jobs with a live log, after its tests pass. `quality-assurance` first asks for the mutations and commands it needs, a job with no token runs them in a container with no network, and then it answers each criterion of the Definition of Done with its proof; code takes back an approval with a criterion unproved or a gate not green. The live link and the result are one comment on the pull request, with no commit status. `evals/method` was posted 9 to 27 minutes after the tests on the last five releases, so it may come after this review: failed, it is red; absent or pending, the comment says it was not read. **They clear and hold no merge**: the merge still reads the reviewers' own verdict comments. After the tests of a slice, only the job that looks up the pull request runs: no reviewer job and no model. No review has run against a model. Its cost is an estimate, never measured: about USD 4 to 10 for a release at list price. The ceiling is USD 10 for each of the two sessions, USD 20 for a run, and a new head or a run again spends again |
 | Changelog review: the weekly `changelog-review` workflow, `node .github/scripts/changelog-review.js` ([ADR-0075](docs/adr/0075-claude-codes-changelog-and-validator-are-followed-at-their-latest.md), ~~proposed~~ accepted; [#758](https://github.com/tedeuxx/phw/issues/758)) | not an agent harness control | | any (CI) | written and tested against a stand-in for GitHub; first seen to run on its schedule, with success, on [2026-12-28](https://github.com/tedeuxx/phw/actions/runs/52352895663); a schedule runs only from the default branch. It lists, in one Issue, the changelog entries newer than the version in `.github/changelog-review.json` that name a configuration element, for a person to close as *adopt*, *migrate* or *nothing to do*. Versions before 2.1.355 were not reviewed |
-| Sprint page: the `sprint-dashboard` workflow, `node .github/scripts/sprint-dashboard.js` ([#913](https://github.com/tedeuxx/phw/issues/913)) | not an agent harness control | | any (CI) | written and tested against a stand-in for GitHub, and its text printed from the real tracker; on 2027-01-01 the workflow had not run yet. It rewrites one Issue, [#928](https://github.com/tedeuxx/phw/issues/928), at each merge into `rc/next`; its timer works only from the default branch |
+| Sprint page: the `sprint-dashboard` workflow, `node .github/scripts/sprint-dashboard.js` ([#913](https://github.com/tedeuxx/phw/issues/913)) | not an agent harness control | | any (CI) | written and tested against a stand-in for GitHub, and its text printed from the real tracker; first seen to run, with success, on [2027-01-01](https://github.com/tedeuxx/phw/actions/runs/53187327481). It rewrites one Issue, [#928](https://github.com/tedeuxx/phw/issues/928), at each merge into `rc/next`; its timer works only from the default branch |
 | Workspace `ANTHROPIC_BASE_URL` redirect check, in `phw status`, run from the workspace, and ~~`mhw scan`~~ the outbound scan script (#600) ([ADR-0003](docs/adr/0003-distribution-requirements-access-modes.md) h1, [#27](https://github.com/tedeuxx/phw/issues/27)) | written and tested: names an `env.ANTHROPIC_BASE_URL` in a workspace's `.claude/settings.json` or `.claude/settings.local.json` as `file:line` and the category `anthropic-base-url`, never the value; a check you run, not *enforced*: no exit code changes and nothing blocks a session | none | macOS, Linux (~~`mhw scan`~~ the outbound scan script and `phw status`; on Windows `phw status` is `install-windows --check`, which does not run it) | not installed |
 | Provenance stamp ([ADR-0029](docs/adr/0029-provenance-stamp-in-every-installed-file.md)) | written; stamped files loaded, probed | none | macOS, Linux; Windows under Git Bash, not tested by CI | not installed. A record, not a protection |
 | `./phw` (formerly `./workstation`), `status` and `check` ([ADR-0030](docs/adr/0030-version-key-and-one-entry-point.md); its version key was removed by [#700](https://github.com/tedeuxx/phw/issues/700)) | written | none | macOS, Linux | not run. A report, never a block. Since [#38](https://github.com/tedeuxx/phw/issues/38) the runtime summary (`status --summary`) names user- and admin-layer `--check` drift on its `protections` line, by category only, with `phw install` as the next step: written and tested, not installed. Since [#453](https://github.com/tedeuxx/phw/issues/453) a target whose content matches but carries another source's stamp is its own `stamp: N target(s) from <stamp>` clause, never counted as `drift:`, and the `workstation` line names the source it compared with (`package <release> @ <commit>` or `checkout <release> @ <commit>`): written and tested, not installed. Windows has no `status --summary` (read from `bin/phw.js`, which maps `status` to ~~`install.ps1 -Check`~~ `phw install-windows --check` (#497) and refuses `--summary`; not run on Windows), so this change does not reach it |
@@ -672,7 +685,9 @@ are recorded as they happen in a journal under `${XDG_STATE_HOME:-~/.local/state
 (*written and tested*, not installed). The npx route's own steps (`npm pack`, `npm install -g`) run before
 the journal opens, so a failure there leaves no run file and `phw status` names nothing; the other
 exclusions are in [ADR-0053, Consequences](docs/adr/0053-install-records-every-write-in-a-journal.md#consequences). For any release up to v10.1.1, the npx
-route does not apply; on Windows under Git Bash it is not measured ([#606](https://github.com/tedeuxx/phw/issues/606)); use the two commands of [Your Mac](#your-mac).
+route does not apply, and on Windows under Git Bash it is not measured ([#606](https://github.com/tedeuxx/phw/issues/606)).
+In those two cases, and coming from v4.1.0, use the two-command form: `npm install -g github:tedeuxx/phw#vX.Y.Z`, which
+changes nothing in Claude Code, then `phw install`.
 
 For v5 to v12 the command is `mhw`: run `mhw install` in place of `phw install`.
 
@@ -697,7 +712,7 @@ only with the option `--method`. The first install lists it.
   stay. `mhw update` cannot cross the rename: npm refuses with `EEXIST` and changes nothing. The `mhw` command stays as an alias
   until the next major ([ADR-0078](docs/adr/0078-mhw-is-renamed-phw-with-one-major-of-alias.md)).
 - **From v4.1.0**, whose package was named `personal-multi-harness-workstation-configuration`:
-  remove the v4.1.0 package first: `npm uninstall -g personal-multi-harness-workstation-configuration`, then run the two commands of [Your Mac](#your-mac). Since v7 ([#206](https://github.com/tedeuxx/phw/issues/206))
+  remove the v4.1.0 package first: `npm uninstall -g personal-multi-harness-workstation-configuration`, then use the two-command form above. Since v7 ([#206](https://github.com/tedeuxx/phw/issues/206))
   phw has no `workstation` bin, so npm installs it beside the old package without complaint (measured,
   npm 11.13.0, from a tarball); both then stay installed, and `phw status` names the one to remove.
 - The `workstation` alias was removed in v7
