@@ -189,7 +189,7 @@ test('the release-candidate route says where the behaviour evals run, and that t
   const route = liveOf('workspace/README.md').split(/\s+/).join(' ');
   const release = route.slice(route.indexOf('## Releasing the candidate'), route.indexOf('## Boundaries and recovery'));
   for (const clause of [
-    'CI runs the behaviour evals on a pull request that changes a skill or an agent once its tests pass, in the default branch\'s `skills-eval` workflow, and posts `evals/method`, red when a case is worse than the version in force.',
+    'CI runs the behaviour evals on a pull request that changes a skill, an agent or the common brief once its tests pass, in the default branch\'s `skills-eval` workflow, and posts `evals/method`, red when a case is worse than the version in force.',
     '**Until the owner makes the environment `skills-eval` and stores the token `CLAUDE_CODE_OAUTH_TOKEN` in it, nothing is evaluated**: `skills-eval` is skipped, and the verdict says that this layer did not run.',
     'It is not a required check.',
     'they prove structure and wording, not that a skill triggers or helps.',

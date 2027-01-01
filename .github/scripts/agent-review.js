@@ -42,7 +42,7 @@ import { REPO, SHA, bodyOf, fetchHead, run as must } from '../../method/scripts/
 import { readRecord, RECORD } from './changelog-review.js';
 import { ROOT, realTools, validatorEnv } from './native-validation.js';
 import { ISSUE_CONTEXT, resolveRun } from './review-status.js';
-import { STATUS as EVALS, TOKEN, methodOf, stagePlugin } from './skills-eval.js';
+import { STATUS as EVALS, TOKEN, briefOf, methodOf, stagePlugin } from './skills-eval.js';
 
 /** @typedef {import('../../src/lib/gh.js').ToolRunner} ToolRunner */
 /** @typedef {{ name: string, state: string, proof: string }} Criterion */
@@ -206,6 +206,13 @@ function said(comments) {
   return [...kept.map((c) => '## ' + c.html_url + ' (' + c.author_association + ', ' + c.created_at + ')\n\n' + bodyOf(c)),
     (comments.length - kept.length) + ' comments by people without write access are not shown.'].join('\n\n');
 }
+
+/**
+ * The agents and skills of one commit as the reviewer's plugin. The staging is skills-eval's, which also writes that commit's
+ * brief into its own cases; the reviewer runs none of them.
+ * @param {string} git @param {string} root a checkout of the default branch @param {string} sha @param {string} dir
+ */
+export const stageReviewer = (git, root, sha, dir) => stagePlugin(methodOf(git, root, sha), root, dir, briefOf(git, root, sha));
 
 /**
  * @param {ToolRunner} exec @param {{ repo: string, number: string, head: string, dir: string }} o dir is the folder the reviewer is held in
@@ -744,7 +751,7 @@ async function main(command) {
     if (token) throw new Error('prepare must not hold ' + TOKEN);
     const s = subject();
     const git = onPath('git', process.env) ?? '';
-    stagePlugin(methodOf(git, ROOT, must(exec, 'git', ['rev-parse', 'HEAD']).trim()), ROOT, plugin);
+    stageReviewer(git, ROOT, must(exec, 'git', ['rev-parse', 'HEAD']).trim(), plugin);
     const { agents, skills } = load(path.join(ROOT, 'method'), 'method', process.platform);
     const a = agents.get(AGENT);
     if (!a) throw new Error('no such agent in the method');

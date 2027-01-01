@@ -75,7 +75,7 @@ Option 1: `.github/workflows/agent-review.yml` and `.github/scripts/agent-review
 
 Two statuses are treated apart:
 
-- **`evals/method`** comes from the `skills-eval` workflow, which the same event starts, and no ruleset requires it. On the last five releases it was posted about 9 to 27 minutes after the tests ended. A failure or an error is red. Absent or pending refuses nothing, or every release that changes a skill or an agent would be refused:
+- **`evals/method`** comes from the `skills-eval` workflow, which the same event starts, and no ruleset requires it. On the last five releases it was posted about 9 to 27 minutes after the tests ended. A failure or an error is red. Absent or pending refuses nothing, or every release that changes a skill, an agent or the brief would be refused:
   the comment then says, in words that code writes, that it was not read. So an approving comment can stand beside a later `evals/method` failure. Running the workflow run again, once it is posted, reads it.
 - **`review/issue`** is a slice's. `rc/next` alone requires it, and a release is not judged on it.
 

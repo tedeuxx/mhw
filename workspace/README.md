@@ -331,12 +331,11 @@ docker (`CONTAINER_RUNTIME`).
    high. ~~**Before his go, the owner runs the model-graded skills eval locally**~~ ~~**Before the merge, `quality-assurance` runs the model-graded skills eval in a cloud
    session**, and its result only informs.~~ *Struck 2026-12-24
    ([ADR-0062](../docs/adr/0062-the-model-graded-skills-eval-runs-locally-before-the-release-candidate.md)'s
-   amendment of that date, #758; the full step is in this file's git history):* CI runs the behaviour evals on a pull request that changes a skill or an agent once its tests pass, in the default branch's
+   amendment of that date, #758; the full step is in this file's git history):* CI runs the behaviour evals on a pull request that changes a skill, an agent or the common brief once its tests pass, in the default branch's
    `skills-eval` workflow, and posts `evals/method`, red when a case is worse than the version in force. **Until the owner makes the environment
    `skills-eval` and stores the token `CLAUDE_CODE_OAUTH_TOKEN` in it, nothing is evaluated**: `skills-eval` is skipped, and the verdict
    says that this layer did not run. *(Both exist since 2026-12-26: [the first comparison of a release
-   candidate](https://github.com/tedeuxx/phw/actions/runs/52024971117). Until a release carries ADR-0062's amendment of 2026-12-26 to `main`,
-   the cases still run on every pull request.)* It is not a required check. `--trust-plugin` is for that job, over this repository's
+   candidate](https://github.com/tedeuxx/phw/actions/runs/52024971117). Until a release carries that part of the workflow to `main`, a change of the brief alone starts nothing.)* It is not a required check. `--trust-plugin` is for that job, over this repository's
    own suite: `quality-assurance` does not pass the flag in a session. What CI runs without a token are the structural check
    `skills-structural-check` (#553), Claude Code's own validation, `native-validation` (#758, ADR-0075), and the
    text checks of `test/method/harness-text.test.js`: they prove structure and wording, not that a skill triggers or helps.
@@ -414,7 +413,7 @@ It is not a required check yet. The status says why, and its link opens the run.
 
 | The status says | Do this |
 | --- | --- |
-| A case is worse | The run's log has a `check` line with the runs that each grader of a case passed. Change the text of the skill or agent. A re-run keeps the result. |
+| A case is worse | The run's log has a `check` line with the runs that each grader of a case passed. Change the text of the skill, agent or brief. A re-run keeps the result. |
 | Allowance used up | Wait for the reset, then "Re-run failed jobs" on the run. |
 | Waits for the tests to pass (`pending`) | Make `tests` pass. Its new run posts the status again. |
 | A fork is not evaluated | Nothing to re-run: a pull request from a fork is not delivered here (`review/route`). |

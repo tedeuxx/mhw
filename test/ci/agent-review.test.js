@@ -130,6 +130,16 @@ describe('the reviewer', () => {
     for (const o of ['--add-dir', '--allowedTools', '--dangerously-skip-permissions', '--mcp-config', '--setting-sources']) assert.ok(!a.includes(o), o);
   });
 
+  // What `prepare` stages from: a checkout, here the one under test at its last commit.
+  test('its plugin is staged from a commit of this repository, with the method\'s agents and skills', () => {
+    const git = onPath('git', process.env) ?? '';
+    const p = spawnSync(git, ['-C', ROOT, 'rev-parse', 'HEAD'], { encoding: 'utf8' });
+    assert.equal(p.status, 0, p.stderr);
+    const dir = path.join(work, 'staged');
+    review.stageReviewer(git, ROOT, p.stdout.trim(), dir);
+    for (const f of ['agents/quality-assurance.md', 'skills/quality-gate/SKILL.md', 'skills/definition-of-done/SKILL.md', '.claude-plugin/plugin.json']) assert.ok(fs.existsSync(path.join(dir, f)), f);
+  });
+
   test('the files of a pull request are written as regular files; a link and an odd size are only listed', { skip: process.platform === 'win32' }, () => {
     const repo = path.join(work, 'repo');
     fs.mkdirSync(repo);
