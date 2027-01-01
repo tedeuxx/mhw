@@ -16,7 +16,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { toolRunner } from '../../src/lib/gh.js';
 import {
-  GATE_ENVELOPE, GATE_LITERALS, cli, gateLiteral, pages, referencedIssues, trusted, worklogEvents,
+  GATE_ENVELOPE, GATE_LITERALS, byCodeUnit, cli, gateLiteral, pages, referencedIssues, trusted, worklogEvents,
 } from '../../method/scripts/effectiveness-report.js';
 import { iterations, parseArgs } from '../../method/scripts/follow-up-report.js';
 
@@ -42,25 +42,25 @@ const RULES = Object.freeze({
   'issue-estimated': 'The Issue had an estimate',
   'issue-in-sprint': 'The Issue was in a sprint',
   'build-recorded': 'The build was recorded',
-  'usage-recorded': 'The usage was recorded',
+  'usage-recorded': 'The usage was recorded, even if only as not measured',
   'gate-approved-head': 'The reviewer approved what was merged',
 });
 
 /** Where an open item can be. @typedef {'blocked' | 'owner' | 'back' | 'review' | 'merged' | 'idle'} State */
 
-/** Free text as one short inert piece of a line. @param {unknown} raw @param {number} [limit] */
+/** Free text as one short inert piece of a line. @param {string} raw @param {number} [limit] */
 export function inert(raw, limit = TEXT_LIMIT) {
-  let text = String(raw ?? '').replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\s]+/gu, ' ').trim();
-  if (text.length > limit) text = text.slice(0, limit).replace(/\s+\S*$/, '') + '…';
+  let text = raw.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\s]+/gu, ' ').trim();
+  if (text.length > limit) text = text.slice(0, Math.max(text.lastIndexOf(' ', limit), 1)) + '…';
   // A mention, a reference and a bare address work without any markup: a word joiner, which has no width, stops each.
-  return text.replace(/[@#]/g, '$&\u2060').replace(/:\/\//g, ':\u2060//').replace(/\b(www|gh)(?=[.-])/gi, '$1\u2060')
-    .replace(/[\\`*_{}[\]<>()|~!&]/g, (c) => '&#' + c.charCodeAt(0) + ';');
+  return text.replace(/[@#]/g, '$&\u2060').replaceAll('://', ':\u2060//').replace(/\b(www|gh)(?=[.-])/gi, '$1\u2060')
+    .replace(/[\\`*_{}[\]<>()|~!&]/g, (c) => '&#' + c.codePointAt(0) + ';');
 }
 
-/** What an Issue changes: the first sentence of its text, which the intake writes in plain words. @param {unknown} body */
+/** What an Issue changes: the first sentence of its text, which the intake writes in plain words. @param {string | null} body */
 export function opening(body) {
-  const line = String(body ?? '').replace(/<!--[\s\S]*?-->/g, '').split(/\r?\n/).map((l) => l.trim()).find((l) => l && !l.startsWith('#'));
-  return line ? inert(line.replace(/`/g, '').replace(/^(.{40,}?\.)\s.*$/, '$1')) : '';
+  const line = (body ?? '').replace(/<!--[\s\S]*?-->/g, '').split(/\r?\n/).map((l) => l.trim()).find((l) => l && !l.startsWith('#'));
+  return line ? inert(line.replaceAll('`', '').replace(/^(.{40,}?\.)\s.*$/, '$1')) : '';
 }
 
 /** A share as a whole percentage. @param {number | string} v */
@@ -104,15 +104,16 @@ const table = (head, rows) => [head, ['---', ...head.slice(1).map(() => '---:')]
 /** A count with its noun. @param {number} n @param {string} noun */
 const some = (n, noun) => n + ' ' + noun + (n === 1 ? '' : 's');
 
-/** The newest worklog event of an Issue, by its own time. @param {Comment[]} thread */
-function lastEvent(thread) {
-  return worklogEvents(thread).filter((e) => !Number.isNaN(Date.parse(e.timestamp)))
-    .reduce((a, b) => (a && Date.parse(a.timestamp) > Date.parse(b.timestamp) ? a : b), /** @type {any} */ (null));
-}
+/**
+ * The worklog events of an Issue, in the order they were posted. The time written inside one is typed by hand, and
+ * can be wrong.
+ * @param {Comment[]} thread
+ */
+const eventsOf = (thread) => thread.flatMap((c) => worklogEvents([c]).map((event) => ({ event, at: c.createdAt })));
 
 /** The newest trusted gate verdict of a pull request. @param {Comment[]} thread */
 function verdict(thread) {
-  const newest = thread.filter((c) => trusted(c) && String(c.body).startsWith(GATE_ENVELOPE)).at(-1);
+  const newest = thread.findLast((c) => trusted(c) && String(c.body).startsWith(GATE_ENVELOPE));
   return newest ? { at: newest.createdAt, literal: gateLiteral(newest.body.split('\n').slice(0, 3).map((/** @type {string} */ l) => l.replace(/\r$/, ''))) } : null;
 }
 
@@ -126,16 +127,17 @@ export function whereItIs({ labels, pulls, thread, number, blockedSince }) {
   const open = pulls.filter((p) => p.state === 'open' && !p.draft);
   const verdicts = open.map((p) => verdict(thread(p.number))).filter((v) => v !== null);
   const held = verdicts.find((v) => v.literal === HELD);
-  const last = lastEvent(thread(number));
+  const events = eventsOf(thread(number));
+  const last = events.at(-1);
   if (held) return { state: 'owner', since: held.at };
   // The worklog's own field for who acts next.
-  if (last?.handoff?.to === 'owner') return { state: 'owner', since: last.timestamp };
+  if (last?.event.handoff?.to === 'owner') return { state: 'owner', since: last.at };
   const back = verdicts.find((v) => v.literal === SENT_BACK);
   if (back) return { state: 'back', since: back.at };
-  if (open.length) return { state: 'review', since: open.map((p) => p.created_at).sort()[0] };
-  const merged = pulls.map((p) => p.merged_at).filter(Boolean).sort().at(-1);
+  if (open.length) return { state: 'review', since: open.map((p) => p.created_at).sort(byCodeUnit)[0] };
+  const merged = pulls.map((p) => p.merged_at).filter(Boolean).sort(byCodeUnit).at(-1);
   // A description closed again after the last merge means a part that has not begun.
-  const reopened = merged && worklogEvents(thread(number)).some((e) => e.stage === 'intake' && Date.parse(e.timestamp) > Date.parse(merged));
+  const reopened = merged && events.some((e) => e.event.stage === 'intake' && Date.parse(e.at) > Date.parse(merged));
   return merged && !reopened ? { state: 'merged', since: merged } : { state: 'idle', since: null };
 }
 
@@ -189,7 +191,7 @@ export function page(o, direct, now) {
   const out = [
     '> This page is written by a workflow at each merge: do not type, label or close this Issue, and do not write in its text. '
       + 'Updated ' + clock(now, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' (' + o.timeZone + '). '
-      + 'If that is old, [the runs](' + site + '/actions/workflows/sprint-dashboard.yml) say why.',
+      + 'If a merge is newer than that, [the runs](' + site + '/actions/workflows/sprint-dashboard.yml) say why.',
     '',
   ];
   if (sprint) out.push(...health());
@@ -204,9 +206,9 @@ export function page(o, direct, now) {
     const sum = (/** @type {any[]} */ list) => list.reduce((a, i) => a + points(i), 0);
     const items = held.filter((i) => i.state === 'open').map((i) => {
       const blockedSince = () => pages(run, base + '/issues/' + i.number + '/timeline')
-        .filter((e) => e.event === 'labeled' && e.label?.name === 'blocked').at(-1)?.created_at ?? null;
+        .findLast((e) => e.event === 'labeled' && e.label?.name === 'blocked')?.created_at ?? null;
       const where = whereItIs({ labels: names(i), pulls: pulls.filter((p) => p.refs.includes(i.number)), thread, number: i.number, blockedSince });
-      return { i, ...where, last: lastEvent(thread(i.number))?.handoff?.state };
+      return { i, ...where, last: eventsOf(thread(i.number)).at(-1)?.event.handoff?.state };
     });
     const closed = held.filter((i) => i.state === 'closed');
     const merged = items.filter((x) => x.state === 'merged').map((x) => x.i);
@@ -229,11 +231,14 @@ export function page(o, direct, now) {
     const line = (/** @type {typeof items[number]} */ x) => '- ' + (opening(x.i.body) || inert(x.i.title))
       + ' ([#' + x.i.number + '](' + site + '/issues/' + x.i.number + '))'
       + (x.since || record(x) ? '<br>' + [x.since ? 'Since ' + day(x.since) + '.' : '', record(x)].filter(Boolean).join(' ') : '');
-    const group = (/** @type {string} */ title, /** @type {typeof items} */ list, /** @type {string} */ none = '') =>
-      (list.length ? ['### ' + title + ' (' + list.length + ')', '', ...list.map(line), ''] : none ? ['### ' + title, '', none, ''] : []);
+    const group = (/** @type {string} */ title, /** @type {typeof items} */ list) =>
+      (list.length ? ['### ' + title + ' (' + list.length + ')', '', ...list.map(line), ''] : []);
+    const waits = stopped.length + yours.length + at(['back']).length;
 
-    const left = due === null ? '' : now.getTime() >= due ? ' The due day was ' + clock(due, { day: 'numeric', month: 'short', timeZone: 'UTC' }) + '.'
-      : ' ' + some(Math.ceil((due - now.getTime()) / DAY), 'day') + ' left, until ' + clock(due, { day: 'numeric', month: 'short', timeZone: 'UTC' }) + '.';
+    // The end of the time, in the page's time zone: the due day starts in UTC, which can be the evening before.
+    const end = due === null ? '' : clock(due, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    let left = '';
+    if (due !== null) left = now.getTime() >= due ? ' The time ended on ' + end + '.' : ' ' + some(Math.ceil((due - now.getTime()) / DAY), 'day') + ' left, until ' + end + '.';
     return [
       '# ' + inert(sprint?.title),
       '',
@@ -250,9 +255,14 @@ export function page(o, direct, now) {
       '',
       '## What is stopped, and why?',
       '',
-      ...group('Waiting for the owner', yours, 'Nothing in this sprint is recorded as waiting for the owner.'),
-      ...group('Blocked', stopped, 'Nothing is blocked.'),
+      waits ? some(waits, 'item') + ' stopped, listed first.' : 'No item is marked as blocked, as sent back or as waiting for the owner.',
+      'A record further down may still name an act of the owner: the page shows it, and cannot count it.',
+      '',
+      ...group('Waiting for the owner', yours),
+      ...group('Blocked', stopped),
       ...group('Sent back by the reviewer', at(['back'])),
+      '## Where are the other items?',
+      '',
       ...group('In review', at(['review'])),
       ...group('Merged, waiting for its proof', at(['merged'])),
       ...group('Not started', at(['idle'])),
@@ -265,16 +275,17 @@ export function page(o, direct, now) {
     const head = ['## Is the process followed?', ''];
     if (!s?.pulls.count) return [...head, 'No pull request was merged in this sprint yet.', ''];
     const used = s.usage.pulls_with_measured_usage;
+    const tokens = s.usage.per_pull.tokens_input;
     return [
       ...head,
       'Over ' + some(s.pulls.count, 'pull request') + ' merged in this sprint:',
       '',
       '| Rule | Followed | Not followed in |', '|---|---:|---|',
-      ...s.rules.map((/** @type {any} */ r) => '| ' + RULES[/** @type {keyof typeof RULES} */ (r.id)] + ' | ' + r.followed + ' of ' + r.readable + ' | '
+      ...s.rules.map((/** @type {any} */ r) => '| ' + (RULES[/** @type {keyof typeof RULES} */ (r.id)] ?? r.id) + ' | ' + r.followed + ' of ' + r.readable + ' | '
         + (link(r.departed_numbers) || '–') + ' |'),
       '',
-      '**Usage:** measured in ' + used.count + ' of ' + some(used.of, 'pull request') + ', '
-        + (typeof s.usage.per_pull.tokens_input.value === 'number' ? millions(s.usage.per_pull.tokens_input.value) + ' tokens read for each one' : 'tokens ' + NOT_RECORDED)
+      '**Usage:** ' + used.count + ' of ' + some(used.of, 'pull request') + ' have figures; the others recorded that it could not be measured, or nothing. '
+        + (typeof tokens.value === 'number' ? 'On average, ' + millions(tokens.value) + ' tokens read for each of the ' + tokens.pulls + ' that can be averaged' : 'Tokens ' + NOT_RECORDED)
         + '. The share of the weekly allowance is ' + NOT_RECORDED + ' on GitHub.',
       '',
     ];
@@ -287,7 +298,7 @@ export function page(o, direct, now) {
     const tokens = shown.map((/** @type {any} */ s) => s.usage.per_pull.tokens_input.value);
     const metrics = [
       ...Object.entries(RULES).map(([id, name]) => ({ name, values: rule(id), top: 1, show: percent })),
-      { name: 'Usage was measured', values: shown.map((/** @type {any} */ s) => s.usage.pulls_with_measured_usage.share), top: 1, show: percent },
+      { name: 'The usage has figures', values: shown.map((/** @type {any} */ s) => s.usage.pulls_with_measured_usage.share), top: 1, show: percent },
       { name: 'Tokens read for each pull request', values: tokens, top: Math.max(0, ...tokens.filter((/** @type {unknown} */ v) => typeof v === 'number')), show: millions },
     ];
     const number = (/** @type {any} */ s) => (SPRINT.exec(s.title)?.[1] ?? s.number) + (s.partial ? '*' : '');

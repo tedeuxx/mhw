@@ -51,8 +51,9 @@ jobs:
           PAGE: "928"
         run: |
           left=$(gh api rate_limit --jq .resources.core.remaining)
-          if [ "$left" -lt 500 ]; then
-            echo "::warning::$left calls left in this hour: the page is not updated"
+          # Anything that is not a number of at least 500, an empty answer included, stops here.
+          if ! [ "$left" -ge 500 ] 2>/dev/null; then
+            echo "::warning::calls left in this hour: ${left:-not read}. The page is not updated"
             exit 0
           fi
           node .github/scripts/sprint-dashboard.js --repo="$GITHUB_REPOSITORY" --time-zone=America/Sao_Paulo > "$RUNNER_TEMP/page.md"

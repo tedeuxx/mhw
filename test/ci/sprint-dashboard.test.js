@@ -27,8 +27,8 @@ const sprint = (/** @type {number} */ number, over = {}) => ({ number, title: 's
 const comment = (/** @type {string} */ body, at = '2026-11-02T10:30:00Z', who = 'OWNER') => ({ body, created_at: at, author_association: who });
 const gate = (/** @type {string} */ literal, at = '2026-11-03T08:00:00Z', who = 'OWNER') =>
   comment('<!-- gatekeeper-verdict: quality-assurance -->\n' + literal + '\nhead: ' + HEAD + '\nowner-check: none', at, who);
-const record = (/** @type {string} */ state, over = {}, who = 'OWNER') => comment('<!-- worklog-event:v1 -->\n```json\n' + JSON.stringify({ stage: 'build',
-  run_id: 'run-1', timestamp: '2026-11-02T10:30:00Z', evidence: [], handoff: { state, to: null }, ...over }) + '\n```\n', undefined, who);
+const record = (/** @type {string} */ state, over = {}, at = '2026-11-02T10:30:00Z', who = 'OWNER') => comment('<!-- worklog-event:v1 -->\n```json\n' + JSON.stringify({ stage: 'build',
+  run_id: 'run-1', timestamp: '2026-11-02T10:30:00Z', evidence: [], handoff: { state, to: null }, ...over }) + '\n```\n', at, who);
 
 /** @typedef {{ milestones: any[], issues: any[], pulls: any[], timelines: Record<number, any[]>, threads: Record<number, any[]> }} World */
 /** @param {Partial<World>} over @returns {World} */
@@ -94,8 +94,8 @@ describe('where an open item is', () => {
     ['a stranger\'s verdict counts for nothing', 'In review', { issues: [issue(1)], pulls: [pull(10, 1, opened)], threads: { 10: [gate('REQUEST-CHANGES', undefined, 'NONE')] } }, /Since 2 Nov\./],
     ['in review, with an earlier slice merged', 'In review', { issues: [issue(1)], pulls: [pull(9, 1), pull(10, 1, opened)] }, /#1\b/],
     ['merged, and the record says what is missing', 'Merged, waiting', { issues: [issue(1)], pulls: [pull(10, 1)], threads: { 1: [record('merged into rc/next; the Issue waits for a run')] } }, /Since 2 Nov\. Last record: the Issue waits for a run$/m],
-    ['a description closed again after the merge', 'Not started', { issues: [issue(1)], pulls: [pull(10, 1)], threads: { 1: [record('closed', { stage: 'intake', timestamp: '2026-11-03T00:00:00Z' })] } }, /#1\b/],
-    ['a description closed before the merge', 'Merged, waiting', { issues: [issue(1)], pulls: [pull(10, 1)], threads: { 1: [record('closed', { stage: 'intake', timestamp: '2026-11-01T00:00:00Z' })] } }, /#1\b/],
+    ['a description closed again after the merge', 'Not started', { issues: [issue(1)], pulls: [pull(10, 1)], threads: { 1: [record('closed', { stage: 'intake', timestamp: '2026-11-01T00:00:00Z' }, '2026-11-03T00:00:00Z')] } }, /#1\b/],
+    ['a description closed before the merge', 'Merged, waiting', { issues: [issue(1)], pulls: [pull(10, 1)], threads: { 1: [record('closed', { stage: 'intake', timestamp: '2026-11-03T00:00:00Z' }, '2026-11-01T00:00:00Z')] } }, /#1\b/],
     ['a draft', 'Not started', { issues: [issue(1)], pulls: [pull(10, 1, { ...opened, draft: true })] }, /#1\b/],
     ['a pull request to another branch', 'Not started', { issues: [issue(1)], pulls: [pull(10, 1, { base: { ref: 'main' } })] }, /#1\b/],
     ['a pull request closed and not merged', 'Not started', { issues: [issue(1)], pulls: [pull(10, 1, { merged_at: null })] }, /#1\b/],
@@ -105,11 +105,15 @@ describe('where an open item is', () => {
     assert.match(group(r.out, title), text);
     assert.equal(r.out.split('/issues/1)').length, 2, 'the item is in one place');
   });
-  test('the newest record by its own time stands, and a stranger\'s is not read', () => {
-    const r = read({ issues: [issue(1)], threads: { 1: [record('the newest', { timestamp: '2026-11-03T00:00:00Z' }), record('an older one'),
-      record('from a stranger', { timestamp: '2026-11-04T00:00:00Z' }, 'NONE')] } });
+  test('the record posted last stands, whatever time it carries, and a stranger\'s is not read', () => {
+    const r = read({ issues: [issue(1)], threads: { 1: [record('an older one', { timestamp: '2026-11-03T00:00:00Z' }, '2026-11-02T10:00:00Z'),
+      record('the newest', { timestamp: '2026-11-01T00:00:00Z' }, '2026-11-02T11:00:00Z'), record('from a stranger', {}, '2026-11-04T00:00:00Z', 'NONE')] } });
     assert.match(r.out, /Last record: the newest/);
     assert.doesNotMatch(r.out, /older one|stranger/);
+  });
+  test('says when nothing is stopped, and counts what is', () => {
+    assert.match(read({ issues: [issue(1)] }).out, /^No item is marked as blocked, as sent back or as waiting for the owner\.$/m);
+    assert.match(read({ issues: [issue(1, labels('loop', 'blocked')), issue(2)] }).out, /^1 item stopped, listed first\.$/m);
   });
 });
 
@@ -126,14 +130,14 @@ describe('the page', () => {
     assert.match(out, /^\| Closed \| 1 \| 3 \|$/m);
     assert.match(out, /^\| Merged, waiting for its proof \| 1 \| 2 \|$/m);
     assert.match(out, /^\| Not started \| 1 \| 0 \|$/m);
-    assert.match(out, /\*\*On track\*\*: 60% of the points are closed, and 50% of the time has passed\. 4 days left, until 8 Nov\./);
+    assert.match(out, /\*\*On track\*\*: 60% of the points are closed, and 50% of the time has passed\. 4 days left, until 8 Nov, 00:00\./);
     assert.match(out, /with no estimate: #3\./);
     assert.doesNotMatch(out, /issues\/[56]\)/);
   });
   test('shows a rule with what departed, and a missing figure as not recorded', () => {
     const { out } = read(four);
     assert.match(out, /^\| The build was recorded \| 0 of 2 \| \[10\]\(https:\/\/github\.com\/acme\/widgets\/pull\/10\), \[11\]/m);
-    assert.match(out, /tokens not recorded\. The share of the weekly allowance is not recorded/);
+    assert.match(out, /Tokens not recorded\. The share of the weekly allowance is not recorded/);
     assert.match(out, /^\| {2}\| Trend \| 02\* \| 03\* \|$/m);
     assert.match(out, /^\| The build was recorded \| ·▁· \| 0% \| – \|$/m);
     assert.match(out, /^\| {2}\| 01 \| 02\* \| 03\* \|$/m);
@@ -180,7 +184,7 @@ test('bars scale to the top, and mark what was not recorded', () => assert.equal
 
 describe('the workflow', () => {
   const step = WORKFLOW.slice(WORKFLOW.indexOf('        run: |\n') + 15).split('\n').map((l) => l.slice(10)).join('\n');
-  /** @param {number} left @param {number} exit the script's exit code */
+  /** @param {number | string} left @param {number} exit the script's exit code */
   function runStep(left, exit) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sprint-dashboard-'));
     const log = path.join(dir, 'log');
@@ -202,7 +206,11 @@ describe('the workflow', () => {
   test('reads and writes nothing with fewer than 500 calls left', () => {
     const r = runStep(499, 0);
     assert.deepEqual([r.code, r.calls], [0, '']);
-    assert.match(r.out, /::warning::499 calls left/);
+    assert.match(r.out, /::warning::calls left in this hour: 499\./);
+  });
+  for (const left of ['', 'null']) test('nor when the calls left read as "' + left + '"', () => {
+    const r = runStep(left, 0);
+    assert.deepEqual([r.code, r.calls], [0, '']);
   });
   test('holds the least permissions, names one Issue, and reads rc/next', () => {
     const block = /^ {4}permissions:\n((?: {6}.*\n)+)/m.exec(WORKFLOW)?.[1];

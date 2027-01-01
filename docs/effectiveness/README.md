@@ -102,8 +102,10 @@ above follow, for the last six sprints.
 - **The word for "on time"** compares the share of points closed with the share of time passed, from the milestone's creation to the
   start of its due day in UTC. *At risk* means that it is on time only when the points merged and still open are counted too.
 - **An item waits for the owner** when the newest verdict on its open pull request is `APPROVE-PENDING-HUMAN`, or when the newest
-  worklog event of its Issue says `"to": "owner"` in `handoff`. An item that waits for him and has neither is not shown as his.
-- **What an item changes** is the first sentence of its Issue. The reason beside it is the last state in its worklog.
+  worklog event of its Issue says `"to": "owner"` in `handoff`. An item that waits for him and has neither
+  is not counted as his, and the page says so.
+- **What an item changes** is the first sentence of its Issue. The reason beside it is the state in the worklog event posted last.
+  Both are as good as what was written there.
 - **The share of the weekly allowance is not on the page**: no record on GitHub carries it.
 - With fewer than 500 API calls left in the hour, the run leaves the page as it is, because the required review statuses use the
   same allowance.
