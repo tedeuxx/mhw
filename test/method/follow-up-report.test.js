@@ -650,7 +650,7 @@ test('by iteration: a sprint with no pull request and an open one read "not reco
     assert.ok(sprint(d, n).rules.every((/** @type {any} */ r) => r.share === 'not recorded' && r.readable === 0));
     assert.equal(sprint(d, n).usage.issues_with_measured_usage.share, 'not recorded');
   }
-  assert.deepEqual(sprint(d, 1).usage.per_issue.tokens_input, { value: 'not recorded', sum: 'not recorded', sessions: 0, issues: 0, numbers: [] });
+  assert.deepEqual(sprint(d, 1).usage.per_issue.tokens_input, { value: 'not recorded', sum: 'not recorded', sessions: 0, issues: 0, numbers: [], recorded_but_left_out: [] });
   assert.equal(sprint(d, 1).usage.issues_with_measured_usage.share, 0, 'an Issue with no usage is counted, and is a true zero');
 });
 
@@ -692,9 +692,9 @@ test('by iteration: usage is for each Issue that recorded the figure, each sessi
   assert.deepEqual(u.issues, { count: 3, numbers: [1, 3, 4] });
   assert.deepEqual(u.issues_with_measured_usage, { count: 3, of: 3, share: 1, numbers: [1, 3, 4] });
   // Issue 1 has two pull requests and counts once.
-  assert.deepEqual(u.per_issue.tokens_input, { value: 129.666667, sum: 389, sessions: 3, issues: 3, numbers: [1, 3, 4] });
-  assert.deepEqual(u.per_issue.list_price_usd_estimate, { value: 6, sum: 12, sessions: 2, issues: 2, numbers: [1, 4] });
-  assert.deepEqual(sprint(d, 2).usage.per_issue.list_price_usd_estimate, { value: 5, sum: 5, sessions: 1, issues: 1, numbers: [2] });
+  assert.deepEqual(u.per_issue.tokens_input, { value: 129.666667, sum: 389, sessions: 3, issues: 3, numbers: [1, 3, 4], recorded_but_left_out: [] });
+  assert.deepEqual(u.per_issue.list_price_usd_estimate, { value: 6, sum: 12, sessions: 2, issues: 2, numbers: [1, 4], recorded_but_left_out: [] });
+  assert.deepEqual(sprint(d, 2).usage.per_issue.list_price_usd_estimate, { value: 5, sum: 5, sessions: 1, issues: 1, numbers: [2], recorded_but_left_out: [] });
   assert.equal(d.not_given_to_one_sprint.sessions_measured, 1);
   // An Issue with one session that lacks the price gives no price.
   w.threads[1].push(comment(priced('f', 20, null), '2026-11-01T13:40:00Z'));
@@ -714,6 +714,16 @@ test('by iteration: an Issue worked in two sprints counts once, whole, in the sp
   const d = doc(w, BY);
   assert.deepEqual(tokens(d), ['not recorded', 'not recorded', 140]);
   assert.deepEqual([sprint(d, 1).usage.issues.count, sprint(d, 1).pulls.numbers, sprint(d, 3).usage.per_issue.tokens_input.issues], [0, [10], 1]);
+});
+
+test('by iteration: an Issue mentioned in passing is not worked on, unless no Issue leads a line', () => {
+  const w = sprints();
+  w.threads = { 1: [comment(priced('a', 100, 1), '2026-11-01T12:30:00Z')] };
+  w.pulls = [at(10, '2026-11-01T12:00:00Z', 'The text said `Refs #3` before.\n\n**Refs #1, #4**')];
+  const worked = () => sprint(doc(w, BY), 1).usage.issues.numbers;
+  assert.deepEqual(worked(), [1, 4]);
+  w.pulls[0].body = 'This follows refs #1, and refs #3.';
+  assert.deepEqual(worked(), [1, 3]);
 });
 
 test('by iteration: a second pull request on an Issue does not change its usage', () => {
@@ -742,7 +752,7 @@ test('by iteration: a run on two Issues counts once, and its total is not one Is
     assert.deepEqual([u.sessions_measured, u.sessions_of_several_issues, sprint(d, 2).usage.sessions_measured], [3, 1, 0]);
     assert.deepEqual(u.issues_with_measured_usage.numbers, [1, 3]);
     // Issue 1 is left out whole: its other session alone would understate it.
-    assert.deepEqual(u.per_issue.tokens_input, { value: 80, sum: 80, sessions: 1, issues: 1, numbers: [3] });
+    assert.deepEqual(u.per_issue.tokens_input, { value: 80, sum: 80, sessions: 1, issues: 1, numbers: [3], recorded_but_left_out: [1] });
   }
 });
 

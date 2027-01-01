@@ -29,6 +29,7 @@ const SPRINT = /sprint-(\d+)$/;
 const ESTIMATE = /^sp:(\d+)$/;
 const BARS = '▁▂▃▄▅▆▇█';
 const NOT_RECORDED = 'not recorded';
+const NOT_AVERAGED = 'not averaged';
 /** The two verdicts the page tells apart, taken from the program that the merge contract names, not written again. */
 const [, HELD, , SENT_BACK] = GATE_LITERALS;
 /** How many sprints the tables show, so that they fit a phone. */
@@ -67,9 +68,12 @@ export function opening(body) {
 const percent = (v) => (typeof v === 'number' ? Math.round(100 * v) + '%' : '–');
 
 /** Tokens in millions. @param {number | string} v */
-const millions = (v) => (typeof v === 'number' ? (v / 1e6).toFixed(1) + 'M' : '–');
+const millions = (v) => (typeof v === 'number' ? (v / 1e6).toFixed(1) + 'M' : v === NOT_AVERAGED ? v : '–');
 
-/** One bar for each value, '·' where nothing was recorded. @param {(number | string)[]} values @param {number} top */
+/** A sprint's tokens, or that they were recorded and cannot be averaged, which is not "nothing recorded". @param {any} tokens */
+const averaged = (tokens) => (typeof tokens.value !== 'number' && tokens.recorded_but_left_out.length ? NOT_AVERAGED : tokens.value);
+
+/** One bar for each value, '·' where there is no figure. @param {(number | string)[]} values @param {number} top */
 export const bars = (values, top) => values.map((v) => (typeof v === 'number'
   ? BARS[Math.min(7, Math.max(0, Math.round(7 * v / (top || 1))))] : '·')).join('');
 
@@ -285,7 +289,7 @@ export function page(o, direct, now) {
         + (link(r.departed_numbers) || '–') + ' |'),
       '',
       '**Usage:** ' + used.count + ' of ' + some(used.of, 'Issue') + ' with a pull request merged have figures. '
-        + (typeof tokens.value === 'number' ? 'On average, ' + millions(tokens.value) + ' tokens read for each of the ' + tokens.issues + ' that can be averaged' : 'Tokens ' + NOT_RECORDED)
+        + (typeof tokens.value === 'number' ? 'On average, ' + millions(tokens.value) + ' tokens read for each of the ' + tokens.issues + ' that can be averaged, with all that the Issue used, also before this sprint' : 'Tokens ' + (averaged(tokens) === NOT_AVERAGED ? 'recorded, but they cannot be averaged' : NOT_RECORDED))
         + '. The share of the weekly allowance is ' + NOT_RECORDED + ' on GitHub.',
       '',
     ];
@@ -295,7 +299,7 @@ export function page(o, direct, now) {
     const shown = (figures.sprints ?? []).slice(-SHOWN);
     if (!shown.length) return [];
     const rule = (/** @type {string} */ id) => shown.map((/** @type {any} */ s) => s.rules.find((/** @type {any} */ r) => r.id === id).share);
-    const tokens = shown.map((/** @type {any} */ s) => s.usage.per_issue.tokens_input.value);
+    const tokens = shown.map((/** @type {any} */ s) => averaged(s.usage.per_issue.tokens_input));
     const metrics = [
       ...Object.entries(RULES).map(([id, name]) => ({ name, values: rule(id), top: 1, show: percent })),
       { name: 'The Issue has usage figures', values: shown.map((/** @type {any} */ s) => s.usage.issues_with_measured_usage.share), top: 1, show: percent },
@@ -305,7 +309,7 @@ export function page(o, direct, now) {
     return [
       '## From sprint to sprint',
       '',
-      'One bar for each sprint, the oldest first; `·` is ' + NOT_RECORDED + '. A sprint with * is in progress.',
+      'One bar for each sprint, the oldest first; `·` is a sprint with no figure to show, and – is ' + NOT_RECORDED + '. A sprint with * is in progress.',
       '',
       // The last two beside the bars fit a phone; the table with every sprint is read by scrolling it sideways.
       ...table(['', 'Trend', ...shown.slice(-2).map(number)], metrics.map((m) => [m.name, bars(m.values, m.top), ...m.values.slice(-2).map(m.show)])),
@@ -316,7 +320,8 @@ export function page(o, direct, now) {
         ...metrics.map((m) => [m.name, ...m.values.map(m.show)])]),
       '',
       '**The usage count changed on 1 January 2027.** It was for each pull request, so a second one on the same Issue looked like a saving. It is now for each Issue, '
-        + 'and every earlier sprint was counted again the same way. An Issue worked in two sprints counts once, in the sprint of its last merge.',
+        + 'and every earlier sprint was counted again the same way. An Issue worked in two sprints counts once, in the sprint of its last merge. '
+        + '"' + NOT_AVERAGED + '": usage was recorded, and cannot be given to one Issue, because the same session worked on several.',
       '',
       'A rule is judged in every sprint, also in one older than the rule. A better figure after a change does not show that the change caused it. '
         + 'How each figure is read, and what it leaves out: [the follow-up figures](' + site + '/blob/' + o.sliceBranch + '/docs/effectiveness/README.md).',

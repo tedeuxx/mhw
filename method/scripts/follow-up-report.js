@@ -68,8 +68,8 @@ export const ITERATION_LIMITS = Object.freeze([
   'A better figure after a change does not show that the change caused it.',
   'An open sprint is partial. A comment or an event added later can change a closed one.',
   'A session is a worklog run_id, counted once, by the record that stands: a measured one, then the one posted last. It belongs to the Issue that carries that record.',
-  'Usage is for each Issue, never for each pull request. An Issue counts once, with all its usage, in the sprint of the last pull request merged for it: one that gets a pull request in a later sprint moves there, and the figures of the earlier sprint change.',
-  'An Issue is left out of an average when one of its measured sessions lacks the figure or posted usage events on several Issues, because that session\'s total covers them all. A session whose Issue no pull request given to a sprint cites is left out too, and counted in not_given_to_one_sprint.',
+  'Usage is for each Issue, never for each pull request. The Issues are those that a pull request given to the sprint cites at the start of a line, or every one it cites where none is there. An Issue counts once, with all its usage, in the sprint of the last pull request merged for it: one that gets a pull request in a later sprint moves there, and the figures of the earlier sprint change.',
+  'An Issue is left out of an average when one of its measured sessions lacks the figure or posted usage events on several Issues, because that session\'s total covers them all: with every one left out the average reads "not recorded", and recorded_but_left_out names them. A session whose Issue no pull request given to a sprint cites is left out too, and counted in not_given_to_one_sprint.',
   'A session\'s figure is its total up to the moment it was read. One that worked on other Issues and posted no usage event there is not told apart.',
   'Usage events with no session id and sessions not measured are left out, and a correction event is not applied.',
   'A list price is an estimate, not money spent.',
@@ -100,6 +100,8 @@ const NOT_RECORDED = 'not recorded';
 // alternative of the run starts with its own character, so it does not backtrack.
 const KEYWORD = /(?<![a-z0-9])(?:refs?|close[sd]?|fix(?:e[sd])?|resolve[sd]?):?/gi;
 const NUMBERS = /(?:[ \t`*_,&]|and|#\d+)*/iy;
+/** A line that starts with a citation, as effectiveness-report.js reads one. A list of numbers may follow. */
+const LEADING = /^[`*_]*(?:refs?|close[sd]?|fix(?:e[sd])?|resolve[sd]?) #\d/i;
 /** The rules that rest on which Issue the pull request cites. */
 const ISSUE_RULES = Object.freeze(['issue-first', 'issue-ready', 'issue-estimated', 'issue-in-sprint', 'build-recorded', 'usage-recorded']);
 const HOUR = 3600000;
@@ -584,7 +586,18 @@ function perIssue(field, held, issues) {
   const numbers = issues.filter((n) => carrying.has(n));
   const sum = total(counted.map((e) => e.usage[field]));
   return { value: typeof sum === 'number' ? Math.round(1e6 * sum / numbers.length) / 1e6 : sum, sum, sessions: counted.length,
-    issues: numbers.length, numbers };
+    issues: numbers.length, numbers, recorded_but_left_out: issues.filter((n) => lacking.has(n) && held.some((e) => e.issue === n && amount(e.usage[field]) !== null)) };
+}
+
+/**
+ * The Issues a pull request was made for: those it cites at the start of a line, or every one it cites where none is
+ * there. A number mentioned in passing would otherwise bring an old Issue into the sprint.
+ * @param {ReturnType<typeof judgeEach>[number]} j
+ */
+function workedIssues(j) {
+  const led = new Set(citedIssues(j.pull.body.split(/\r?\n/).filter((l) => LEADING.test(l)).join('\n'), j.pull.number));
+  const first = j.issues.filter((n) => led.has(n));
+  return first.length ? first : j.issues;
 }
 
 /**
@@ -596,7 +609,7 @@ function sprintOfIssues(placed) {
   const last = new Map();
   const merged = (/** @type {typeof placed[number]} */ p) => /** @type {number} */ (p.j.pull.merged);
   for (const p of [...placed].sort((a, b) => merged(a) - merged(b) || a.j.pull.number - b.j.pull.number)) {
-    if (p.sprint) for (const n of p.j.issues) last.set(n, p.sprint);
+    if (p.sprint) for (const n of workedIssues(p.j)) last.set(n, p.sprint);
   }
   return last;
 }

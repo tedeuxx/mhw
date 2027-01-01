@@ -80,10 +80,11 @@ not change.
   of its Issues had measured usage; and tokens and list price for each Issue, over those that recorded the figure. The numbers
   of the pull requests or Issues stand beside every figure.
 - **Usage is for each Issue, not for each pull request**, so a second pull request on an Issue does not read as a saving.
+  The Issues are those that the pull request cites at the start of a line, or every one it cites where none is there.
   An Issue counts once, with all its usage, in the sprint of the last pull request merged for it. One that gets a pull request in
   a later sprint moves there, and the earlier sprint's figures change. A session that posted usage on several Issues is
   left out of the averages, with the Issue that carries its total, because that total covers them all. It is counted in
-  `sessions_of_several_issues`.
+  `sessions_of_several_issues`; where no average is left, the Issue is named in `recorded_but_left_out` and the page says "not averaged".
 - **What was not recorded reads `not recorded`**, never zero. A sprint still open has `partial: true`.
 - **It does not say when a rule came into force**, so a rule newer than a sprint reads as not followed there.
 
