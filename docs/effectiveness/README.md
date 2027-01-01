@@ -78,10 +78,32 @@ not change.
   Pull requests merged to other branches are only counted, in `merged.to_other_branches`.
 - **For each sprint:** the share of its slices that followed each rule, over those that could be read; how many had measured usage;
   and tokens and list price for each pull request, over those whose Issue recorded the figure. A session that posted
-  usage on several Issues is left out of these averages, because its total covers them all, and is counted in
-  `sessions_of_several_issues`. The numbers of the pull requests stand beside every figure.
+  usage on several Issues is left out of these averages, with the Issue that carries its total, because that total covers
+  them all. It is counted in `sessions_of_several_issues`. The numbers of the pull requests stand beside every figure.
 - **What was not recorded reads `not recorded`**, never zero. A sprint still open has `partial: true`.
 - **It does not say when a rule came into force**, so a rule newer than a sprint reads as not followed there.
 
 On 2026-12-31, over 230 merged pull requests, it made 219 calls and took about two minutes. Both grow with the history, and it stops
 with exit code 1 if the repository passes 10,000 comments.
+
+### The sprint's page on GitHub
+
+[Issue #928](https://github.com/tedeuxx/phw/issues/928) is the page a person reads
+([#913](https://github.com/tedeuxx/phw/issues/913)). The workflow `sprint-dashboard` rewrites its text at each merge into `rc/next`, and every
+three hours once a release carries the workflow to `main`. Nothing outside GitHub is read. To print the same text without writing it:
+
+```sh
+node .github/scripts/sprint-dashboard.js --repo=tedeuxx/phw --time-zone=America/Sao_Paulo
+```
+
+It answers, for the sprint in progress: will it finish on time, what is stopped and why, and is the process followed. The figures
+above follow, for the last six sprints.
+
+- **The word for "on time"** compares the share of points closed with the share of time passed, from the milestone's creation to the
+  start of its due day in UTC. *At risk* means that it is on time only when the points merged and still open are counted too.
+- **An item waits for the owner** when the newest verdict on its open pull request is `APPROVE-PENDING-HUMAN`, or when the newest
+  worklog event of its Issue says `"to": "owner"` in `handoff`. An item that waits for him and has neither is not shown as his.
+- **What an item changes** is the first sentence of its Issue. The reason beside it is the last state in its worklog.
+- **The share of the weekly allowance is not on the page**: no record on GitHub carries it.
+- With fewer than 500 API calls left in the hour, the run leaves the page as it is, because the required review statuses use the
+  same allowance.
