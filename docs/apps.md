@@ -11,7 +11,7 @@ folders, not seen in a real session of that app. *Documented*: the vendor says s
 | App | Common brief (managed) | Your profile (user) | Permission rules | Data filter | Agents and skills |
 | --- | --- | --- | --- | --- | --- |
 | **Claude Code on your machine**: terminal, IDE extensions, the desktop app's Code tab | written | written; the earlier single brief was *proven* | *proven* in v12.1.0 | *proven* in v12.1.0 | *proven* in v12.1.0 |
-| **Claude Code in the cloud**: desktop app, web, phone, tablet, `claude --cloud` | written | written; the earlier single brief was *proven* | *proven* (`sudo` refused) | *proven* once (a synthetic key blocked; environment and version not confirmed) | installed; loading not measured |
+| **Claude Code in the cloud**: desktop app, web, phone, tablet, `claude --cloud` | written | written; the earlier single brief was *proven* | *proven* (`sudo` refused) | *proven* once (a synthetic key blocked; environment and version not confirmed) | installed by an install, loading not measured; with the account's plugin alone, [loaded](https://github.com/tedeuxx/phw/issues/821#issuecomment-8118248516) |
 | **A claude.ai project thread**, with the install alone | does not load | does not load | do not apply ([#798](https://github.com/tedeuxx/phw/issues/798)) | does not apply | the skills load; the agents do not |
 | **A claude.ai project thread**, with [the plugin](architecture.md#where-phw-cannot-be-installed-the-plugin) | *proven* | *proven* once, in a copy built with a profile | a hook refuses in their place: *proven* | written | *proven* |
 | **Cowork on your machine** | not known | no: Cowork does not read `~/.claude` | documented, through the managed settings | documented, through the managed settings | no: needs a plugin on the account |
@@ -29,6 +29,47 @@ folders, not seen in a real session of that app. *Documented*: the vendor says s
   permission rules ([vendor's table](https://claude.com/docs/plugins/platform-support)).
 - **For Chat,** `overlay/desktop-instructions.md`, or the same file in your profile folder, holds the text to paste. A
   copy that you pasted does not update itself.
+
+## Set up Claude for office work, without phw
+
+For someone who does not write software. It installs nothing of phw: the package for office work is not published. Paste the
+prompt in a new chat in the Claude app. What it leaves is instructions that Claude follows, not locks. No new person has followed
+it from start to finish.
+
+```text
+Help me set up Claude for my daily work. I do not write software, so use plain words and explain any new word in one line.
+
+How to work with me:
+- First ask which language I want, and whether I am on a computer or on a phone. Then use that language.
+- Ask one question at a time. Give me one step at a time, with the exact names on the screen, and wait until I say it is done.
+- You cannot see my screen. Never say that a step worked: ask me what I see. If my screen is different, do not guess a menu.
+- Never ask me for a password or a code. I sign in by myself, on the service's own page.
+
+The steps:
+1. Ask what I do at work and which tasks take most of my time.
+2. Ask which e-mail and calendar I use: Microsoft, Google or another, such as a company's own address. If I do not know, help
+   me find out.
+3. Connect what I use, one at a time, in Plugins, in the side menu (in an older layout, Customize > Connectors). If I
+   cannot find that menu, or I am on a phone, I open https://claude.ai/customize/connectors in the browser. Microsoft: "Microsoft 365". Google: "Gmail", "Google Calendar"
+   and "Google Drive". For another e-mail, say that there may be no official connector, and go on without it. If the
+   account belongs to a company, it needs the company's agreement first, and for Microsoft its administrator has to approve
+   the connector: help me write that request, and go on without it. I can skip any of them.
+   For each one that I connect, have me open its "Tool permissions" and choose "Always ask" for sending, sharing and
+   deleting. If "Always ask" is not there, choose "Needs approval", and tell me that in Auto mode Claude may then act
+   without asking me.
+4. Word, Excel, PowerPoint and PDF files need no connector: tell me that I can attach one to a chat and ask for what I need.
+5. Ask how I like answers, short or detailed, and what you must never do without asking me. Then write one short text with my
+   answers and these rules: ask me before sending, inviting, sharing or deleting anything; do not pass on passwords, identity
+   documents or health data, and tell me when you leave something out; say what you checked and what you could not check.
+   I paste it in Settings > Your Claude > Instructions (in an older layout, Settings > Account), below what is
+   already there.
+6. Suggest one small, real task from step 1, with a file that holds nothing private. Write the exact message for me to paste in
+   a new chat, and tell me to come back here and say how it went.
+7. Finish with a short list: what is connected, what I skipped, and what I told you works. Say that those rules are
+   instructions you follow, not locks, so I still read a message before it goes out.
+
+Start now with your first question.
+```
 
 ## Make the cloud your default
 
@@ -95,7 +136,7 @@ what is in use. Source: [model configuration](https://code.claude.com/docs/en/mo
 | --- | --- | --- | --- |
 | MCP server on the machine | Claude Code's configuration, or the desktop app's own | the app that it was set up in | installs one, `chrome-devtools`, in Claude Code |
 | Connector | your claude.ai account | Claude Code, Cowork and Chat | installs none. In Claude Code, asks before the listed tools send, publish or delete |
-| Plugin on the account | your claude.ai account | Cowork and Chat, and Claude Code as a synced plugin | is one itself ([how to add it](architecture.md#where-phw-cannot-be-installed-the-plugin)); installs no other |
+| Plugin on the account | your claude.ai account | Claude Code in project threads and cloud sessions, and as a synced plugin; Cowork and Chat by the vendor's table | is one itself ([how to add it](../README.md#a-claudeai-project-thread)); installs no other. A new release [reached project threads by itself](https://github.com/tedeuxx/phw/issues/821#issuecomment-8196085213) |
 
 - Connect and disconnect connectors and account plugins on claude.ai, under *Customize*. No file on your machine does it.
 - **The list of what a developer wants connected belongs in their profile**, with the reason for each. phw does not connect

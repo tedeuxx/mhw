@@ -130,13 +130,15 @@ text only, not by the commits it sends.
 
 ## Install
 
-- **On your claude.ai account**, for project threads and cloud sessions: Customize > Plugins > Add > Add marketplace, type
-  \`tedeuxx/phw\`, then open phw and click Add.
+- **On your claude.ai account**, for project threads and cloud sessions: follow
+  [the numbered steps in the phw README](https://github.com/tedeuxx/phw#a-claudeai-project-thread).
 - **In Claude Code alone:** \`/plugin install phw --marketplace tedeuxx/phw\`.
 
 **To go back**, wait for the next release: a bad one is undone by a new release that reverts it, never by moving an old tag. In
 Claude Code, take it in with \`claude plugin marketplace update phw\`, then \`claude plugin update phw@phw\`, and open a new session.
-On a claude.ai account, how a new release arrives is not measured.
+On a claude.ai account, a new release reached project threads by itself, seen with
+[v13.1.0](https://github.com/tedeuxx/phw/issues/821#issuecomment-8118009333) and
+[v13.3.0](https://github.com/tedeuxx/phw/issues/821#issuecomment-8196085213). In a regular cloud session or Cowork that is not seen.
 
 If a bad release stops your sessions, turn the plugin off until then: \`claude plugin disable phw@phw\` in Claude Code, or its switch
 under Customize > Plugins on claude.ai. Open a new session: it has none of phw's protections. In Claude Code, an update does not turn the plugin
