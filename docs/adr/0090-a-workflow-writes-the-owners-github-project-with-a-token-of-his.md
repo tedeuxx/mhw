@@ -63,6 +63,8 @@ Option 1. The workflow is `.github/workflows/sprint-project.yml`; its fields and
 - Bad: every 90 days he makes a new token. Until then the run is red and the Project keeps its last values. The items carry no
   date of writing: an old date on the newest status update is the sign.
 - Bad: what the scripts may write is held by their code and their tests. GitHub enforces only the scope and the branch.
+- Bad: once the environment exists, the page in #928 is no longer updated, so that both do not spend the same hourly API allowance.
+  If the Project then fails, neither is current until that is repaired or the environment is removed.
 - Bad: charts have no API, so the chart's period is changed by hand at each new sprint.
 - To undo it: revoke the token. Nothing else in the loop reads the Project.
 

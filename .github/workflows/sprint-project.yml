@@ -1,4 +1,4 @@
-# The sprint's GitHub Project (#913): each Issue with its status and its metrics, and one status update a day.
+# The sprint's GitHub Project (#913): each Issue with its status and its metrics, and a status update.
 # .github/scripts/sprint-project.js decides what it holds; its header says what it never does. ADR-0090.
 #
 # The token is the secret SPRINT_PROJECT_TOKEN of the ENVIRONMENT `sprint-project`, which only the branch `main` may

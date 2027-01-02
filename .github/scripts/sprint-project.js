@@ -1,5 +1,5 @@
-// The sprint's GitHub Project (#913): one item for each Issue, with its status and its metrics, and one status
-// update a day. .github/workflows/sprint-project.yml runs it in two jobs, so that the job that reads the tracker
+// The sprint's GitHub Project (#913): one item for each Issue, with its status and its metrics, and a status
+// update. .github/workflows/sprint-project.yml runs it in two jobs, so that the job that reads the tracker
 // holds no secret:
 //
 //   node .github/scripts/sprint-project.js plan --repo=OWNER/REPO [--slice-branch=BRANCH] [--time-zone=IANA]
