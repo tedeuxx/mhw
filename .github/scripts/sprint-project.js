@@ -76,7 +76,7 @@ const VERDICTS = Object.freeze({
 });
 
 /** The values that the script sends with a status update. */
-const VALUES_SENT = Object.values(VERDICTS).map((v) => v[2]).filter(Boolean);
+const VALUES_SENT = new Set(Object.values(VERDICTS).map((v) => v[2]).filter(Boolean));
 
 /** A failure whose text is safe for the public log: it is written here, and carries nothing from the Project. */
 class Problem extends Error {}
@@ -303,7 +303,7 @@ function checkFields(list) {
 function statusChange(project, wanted, timeZone, now) {
   if (!wanted) return null;
   const mine = project.statuses.find((/** @type {any} */ s) => s.body?.includes(MARKER));
-  const stale = !wanted.status && VALUES_SENT.includes(mine?.status);
+  const stale = !wanted.status && VALUES_SENT.has(mine?.status);
   const today = mine && !stale && mine.startDate === wanted.startDate && dayOf(timeZone, mine.createdAt) === dayOf(timeZone, now.getTime()) ? mine : null;
   const text = MARKER + '\n' + wanted.body;
   const value = { startDate: wanted.startDate, ...(wanted.targetDate ? { targetDate: wanted.targetDate } : {}), ...(wanted.status ? { status: wanted.status } : {}) };

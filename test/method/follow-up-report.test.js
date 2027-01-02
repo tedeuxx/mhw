@@ -773,6 +773,15 @@ test('by iteration: one row for each Issue, with its pull requests, its tokens o
   assert.deepEqual(sprint(doc(w, BY), 3).issues, []);
 });
 
+test('by iteration: one pull request that departs is enough for the Issue\'s row, when another of it does not', () => {
+  const w = sprints();
+  w.pulls = [at(10, '2026-11-01T12:00:00Z', 'Refs #1'), at(11, '2026-11-01T13:00:00Z', 'Refs #1')];
+  w.threads = { 10: [comment(gate(), '2026-11-01T11:30:00Z')] };
+  assert.ok(sprint(doc(w, BY), 1).issues[0].departed.includes('gate-approved-head'));
+  w.threads[11] = [comment(gate(), '2026-11-01T12:30:00Z')];
+  assert.ok(!sprint(doc(w, BY), 1).issues[0].departed.includes('gate-approved-head'));
+});
+
 test('the milestone at an instant: a move in one second counts in either order, and a later one does not', () => {
   const T = '2026-11-02T10:00:00Z';
   const events = (/** @type {any[]} */ list) => list.map((e) => ({ event: e.event, at: Date.parse(e.created_at), label: '', title: e.milestone.title }));
