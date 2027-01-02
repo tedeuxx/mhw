@@ -1,5 +1,5 @@
-// What the sprint's page (sprint-dashboard.js) and its GitHub Project (sprint-project.js) decide alike (#913): the
-// sprint in progress, the word for "on time", where an item is, and what of the tracker is read for it. Read-only.
+// What is read of the sprint for its Issue fields (sprint-project.js, #913): the sprint in progress, the word for
+// "on time", where an item is, and what of the tracker is read for it. Read-only.
 import {
   GATE_ENVELOPE, GATE_LITERALS, byCodeUnit, gateLiteral, pages, referencedIssues, trusted, worklogEvents,
 } from '../../method/scripts/effectiveness-report.js';
@@ -23,21 +23,11 @@ export function plain(raw, limit = TEXT_LIMIT) {
   return text.length > limit ? text.slice(0, Math.max(text.lastIndexOf(' ', limit), 1)) + '…' : text;
 }
 
-/** Free text as one short inert piece of Markdown. @param {string} raw @param {number} [limit] */
-export function inert(raw, limit = TEXT_LIMIT) {
-  // A mention, a reference and a bare address work without any markup: a word joiner, which has no width, stops each.
-  return plain(raw, limit).replace(/[@#]/g, '$&\u2060').replaceAll('://', ':\u2060//').replace(/\b(www|gh)(?=[.-])/gi, '$1\u2060')
-    .replace(/[\\`*_{}[\]<>()|~!&]/g, (c) => '&#' + c.codePointAt(0) + ';');
-}
-
 /** What an Issue changes: the first sentence of its text, which the intake writes in plain words. @param {string | null} body */
 export function sentence(body) {
   const line = (body ?? '').replace(/<!--[\s\S]*?-->/g, '').split(/\r?\n/).map((l) => l.trim()).find((l) => l && !l.startsWith('#'));
   return line ? line.replaceAll('`', '').replace(/^(.{40,}?\.)\s.*$/, '$1') : '';
 }
-
-/** The same sentence, as Markdown that is never read as such. @param {string | null} body */
-export const opening = (body) => inert(sentence(body));
 
 /** A share as a whole percentage. @param {number | string} v */
 export const percent = (v) => (typeof v === 'number' ? Math.round(100 * v) + '%' : '–');
@@ -169,7 +159,7 @@ export function readSprint(o, run) {
   return { issues, milestones, thread, where, last };
 }
 
-/** The command line of the page and of the Project: the reader's form by iteration, and a time zone. @param {string[]} argv */
+/** The command line: the reader's form by iteration, and a time zone. @param {string[]} argv */
 export function zonedArgs(argv) {
   const zone = argv.find((a) => a.startsWith('--time-zone='));
   // The reader's form by iteration takes no time zone; one day's form checks it, and nothing is read by day here.

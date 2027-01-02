@@ -1,16 +1,16 @@
-// The sprint's GitHub Project (#913), .github/scripts/sprint-project.js and its workflow. The tracker is synthetic,
-// the Project is a stand-in that applies the mutations it is sent, and the workflow's step runs against stand-ins for
-// gh and node. No network, no account, no token.
+// The sprint's Issue fields (#913), .github/scripts/sprint-project.js and its workflow. The tracker is synthetic, the
+// fields are a stand-in that applies what is sent to it, and the workflow's step runs against stand-ins for gh and
+// node. No network, no account, no token.
 import '../helpers/isolate.js';
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import zlib from 'node:zlib';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { FIELDS, MARKER, main } from '../../.github/scripts/sprint-project.js';
+import { FIELDS, QUERY, main, plan } from '../../.github/scripts/sprint-project.js';
+import { zonedArgs } from '../../.github/scripts/sprint-health.js';
 import { NOW, REPO, gate, issue, label, opened, pull, record, runner, sprint, world } from '../helpers/sprint-world.js';
 
 /** @typedef {import('../helpers/sprint-world.js').World} World */
@@ -18,120 +18,89 @@ import { NOW, REPO, gate, issue, label, opened, pull, record, runner, sprint, wo
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const WORKFLOW = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'sprint-project.yml'), 'utf8');
 const SECRET = 'SENTINEL';
-const TOKEN = 'stand-in-token';
 
 const closed = (over = {}) => ({ state: 'closed', closed_at: '2026-11-03T15:00:00Z', state_reason: 'completed', ...over });
 /** A worklog event with measured input tokens. */
 const used = (/** @type {string} */ run, /** @type {number} */ input) => record('done', { run_id: run, usage: { usage_provenance: 'native', tokens_input: input, tokens_output: 1 } });
 
+const ARGS = ['--repo=' + REPO, '--time-zone=America/Sao_Paulo'];
 /** @param {Partial<World>} over @param {Date} [now] */
-async function planned(over, now = NOW) {
-  let out = '';
-  let err = '';
-  const code = await main(['plan', '--repo=' + REPO, '--time-zone=America/Sao_Paulo'], {},
-    { run: runner(world(over)), now, write: (s) => { out += s; }, error: (s) => { err += s; } });
-  assert.equal(code, 0, err);
-  return JSON.parse(out);
-}
+const planned = async (over, now = NOW) => plan(zonedArgs(ARGS), runner(world(over)), now);
 const row = (/** @type {any} */ p, /** @type {number} */ n) => p.items.find((/** @type {any} */ i) => i.number === n)?.fields;
+/** The Issues that are given fields, not only rid of one. */
+const filled = (/** @type {any} */ p) => p.items.filter((/** @type {any} */ i) => 'O que muda' in i.fields);
 
-/** The Project as GitHub would hold it: fields, items and status updates, changed by the mutations sent. */
-function standIn() {
-  const fields = [...Object.entries(FIELDS), ['Status', { type: 'SINGLE_SELECT', options: ['Todo', 'In progress', 'Done'] }]].map(([name, spec], n) => {
-    const s = /** @type {{ type: string, options?: string[] }} */ (spec);
-    const options = name === 'Contada na sprint' ? ['04'] : s.options;
-    return { id: 'F' + n, name: String(name), dataType: s.type,
-      ...(options ? { options: options.map((o) => ({ id: name + ':' + o, name: o, color: 'BLUE', description: 'kept ' + o })) } : {}) };
-  });
-  /** @type {any[]} */
-  const items = [];
-  /** @type {any[]} */
-  const statuses = [];
-  /** @type {{ name: string, input: any }[]} */
+const OPTIONS = /** @type {Record<string, string[]>} */ ({
+  'Espera por': ['Tadeu', 'Em construção', 'Bloqueio', 'Correção', 'Revisão', 'Prova', 'Começar', 'Concluída'],
+  Processo: ['Completo', 'Faltou algo'],
+  'Contada na sprint': ['04', '05', '06', '07', '08', '09', '10', '11', '12'],
+  'Sprint atual': ['Sim'],
+});
+
+/**
+ * GitHub's side: the account's fields, and the values on the Issues of `w`, changed by what is sent and read back by
+ * the next listing.
+ * @param {Partial<World>} over
+ */
+function standIn(over) {
+  const w = world(over);
+  const fields = Object.entries(FIELDS).map(([name, type], n) => ({ name, dataType: String(type), fullDatabaseId: String(500 + n),
+    ...(OPTIONS[name] ? { options: OPTIONS[name].map((o) => ({ name: o })) } : {}) }));
+  /** @type {{ method: string, number: number, values: any }[]} */
   const sent = [];
-  /** @type {string[]} */
-  const queries = [];
-  /** @type {{ now: Date, answer: (() => any) | null, headers: Record<string, string> }} */
-  const state = { now: NOW, answer: null, headers: {} };
-  const field = (/** @type {string} */ id) => /** @type {any} */ (fields.find((f) => f.id === id));
-  const item = (/** @type {string} */ id) => items.find((i) => i.id === id);
-  /** @type {{ [name: string]: (input: any) => any }} */
-  const apply = {
-    updateProjectV2Field: ({ fieldId, singleSelectOptions }) => {
-      field(fieldId).options = singleSelectOptions.map((/** @type {any} */ o) => ({ ...o, id: o.id ?? 'new-' + o.name }));
-      return { projectV2Field: { options: field(fieldId).options } };
-    },
-    addProjectV2ItemById: ({ contentId }) => {
-      const number = Number(contentId.slice(2));
-      items.push({ id: 'item' + number, isArchived: false, content: { number, repository: { nameWithOwner: REPO } }, values: {} });
-      return { item: { id: 'item' + number } };
-    },
-    updateProjectV2ItemFieldValue: ({ itemId, fieldId, value }) => {
-      item(itemId).values[field(fieldId).name] = value;
-      return {};
-    },
-    clearProjectV2ItemFieldValue: ({ itemId, fieldId }) => {
-      delete item(itemId).values[field(fieldId).name];
-      return {};
-    },
-    createProjectV2StatusUpdate: ({ projectId, ...rest }) => {
-      statuses.unshift({ id: 'S' + statuses.length, status: null, targetDate: null, createdAt: state.now.toISOString(), ...rest });
-      return {};
-    },
-    updateProjectV2StatusUpdate: ({ statusUpdateId, ...rest }) => {
-      Object.assign(statuses.find((s) => s.id === statusUpdateId), rest);
-      return {};
-    },
+  /** @type {{ fail: string }} */
+  const state = { fail: '' };
+  const read = runner(w);
+  const at = (/** @type {number} */ number) => w.issues.find((i) => i.number === number);
+  const field = (/** @type {number} */ id) => /** @type {any} */ (fields.find((f) => Number(f.fullDatabaseId) === id));
+  /** Puts a value on an Issue as a listing would show it. */
+  const put = (/** @type {number} */ number, /** @type {string} */ name, /** @type {any} */ value, id = Number(fields.find((f) => f.name === name)?.fullDatabaseId ?? 1)) => {
+    const i = at(number);
+    i.issue_field_values = [...(i.issue_field_values ?? []).filter((/** @type {any} */ v) => v.issue_field_name !== name),
+      { issue_field_id: id, issue_field_name: name, ...(OPTIONS[name] ? { value: 9, single_select_option: { id: 9, name: value } } : { value }) }];
   };
-  const node = (/** @type {any} */ i) => ({ id: i.id, isArchived: i.isArchived, content: i.content,
-    // GitHub answers an empty object for a value of a kind that the query does not ask for.
-    fieldValues: { nodes: [{}, ...Object.entries(i.values).map(([name, v]) => {
-      const [[kind, value]] = Object.entries(/** @type {any} */ (v));
-      return { field: { name }, [kind === 'singleSelectOptionId' ? 'optionId' : kind]: value };
-    })] } });
-  const fetcher = /** @type {any} */ (async (/** @type {string} */ url, /** @type {any} */ request) => {
-    assert.equal(url, 'https://api.github.com/graphql');
-    assert.equal(request.headers.authorization, 'bearer ' + TOKEN);
-    const { query, variables } = JSON.parse(request.body);
-    queries.push(query);
-    const special = state.answer?.();
-    if (special) return special;
-    let data;
-    if (query.startsWith('query')) {
-      // Two items to a page, so that a second page is always asked for.
-      const from = Number(variables.after ?? 0);
-      data = { user: { projectV2: { id: 'P1', fields: { nodes: fields }, statusUpdates: { nodes: statuses },
-        items: { pageInfo: { hasNextPage: from + 2 < items.length, endCursor: String(from + 2) }, nodes: items.slice(from, from + 2).map(node) } } } };
+  const answer = (/** @type {unknown} */ value) => ({ code: 0, stdout: JSON.stringify(value), stderr: '' });
+  const run = (/** @type {string} */ tool, /** @type {string[]} */ args, /** @type {string} */ input = '') => {
+    if (state.fail && args.join(' ').includes(state.fail)) return { code: 1, stdout: '{}', stderr: 'gh: Validation Failed (HTTP 422)\n' };
+    if (args[1] === 'graphql') {
+      assert.deepEqual(args, ['api', 'graphql', '-f', 'query=' + QUERY, '-f', 'owner=acme', '-f', 'name=widgets']);
+      return answer({ data: { repository: { issueFields: { nodes: fields } } } });
+    }
+    const m = /\/issues\/(\d+)\/issue-field-values(?:\/(\d+))?$/.exec(args[1]);
+    if (!m) return read(tool, args);
+    const [number, method] = [Number(m[1]), args[3]];
+    const values = input ? JSON.parse(input).issue_field_values : [Number(m[2])];
+    sent.push({ method, number, values });
+    assert.ok(['POST', 'DELETE'].includes(method), method);
+    assert.ok(values.length, 'an empty list would empty every value');
+    if (method === 'DELETE') {
+      const i = at(number);
+      assert.ok(i.issue_field_values.some((/** @type {any} */ v) => v.issue_field_id === values[0]), 'GitHub answers 404');
+      i.issue_field_values = i.issue_field_values.filter((/** @type {any} */ v) => v.issue_field_id !== values[0]);
     } else {
-      data = /** @type {{ [alias: string]: any }} */ ({});
-      for (const [, alias, name, variable] of query.matchAll(/(m\d+): (\w+)\(input: \$(v\d+)\)/g)) {
-        sent.push({ name, input: variables[variable] });
-        data[alias] = apply[name](variables[variable]);
+      for (const { field_id: id, value } of values) {
+        const f = field(id);
+        assert.equal(typeof value, f.dataType === 'NUMBER' ? 'number' : 'string', f.name);
+        if (f.options) assert.ok(f.options.some((/** @type {any} */ o) => o.name === value), value);
+        put(number, f.name, value, id);
       }
     }
-    return reply(200, { data }, state.headers);
-  });
-  /** A value as the owner reads it. */
-  const read = (/** @type {number} */ number, /** @type {string} */ name) => {
-    const v = items.find((i) => i.content?.number === number && i.content.repository.nameWithOwner === REPO)?.values[name];
-    if (v === undefined) return null;
-    const [[kind, value]] = Object.entries(v);
-    return kind === 'singleSelectOptionId' ? fields.find((f) => f.name === name)?.options?.find((o) => o.id === value)?.name : value;
+    return answer([]);
   };
-  return { fields, items, statuses, sent, queries, state, fetch: fetcher, read };
+  /** A value as the owner reads it. */
+  const held = (/** @type {number} */ number, /** @type {string} */ name) => {
+    const v = at(number).issue_field_values?.find((/** @type {any} */ x) => x.issue_field_name === name);
+    return v ? v.single_select_option?.name ?? v.value : null;
+  };
+  return { w, fields, sent, state, run, put, held };
 }
 
-const reply = (/** @type {number} */ status, /** @type {unknown} */ body = {}, /** @type {Record<string, string>} */ headers = {}) =>
-  ({ status, ok: status < 300, headers: new Headers(headers), json: async () => JSON.parse(JSON.stringify(body)) });
-
-/** @param {ReturnType<typeof standIn>} project @param {any} wanted @param {{ args?: string[], now?: Date, env?: Record<string, string>, sleeps?: number[] }} [io] */
-async function written(project, wanted, { args = [], now = NOW, env = { SPRINT_PROJECT_TOKEN: TOKEN }, sleeps = [] } = {}) {
+/** @param {ReturnType<typeof standIn>} github @param {{ args?: string[], now?: Date, env?: Record<string, string> }} [io] */
+function ran(github, { args = [], now = NOW, env = {} } = {}) {
   let out = '';
   let err = '';
-  project.state.now = now;
-  project.sent.length = 0;
-  const code = await main(['write', ...args], env, { fetch: project.fetch, now, stdin: () => JSON.stringify(wanted),
-    sleep: async (ms) => { sleeps.push(ms); }, write: (s) => { out += s; }, error: (s) => { err += s; } });
+  github.sent.length = 0;
+  const code = main([...ARGS, ...args], env, { run: github.run, now, write: (s) => { out += s; }, error: (s) => { err += s; } });
   return { code, out, err };
 }
 
@@ -166,8 +135,6 @@ describe('the plan', () => {
     for (const i of [w.issues[0], w.issues[5]]) i.body = '_Requested by Someone · [project thread](https://claude.ai/x)_\n\n## Problem\n\nSomething is wrong.';
     const p = await planned(w);
     assert.deepEqual([row(p, 1)['O que muda'], row(p, 6)['O que muda']], ['Title 1', 'Title 6']);
-    assert.match(p.status.body, /issues\/1\) Title 1/);
-    assert.doesNotMatch(p.status.body, /Requested|Something is wrong/);
   });
   test('an Issue with no text, or with no more than the line that says who asked, is named by its title', async () => {
     const w = states();
@@ -177,13 +144,12 @@ describe('the plan', () => {
     const p = await planned(w);
     assert.deepEqual([1, 2, 3, 4, 5].map((n) => row(p, n)['O que muda']), ['Title 1', 'Title 2', 'Title 3', 'Title 4', 'Shows who is Requested by each person.']);
   });
-  test('a long text is cut to one short line, in the item and shorter in the status update', async () => {
+  test('a long text is cut to one short line', async () => {
     const w = states();
     w.issues[1].body = 'word '.repeat(100);
     w.threads[2] = [record('why\n'.repeat(100))];
     const p = await planned(w);
     for (const name of ['O que muda', 'Por que espera']) assert.match(row(p, 2)[name], /^(?=.{1,221}$)\S.*…$/, name);
-    assert.match(p.status.body, /issues\/2\) (?:word ){15}word…/);
   });
   test('"Por que espera" is empty where the worklog\'s state is not a text, or says nothing', async () => {
     const w = states();
@@ -200,7 +166,7 @@ describe('the plan', () => {
     assert.deepEqual([row(p, 1).Processo, row(p, 1)['O que faltou']], ['Completo', null]);
   });
   test('with no open sprint, an Issue of no milestone is not of the sprint', async () => {
-    assert.deepEqual((await planned({ milestones: [], issues: [issue(1, { milestone: null })] })).items, []);
+    assert.deepEqual(filled(await planned({ milestones: [], issues: [issue(1, { milestone: null })] })), []);
   });
   const draft = pull(16, 6, { ...opened, draft: true, created_at: '2026-11-03T09:00:00Z' });
   const event = (/** @type {Record<string, unknown>} */ over, /** @type {string} */ at, who = 'OWNER') => record('x', over, at, who);
@@ -242,14 +208,14 @@ describe('the plan', () => {
       issues: [issue(1, closed({ milestone: { number: 3 } })), issue(2, closed({ milestone: { number: 4 } })), issue(3, { milestone: null }), issue(4, { milestone: { number: 5 } })],
       pulls: [pull(10, 1, { merged_at: '2026-10-05T00:00:00Z' }), pull(11, 2, { merged_at: '2026-10-15T00:00:00Z' })],
     });
-    assert.deepEqual(p.items.map((/** @type {any} */ i) => [i.number, i.fields['Contada na sprint'], i.fields['Sprint atual']]), [[2, '04', null], [4, null, 'Sim']]);
+    assert.deepEqual(filled(p).map((/** @type {any} */ i) => [i.number, i.fields['Contada na sprint'], i.fields['Sprint atual']]), [[2, '04', null], [4, null, 'Sim']]);
   });
   test('an Issue closed for another reason loses its points, its place and its sprint', async () => {
     const other = closed({ state_reason: 'not_planned' });
     const p = await planned({ milestones: [sprint(5)], issues: [issue(1, { ...other, milestone: { number: 5 } }), issue(2, { ...other, milestone: { number: 5 } }), issue(3, { milestone: { number: 5 } })],
       pulls: [pull(10, 1)] });
     assert.deepEqual(['Pontos', 'Espera por', 'Sprint atual', 'Desde'].map((name) => row(p, 1)[name]), [null, null, null, null]);
-    assert.deepEqual([p.items.map((/** @type {any} */ i) => i.number), p.dropped], [[1, 3], [2]]);
+    assert.deepEqual([filled(p).map((/** @type {any} */ i) => i.number), row(p, 2)], [[1, 3], { 'Sprint atual': null, Pontos: null, 'Espera por': null, Desde: null }]);
   });
   const week = { milestones: [sprint(5, { created_at: '2026-11-01T00:00:00Z', due_on: '2026-11-11T00:00:00Z' })] };
   const two = (/** @type {number} */ done, /** @type {number} */ merged) => ({ ...week,
@@ -257,353 +223,171 @@ describe('the plan', () => {
       issue(2, { labels: ['loop', 'ready', 'sp:' + merged].map(label), milestone: { number: 5 } }),
       issue(3, { labels: ['loop', 'ready', 'sp:' + (10 - done - merged)].map(label), milestone: { number: 5 } })],
     pulls: [pull(12, 2)] });
-  for (const [name, over, now, status, word] of /** @type {[string, Partial<World>, string, string | null, string][]} */ ([
-    ['on track', two(6, 1), '2026-11-06T00:00:00Z', 'ON_TRACK', 'No prazo'],
-    ['at risk', two(4, 2), '2026-11-06T00:00:00Z', 'AT_RISK', 'Em risco'],
-    ['behind', two(2, 1), '2026-11-06T00:00:00Z', 'OFF_TRACK', 'Ritmo abaixo do necessário'],
-    ['overdue', two(6, 1), '2026-11-11T00:00:00Z', 'OFF_TRACK', 'Atrasada'],
-    ['too early to say', two(6, 1), '2026-11-01T12:00:00Z', null, 'Cedo para dizer'],
-    ['not known', { milestones: [sprint(5, { due_on: null })], issues: [issue(1, { milestone: { number: 5 } })] }, '2026-11-06T00:00:00Z', null, 'Sem resposta'],
-    ['finished', { ...week, issues: [issue(1, closed({ milestone: { number: 5 } }))] }, '2026-11-06T00:00:00Z', 'COMPLETE', 'Concluída'],
-  ])) test('the status update says ' + name, async () => {
-    const p = await planned(over, new Date(now));
-    assert.equal(p.status.status, status);
-    assert.ok(p.status.body.startsWith('**' + word + '**: '), p.status.body);
-    assert.match(p.status.body.split('\n\n').at(-1), /^_Atualização automática.*disponíveis apenas na interface web\._$/);
+  for (const [name, over, now, word] of /** @type {[string, Partial<World>, string, string][]} */ ([
+    ['on track', two(6, 1), '2026-11-06T00:00:00Z', 'No prazo'],
+    ['at risk', two(4, 2), '2026-11-06T00:00:00Z', 'Em risco'],
+    ['behind', two(2, 1), '2026-11-06T00:00:00Z', 'Ritmo abaixo do necessário'],
+    ['overdue', two(6, 1), '2026-11-11T00:00:00Z', 'Atrasada'],
+    ['too early to say', two(6, 1), '2026-11-01T12:00:00Z', 'Cedo para dizer'],
+    ['not known', { milestones: [sprint(5, { due_on: null })], issues: [issue(1, { milestone: { number: 5 } })] }, '2026-11-06T00:00:00Z', 'Sem resposta'],
+    ['finished', { ...week, issues: [issue(1, closed({ milestone: { number: 5 } }))] }, '2026-11-06T00:00:00Z', 'Concluída'],
+  ])) test('the summary says ' + name, async () => {
+    const { summary } = await planned(over, new Date(now));
+    assert.ok(summary.startsWith('**' + word + '**: '), summary);
   });
-  test('the status update says what is stopped, with its text escaped, and has the sprint\'s dates', async () => {
-    const w = states();
-    w.issues[0].body = 'Warns @owner about [a](https://x.io).';
-    const p = await planned(w);
-    assert.match(p.status.body, /^Parado\. esperando você: \[#1\]\(https:\/\/github\.com\/acme\/widgets\/issues\/1\) Warns @\u2060owner.*bloqueado: .*devolvido pela revisão: /m);
-    assert.doesNotMatch(p.status.body, /@owner|\[a\]\(/);
-    assert.deepEqual([p.status.startDate, p.status.targetDate], ['2026-10-31', '2026-11-08']);
-  });
-  for (const [name, over] of /** @type {[string, Partial<World>][]} */ ([
-    ['no due date', { milestones: [sprint(5, { due_on: null })], issues: [issue(1, { milestone: { number: 5 } })] }],
-    ['no estimate', { ...week, issues: [issue(1, { labels: ['loop', 'ready'].map(label), milestone: { number: 5 } })] }],
-  ])) test('with ' + name + ', the status update gives no figure and says that nothing is stopped', async () => {
-    const p = await planned(over, new Date('2026-11-06T00:00:00Z'));
-    assert.deepEqual(p.status.body.split('\n\n').slice(0, 2), ['**Sem resposta**: falta a data final da sprint ou a estimativa dos itens.',
-      'Nada está marcado como bloqueado, devolvido ou esperando você.']);
-    assert.equal(p.status.targetDate, name === 'no due date' ? null : '2026-11-11');
+  test('the summary gives the rule and the numbers', async () => {
+    assert.equal((await planned(two(4, 2), new Date('2026-11-06T00:00:00Z'))).summary,
+      '**Em risco**: só está no prazo contando o que está pronto e falta conferir.\n\nsprint-05: 4 de 10 pontos fechados, 2 mesclados esperando prova, itens abertos: 2, 50% do tempo passado.');
+    const none = await planned({ milestones: [sprint(5, { due_on: null })], issues: [issue(1, { milestone: { number: 5 } })] });
+    assert.match(none.summary, /itens abertos: 1\.$/);
   });
   test('the due day is due from its first instant, and no more than all the time passes', async () => {
     const over = { ...two(6, 1), milestones: [sprint(5, { created_at: '2026-11-01T00:00:00Z', due_on: '2026-11-11T08:00:00Z' })] };
     for (const now of ['2026-11-11T01:00:00Z', '2026-11-20T00:00:00Z']) {
-      assert.match((await planned(over, new Date(now))).status.body, /^\*\*Atrasada\*\*: .*100% do tempo passado\)\./);
+      assert.match((await planned(over, new Date(now))).summary, /^\*\*Atrasada\*\*: [^]*100% do tempo passado\.$/);
     }
   });
-  test('the status update names no state that holds no item', async () => {
-    const w = states();
-    w.pulls = [];
-    assert.equal((await planned(w)).status.body.split('\n\n')[1], 'Parado. bloqueado: [#2](https://github.com/' + REPO + '/issues/2) Opening 2..');
-  });
-  test('with no open sprint there is no status update', async () => assert.equal((await planned({ milestones: [] })).status, null));
+  test('with no open sprint, the summary says so', async () => assert.equal((await planned({ milestones: [] })).summary, 'Nenhuma sprint está aberta.'));
 });
 
 describe('the write', () => {
-  test('fills an empty Project, and a second run sends nothing', async () => {
-    const project = standIn();
-    const wanted = await planned(states());
-    const first = await written(project, wanted);
+  test('fills the ten fields of each Issue of the sprint, and a second run sends nothing', () => {
+    const github = standIn(states());
+    const first = ran(github);
     assert.equal(first.code, 0, first.err);
-    assert.equal(project.items.length, 7);
-    assert.deepEqual([project.read(1, 'Espera por'), project.read(1, 'Pontos'), project.read(1, 'Desde'), project.read(1, 'Sprint atual'), project.read(6, 'Desde')],
+    assert.deepEqual([github.held(1, 'Espera por'), github.held(1, 'Pontos'), github.held(1, 'Desde'), github.held(1, 'Sprint atual'), github.held(6, 'Desde')],
       ['Tadeu', 2, '2026-11-03', 'Sim', null]);
-    assert.equal(project.statuses.length, 1);
-    const second = await written(project, wanted, { now: new Date(NOW.getTime() + 3600000) });
-    assert.deepEqual([second.code, project.sent], [0, []]);
-    assert.match(second.out, /status update: unchanged\nsent in 0 requests/);
+    assert.deepEqual([github.held(7, 'Contada na sprint'), github.held(7, 'Processo')], ['05', 'Faltou algo']);
+    assert.match(first.out, new RegExp('^written in ' + github.sent.length + ' calls$', 'm'));
+    const second = ran(github, { now: new Date(NOW.getTime() + 3600000) });
+    assert.deepEqual([second.code, github.sent], [0, []], second.err);
+    assert.match(second.out, /^Issues: 7 to hold fields, 0 to change\nwritten in 0 calls$/m);
+    assert.doesNotMatch(second.out, /^field /m);
   });
-  test('no change names the Status field, and the log carries no title and no value', async () => {
-    const project = standIn();
-    const w = states();
-    for (const i of w.issues) Object.assign(i, { title: SECRET, body: SECRET + ' text.' });
-    w.threads[2] = [record(SECRET)];
-    const r = await written(project, await planned(w));
-    const status = project.fields.find((f) => f.name === 'Status')?.id;
-    assert.ok(project.sent.length > 20);
-    assert.ok(project.sent.every((c) => c.input.fieldId !== status));
-    assert.match(r.out, /^field "Pontos": 6 to set, 0 to clear$/m);
-    assert.doesNotMatch(r.out + r.err, new RegExp(SECRET + '|Bloqueio|Tadeu|2026|No prazo|acme'));
-  });
-  test('a dry run reads, prints the same counts and sends nothing', async () => {
-    const wanted = await planned(states());
-    const dry = standIn();
-    const a = await written(dry, wanted, { args: ['--dry-run'] });
-    assert.deepEqual([a.code, dry.sent, dry.items], [0, [], []], a.err);
-    const b = await written(standIn(), wanted);
-    const counts = (/** @type {string} */ out) => out.split('\n').filter((l) => l && !/^(dry run|sent in)/.test(l));
-    assert.deepEqual(counts(a.out), counts(b.out));
-    assert.match(a.out, /^dry run: nothing was sent$/m);
-  });
-  test('an Issue closed between the plan and the write is not moved in Status, and the next run closes it', async () => {
-    const project = standIn();
-    const before = await planned(states());
-    const after = states();
-    Object.assign(after.issues[5], closed());
-    await written(project, before);
-    assert.deepEqual([project.read(6, 'Espera por'), project.read(6, 'Status')], ['Começar', null]);
-    await written(project, await planned(after));
-    assert.deepEqual([project.read(6, 'Espera por'), project.read(6, 'Status')], ['Concluída', null]);
-  });
-  test('an item that left the sprint loses "Sprint atual" alone; one closed as not planned loses three', async () => {
-    const project = standIn();
-    await written(project, await planned(states()));
-    const w = states();
-    w.issues[0].milestone = /** @type {any} */ (null);
-    Object.assign(w.issues[5], closed({ state_reason: 'not_planned' }));
-    const r = await written(project, await planned(w));
+  test('puts back a value set by hand, empties one that should be empty, and touches no other field', () => {
+    const github = standIn(states());
+    ran(github);
+    github.put(1, 'Pontos', 8);
+    github.put(1, 'Espera por', 'Prova');
+    github.put(6, 'Por que espera', 'by hand');
+    github.put(6, 'Gasto (M tokens)', 0);
+    github.put(1, 'Teste phw', 2);
+    const r = ran(github);
     assert.equal(r.code, 0, r.err);
-    assert.deepEqual([project.read(1, 'Sprint atual'), project.read(1, 'Pontos'), project.items.length], [null, 2, 7]);
-    assert.deepEqual([project.read(6, 'Sprint atual'), project.read(6, 'Pontos'), project.read(6, 'Espera por')], [null, null, null]);
+    assert.deepEqual([github.held(1, 'Pontos'), github.held(1, 'Espera por'), github.held(6, 'Por que espera'), github.held(6, 'Gasto (M tokens)'), github.held(1, 'Teste phw')],
+      [2, 'Tadeu', null, null, 2]);
+    assert.deepEqual(github.sent.map((c) => [c.method, c.number]), [['POST', 1], ['DELETE', 6], ['DELETE', 6]]);
+    assert.deepEqual(github.sent[0].values.length, 2, 'what is already right is not sent again');
   });
-  test('an item of another repository, a draft and an archived item are left alone', async () => {
-    const project = standIn();
-    const values = { 'Sprint atual': { singleSelectOptionId: 'Sprint atual:Sim' } };
-    project.items.push({ id: 'other', isArchived: false, content: { number: 1, repository: { nameWithOwner: 'acme/else' } }, values: { ...values } },
-      { id: 'draft', isArchived: false, content: {}, values: { ...values } },
-      { id: 'item1', isArchived: true, content: { number: 1, repository: { nameWithOwner: 'Acme/Widgets' } }, values: {} });
-    const r = await written(project, await planned(states()));
+  test('an Issue that left the sprint loses "Sprint atual" alone; one closed as not planned loses four', () => {
+    const github = standIn(states());
+    ran(github);
+    github.w.issues[0].milestone = null;
+    Object.assign(github.w.issues[5], closed({ state_reason: 'not_planned' }));
+    const r = ran(github);
     assert.equal(r.code, 0, r.err);
-    assert.ok(project.sent.every((c) => !['other', 'draft', 'item1'].includes(c.input.itemId) && c.input.contentId !== 'I_1'));
-    assert.match(r.out, /1 archived and left alone/);
+    assert.deepEqual(['Sprint atual', 'Pontos', 'Espera por'].map((name) => github.held(1, name)), [null, 2, 'Tadeu']);
+    assert.deepEqual(['Sprint atual', 'Pontos', 'Espera por', 'Desde', 'O que muda'].map((name) => github.held(6, name)), [null, null, null, null, 'Opening 6.']);
   });
-  test('another repository\'s item counts neither for an Issue of the plan with its number nor as one to clear', async () => {
-    const project = standIn();
-    const values = { 'Sprint atual': { singleSelectOptionId: 'Sprint atual:Sim' } };
-    for (const n of [1, 999]) project.items.push({ id: 'else' + n, isArchived: false, content: { number: n, repository: { nameWithOwner: 'acme/else' } }, values: { ...values } });
-    const r = await written(project, await planned(states()));
+  test('an Issue of no sprint of these loses "Sprint atual", and keeps the rest', () => {
+    const github = standIn({ ...states(), milestones: [sprint(5)] });
+    github.w.issues.push(issue(8, { milestone: null }));
+    github.put(8, 'Sprint atual', 'Sim');
+    github.put(8, 'Pontos', 3);
+    ran(github);
+    assert.deepEqual([github.held(8, 'Sprint atual'), github.held(8, 'Pontos')], [null, 3]);
+  });
+  test('a dry run reads, gives the same counts and the summary, and writes nothing', () => {
+    const counted = (/** @type {string} */ out) => out.split('\n').filter((l) => l && !/^(dry run|written in)/.test(l));
+    const dry = standIn(states());
+    const a = ran(dry, { args: ['--dry-run'] });
+    assert.deepEqual([a.code, dry.sent], [0, []], a.err);
+    assert.match(a.out, /^dry run: nothing was written$/m);
+    assert.match(a.out, /^field "Pontos": 6 to set, 0 to clear$/m);
+    assert.match(a.out, /^\*\*[^*]+\*\*: /m);
+    assert.deepEqual(counted(a.out), counted(ran(standIn(states())).out));
+  });
+  test('in a run of the workflow, the summary goes to its file and the log holds counts and field names alone', () => {
+    const github = standIn(states());
+    for (const i of github.w.issues) Object.assign(i, { title: SECRET, body: SECRET + ' text.' });
+    github.w.threads[2] = [record(SECRET)];
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sprint-summary-'));
+    const file = path.join(dir, 'summary');
+    const r = ran(github, { env: { GITHUB_STEP_SUMMARY: file } });
+    const summary = fs.readFileSync(file, 'utf8');
+    fs.rmSync(dir, { recursive: true });
     assert.equal(r.code, 0, r.err);
-    assert.ok(project.sent.every((c) => !String(c.input.itemId).startsWith('else')));
-    assert.ok(project.sent.some((c) => c.input.contentId === 'I_1'));
-  });
-  test('an item whose content is hidden is left alone, and a value of 0 typed by hand is cleared', async () => {
-    const project = standIn();
-    project.items.push({ id: 'hidden', isArchived: false, content: null, values: {} },
-      { id: 'item1', isArchived: false, content: { number: 1, repository: { nameWithOwner: REPO } }, values: { Pontos: { number: 0 } } });
-    const w = states();
-    w.issues[0].labels = ['loop', 'ready'].map(label);
-    const r = await written(project, await planned(w));
-    assert.equal(r.code, 0, r.err);
-    assert.equal(project.read(1, 'Pontos'), null);
-    assert.ok(project.sent.every((c) => c.input.itemId !== 'hidden'));
-  });
-  test('new options are added in order', async () => {
-    const project = standIn();
-    const wanted = await planned(states());
-    wanted.items[0].fields['Contada na sprint'] = '07';
-    wanted.items[1].fields['Contada na sprint'] = '06';
-    await written(project, wanted);
-    const [change] = project.sent.filter((c) => c.name === 'updateProjectV2Field');
-    assert.deepEqual(change.input.singleSelectOptions.map((/** @type {any} */ o) => o.name), ['04', '05', '06', '07']);
-  });
-  test('the log names a new option and a field only where something changes', async () => {
-    const project = standIn();
-    const wanted = await planned(states());
-    await written(project, wanted);
-    assert.doesNotMatch((await written(project, wanted)).out, /new options|^field /m);
-  });
-  test('a new sprint\'s option is added, and every other goes back with its id, color and description', async () => {
-    const project = standIn();
-    const r = await written(project, await planned(states()));
-    assert.equal(r.code, 0, r.err);
-    const [change] = project.sent.filter((c) => c.name === 'updateProjectV2Field');
-    assert.deepEqual(change.input.singleSelectOptions, [{ id: 'Contada na sprint:04', name: '04', color: 'BLUE', description: 'kept 04' },
-      { name: '05', color: 'GRAY', description: '' }]);
-    assert.equal(project.read(7, 'Contada na sprint'), '05');
-    assert.deepEqual(Object.keys(change.input), ['fieldId', 'singleSelectOptions']);
+    assert.match(summary, /^\*\*[^*]+\*\*: .*\n\nsprint-05: .*\.\n$/);
+    assert.doesNotMatch(r.out + r.err, new RegExp(SECRET + '|Bloqueio|Tadeu|2026|sprint-05|acme'));
   });
   for (const [name, spoil, said] of /** @type {[string, (f: any[]) => void, RegExp][]} */ ([
-    ['a missing field', (f) => f.splice(f.findIndex((x) => x.name === 'Desde'), 1), /lacks the field "Desde"\. Nothing was written/],
-    ['a renamed option', (f) => { f.find((x) => x.name === 'Espera por').options.find((/** @type {any} */ o) => o.name === 'Concluída').name = 'Fim'; }, /lacks the option "Concluída" of "Espera por"/],
-    ['a field of another type', (f) => { f.find((x) => x.name === 'Pontos').dataType = 'TEXT'; }, /lacks the field "Pontos" of type NUMBER/],
-  ])) test(name + ' stops the run with its name, before any change', async () => {
-    const project = standIn();
-    spoil(project.fields);
-    const r = await written(project, await planned(states()));
-    assert.deepEqual([r.code, project.sent], [2, []]);
+    ['a missing field', (f) => f.splice(f.findIndex((x) => x.name === 'Desde'), 1), /lack the field "Desde"\. Nothing was written/],
+    ['a renamed field', (f) => { f.find((x) => x.name === 'Processo').name = 'Process'; }, /lack the field "Processo"\. Nothing/],
+    ['a field of another type', (f) => { f.find((x) => x.name === 'Pontos').dataType = 'TEXT'; }, /lack the field "Pontos" of type NUMBER\. Nothing/],
+    ['a missing option', (f) => { const o = f.find((x) => x.name === 'Espera por'); o.options = o.options.filter((/** @type {any} */ x) => x.name !== 'Concluída'); }, /lack the option "Concluída" of "Espera por"\. Nothing/],
+  ])) test(name + ' stops the run with its name, and nothing is written', () => {
+    const github = standIn(states());
+    spoil(github.fields);
+    const r = ran(github);
+    assert.deepEqual([r.code, github.sent], [2, []]);
     assert.match(r.err, said);
+    assert.match(r.out, /^field "Pontos": 6 to set/m);
   });
-  for (const [name, answer, said] of /** @type {[string, () => any, RegExp][]} */ ([
-    ['an expired token', () => reply(401), /HTTP 401\): it expired or was revoked/],
-    ['a deleted Project', () => reply(200, { data: { user: { projectV2: null } }, errors: [{ type: 'NOT_FOUND', message: SECRET }] }), /Project number 1 of acme was not found/],
-    ['a token with no scope', () => reply(200, { errors: [{ type: 'INSUFFICIENT_SCOPES', message: SECRET }] }), /lacks the scope "project"/],
-    ['another error, by its type alone', () => reply(200, { errors: [{ type: 'FORBIDDEN', path: ['m0'], message: SECRET }] }), /refused the request: FORBIDDEN at m0/],
-    ['an HTTP error whose body is not JSON', () => ({ ...reply(502), json: async () => { throw new SyntaxError(SECRET); } }), /^sprint-project: GitHub answered HTTP 502\n$/],
-    ['errors of several kinds, each once and five at most', () => reply(200, { errors: [{ type: 'A' }, { type: 'A' }, { extensions: { code: 'undefinedField' } }, {}, { type: 'B' }, { type: 'C' }, { type: 'D' }] }),
-      /^sprint-project: GitHub refused the request: A, undefinedField, no type, B, C\n$/],
-  ])) test(name + ' is red and names the cause, without GitHub\'s message', async () => {
-    const project = standIn();
-    project.state.answer = answer;
-    const r = await written(project, await planned(states()));
+  test('an option that nothing is about to use may be missing, and a type is read in either spelling', () => {
+    const github = standIn(states());
+    const sprints = github.fields.find((f) => f.name === 'Contada na sprint');
+    Object.assign(sprints ?? {}, { options: [{ name: '05' }], dataType: 'Single Select' });
+    const r = ran(github);
+    assert.equal(r.code, 0, r.err);
+  });
+  test('a read of the fields that fails is red, and writes nothing', () => {
+    const github = standIn(states());
+    github.state.fail = 'graphql';
+    const r = ran(github);
+    assert.deepEqual([r.code, github.sent], [2, []]);
+    assert.match(r.err, /reading the Issue fields failed: gh: Validation Failed \(HTTP 422\)/);
+  });
+  test('a write that fails is red, names its Issue and stops, and the next run sends the rest', () => {
+    const github = standIn(states());
+    github.state.fail = 'issues/3/issue-field-values';
+    const r = ran(github);
     assert.equal(r.code, 2);
-    assert.match(r.err, said);
-    assert.doesNotMatch(r.err, new RegExp(SECRET));
+    assert.match(r.err, /writing the fields of #3 failed: gh: Validation Failed/);
+    assert.deepEqual(github.sent.map((c) => c.number), [1, 2]);
+    github.state.fail = '';
+    assert.equal(ran(github).code, 0);
+    assert.deepEqual(github.sent.map((c) => c.number), [3, 4, 5, 6, 7]);
   });
-  test('an error that the script did not write is named by its type alone', async () => {
-    const project = standIn();
-    project.state.answer = () => { throw new TypeError(SECRET); };
-    const r = await written(project, await planned(states()));
-    assert.deepEqual([r.code, r.err], [2, 'sprint-project: stopped by a TypeError\n']);
-  });
-  test('with no token, or no plan, nothing is sent', async () => {
-    const project = standIn();
-    assert.match((await written(project, {}, { env: {} })).err, /SPRINT_PROJECT_TOKEN is not set/);
-    assert.match((await written(project, {})).err, /not a plan/);
-    assert.deepEqual(project.queries, []);
-  });
-  test('pauses when GitHub asks for it, and gives up after four tries', async () => {
-    const project = standIn();
-    let limited = 2;
-    project.state.answer = () => (limited-- > 0 ? reply(403, {}, { 'retry-after': '7' }) : null);
-    /** @type {number[]} */
-    const sleeps = [];
-    const r = await written(project, await planned(states()), { sleeps });
-    assert.deepEqual([r.code, sleeps], [0, [7000, 7000]], r.err);
-    project.state.answer = () => reply(429, {}, { 'retry-after': '600' });
-    sleeps.length = 0;
-    const last = await written(project, await planned(states()), { sleeps });
-    assert.deepEqual([last.code, sleeps], [2, [120000, 120000, 120000]]);
-  });
-  for (const [name, status, headers, errors, sleeps] of /** @type {[string, number, Record<string, string>, any[], number[]][]} */ ([
-    ['a refusal with no sign of a limit is not tried again', 403, {}, [], []],
-    ['no call left in the hour is a pause of a minute', 429, { 'x-ratelimit-remaining': '0' }, [], [60000]],
-    ['a limit that GitHub names in the answer is a pause of a minute', 200, {}, [{ type: 'RATE_LIMITED' }], [60000]],
-  ])) test(name, async () => {
-    const project = standIn();
-    let once = true;
-    project.state.answer = () => {
-      if (!once) return null;
-      once = false;
-      return reply(status, errors.length ? { errors } : {}, headers);
-    };
-    /** @type {number[]} */
-    const slept = [];
-    const r = await written(project, await planned(states()), { sleeps: slept });
-    assert.deepEqual([slept, r.code], [sleeps, sleeps.length ? 0 : 2], r.err);
-  });
-  test('the last call that the hour allows is an answer like any other', async () => {
-    const project = standIn();
-    project.state.headers = { 'x-ratelimit-remaining': '0' };
-    /** @type {number[]} */
-    const sleeps = [];
-    const r = await written(project, await planned(states()), { sleeps });
-    assert.deepEqual([r.code, sleeps], [0, []], r.err);
-  });
-  test('an argument that write does not know, and a plan that is no object, send nothing', async () => {
-    const project = standIn();
-    const wanted = await planned(states());
-    const typo = await written(project, wanted, { args: ['--dry_run'] });
-    assert.deepEqual([typo.code, typo.err], [2, 'sprint-project: write takes only --dry-run\n']);
-    assert.match((await written(project, null)).err, /not a plan/);
-    assert.deepEqual(project.queries, []);
-  });
-  test('one status update a day: created, edited the same day, and another the next; an update of a person is not touched', async () => {
-    const project = standIn();
-    const person = { id: 'S-person', body: 'by hand', status: 'INACTIVE', createdAt: '2026-11-04T11:00:00Z' };
-    project.statuses.push(person);
-    await written(project, await planned(states()));
-    assert.equal(project.statuses.length, 2);
-    assert.ok(project.statuses[0].body.startsWith(MARKER + '\n'));
-    assert.match(project.statuses[0].body, /Última mudança em 4 de nov\. de 2026.*09:00 \(America\/Sao_Paulo\)\.$/);
-    const later = states();
-    later.issues[5].labels = ['loop', 'ready', 'blocked'].map(label);
-    const evening = new Date('2026-11-05T01:00:00Z'); // still 4 November in the owner's zone
-    await written(project, await planned(later, evening), { now: evening });
-    assert.deepEqual([project.statuses.length, project.sent.filter((c) => c.name.endsWith('StatusUpdate')).map((c) => c.name)], [2, ['updateProjectV2StatusUpdate']]);
-    const next = new Date('2026-11-05T12:00:00Z');
-    await written(project, await planned(later, next), { now: next });
-    assert.equal(project.statuses.length, 3);
-    assert.deepEqual(project.statuses.find((s) => s.id === 'S-person'), person);
-  });
-  test('a person\'s status update of today, with the sprint\'s own dates, is not the script\'s', async () => {
-    const project = standIn();
-    const wanted = await planned(states());
-    const { startDate, targetDate } = wanted.status;
-    const person = { id: 'S-person', body: 'by hand', status: null, startDate, targetDate, createdAt: NOW.toISOString() };
-    project.statuses.push(person);
-    const before = { ...person };
-    await written(project, wanted);
-    assert.deepEqual([person, project.statuses.length], [before, 2]);
-  });
-  test('with no open sprint, the items are written and no status update', async () => {
-    const project = standIn();
-    const r = await written(project, { ...await planned(states()), status: null });
-    assert.deepEqual([r.code, project.statuses], [0, []], r.err);
-    assert.match(r.out, /^status update: none, no sprint is open$/m);
-  });
-});
-
-describe('the status update of the same day', () => {
-  const day = new Date('2026-11-04T12:00:00Z');
-  const done = { milestones: [sprint(5, { created_at: '2026-10-20T00:00:00Z' })], issues: [issue(1, closed({ milestone: { number: 5 } }))] };
-  const early = { created_at: '2026-11-04T09:00:00Z', due_on: '2026-11-18T00:00:00Z' };
-  for (const [name, next] of /** @type {[string, Partial<World>][]} */ ([
-    ['the next sprint starts', { milestones: [sprint(6, early)], issues: [issue(2, { milestone: { number: 6 } })] }],
-    ['a value has to go', { milestones: [sprint(5, { created_at: '2026-10-20T00:00:00Z', due_on: null })], issues: [issue(1, { milestone: { number: 5 } })] }],
-    ['the sprint is another and its value stays', { ...done, milestones: [sprint(5, { created_at: '2026-10-21T00:00:00Z' })] }],
-  ])) test('is a new one when ' + name + ', and the next run finds it', async () => {
-    const project = standIn();
-    await written(project, await planned(done, day), { now: day });
-    const [first] = project.statuses;
-    const before = { ...first };
-    const later = new Date(day.getTime() + 60000);
-    const wanted = await planned(next, later);
-    const r = await written(project, wanted, { now: later });
-    assert.equal(r.code, 0, r.err);
-    assert.equal(project.statuses.length, 2);
-    assert.deepEqual([first, project.statuses[0].status], [before, wanted.status.status]);
-    await written(project, wanted, { now: new Date(later.getTime() + 60000) });
-    assert.deepEqual([project.statuses.length, project.sent.filter((c) => c.name.endsWith('StatusUpdate'))], [2, []]);
-  });
-});
-
-describe('what the script keeps of a status update', () => {
-  const day = new Date('2026-11-04T12:00:00Z');
-  const early = { milestones: [sprint(5, { created_at: '2026-11-04T09:00:00Z', due_on: null })], issues: [issue(1, { milestone: { number: 5 } })] };
-  const updates = (/** @type {ReturnType<typeof standIn>} */ p) => p.sent.filter((c) => c.name.endsWith('StatusUpdate'));
-  /** Writes once, changes what the Project holds by hand, and writes again. @param {(s: any) => void} change @param {Partial<World>} [over] */
-  async function again(change, over = states()) {
-    const project = standIn();
-    const wanted = await planned(over, day);
-    await written(project, wanted, { now: day });
-    change(project.statuses[0]);
-    const r = await written(project, wanted, { now: new Date(day.getTime() + 60000) });
-    assert.equal(r.code, 0, r.err);
-    return updates(project).map((c) => c.name);
-  }
-  test('a value that the sprint does not have is not sent', async () => {
-    const project = standIn();
-    await written(project, await planned(early, day), { now: day });
-    assert.deepEqual(Object.keys(updates(project)[0].input).sort((a, b) => a.localeCompare(b)), ['body', 'projectId', 'startDate']);
-  });
-  test('Windows line ends in what GitHub holds are no difference', async () => {
-    assert.deepEqual(await again((s) => { s.body = s.body.replaceAll('\n', '\r\n'); }), []);
-  });
-  test('a text or a value changed by hand is put back', async () => {
-    assert.deepEqual(await again((s) => { s.body = s.body.replace('\n\nÚltima', '\n\nby hand\n\nÚltima'); }), ['updateProjectV2StatusUpdate']);
-    assert.deepEqual(await again((s) => { s.status = 'INACTIVE'; }), ['updateProjectV2StatusUpdate']);
-  });
-  test('a value set by hand, which the script never sends, is not a reason for a second update', async () => {
-    assert.deepEqual(await again((s) => { s.status = 'INACTIVE'; s.body = s.body.replace('Sem resposta', 'x'); }, early), ['updateProjectV2StatusUpdate']);
+  test('an argument that it does not know is refused before any call', () => {
+    const github = standIn(states());
+    const r = ran(github, { args: ['--dry_run'] });
+    assert.deepEqual([r.code, github.sent], [2, []]);
+    assert.match(r.err, /usage: /);
   });
 });
 
 describe('the command line', () => {
-  const run = async (/** @type {string[]} */ argv) => {
+  test('--help prints the usage', () => {
     let out = '';
+    assert.equal(main(['--help'], {}, { write: (s) => { out += s; } }), 0);
+    assert.ok(out.startsWith('usage: '));
+  });
+  test('runs the gh on PATH, with the values on its standard input, and says when there is none', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sprint-gh-'));
+    const taken = path.join(dir, 'taken');
+    const fields = Object.entries(FIELDS).map(([name, dataType], n) => ({ name, dataType, fullDatabaseId: String(500 + n) }));
+    const answers = { graphql: { data: { repository: { issueFields: { nodes: fields } } } }, milestones: [sprint(5)], issues: [issue(1, { milestone: { number: 5 } })] };
+    fs.writeFileSync(path.join(dir, 'gh'), '#!' + process.execPath + '\n'
+      + 'const fs = require("node:fs");\nconst endpoint = process.argv[3];\n'
+      + 'if (endpoint.endsWith("/issue-field-values")) fs.writeFileSync(' + JSON.stringify(taken) + ', fs.readFileSync(0));\n'
+      + 'else console.log(JSON.stringify((' + JSON.stringify(answers) + ')[endpoint.replace("repos/' + REPO + '/", "")] ?? []));\n', { mode: 0o755 });
     let err = '';
-    const code = await main(argv, {}, { write: (s) => { out += s; }, error: (s) => { err += s; } });
-    return { code, out, err };
-  };
-  test('--help prints the usage, and a first argument that is not plan or write is refused', async () => {
-    const help = await run(['--help']);
-    assert.deepEqual([help.code, help.out.startsWith('usage: ')], [0, true], help.err);
-    const other = await run(['nonsense']);
-    assert.equal(other.code, 2);
-    assert.match(other.err, /the first argument is plan or write/);
+    const io = { now: NOW, write: () => {}, error: (/** @type {string} */ s) => { err += s; } };
+    assert.equal(main(ARGS, { PATH: dir }, io), 0, err);
+    assert.deepEqual(JSON.parse(fs.readFileSync(taken, 'utf8')).issue_field_values[0], { field_id: 500, value: 'Opening 1.' });
+    fs.rmSync(dir, { recursive: true });
+    assert.equal(main(ARGS, { PATH: '/nowhere' }, io), 2);
+    assert.match(err, /sprint-project: gh api .* failed/);
   });
   test('can be imported by a program that has no script of its own', () => {
     const url = pathToFileURL(path.join(ROOT, '.github', 'scripts', 'sprint-project.js')).href;
@@ -613,79 +397,49 @@ describe('the command line', () => {
 });
 
 describe('the workflow', () => {
-  const job = (/** @type {string} */ name) => new RegExp('^ {2}' + name + ':\\n((?: {4}.*\\n|\\n)+)', 'm').exec(WORKFLOW)?.[1] ?? '';
-  const read = job('read');
-  const write = job('write');
-  const permissions = (/** @type {string} */ text) => /^ {4}permissions:\n((?: {6}.*\n)+)/m.exec(text)?.[1];
-  const step = read.slice(read.indexOf('        run: |\n') + 15, read.indexOf('\n\n', read.indexOf('        run: |\n'))).split('\n').map((l) => l.slice(10)).join('\n') + '\n';
+  const step = WORKFLOW.slice(WORKFLOW.indexOf('        run: |\n') + 15).split('\n').map((l) => l.slice(10)).join('\n');
+  const block = (/** @type {string} */ name) => new RegExp('^( *)' + name + ':\\n((?:\\1 +.*\\n)+)', 'm').exec(WORKFLOW)?.[2];
 
-  test('holds the least permissions, and the secret in one step of write only', () => {
+  test('is one job with three permissions, no secret and no environment', () => {
     assert.match(WORKFLOW, /^permissions: \{\}$/m);
-    assert.equal(permissions(read), '      actions: read\n      contents: read\n      issues: read\n      pull-requests: read\n');
-    assert.equal(permissions(write), '      contents: read\n');
-    assert.deepEqual(WORKFLOW.match(/\$\{\{ secrets\.[^}]*\}\}/g), ["${{ secrets.SPRINT_PROJECT_TOKEN != '' }}", '${{ secrets.SPRINT_PROJECT_TOKEN }}']);
-    assert.ok(write.includes('SPRINT_PROJECT_TOKEN: ${{ secrets.SPRINT_PROJECT_TOKEN }}'));
-    assert.match(write, /^ {4}environment: sprint-project$/m);
-    assert.doesNotMatch(read, /environment:/);
+    assert.equal(WORKFLOW.match(/^ +permissions:/gm)?.length, 1);
+    assert.equal(block('permissions'), '      contents: read\n      pull-requests: read\n      issues: write\n');
+    assert.equal(block('jobs')?.match(/^ {2}\S/gm)?.length, 1);
+    assert.doesNotMatch(WORKFLOW, /secrets|environment:/);
   });
-  test('runs one at a time, on the default branch\'s code alone, and only for a milestoned Issue', () => {
+  test('checks out rc/next, and runs one at a time', () => {
+    assert.match(WORKFLOW, /^ {10}ref: rc\/next$/m);
     assert.match(WORKFLOW, /^concurrency:\n {2}group: .*'sprint-project' \|\| .*\n {2}cancel-in-progress: false$/m);
-    assert.match(WORKFLOW, /^ {4}workflows: \[sprint-dashboard\]\n {4}types: \[completed\]$/m);
+  });
+  test('runs on a merge, on the timer, for a milestoned Issue and by hand', () => {
+    assert.match(WORKFLOW, /^ {2}push:\n {4}branches: \[rc\/next\]$/m);
+    assert.match(WORKFLOW, /^ {4}- cron: "41 \*\/3 \* \* \*"$/m);
     assert.match(WORKFLOW, /^ {4}types: \[closed, reopened, milestoned, demilestoned\]$/m);
-    assert.doesNotMatch(WORKFLOW, /^\s+(push|pull_request|pull_request_target):|^\s+ref:/m);
-    assert.match(read, /github\.repository == 'tedeuxx\/phw'\n.*github\.event\.issue\.milestone \|\| github\.event\.action == 'demilestoned'/);
-    assert.match(write, /^ {4}if: needs\.read\.outputs\.plan != ''$/m);
+    assert.match(WORKFLOW, /^ {2}workflow_dispatch:$/m);
+    assert.doesNotMatch(WORKFLOW, /pull_request:|pull_request_target|workflow_run/);
+    assert.match(WORKFLOW, /github\.repository == 'tedeuxx\/phw'\n.*github\.event\.issue\.milestone \|\| github\.event\.action == 'demilestoned'/);
     assert.doesNotMatch(step, /\$\{\{/);
   });
 
-  /** @param {{ left?: string, environment?: 'none' | 'broken' | 'ok', custom?: 'true' | 'false' | 'null', branches?: string, everyBranch?: string, plan?: string, exit?: number }} [o] */
-  function runStep({ left = '600', environment = 'ok', custom = 'true', branches = 'branch main', everyBranch = 'false', plan = '{"a":"TITLE"}', exit = 0 } = {}) {
+  /** @param {string} left @param {number} [exit] the script's exit code */
+  function runStep(left, exit = 0) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sprint-project-'));
-    const env = { none: 'echo "gh: Not Found (HTTP 404)" >&2; exit 1', broken: 'echo "gh: (HTTP 500)" >&2; exit 1', ok: 'echo ' + custom }[environment];
-    fs.writeFileSync(path.join(dir, 'gh'), '#!/bin/sh\ncase "$2" in\n  rate_limit) echo ' + left + ' ;;\n  */deployment-branch-policies) echo "' + branches + '" ;;\n  */environments/sprint-project) ' + env + ' ;;\nesac\n', { mode: 0o755 });
-    fs.writeFileSync(path.join(dir, 'plan'), plan);
-    fs.writeFileSync(path.join(dir, 'node'), '#!/bin/sh\ncat "' + path.join(dir, 'plan') + '"\nexit ' + exit + '\n', { mode: 0o755 });
-    const out = path.join(dir, 'output');
-    fs.writeFileSync(out, '');
-    const r = spawnSync('bash', ['--noprofile', '--norc', '-eo', 'pipefail', '-c', step], { encoding: 'utf8',
-      env: { PATH: dir + ':/usr/bin:/bin', GITHUB_REPOSITORY: REPO, GITHUB_OUTPUT: out, EVERY_BRANCH: everyBranch } });
-    const sent = /^plan=(.*)$/m.exec(fs.readFileSync(out, 'utf8'))?.[1] ?? '';
+    const log = path.join(dir, 'log');
+    fs.writeFileSync(log, '');
+    fs.writeFileSync(path.join(dir, 'gh'), '#!/bin/sh\necho ' + left + '\n', { mode: 0o755 });
+    fs.writeFileSync(path.join(dir, 'node'), '#!/bin/sh\necho "node $*" >> "' + log + '"\nexit ' + exit + '\n', { mode: 0o755 });
+    const r = spawnSync('bash', ['--noprofile', '--norc', '-eo', 'pipefail', '-c', step], { encoding: 'utf8', env: { PATH: dir + ':/usr/bin:/bin', GITHUB_REPOSITORY: REPO } });
+    const calls = fs.readFileSync(log, 'utf8');
     fs.rmSync(dir, { recursive: true });
-    return { code: r.status, sent, log: r.stdout + r.stderr };
+    return { code: r.status, calls, out: r.stdout };
   }
-  test('passes the plan compressed, in one line', () => {
-    const r = runStep();
-    assert.equal(r.code, 0, r.log);
-    assert.equal(zlib.gunzipSync(Buffer.from(r.sent, 'base64')).toString(), '{"a":"TITLE"}');
-    assert.doesNotMatch(r.log + r.sent, /TITLE/);
+  test('runs the script with 600 calls left, and is red when it fails', () => {
+    assert.deepEqual([runStep('600').code, runStep('600').calls], [0, 'node .github/scripts/sprint-project.js --repo=' + REPO + ' --time-zone=America/Sao_Paulo\n']);
+    assert.equal(runStep('600', 2).code, 2);
   });
-  for (const [name, over, code, said] of /** @type {[string, Parameters<typeof runStep>[0], number, RegExp][]} */ ([
-    ['no environment is a notice', { environment: 'none' }, 0, /::notice .*does not exist/],
-    ['an environment that cannot be read is red', { environment: 'broken' }, 1, /::error .*could not be read/],
-    ['an environment open to more branches is red', { branches: 'branch main, branch rc/next' }, 1, /::error .*not limited to the branch main alone/],
-    ['an environment with no list of its own branches is red', { custom: 'false' }, 1, /::error .*not limited to the branch main alone/],
-    ['an environment with no branch policy is red', { custom: 'null' }, 1, /::error .*not limited to the branch main alone/],
-    ['a repository secret of the same name is red', { everyBranch: 'true' }, 1, /::error .*is a repository secret/],
-    ['599 calls left writes nothing', { left: '599' }, 0, /::warning::calls left in this hour: 599\./],
-    ['calls left not read writes nothing', { left: 'null' }, 0, /::warning::/],
-  ])) test(name, () => {
-    const r = runStep(over);
-    assert.deepEqual([r.code, r.sent], [code, ''], r.log);
-    assert.match(r.log, said);
-  });
-  test('a reading that fails is red, and passes nothing on', () => {
-    const r = runStep({ exit: 2 });
-    assert.deepEqual([r.code, r.sent], [2, '']);
-  });
-  test('a plan over 100 KB is red', () => {
-    const r = runStep({ plan: Array.from({ length: 9000 }, (_, i) => String(Math.sin(i))).join(',') });
-    assert.deepEqual([r.code, r.sent], [1, '']);
-    assert.match(r.log, /over 100 KB/);
-  });
-  test('the step of write hands the plan to the script as it was', () => {
-    const line = /^ {8}run: (printf .*)$/m.exec(write)?.[1] ?? '';
-    const r = spawnSync('bash', ['-eo', 'pipefail', '-c', line.replace('node .github/scripts/sprint-project.js write', 'cat')],
-      { encoding: 'utf8', env: { PATH: '/usr/bin:/bin', PLAN: zlib.gzipSync('{"b":1}').toString('base64') } });
-    assert.equal(r.stdout, '{"b":1}');
+  for (const left of ['599', '', 'null']) test('reads and writes nothing with the calls left read as "' + left + '"', () => {
+    const r = runStep(left);
+    assert.deepEqual([r.code, r.calls], [0, '']);
+    assert.match(r.out, /::warning::calls left in this hour: /);
   });
 });

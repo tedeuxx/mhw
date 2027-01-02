@@ -1,4 +1,4 @@
-// A synthetic tracker for the tests of the sprint's page and of its Project: gh's answers, as a function. No network.
+// A synthetic tracker for the tests of the sprint's Issue fields: gh's answers, as a function. No network.
 import assert from 'node:assert/strict';
 
 export const REPO = 'acme/widgets';

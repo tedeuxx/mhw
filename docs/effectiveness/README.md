@@ -93,77 +93,46 @@ not change.
   An Issue counts once, with all its usage, in the sprint of the last pull request merged for it. One that gets a pull request in
   a later sprint moves there, and the earlier sprint's figures change. A session that posted usage on several Issues is
   left out of the averages, with the Issue that carries its total, because that total covers them all. It is counted in
-  `sessions_of_several_issues`; each such Issue is named in `recorded_but_left_out`, and where no average is left the page says "not averaged".
+  `sessions_of_several_issues`; each such Issue is named in `recorded_but_left_out`.
 - **What was not recorded reads `not recorded`**, never zero. A sprint still open has `partial: true`.
 - **It does not say when a rule came into force**, so a rule newer than a sprint reads as not followed there.
 
 On 2026-12-31, over 230 merged pull requests, it made 219 calls and took about two minutes. Both grow with the history, and it stops
 with exit code 1 if the repository passes 10,000 comments.
 
-### The sprint's page on GitHub
-
-[Issue #928](https://github.com/tedeuxx/phw/issues/928) is the page a person reads
-([#913](https://github.com/tedeuxx/phw/issues/913)). The workflow `sprint-dashboard` rewrites its text at each merge into `rc/next`, and every
-three hours once a release carries the workflow to `main`. **The page stops once the environment `sprint-project` exists**: the Project
-below replaces it, and the Issue keeps its last text. Nothing outside GitHub is read. To print the same text without writing it:
-
-```sh
-node .github/scripts/sprint-dashboard.js --repo=tedeuxx/phw --time-zone=America/Sao_Paulo
-```
-
-It answers, for the sprint in progress: will it finish on time, what is stopped and why, and is the process followed. The figures
-above follow, for the last six sprints.
-
-- **The word for "on time"** compares the share of points closed with the share of time passed, from the milestone's creation to the
-  start of its due day in UTC. *At risk* means that it is on time only when the points merged and still open are counted too.
-- **An item waits for the owner** when the newest verdict on its open pull request is `APPROVE-PENDING-HUMAN`, or when the newest
-  worklog event of its Issue says `"to": "owner"` in `handoff`. An item that waits for him and has neither
-  is not counted as his, and the page says so.
-- **What an item changes** is the first sentence of its Issue. The reason beside it is the state in the worklog event posted last.
-  Both are as good as what was written there.
-- **The share of the weekly allowance is not on the page**: no record on GitHub carries it.
-- With fewer than 500 API calls left in the hour, the run leaves the page as it is, because the required review statuses use the
-  same allowance.
-
 ### The sprint's GitHub Project
 
 [A GitHub Project of the owner](https://github.com/users/tedeuxx/projects/1), number 1 (private, so anyone else gets a 404;
-only available in the web interface), holds one item for each Issue of the sprint in progress and of every sprint
-from 04 on ([#913](https://github.com/tedeuxx/phw/issues/913)). Its charts are made by hand on GitHub, once, and read the
-fields that the workflow `sprint-project` fills. The same rules as the page give the word for "on time", where an item is and
-the usage. **It is off until the owner stores a token**, and a run that
-writes uses the copy on `main`, so a change to it acts after a release. Create the environment after that release, and store the
-token in the same sitting: the page stops once the environment exists.
+only available in the web interface), shows the health of the sprint in charts, and each Issue with its status and its
+metrics ([#913](https://github.com/tedeuxx/phw/issues/913)). The figures are in ten **Issue fields**, whose names are in
+Portuguese. The workflow `sprint-project` writes them with the job's own `GITHUB_TOKEN`; the Project only reads them, and
+its views and charts are made by hand on GitHub. **Its first live run is pending**: the owner creates the fields first.
 
-- **When it runs:** when `sprint-dashboard` ends, when a milestoned Issue is closed, reopened or moved, or by hand.
-- **What it writes:** ten fields, whose names are in Portuguese, and one status update a day. It adds items and never removes
-  or archives one. It never writes the Status field. The one thing it creates besides is the option of a new sprint in
-  "Contada na sprint". Any other missing field or option stops the run with its name.
-- **A second status update is created on the day the sprint changes, or when a value has to be removed.**
+- **When it runs:** on a merge into `rc/next`, every three hours, when a milestoned Issue is closed, reopened or moved, or by
+  hand. The timer and the Issue events use the file on `main`, so they start with the next release. Every run checks out
+  `rc/next`.
+- **Which Issues:** those of the sprint in progress and those counted in a sprint from 04 on. Any other Issue that still has
+  "Sprint atual" loses it. One closed for a reason other than completed loses "Pontos", "Espera por", "Desde" and "Sprint atual".
+- **What it writes:** only what differs, in those ten fields. A value set by hand in one of them is put back; another field is
+  not touched. It creates no field and no option: a missing or renamed one stops the run with its name, and nothing is written.
 - **"O que muda" shows the title** when the Issue opens with its attribution line ("Requested by").
-- **The status update is edited when what it says changes**, so its "Última mudança em" is the time of the last change.
-- **"Espera por" says where each item is**, by the rules of the page, with one state more. An item that the page calls not
-  started is "Em construção" when a draft pull request into `rc/next` cites it, or when its trusted worklog has an
-  `implementation_start` event, or one of stage `build`, after the last merge and after the newest `intake` event. "Desde" is
-  then the earliest of those. Otherwise it is "Começar".
-- **The burndown is GitHub's own chart over time**: the sum of "Pontos", filtered by "Sprint atual". It was tried by hand.
-  **A new sprint asks for one thing by hand: the chart's fixed period**, which has no API.
+- **An item waits for the owner** when the newest verdict on its open pull request is `APPROVE-PENDING-HUMAN`, or when the newest
+  worklog event of its Issue says `"to": "owner"` in `handoff`. An item that waits for him and has neither is not counted as his.
+- **"Espera por" says where each item is.** An item not started is "Em construção" when a draft pull request into `rc/next`
+  cites it, or when its trusted worklog has an `implementation_start` event, or one of stage `build`, after the last merge and
+  after the newest `intake` event. "Desde" is then the earliest of those. Otherwise it is "Começar".
+- **The word for "on time"** compares the share of points closed with the share of time passed, from the milestone's creation to
+  the start of its due day in UTC. *At risk* means that it is on time only when the points merged and still open are counted
+  too. The run writes the word, its rule and the numbers in its summary.
+- **The burndown is GitHub's own chart over time**: the sum of "Pontos", filtered by "Sprint atual". It was tried by hand. It
+  uses today's values on past days. **A new sprint asks for one thing by hand: the chart's fixed period**, which has no API.
 - **With fewer than 600 API calls left in the hour, nothing is read or written**, so that one reading, about 230 calls, leaves
   room for the required review statuses, which use the same allowance. On a busy day the Project can then be up to about four
   hours behind a merge (a replay of one week, not a measurement).
-- **The lines the scripts log hold counts and field names alone**, because the Project is private. GitHub also prints a step's
-  variables in the public log, so the plan is there, compressed, and anyone can decode it. It holds only what the public
-  tracker already shows.
+- **The log holds counts and field names.** A failed call adds the line that `gh` printed for it.
 
 To see what it would change, without writing:
 
 ```sh
-node .github/scripts/sprint-project.js plan --repo=tedeuxx/phw --time-zone=America/Sao_Paulo
+node .github/scripts/sprint-project.js --repo=tedeuxx/phw --time-zone=America/Sao_Paulo --dry-run
 ```
-
-That prints the wanted state. `write --dry-run` takes it on standard input, needs the token, and prints the counts of what differs.
-
-**The token** is a classic personal access token with the scope `project` only, stored as the secret `SPRINT_PROJECT_TOKEN` of
-the environment `sprint-project`, limited to the branch `main`. **It expires after 90 days.** The job `write` then fails and
-says that GitHub refused the token. Make a new one, replace the secret in the environment, and run the workflow by hand. The
-Project keeps its last values until then.

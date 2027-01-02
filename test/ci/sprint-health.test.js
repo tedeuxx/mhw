@@ -1,9 +1,9 @@
-// What the sprint's page and its Project decide alike (#913), .github/scripts/sprint-health.js: each condition that
-// their own tests do not reach. No network: the tracker is synthetic.
+// What is read of the sprint for its Issue fields (#913), .github/scripts/sprint-health.js. No network: the tracker is
+// synthetic.
 import '../helpers/isolate.js';
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { activeSprint, counts, inert, plain, points, readSprint, sentence, whereItIs } from '../../.github/scripts/sprint-health.js';
+import { activeSprint, counts, onTime, plain, points, readSprint, sentence, whereItIs } from '../../.github/scripts/sprint-health.js';
 import { REPO, comment, gate, issue, label, opened, pull, record, runner, sprint, world } from '../helpers/sprint-world.js';
 
 describe('free text', () => {
@@ -11,13 +11,28 @@ describe('free text', () => {
     assert.equal(plain('  a\n\tb\u0000c\u202Ed\u2028e  '), 'a b c d e');
   });
   test('one word longer than the limit is cut, not passed whole', () => assert.ok(plain('x'.repeat(300), 20).length <= 20));
-  for (const c of '\\`*_{}[]<>()|~!&') {
-    test('as Markdown, never keeps a bare ' + c, () => assert.equal(inert('a' + c + 'b'), 'a&#' + c.codePointAt(0) + ';b'));
-  }
+  test('long text is cut at a word', () => assert.equal(plain('one two three', 9), 'one two…'));
   test('an Issue\'s sentence skips an indented heading, drops code marks and is not cut at a short first period', () => {
     assert.equal(sentence('  ## Problem\n  Run `phw status` now. It helps.'), 'Run phw status now. It helps.');
     assert.equal(sentence('The page says where every item of the sprint stands. And more.'), 'The page says where every item of the sprint stands.');
+    assert.equal(sentence('<!-- x\ny -->\n## The goal\n\nA skill that got worse can never merge again here. More.'), 'A skill that got worse can never merge again here.');
+    assert.equal(sentence(null), '');
   });
+});
+
+describe('the word for "on time"', () => {
+  const s = { open: 1, total: 10, closed: 0, merged: 0, start: Date.parse('2026-11-01T00:00:00Z'), due: Date.parse('2026-11-11T00:00:00Z'), now: Date.parse('2026-11-06T00:00:00Z') };
+  for (const [word, over] of /** @type {[string, Partial<typeof s>][]} */ ([
+    ['Finished', { open: 0, now: s.due + 1 }],
+    ['Not known', { due: /** @type {any} */ (null) }],
+    ['Not known', { total: 0 }],
+    ['Overdue', { now: s.due, closed: 9 }],
+    ['Too early to say', { now: s.start + 86400000 - 1 }],
+    ['Behind', { now: s.start + 86400000 }],
+    ['On track', { closed: 5 }],
+    ['At risk', { closed: 4, merged: 1 }],
+    ['Behind', { closed: 4 }],
+  ])) test(word + ' ' + JSON.stringify(over), () => assert.equal(onTime({ ...s, ...over }).word, word));
 });
 
 describe('the sprint in progress', () => {
@@ -52,6 +67,18 @@ describe('where an item is', () => {
     const sentBack = gate('REQUEST-CHANGES');
     assert.equal(at({ pulls: review, threads: { 11: [sentBack, comment('thanks', '2026-11-03T09:00:00Z')] } }).state, 'back');
     assert.equal(at({ pulls: review, threads: { 11: [{ ...sentBack, body: sentBack.body.replaceAll('\n', '\r\n') }] } }).state, 'back');
+  });
+  for (const [name, state, over] of /** @type {[string, string, { pulls?: any[], threads?: Record<number, any[]> }][]} */ ([
+    ['a verdict that waits for the owner', 'owner', { pulls: review, threads: { 11: [gate('REQUEST-CHANGES', '2026-11-02T08:00:00Z'), gate('APPROVE-PENDING-HUMAN')] } }],
+    ['a record that names the owner next', 'owner', { pulls: [pull(10, 1)], threads: { 1: [record('a yes', { handoff: { state: 'a yes', to: 'owner' } })] } }],
+    ['a stranger\'s verdict counts for nothing', 'review', { pulls: review, threads: { 11: [gate('REQUEST-CHANGES', undefined, 'NONE')] } }],
+    ['in review, with an earlier slice merged', 'review', { pulls: [pull(9, 1), ...review] }],
+    ['a description closed before the merge', 'merged', { pulls: [pull(10, 1)], threads: { 1: [record('closed', { stage: 'intake' }, '2026-11-01T00:00:00Z')] } }],
+    ['a description closed again after the merge', 'idle', { pulls: [pull(10, 1)], threads: { 1: [record('closed', { stage: 'intake' }, '2026-11-03T00:00:00Z')] } }],
+    ['a pull request closed and not merged', 'idle', { pulls: [pull(10, 1, { merged_at: null })] }],
+  ])) test(name, () => assert.equal(at(over).state, state));
+  test('blocked wins over everything', () => {
+    assert.equal(whereItIs({ labels: ['blocked'], pulls: review, thread: () => [], number: 1, blockedSince: () => null }).state, 'blocked');
   });
   test('a worklog event with no handoff is read', () => assert.equal(at({ threads: { 1: [record('x', { handoff: undefined })] } }).state, 'idle'));
   test('an item that no one started says nothing more', () => assert.deepEqual(at({}), { state: 'idle', since: null }));
