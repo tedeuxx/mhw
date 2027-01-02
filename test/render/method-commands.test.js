@@ -398,9 +398,9 @@ describe('method scripts', () => {
       }
     }
     assert.deepEqual(missing, []);
-    // Calibration: the github skill's hold 2 command and the worklog skill's usage command. The document half is exercised on a source
+    // Calibration: the github skill's hold 2 command and the worklog skill's two commands. The document half is exercised on a source
     // copy below (uninstall) and in test/render/method.test.js and the S18 goldens.
-    assert.equal(refs, 2);
+    assert.equal(refs, 3);
     const planning = read(r.home.p('.claude/skills/sprint-planning/SKILL.md'));
     // #475, #476: the milestone routes were phw commands; the rite names no installed script. #594: the
     // worklog is the worklog skill, and `phw worklog` survives only struck. #593: the milestone calls are
@@ -429,8 +429,8 @@ describe('method scripts', () => {
       for (const m of text.matchAll(SCRIPT_SELECTOR)) if (!listed.has(m[1])) problems.push(rel + ': scripts/' + m[1] + ' is neither shipped nor listed as not shipped');
     }
     assert.deepEqual(problems, []);
-    // The gate's hold 2 command (#757) and the worklog's usage command (#864).
-    assert.equal(tokens, 2);
+    // The gate's hold 2 command (#757) and the worklog's two commands (#864, #911).
+    assert.equal(tokens, 3);
   });
   test('no live instruction runs an installed method script with python3 (#489)', () => {
     // The Issue's criterion: `git grep -nE 'python3 .*method/scripts' method/` returns no live instruction.
