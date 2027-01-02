@@ -80,7 +80,7 @@ function fill(t) {
     '<branch>': 'loop/7-example',
     '<the full or short SHA>': '0123abc',
     '<a public reference: the pull request URL, a check run, a verdict comment>': 'https://github.com/acme/site/pull/8',
-    '<where the item is>': 'in review',
+    '<in plain words: what happened, and where the item is>': 'in review',
   };
   let out = t;
   for (const [k, v] of Object.entries(values)) out = out.split(k).join(v);
@@ -125,10 +125,16 @@ test('the body block writes a readable line, the event collapsed under it, and t
   assert.equal(bare.split('\n')[0], '**checkpoint, build**, by `orchestrator`: in review.');
   assert.deepEqual(readBack(bare), event);
   const none = body(scratch, { ...event, usage: NOT_MEASURED });
-  assert.match(none.split('\n')[0], /: in review\. No usage figure here\.$/);
+  assert.match(none.split('\n')[0], /: in review\. Usage not measured, or recorded on another Issue: see the record\.$/);
   // What the event says stays on one line, and opens no HTML.
   const odd = body(scratch, { ...event, event_type: 'implementation_start', handoff: { state: 'one\n\n<!-- two', to: null } });
   assert.equal(odd.split('\n')[0], '**implementation start, build**, by `orchestrator`: one &lt;!-- two.');
+  // A name after an at sign would notify its owner; the record keeps the text as written.
+  const named = body(scratch, { ...event, handoff: { state: 'asked @octocat', to: null } });
+  assert.ok(named.split('\n')[0].endsWith(': asked @\u200boctocat.'));
+  assert.equal(readBack(named).handoff.state, 'asked @octocat');
+  const small = body(scratch, event, { usage: { ...usage, list_price_usd_estimate: 0.004 } });
+  assert.match(small.split('\n')[0], /, under USD 0\.01 at list price\.$/);
 });
 
 test('both forms of an event are read by every reader; details between the marker and the fence is refused', { skip: NEED }, () => {

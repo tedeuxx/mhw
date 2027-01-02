@@ -96,13 +96,13 @@ verdict that quotes a lens line is a gate round.
 - **The figures are a lower bound.** A review that never posted is invisible, and so is a verdict posted anywhere but in the conversation.
   Rounds are not tokens: read those next.
 
-**Then read what each Issue of the iteration used, split by agent**: the `usage` of its worklog events (`worklog`, *Summing*), added by agent over its
-sessions, with each `main_role`. In the workstation repository, `node method/scripts/follow-up-report.js --repo=OWNER/REPO --by-iteration` gives it in each
+**Then read what each Issue of the iteration used, split by agent**: add the `by_agent` rows of its worklog events over its sessions, with each
+`main_role`, one event for each session as `worklog`, *Summing*, picks it (its block prints totals only). In the workstation repository, `node method/scripts/follow-up-report.js --repo=OWNER/REPO --by-iteration` gives it in each
 Issue's `usage_by_agent`, and the sprint's `closed_issues` counts.
 
 - **What is missing is said as missing, never as zero**: an Issue with no usage record, one with no split, and the part that no agent was given. Output is
   never split.
-- **A total marked shared is the session's**, which worked on other Issues too: say so beside it, and charge no agent of this Issue with it.
+- **A total marked shared holds a session that worked on other Issues too**: say so beside it, and charge no agent of this Issue with it.
 - The figures are a lower bound, and they judge nobody by themselves. What may be worth a question is a role that spends against its purpose, such as
   an orchestration that spends more than the build.
 

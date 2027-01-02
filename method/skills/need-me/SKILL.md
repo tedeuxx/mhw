@@ -80,7 +80,7 @@ others in the message: where a surface shows only the first, the rest never reac
   label and states its risk and expected benefit. Recommend one, on the evidence. Leave the native
   free-text route open; it is not a fourth option. Never invent an unsafe or misleading option to fill
   a position. With no picker, show three numbered choices and wait.
-- **An action** (the decision is taken and only his hand remains): one line, the act and the link, for
+- **An action** (the decision is taken and only his hand remains): after the scenario lines, one line, the act and the link, for
   example `Merge the release candidate: <url>`. No options, no recommendation. If every option you
   could write is the same act at a different time, it is an action.
 

@@ -1,7 +1,7 @@
 ---
 # managed-by: personal-multi-harness-workstation-configuration; source: method/skills/sprint-review/SKILL.md; plugin phw; do not edit, re-run the installer
 name: "sprint-review"
-description: "Sweep every route of the running product when an iteration closes, or with no pages check what it delivered, and report it. Use when the sprint ends, or when the owner asks, by iteration title, named in the request. It advises and gates nothing."
+description: "Check what an iteration delivered when it closes, sweep every route of the running product where it has pages, and report both. Use when the sprint ends, or when the owner asks, by iteration title, named in the request. It advises and gates nothing."
 user-invocable: false
 metadata:
   purpose: "give the closing of an iteration a look at the running product, because every gate in this loop reads a diff and none of them can see a page that renders wrong"
@@ -46,18 +46,19 @@ take a generator that broke for a project with no pages.
    - **delivered**: the changed artifact, or a direct result of its use, is there and shows what the closing comment says;
    - **not proven**: there is neither, or it does not show that. A link to a comment or to a discussion is never the evidence. Where it cannot open
      one, such as a workflow run, the main session opens it and returns what it holds, or the item stays not proven;
-   - **not finished**: the item left the iteration, or is still open, with why.
+   - **not finished**: the item left the iteration, or is still open with work left, with why. One that is merged and open only for proof in use is
+     **merged, still to be proven in use**.
    It may add findings, each with `file` or `do not file`: they go through *After the sweep* with the others.
 
 ### The message to the owner
 
 **The main session sends one message, in the chat and in his language, when the review ends**, a `FAILED` sweep included. For each item, in this order
-and in at most five short lines: **the problem** that existed; **what was done**, and "not released yet" when no release carries it; **what he gains**;
+and in at most five short lines and one excerpt: **the problem** that existed; **what was done**, and "not released yet" when no release carries it; **what he gains**, or that no user will notice;
 **what is missing** or not proven; and last **the evidence itself**, an excerpt of at most six lines or the figure recorded (`escalation`, *How to ask the
 owner*). Items not finished are named, with why.
 
 **It closes with the state of the collection**: what is measured now, what is not yet, and what changed since the iteration before. The figures come from
-`follow-up-report.js --by-iteration`, which holds both. Where the project does not have it, say that the collection was not measured.
+`follow-up-report.js --by-iteration`, which holds this iteration and the one before. Where the project does not have it, say that the collection was not measured.
 
 **It asks nothing.** A question is only for an item that does not work and whose way out is his choice, and it goes apart, by `escalation`.
 
@@ -74,8 +75,8 @@ ps -ax -o pid=,args= | grep -E -- 'chrome-devtools-mcp[^ ]* .*--(autoConnect|hea
 ```
 
 - **At least one `unbounded` line**: go on, and put the process ids in the dispatch.
-- **Nothing, or only `BOUND` lines**: stop. No server runs here, or it is an older one that refuses most sites. Dispatch
-  nobody and write no report. Only the owner can restart his session, so give him this one line:
+- **Nothing, or only `BOUND` lines**: the sweep stops. No server runs here, or it is an older one that refuses most sites. Dispatch
+  nobody for it and write no sweep report; *What was delivered* still runs. Only the owner can restart his session, so give him this one line:
 
 ```
 SWEEP-BROWSER-UNREADY — run phw install, start a fresh session, then ask for the sprint review again: https://github.com/tedeuxx/phw#readme
@@ -150,7 +151,7 @@ The two halves are never merged, and **an empty half says that it is empty**.
 **`product-lead` ends each finding with `file` or `do not file`, with why.**
 
 **The report says `FAILED`, never "no findings", when any of these holds**: the routes could not be listed; the browser did not
-start or the first page failed; fewer routes were visited than emitted, for any reason. If you were dispatched with no browser
+start or the first page failed; fewer routes were visited than emitted, for any reason. If you were dispatched for a sweep with no browser
 tools, return `SWEEP-BROWSER-UNREADY` and nothing else.
 
 ## After the sweep

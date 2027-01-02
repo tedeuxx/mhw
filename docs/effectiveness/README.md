@@ -84,8 +84,9 @@ not change.
   figure (`not recorded`, or `a session of several Issues`), and the rules departed from. Its `usage_by_agent` holds the total of
   input tokens over every session recorded on it, split by agent ([#864](https://github.com/tedeuxx/phw/issues/864)). The part that
   no agent was given, and the output, which no record splits, are lines of their own. `main` is the session itself, by the role that it
-  declared. `shared_total: true` means that a session also posted a worklog event on another Issue, so the split is the session's.
-- **How many closed Issues say less than that**, in `usage.closed_issues`: with no usage record, with no split, and with a shared
+  declared. `shared_total: true` means that a session whose total is counted here also posted a worklog event on another Issue, so the split
+  covers work on both.
+- **How many closed Issues have incomplete usage**, in `usage.closed_issues`: with no usage record, with no split, and with a shared
   total, each with its Issue numbers.
 - **Usage is for each Issue, not for each pull request**, so a second pull request on an Issue does not read as a saving.
   The Issues are those that the pull request cites at the start of a line, or every one it cites where none is there.

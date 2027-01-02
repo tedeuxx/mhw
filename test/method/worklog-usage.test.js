@@ -124,9 +124,9 @@ test('one model under two names is one model, and has an estimate only when both
   assert.equal(of(undefined).list_price_usd_estimate, null);
 });
 
-test('with a list basis and no cost by model, the estimate is the record\'s total', () => {
+test('with a list basis and no cost of a model, its estimate and the total are null', () => {
   const of = (/** @type {number} */ usd) => run([page([ended(6, { [OPUS]: total([1, 0, 0, 0, 1]) }, usd)])]).made.usage;
-  assert.deepEqual([of(0.5).list_price_usd_estimate, of(0).list_price_usd_estimate], [0.5, null]);
+  assert.deepEqual([of(0.5), of(0)].map((u) => [u.list_price_usd_estimate, u.by_model[0].list_price_usd_estimate]), [[null, null], [null, null]]);
 });
 
 test('the cost of an agent\'s input is left out where a rate is missing or does not reproduce the record\'s cost', () => {
@@ -193,13 +193,16 @@ test('a layout that changed stops with a fixed reason and an unavailable record,
 
 test('a page that went to no file is typed: its counts join those of the saved pages', () => {
   const whole = [5, 0, 150, 3000, 40];
-  const typed = put(JSON.stringify({ modelUsage: { [OPUS]: total(whole, { costUSD: cost(OPUS, whole) }) }, total_cost_usd: 1,
-    messages: [{ id: 'm2', model: OPUS, agent: 'main', input_tokens: 3, cache_creation_input_tokens: 50, cache_read_input_tokens: 2000,
+  const typed = put(JSON.stringify({ modelUsage: { [OPUS]: total(whole, { costUSD: cost(OPUS, whole) }) }, created_at: at(5),
+    messages: [{ id: 'm2', created_at: at(4), model: OPUS, agent: 'main', input_tokens: 3, cache_creation_input_tokens: 50, cache_read_input_tokens: 2000,
       cache_creation: { ephemeral_5m_input_tokens: 0, ephemeral_1h_input_tokens: 50 } }] }));
   const { made } = run([typed, page([said('m1', 1, MAIN[0]), ended(3, { [OPUS]: total([1, 0, 0, 0, 1]) })])]);
   assert.equal(made.usage.tokens_input, 3155);
   assert.deepEqual(made.usage.by_agent, [{ agent: 'main', tokens_input: 3155, input_list_price_usd_estimate: Math.round(cost(OPUS, [5, 0, 150, 3000]) * 1e6) / 1e6 }]);
-  assert.equal(run([typed, typed]).code, 1, 'two pages that both carry the totals');
+  // A message newer than the totals is not in them, so it is charged to nobody; one with no date stops the reading.
+  const late = (/** @type {object} */ over) => put(JSON.stringify({ messages: [{ id: 'm3', model: OPUS, agent: 'main', input_tokens: 900, ...over }] }));
+  assert.deepEqual(run([typed, late({ created_at: at(6) }), page([said('m1', 1, MAIN[0])])]).made.usage, made.usage);
+  assert.equal(run([typed, late({})]).code, 1);
 });
 
 /** A line of a local log. @param {string} id @param {string} model @param {number} input @param {number} output */

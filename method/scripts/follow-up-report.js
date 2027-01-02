@@ -70,7 +70,7 @@ export const ITERATION_LIMITS = Object.freeze([
   'A session is a worklog run_id, counted once, by the record that stands: a measured one, then the one posted last. It belongs to the Issue that carries that record.',
   'Usage is for each Issue, never for each pull request. The Issues are those that a pull request given to the sprint cites at the start of a line, or every one it cites where none is there. An Issue counts once, with all its usage, in the sprint of the last pull request merged for it: one that gets a pull request in a later sprint moves there, and the figures of the earlier sprint change.',
   'An Issue is left out of an average when one of its measured sessions lacks the figure or posted usage events on several Issues, because that session\'s total covers them all: with every one left out the average reads "not recorded", and recorded_but_left_out names them. A session whose Issue no pull request given to a sprint cites is left out too, and counted in not_given_to_one_sprint.',
-  'A session\'s figure is its total up to the moment it was read. One that worked on other Issues and posted no usage event there is not told apart in an average; the row of its Issue says shared_total when the same session posted any worklog event on another Issue, and then the split is the session\'s, not the Issue\'s.',
+  'A session\'s figure is its total up to the moment it was read. One that worked on other Issues and posted no usage event there is not told apart in an average; the row of the Issue that carries its total says shared_total when it posted any worklog event on another Issue, and then that part of the split covers both. The other Issue, with no total of that session, says nothing.',
   'usage_by_agent holds input tokens only, cache included: no record splits output by agent. The row main is the session itself, by the role that it declared, or unknown. Each total is a lower bound, because a record stops at the last finished turn.',
   'closed_issues counts the closed Issues among those given to the sprint. One closed with no merged pull request is not among them. A session that no event names is not seen.',
   'Usage events with no session id and sessions not measured are left out, and a correction event is not applied.',
@@ -654,18 +654,18 @@ export const tokensByIssue = (issues, thread) => spent(sessions(issues.flatMap((
 
 /**
  * What each Issue used in all, split by agent over every session whose record stands on it. The rows and the part with no
- * agent add up to tokens_input. A session's total is shared when it posted any worklog event on another Issue.
+ * agent add up to tokens_input. The total is shared when one of those sessions posted any worklog event on another Issue.
  * @param {ReturnType<typeof sessions>} recorded @param {ReturnType<typeof usageEvents>} events
  * @param {Map<unknown, Set<number>>} worked the Issues on which each session posted an event
  */
 function splitByAgent(recorded, events, worked) {
   const noted = new Set(events.map((e) => e.issue));
-  const shared = new Set([...worked.values()].filter((s) => s.size > 1).flatMap((s) => [...s]));
   /** @param {number} n */
   return (n) => {
     if (!noted.has(n)) return { state: NOT_RECORDED, shared_total: false };
-    const own = recorded.measured.map(([, e]) => e).filter((e) => e.issue === n && amount(e.usage.tokens_input) !== null).map((e) => e.usage);
-    const base = { state: own.length ? 'recorded' : 'unavailable', shared_total: shared.has(n) };
+    const held = recorded.measured.filter(([, e]) => e.issue === n && amount(e.usage.tokens_input) !== null);
+    const own = held.map(([, e]) => e.usage);
+    const base = { state: own.length ? 'recorded' : 'unavailable', shared_total: held.some(([run]) => (worked.get(run)?.size ?? 0) > 1) };
     if (!own.length) return base;
     /** @type {Map<string, { agent: string, main_role?: string, tokens_input: number }>} */
     const rows = new Map();

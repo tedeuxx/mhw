@@ -53,12 +53,13 @@ script prints.** It reads the local logs by itself. In a claude.ai project threa
    with `before_id` set to `first_id`.
 2. A full page is too long for the context, and the harness saves it to a file and names it: give that path as a `--page`. **Do not open the file.**
 3. A short page stays in your context and goes to no file. Write only its identifiers and counts, with the `Write` tool in the session scratchpad,
-   and give that file as a `--page`. Put in `modelUsage` and `total_cost_usd` only when the page holds the newest `result` event, from its
-   `internal_anthropic_catchall`. `agent` is `main` when `parent_tool_use_id` is null, or else the `subagent_type`:
+   and give that file as a `--page`. Put in `modelUsage` only when the page holds the newest `result` event, from its
+   `internal_anthropic_catchall`, with that event's `created_at` beside them. Each message keeps its own event's `created_at`: one newer than the totals is
+   not in them, and the script leaves it out. `agent` is `main` when `parent_tool_use_id` is null, or else the `subagent_type`:
 
 ```
-{"modelUsage": {"<model>": {<its token counts, costUSD and costBasis, as they are>}}, "total_cost_usd": <copied>,
- "messages": [{"id": "<message id>", "model": "<model>", "agent": "<name>", "input_tokens": 0, "cache_creation_input_tokens": 0,
+{"modelUsage": {"<model>": {<its token counts, costUSD and costBasis, as they are>}}, "created_at": "<of the result event>",
+ "messages": [{"id": "<message id>", "created_at": "<of its event>", "model": "<model>", "agent": "<name>", "input_tokens": 0, "cache_creation_input_tokens": 0,
    "cache_read_input_tokens": 0, "cache_creation": {"ephemeral_5m_input_tokens": 0, "ephemeral_1h_input_tokens": 0}}]}
 ```
 
@@ -73,10 +74,10 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/method/worklog-usage.mjs" --repo-root="<repo
 **`<role>` is what you, the main session, did**: "orchestration" when you dispatched the work, "build" when you wrote it, "both", or "unknown".
 
 It prints `run_id`, the `usage` object and the lines that `evidence` owes. **Keep what it prints as it is**, an `unavailable` record included.
-When it exits with an error, the record it printed is `unavailable`: post that, and report the reason it gave.
+Exit 1: the record it printed is `unavailable`; post that, and report the reason it gave. Exit 2: it printed nothing; correct the command and run it again.
 
 - **`list_price_usd_estimate` is list price, not money spent.** What a person pays depends on their plan. Each model keeps its own where its
-  `costBasis` is `list`, and is null otherwise; the total is null when one model has none. Never write it as `credits`.
+  `costBasis` is `list`, and is null otherwise; the total is null when one model has none. The basis describes the latest request only. Never write it as `credits`.
 - **Cost, and the split by agent, are published only where the project says so**: a line `worklog-cost: public`, alone, in its root `AGENTS.md`.
   Without it the script gives tokens, in total and by model.
 - **An agent's row can hold the list price of its input**, only where the published rates give back the record's own cost of the model, within 1%. Output by agent
@@ -108,7 +109,7 @@ ended, and add `outcome`, with `completion_sprint` and `acceptance_evidence` whe
   },
   "revision": { "repository": "<owner/repo>", "branch": "<branch>", "commit": "<the full or short SHA>" },
   "evidence": ["<a public reference: the pull request URL, a check run, a verdict comment>"],
-  "handoff": { "state": "<where the item is>", "to": null }
+  "handoff": { "state": "<in plain words: what happened, and where the item is>", "to": null }
 }
 ```
 
@@ -125,14 +126,14 @@ usage. An event with no `usage`, or with its own `unavailable` one, leaves `work
 # worklog-body
 cat "<scratchpad>/worklog-event.json" "<scratchpad>/worklog-usage.json" | jq -rS -s '
   def commas: tostring | [while(length > 0; .[:-3]) | .[-3:]] | reverse | join(",");
-  def plain: gsub("\\s+"; " ") | gsub("<"; "&lt;");
+  def plain: gsub("\\s+"; " ") | gsub("<"; "&lt;") | gsub("@"; "@\u200b");
   (.[1] // {}) as $u
   | .[0] + (if $u.usage then {usage: $u.usage} else {} end) + (if $u.run_id then {run_id: $u.run_id} else {} end)
   | .evidence += ($u.evidence // [])
   | "**" + ((.event_type | gsub("_"; " ")) + ", " + .stage | plain) + "**, by `" + (.attribution.persona | plain) + "`: " + (.handoff.state | plain | sub("\\.$"; "")) + "."
-      + (if .usage == null then "" elif .usage.usage_provenance != "native" then " No usage figure here."
+      + (if .usage == null then "" elif .usage.usage_provenance != "native" then " Usage not measured, or recorded on another Issue: see the record."
          else " Usage so far: " + ([(.usage.tokens_input | values | commas + " input tokens"), (.usage.tokens_output | values | commas + " output tokens"),
-           (.usage.list_price_usd_estimate | values | "USD " + (. * 100 | round / 100 | tostring) + " at list price")] | join(", ")) + "." end)
+           (.usage.list_price_usd_estimate | values | (if . > 0 and . < 0.01 then "under USD 0.01" else "USD " + (. * 100 | round / 100 | tostring) end) + " at list price")] | join(", ")) + "." end)
       + "\n\n<details><summary>Record</summary>\n\n<!-- worklog-event:v1 -->\n\u0060\u0060\u0060json",
     ., "\u0060\u0060\u0060\n\n</details>"' > "<scratchpad>/worklog-comment.md"
 ```
@@ -141,7 +142,7 @@ An agent whose shell is limited to a list writes no file and does not run the ch
 and sends the same body, written by hand, with the comment command in `shell`:
 
 ````
-**<event type>, <stage>**, by `<persona>`: <where the item is>.
+**<event type>, <stage>**, by `<persona>`: <what happened, and where the item is; no @name>.
 
 <details><summary>Record</summary>
 

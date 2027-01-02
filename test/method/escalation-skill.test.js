@@ -45,7 +45,7 @@ test('what makes a decision his: an agent decides what can be undone with eviden
 
 test('a decision has options, an act has none, and the five rules keep their words', () => {
   const d = part(SKILL, 'Decision or act');
-  for (const words of ['| The form | options, each with its consequence | one line: the act and the full URL. No options, no recommendation |',
+  for (const words of ['| The form | options, each with its consequence | the opening, then one line: the act and the full URL. No options, no recommendation |',
     '**The test: is there a second option you would defend?** If not, it is an act.', 'because the loop cannot perform it, never because a choice exists.']) assert.ok(d.includes(words), words);
   const ask = part(SKILL, 'How to ask the owner');
   for (const words of ['**Rule 1 governs every ask directed to the owner', 'Keep every remaining ask until after he answers',

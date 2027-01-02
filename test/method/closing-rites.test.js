@@ -91,7 +91,7 @@ test('an item is delivered only when the thing itself is there, and a link to a 
   has(p, ['closed and open, and those on the `Returned to the pool` line', 'the one that starts with the marker `closing-comment:v1`', 'the message says that the comment is missing',
     '**`product-lead` checks the evidence, in the one dispatch of this rite**: it did not build the items.',
     '**delivered**: the changed artifact, or a direct result of its use, is there and shows what the closing comment says;',
-    '**not proven**: there is neither, or it does not show that. A link to a comment or to a discussion is never the evidence.', '**not finished**: the item left the iteration, or is still open, with why.']);
+    '**not proven**: there is neither, or it does not show that. A link to a comment or to a discussion is never the evidence.', '**not finished**: the item left the iteration, or is still open with work left, with why.']);
   assert.ok(readRepo('method/skills/post-merge/SKILL.md').includes('<!-- closing-comment:v1 -->'), 'the comment that it looks for');
 });
 
@@ -111,7 +111,7 @@ test('one message to the owner: five parts in order, the state of the collection
 test('the retrospective reads what each Issue used, split by agent, and hands it to each agent (#864)', () => {
   const retro = skill('sprint-retrospective');
   has(part(retro, 'Step 1 — who ran, and what each review cost'), ['**Then read what each Issue of the iteration used, split by agent**', '**What is missing is said as missing, never as zero**',
-    '**A total marked shared is the session\'s**']);
+    '**A total marked shared holds a session that worked on other Issues too**']);
   has(part(retro, 'Step 2 — the first question, each agent alone'), ["step 1's usage of those Issues, split by agent, with what is not recorded;"]);
 });
 

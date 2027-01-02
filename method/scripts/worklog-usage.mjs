@@ -34,7 +34,8 @@ export const OPT_IN = 'worklog-cost: public';
 /**
  * List price in USD for a million tokens: input, a cache write kept 5 minutes, one kept 1 hour, a cache read, output.
  * Read on 2027-01-02 at https://platform.claude.com/docs/en/about-claude/pricing. A rate is used only where it
- * reproduces the record's own cost of the model, so a stale row gives no figure rather than a wrong one.
+ * reproduces the record's own cost of the model within TOLERANCE, so a stale row that moves that cost by more gives no
+ * figure. A smaller error passes, and can weigh more on one agent's share than on the model's whole cost.
  * claude-haiku-5-5 costs more for a prompt over 100,000 tokens: with enough of those its row no longer reproduces.
  * @type {Readonly<Record<string, readonly number[]>>}
  */
@@ -91,7 +92,7 @@ function inputs(input, written, read, m5, h1) {
  * @typedef {ReturnType<typeof inputs>} Inputs
  * @typedef {{ name: string, input: Inputs, output: number, cost: number | null, list: boolean }} Model
  * @typedef {{ id: string, at: number | null, agent: string | null, model: string, input: Inputs, output: number | null }} Message
- * @typedef {{ models: Model[], messages: Message[], total: unknown }} Session
+ * @typedef {{ models: Model[], messages: Message[] }} Session
  */
 
 /** The record's own totals. @param {unknown} modelUsage @returns {Model[]} */
@@ -127,6 +128,13 @@ function eventMessage(body, at) {
   return message(body.message, body.message.usage, body.parent_tool_use_id === null ? 'main' : agentName(body.subagent_type), at);
 }
 
+/** When an event happened, in a saved page or a typed one. @param {unknown} event */
+function dated(event) {
+  const at = isDict(event) ? Date.parse(event.created_at) : NaN;
+  if (Number.isNaN(at)) throw new RecordError('an event has no date');
+  return at;
+}
+
 /** The messages and the result events of one list_events page. @param {unknown[]} data */
 function readPage(data) {
   /** @type {Message[]} */
@@ -136,8 +144,7 @@ function readPage(data) {
   for (const event of data) {
     const kind = isDict(event) ? ['assistant', 'result'].find((k) => isDict(event[k])) : undefined;
     if (!isDict(event) || !kind) continue;
-    const at = Date.parse(event.created_at);
-    if (Number.isNaN(at)) throw new RecordError('an event has no date');
+    const at = dated(event);
     const inner = event[kind].internal_anthropic_catchall;
     const body = { ...event[kind], ...(isDict(inner) ? inner : {}) };
     if (kind === 'result') results.push({ at, body });
@@ -165,8 +172,6 @@ export function fromPages(texts) {
   const messages = [];
   /** @type {ReturnType<typeof readPage>['results']} */
   const results = [];
-  /** @type {Record<string, any>[]} */
-  const typed = [];
   for (const page of texts.map(parsePage)) {
     const data = isDict(page.ccr) ? page.ccr.data : page.data;
     if (Array.isArray(data)) {
@@ -176,16 +181,13 @@ export function fromPages(texts) {
       continue;
     }
     if (!('modelUsage' in page) && !Array.isArray(page.messages)) throw new RecordError('a page holds no events');
-    if ('modelUsage' in page) typed.push(page);
-    for (const m of page.messages ?? []) messages.push(message(isDict(m) ? m : {}, m, agentName(m?.agent), null));
+    if ('modelUsage' in page) results.push({ at: dated(page), body: page });
+    for (const m of page.messages ?? []) messages.push(message(isDict(m) ? m : {}, m, agentName(m?.agent), dated(m)));
   }
-  if (typed.length > 1) throw new RecordError('two typed pages carry the totals');
-  // Typed totals are those of the newest result event, as the skill says; else the newest one in the pages counts.
-  if (typed.length) return { models: models(typed[0].modelUsage), total: typed[0].total_cost_usd, messages };
   const newest = results.sort((a, b) => a.at - b.at).at(-1);
   if (!newest) return null;
-  return { models: models(newest.body.modelUsage), total: newest.body.total_cost_usd,
-    messages: messages.filter((m) => m.at === null || m.at <= newest.at) };
+  // The totals stop at that event, so a newer message, a typed one too, is not in them.
+  return { models: models(newest.body.modelUsage), messages: messages.filter((m) => m.at !== null && m.at <= newest.at) };
 }
 
 /** Every file under a folder; a missing folder has none. @param {string} dir @returns {string[]} */
@@ -238,7 +240,7 @@ export function fromLogs(projects, session) {
   const read = logs.flatMap((f) => logMessages(f, path.basename(f) === main ? 'main' : agentOfLog(f)));
   const messages = [...new Map(read.map((m) => [m.id, m])).values()];
   if (!messages.length) return null;
-  return { total: null, messages, models: messages.map((m) => ({ name: m.model, cost: null, list: false, output: m.output ?? 0, input: m.input })) };
+  return { messages, models: messages.map((m) => ({ name: m.model, cost: null, list: false, output: m.output ?? 0, input: m.input })) };
 }
 
 /** @template T @param {T[]} list @param {(x: T) => string} key @returns {[string, T[]][]} */
@@ -283,7 +285,7 @@ const byAgent = (messages, rates) => groups(messages, (m) => String(m.agent)).ma
  * @returns {{ usage: Record<string, any>, evidence: string[] }}
  */
 export function usageOf(session, o) {
-  const held = session ?? { models: [], messages: [], total: null };
+  const held = session ?? { models: [], messages: [] };
   const tokensInput = sum(held.models.map((m) => m.input.total));
   const tokensOutput = sum(held.models.map((m) => m.output));
   if (tokensInput + tokensOutput === 0) {
@@ -302,9 +304,7 @@ export function usageOf(session, o) {
 
   // No partial total: it would be read as the whole.
   const costs = rows.map((r) => r.list_price_usd_estimate);
-  usage.list_price_usd_estimate = null;
-  if (costs.every((c) => c !== null)) usage.list_price_usd_estimate = usd(sum(costs.map(Number)));
-  else if (held.models.every((m) => m.list) && typeof held.total === 'number' && held.total > 0) usage.list_price_usd_estimate = usd(held.total);
+  usage.list_price_usd_estimate = costs.every((c) => c !== null) ? usd(sum(costs.map(Number))) : null;
 
   const named = [...new Map(held.messages.map((m) => [m.id, m])).values()].filter((m) => m.agent !== null);
   const split = sum(named.map((m) => m.input.total));

@@ -124,8 +124,8 @@ language, in plain words, all six parts in this order:
 ```
 <!-- closing-comment:v1 -->
 **Problem:** <what was wrong or missing, and for whom>
-**What was done:** <the change>; <in version X, or "not released yet">
-**What the owner gains:** <what is different from now on>
+**What was done:** <the change>; <in version X, or "not in a release when this Issue closed">
+**What the owner gains:** <what is different from now on, or "no user will notice">
 **What is missing or not proven:** <each thing, or "nothing known">
 **Usage:** <the Issue's tokens, split by agent where its events hold it, or "not recorded">
 **Evidence:** <the thing itself>

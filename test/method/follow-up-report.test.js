@@ -818,7 +818,8 @@ test('by iteration: closed Issues with no usage record, with no split and with a
   };
   const s = sprint(doc(w, BY), 1);
   const numbers = (/** @type {number[]} */ list) => ({ count: list.length, numbers: list });
-  assert.deepEqual(s.usage.closed_issues, { count: 4, with_no_usage_record: numbers([4]), with_no_split: numbers([2, 3]), with_a_shared_total: numbers([1, 2]) });
+  assert.deepEqual(s.usage.closed_issues, { count: 4, with_no_usage_record: numbers([4]), with_no_split: numbers([2, 3]), with_a_shared_total: numbers([2]) });
+  assert.deepEqual(s.issues.map((/** @type {any} */ i) => i.usage_by_agent.shared_total), [false, true, false, false, false], 'Issue 1 holds only the total of a session that worked on it alone');
   assert.deepEqual(s.issues.map((/** @type {any} */ i) => i.usage_by_agent.state), ['recorded', 'recorded', 'unavailable', 'not recorded', 'not recorded']);
 });
 

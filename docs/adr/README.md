@@ -251,6 +251,12 @@ Each is raised one at a time, when a slice reaches it.
     ([#913](https://github.com/tedeuxx/phw/issues/913)): a workflow writes the sprint's GitHub Project with a token that only `main`
     can use. **Also his:** choose whose token, create it, and store it in the environment `sprint-project`:
     after the release that carries the workflow, and both in one sitting, because the page in #928 stops once the environment exists.
+59. **Accept the 2027-01-02 amendment of [ADR-0013](0013-hitl-escalation-calibration.md), *context and consequence first***
+    ([#898](https://github.com/tedeuxx/phw/issues/898)): every message opens with them, and cost is a share of the weekly allowance.
+60. **Accept the 2027-01-02 amendment of [ADR-0084](0084-phw-publishes-what-a-run-cost-at-list-price.md), *each model keeps its own estimate,
+    and the cost of input is split by agent*** ([#888](https://github.com/tedeuxx/phw/issues/888), [#864](https://github.com/tedeuxx/phw/issues/864)).
+61. **Accept the 2027-01-02 amendment of [ADR-0089](0089-the-closing-rites-file-issues-by-agreement.md), *the review also
+    says what was delivered*** ([#912](https://github.com/tedeuxx/phw/issues/912)).
 
 ## Index
 

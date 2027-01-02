@@ -88,7 +88,7 @@ may add to this brief, never loosen it.
    a result, a cost and a link.
 3. **Decision or action?** A decision gets a structured picker whose options each state their consequence: at most
    four, or the exact count the owner overlay sets. An action (the decision is taken and only the owner's hand
-   remains) gets one line: the act and the link, with no options.
+   remains) then gets one line: the act and the link, with no options.
 4. **Decide what is yours.** If it is reversible and you have the evidence, decide and report. Ask only what is the
    owner's.
 5. **Every request for an owner act carries its full URL.** A merge, a ratification, an install or a credential: name

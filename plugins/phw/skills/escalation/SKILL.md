@@ -113,7 +113,7 @@ dropping it.
 |---|---|---|
 | What is left | a choice that is his, reduced to options | the decision is taken, and only his hand remains |
 | What he supplies | judgement | execution |
-| The form | options, each with its consequence | one line: the act and the full URL. No options, no recommendation |
+| The form | options, each with its consequence | the opening, then one line: the act and the full URL. No options, no recommendation |
 
 **The test: is there a second option you would defend?** If not, it is an act. An act reaches him because the loop
 cannot perform it, never because a choice exists.
@@ -161,7 +161,7 @@ shape of the choice, and he would never see the question it suppressed.
 
 ## What he reads before a content merge
 
-**His read before a content merge is an act under rule 4: one line, the act and the preview link.** Where the project
+**His read before a content merge is an act under rule 4: after the opening lines, one line with the act and the preview link.** Where the project
 carries a content lane, its publishing skill carries the same sentence word for word:
 
 The owner reads a piece in the application's preview mode before it publishes: a new piece at its held preview, a correction to a published piece as a pending revision at the piece's own URL. Never a Claude Artifact, a paste, a file or a screenshot. Where the preview mode cannot render the case, say so to the owner and stop: nothing goes live, and the change waits. This governs his read of a publication only, not an Artifact he asked for elsewhere, such as a closing-rite report.

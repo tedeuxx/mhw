@@ -377,7 +377,8 @@ apresente contexto e consequencia». He asked for it in every project that runs 
 - **A request that spends gives the share of the weekly allowance**, or of a spend limit, or, with neither, the list price.
 - **A link says beside it where it was seen to open badly, where it opened well, and when**, and says nothing where nobody looked.
 
-The first two are in the common brief. The last three are in the `escalation` skill alone, because the brief has no room for them. `escalation` repeats the
+The first two are in the common brief. `escalation` states the last three in full, because the brief has no room for them, and
+`need-me`, `post-merge` and `sprint-review` repeat the part they use. `escalation` repeats the
 first mention, because a subagent does not get that part of the brief from the plugin. Its "technical register" and "tweet" are gone.
 
 **Alternative rejected:** the owner's profile. He asked for a pattern that holds for everyone who runs phw; that he acts as the executive stays out of it.
@@ -387,4 +388,6 @@ first mention, because a subagent does not get that part of the brief from the p
 - Good: a decision can be taken by someone who did not follow the work.
 - Bad: messages grow by about one line for each Issue at its first mention.
 - Bad: the share is always an estimate, because the allowance is of the whole account and work in parallel moves it.
-- Bad: nothing enforces any of it. Two eval cases judge it before a release, and the retrospective counts up to ten recorded questions.
+- Bad: nothing enforces any of it. From the release after this one, two eval cases judge the opening, the first mention and the share of the allowance.
+  No case judges the order of a result, its evidence or the note beside a link. The retrospective counts up to ten recorded questions.
+- Evidence level: *written and tested*. Not installed, and not used in a real sprint yet.

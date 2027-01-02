@@ -64,14 +64,18 @@ held tokens without a cost, and it did not say what the main session had done, s
 from a session that built.
 
 - **The estimate is published for each model whose `costBasis` is `list`.** Any other model has null, and so has the total. An absent basis is not
-  proof of a list price. No partial total is published, because it would be read as the whole. This replaces "for every model" above.
+  proof of a list price. No partial total is published, because it would be read as the whole. On acceptance this
+  strikes "for every model" above.
 - **A row of `by_agent` may hold the list price of its input**, where the project publishes cost and where a small table of published rates gives back the
-  record's own cost of each model within 1%. Otherwise the row holds tokens alone. The table carries its date and its source, and a stale rate fails that
-  check instead of giving a wrong number.
+  record's own cost of each model within 1%. Otherwise the row holds tokens alone. The table carries its date and its source, and a stale rate
+  that moves the model's cost by more than 1% fails that check. A smaller error passes, and can make one agent's figure wrong by more than 1%. On
+  acceptance this strikes "input tokens only" and "or cost" above.
 - **`main_role`** is what the main session declares it did: `orchestration`, `build`, `both` or `unknown`. The record cannot show it.
-- **A script takes the numbers**, `method/scripts/worklog-usage.mjs`: the model copies none by hand, except from a page too short to be saved to a file.
+- **A script takes the numbers**, `method/scripts/worklog-usage.mjs`: the model copies none by hand, except from a page too short to be saved to a file. On acceptance
+  this strikes the two bad consequences above on copying by hand and on `by_agent` being expensive to read: a saved page is not read into the context.
 - `schema_version` stays 1: every older event stays valid.
 - Bad: output by agent is still unknown, and a role declared wrongly is not noticed.
+- Evidence level: *written and tested*. Not installed, and no worklog event holds a split made by the script yet.
 
 ## Links
 
