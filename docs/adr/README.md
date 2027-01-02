@@ -247,10 +247,9 @@ Each is raised one at a time, when a slice reaches it.
     Done 2026-12-30 ([the owner's comment](https://github.com/tedeuxx/phw/pull/902#issuecomment-8231604166)).
 56. **Accept the 2026-12-31 amendment of [ADR-0062](0062-the-model-graded-skills-eval-runs-locally-before-the-release-candidate.md),
     *the cases of the brief test each version's own brief*** ([#910](https://github.com/tedeuxx/phw/issues/910)).
-57. **Ratify [ADR-0090](0090-a-workflow-writes-the-owners-github-project-with-a-token-of-his.md)**
-    ([#913](https://github.com/tedeuxx/phw/issues/913)): a workflow writes the sprint's GitHub Project with a token that only `main`
-    can use. **Also his:** choose whose token, create it, and store it in the environment `sprint-project`:
-    after the release that carries the workflow, and both in one sitting, because the page in #928 stops once the environment exists.
+57. **Ratify [ADR-0090](0090-an-issues-figures-live-in-issue-fields-written-with-the-job-token.md)**
+    ([#913](https://github.com/tedeuxx/phw/issues/913)): an Issue's figures live in fields of the Issue, and a workflow writes them with
+    its own token. **Also his:** create the ten fields in the settings of his account.
 58. ~~**Accept the 2027-01-02 amendment of [ADR-0044](0044-documentation-and-dod-baseline-with-an-add-only-override.md),
     *a test in the project's own suite compares a document's lists*** ([#929](https://github.com/tedeuxx/phw/issues/929)).~~
     Done 2027-01-02 ([the record of his choice](https://github.com/tedeuxx/phw/issues/929#issuecomment-8307962975)).
@@ -361,5 +360,5 @@ Each is raised one at a time, when a slice reaches it.
 | [0087](0087-a-scrum-sprint-runs-week-by-week.md) | A scrum sprint runs week by week, and stops only for a verdict that waits for the owner | accepted |
 | [0088](0088-the-push-hook-asks-for-a-ready-issue.md) | The plugin's push hook asks for a ready Issue | accepted |
 | [0089](0089-the-closing-rites-file-issues-by-agreement.md) | The sprint review and the retrospective file Issues by agreement, and write no files | accepted |
-| [0090](0090-a-workflow-writes-the-owners-github-project-with-a-token-of-his.md) | A workflow writes the owner's GitHub Project, with a token that only `main` can use | proposed |
+| [0090](0090-an-issues-figures-live-in-issue-fields-written-with-the-job-token.md) | An Issue's figures live in fields of the Issue, written with the job's own token | proposed |
 <!-- adr-index:end -->
