@@ -132,8 +132,8 @@ of the old claim, not the words you edited.** A stale claim survives in the file
   someone how to do this, and whether that place now knows.
 - **Run the checks between corrections**, not once at the end: a correction can introduce its own defect.
 - **Do it in this change**, not in a later one.
-- **In a decision record, strike the old sentence and give the reason**; never rewrite it silently. A
-  skill, an agent or a brief states only the rule in force.
+- **In a decision record, its index or a numbered decision, strike and say why**; never rewrite silently.
+  Other living documents state only what is in force.
 
 ### Other spellings, if the change parses anything
 

@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { compare } from '../helpers/lists.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (/** @type {string} */ f) => fs.readFileSync(path.join(ROOT, f), 'utf8').replaceAll('\r\n', '\n');
@@ -62,12 +63,7 @@ function findings(doc, sources) {
     named.set(section, names);
   }
   for (const [section, real] of Object.entries(sources)) {
-    const listed = named.get(section) ?? [];
-    if (!real.length) out.push(section + ': the files give an empty list');
-    if (!listed.length) out.push(section + ': the inventory gives an empty list');
-    for (const n of real) if (!listed.includes(n)) out.push(section + ': not in the inventory: ' + n);
-    for (const n of listed) if (!real.includes(n)) out.push(section + ': in the inventory, not in the files: ' + n);
-    for (const n of new Set(listed.filter((x, i) => listed.indexOf(x) !== i))) out.push(section + ': listed twice: ' + n);
+    out.push(...compare(section, named.get(section) ?? [], real, 'the inventory'));
   }
   return out;
 }

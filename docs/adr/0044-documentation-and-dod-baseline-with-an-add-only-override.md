@@ -1,6 +1,6 @@
 # ADR-0044: A declared documentation baseline kept current by every merge request, and an add-only test/DoD override
 
-- **Status:** ~~proposed~~ accepted (2026-11-20; https://github.com/tedeuxx/mhw/issues/523#issuecomment-7053423698). ~~(agent-written, awaiting the owner's ratification).~~ The owner decided where the
+- **Status:** ~~proposed~~ accepted; amended 2027-01-02: a test may compare a list of a document with the files that define it. The 2027-01-02 amendment is proposed, for the owner's acceptance. (Accepted 2026-11-20; https://github.com/tedeuxx/mhw/issues/523#issuecomment-7053423698). ~~(agent-written, awaiting the owner's ratification).~~ The owner decided where the
   override lives on 2026-11-20 ([his answer on Issue #523](https://github.com/tedeuxx/mhw/issues/523));
   the rest of this record is the implementing agent's design.
 - **Date:** 2026-11-20
@@ -207,6 +207,37 @@ its test `test/render/shell-rc.test.js` join the capability in their place. No d
   ([ADR-0015](0015-master-of-first-principles-ethical-locks-on-own-aims.md)).
 - *Cost:* a forgotten document is found by a reviewer, or not at all. The gate read paths, never whether a document was
   true.
+
+## Amendment 2027-01-02: a test in the project's own suite compares a document's lists ([#929](https://github.com/tedeuxx/phw/issues/929))
+
+**Status of this amendment: proposed.** It is accepted only on the owner's ratification.
+
+The rule of 2026-12-24 stands, and was not enough as an instruction alone. It depends on somebody searching: on
+2027-01-01 the README said that `changelog-review` had never run on a schedule, four days after
+[it had](https://github.com/tedeuxx/phw/actions/runs/52352895663). And some facts change with no pull request, so that no
+diff shows them: rows of the README's *Current state* still said "not installed" of things installed days before
+([pull request 932](https://github.com/tedeuxx/phw/pull/932)). A reader acts on such a sentence.
+
+- **What returns:** a check that goes red when a document and the files of the repository disagree, in a narrower form.
+  It compares names, it is a test of the project's own suite, and it runs when either side changes. phw ships no check to
+  a project, and a project declares nothing to phw (decisions 23 and 24 of the requirements document).
+- **What does not return:** the manifest that mapped code to documents, the `docs-baseline` gate and its workflow, any
+  other structure of phw's own in a project, and any check that a change of code touches a document.
+- **What the test cannot see:** whether a description is true. It would not have caught the `changelog-review` sentence,
+  since a changed trigger in the table leaves it green. Nor does it see a ruleset on GitHub that differs from the file, a
+  fact that changed with no pull request, a list that nobody wrote a test for, or anything in a project with no suite.
+  The review holds those.
+- **In this repository** the test reads the README's CI section: the workflow files, and the required checks of each
+  branch.
+- **Rejected:** a scheduled task that reads the merged pull requests and proposes corrections (the *Docs drift* example of
+  Claude Code's scheduled tasks). It spends allowance each week, judges with a model what a test compares exactly, and,
+  starting from pull requests, may miss the facts that change without one. It stays an option if documents are still found
+  false.
+- *Cost:* a change of wording or layout in that section can turn the test red, and a green test can be read as proof of
+  more than the names.
+
+The rules in force are in the `documentation-standard`, `quality-gate` and `github-actions` skills; the test is
+`test/docs/ci-readme.test.js`.
 
 ## Links
 

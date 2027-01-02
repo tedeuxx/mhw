@@ -25,6 +25,9 @@ Context: $ARGUMENTS
 - **Pin every third-party step to an immutable revision** (a full commit SHA, not a moving tag), install
   dependencies without running their install scripts (`npm ci --ignore-scripts`), and give each job the
   least privilege it needs.
+- **The README has a CI section that names each workflow file and each required check**, and the pull request that
+  changes one of them updates it. `documentation-standard`, *The documentation baseline*, says when a test compares the
+  two and how a fact that no file holds is written.
 - **Serialize deploys** with a concurrency group so two runs never deploy over each other.
 - **No long-lived cloud keys.** A pipeline assumes a dedicated cloud role through short-lived federated
   identity (OIDC). A role has two halves: the trust policy (WHO may assume it — pin the repository's
@@ -105,6 +108,8 @@ Everything below is specific to GitHub Actions. A tool switch replaces this sect
   `main`: release, then deploy and apply), `claude.yml` and `claude-code-review.yml`.
 - Dispatching a workflow (`workflow_dispatch`) is the owner's act: the deny floor forbids `gh workflow run` to
   agents.
+- Where no file of the repository holds the required checks, the README's CI section dates them and gives
+  `gh api repos/<owner>/<repo>/rules/branches/<branch>`, which reads a ruleset.
 - `permissions:` per job, least privilege; `concurrency:` groups on deploys; third-party actions pinned
   `uses: owner/action@<40-char-sha>` (every `@<sha>` below means that pin, never a tag such as `@v4`).
 
