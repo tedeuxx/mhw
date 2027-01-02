@@ -7,8 +7,9 @@
 # change to this file or to its scripts acts after a release, and no code of rc/next runs with the token. With no
 # environment, `read` says so and `write` is skipped: naming one that does not exist would create it unprotected.
 #
-# The log is public and the Project is private. The plan goes from one job to the other compressed, so that no title
-# or value shows in the log of the step that takes it, and `write` prints counts and field names alone.
+# The log is public and the Project is private. `write` prints counts and field names alone. The plan goes from one job
+# to the other compressed, and GitHub prints it with that step's variables: anyone can decode it, and it holds only what
+# the public tracker already shows.
 #
 # One reading makes about 230 calls, from the allowance for each hour that the required review statuses use too, so
 # with fewer than 750 left nothing is read or written. The next run does it.

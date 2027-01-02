@@ -136,7 +136,9 @@ the usage. **It is off until the owner stores a token**, and it runs the copy on
   then the earliest of those. Otherwise it is "Começar".
 - **The burndown is GitHub's own chart over time**: the sum of "Pontos", filtered by "Sprint atual". It was tried by hand.
   **A new sprint asks for one thing by hand: the chart's fixed period**, which has no API.
-- **Its log holds counts and field names alone**, because the Project is private.
+- **The lines the scripts log hold counts and field names alone**, because the Project is private. GitHub also prints a step's
+  variables in the public log, so the plan is there, compressed, and anyone can decode it. It holds only what the public
+  tracker already shows.
 
 To see what it would change, without writing:
 

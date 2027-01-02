@@ -155,6 +155,19 @@ describe('the plan', () => {
       ['Prova', '2026-11-02'], ['Começar', null], ['Concluída', '2026-11-03']]);
     assert.deepEqual([row(p, 1)['O que muda'], row(p, 1).Pontos, row(p, 2)['Por que espera'], row(p, 1)['Sprint atual']], ['Opening 1.', 2, 'no token', 'Sim']);
   });
+  test('a closed Issue has nothing to wait for', async () => {
+    const w = states();
+    Object.assign(w.threads, { 7: [record('an old reason')] });
+    assert.equal(row(await planned(w), 7)['Por que espera'], null);
+  });
+  test('an Issue that opens by saying who asked for it is named by its title', async () => {
+    const w = states();
+    for (const i of [w.issues[0], w.issues[5]]) i.body = '_Requested by Someone · [project thread](https://claude.ai/x)_\n\n## Problem\n\nSomething is wrong.';
+    const p = await planned(w);
+    assert.deepEqual([row(p, 1)['O que muda'], row(p, 6)['O que muda']], ['Title 1', 'Title 6']);
+    assert.match(p.status.body, /issues\/1\) Title 1/);
+    assert.doesNotMatch(p.status.body, /Requested|Something is wrong/);
+  });
   const draft = pull(16, 6, { ...opened, draft: true, created_at: '2026-11-03T09:00:00Z' });
   const event = (/** @type {Record<string, unknown>} */ over, /** @type {string} */ at, who = 'OWNER') => record('x', over, at, who);
   const start = { event_type: 'implementation_start', stage: 'start' };
@@ -212,7 +225,7 @@ describe('the plan', () => {
   for (const [name, over, now, status, word] of /** @type {[string, Partial<World>, string, string | null, string][]} */ ([
     ['on track', two(6, 1), '2026-11-06T00:00:00Z', 'ON_TRACK', 'No prazo'],
     ['at risk', two(4, 2), '2026-11-06T00:00:00Z', 'AT_RISK', 'Em risco'],
-    ['behind', two(2, 1), '2026-11-06T00:00:00Z', 'OFF_TRACK', 'Fora do prazo'],
+    ['behind', two(2, 1), '2026-11-06T00:00:00Z', 'OFF_TRACK', 'Ritmo abaixo do necessário'],
     ['overdue', two(6, 1), '2026-11-11T00:00:00Z', 'OFF_TRACK', 'Atrasada'],
     ['too early to say', two(6, 1), '2026-11-01T12:00:00Z', null, 'Cedo para dizer'],
     ['not known', { milestones: [sprint(5, { due_on: null })], issues: [issue(1, { milestone: { number: 5 } })] }, '2026-11-06T00:00:00Z', null, 'Sem resposta'],
@@ -220,7 +233,8 @@ describe('the plan', () => {
   ])) test('the status update says ' + name, async () => {
     const p = await planned(over, new Date(now));
     assert.equal(p.status.status, status);
-    assert.match(p.status.body, new RegExp('^\\*\\*' + word + '\\*\\*: ', 'm'));
+    assert.ok(p.status.body.startsWith('**' + word + '**: '), p.status.body);
+    assert.match(p.status.body.split('\n\n').at(-1), /^_Atualização automática.*disponíveis apenas na interface web\._$/);
   });
   test('the status update says what is stopped, with its text escaped, and has the sprint\'s dates', async () => {
     const w = states();
@@ -374,6 +388,30 @@ describe('the write', () => {
   });
 });
 
+describe('the status update of the same day', () => {
+  const day = new Date('2026-11-04T12:00:00Z');
+  const done = { milestones: [sprint(5, { created_at: '2026-10-20T00:00:00Z' })], issues: [issue(1, closed({ milestone: { number: 5 } }))] };
+  const early = { created_at: '2026-11-04T09:00:00Z', due_on: '2026-11-18T00:00:00Z' };
+  for (const [name, next] of /** @type {[string, Partial<World>][]} */ ([
+    ['the next sprint starts', { milestones: [sprint(6, early)], issues: [issue(2, { milestone: { number: 6 } })] }],
+    ['a value has to go', { milestones: [sprint(5, { created_at: '2026-10-20T00:00:00Z', due_on: null })], issues: [issue(1, { milestone: { number: 5 } })] }],
+    ['the sprint is another and its value stays', { ...done, milestones: [sprint(5, { created_at: '2026-10-21T00:00:00Z' })] }],
+  ])) test('is a new one when ' + name + ', and the next run finds it', async () => {
+    const project = standIn();
+    await written(project, await planned(done, day), { now: day });
+    const [first] = project.statuses;
+    const before = { ...first };
+    const later = new Date(day.getTime() + 60000);
+    const wanted = await planned(next, later);
+    const r = await written(project, wanted, { now: later });
+    assert.equal(r.code, 0, r.err);
+    assert.equal(project.statuses.length, 2);
+    assert.deepEqual([first, project.statuses[0].status], [before, wanted.status.status]);
+    await written(project, wanted, { now: new Date(later.getTime() + 60000) });
+    assert.deepEqual([project.statuses.length, project.sent.filter((c) => c.name.endsWith('StatusUpdate'))], [2, []]);
+  });
+});
+
 describe('the workflow', () => {
   const job = (/** @type {string} */ name) => new RegExp('^ {2}' + name + ':\\n((?: {4}.*\\n|\\n)+)', 'm').exec(WORKFLOW)?.[1] ?? '';
   const read = job('read');
@@ -415,7 +453,7 @@ describe('the workflow', () => {
     fs.rmSync(dir, { recursive: true });
     return { code: r.status, sent, log: r.stdout + r.stderr };
   }
-  test('passes the plan compressed, so that no title shows where it is used', () => {
+  test('passes the plan compressed, in one line', () => {
     const r = runStep();
     assert.equal(r.code, 0, r.log);
     assert.equal(zlib.gunzipSync(Buffer.from(r.sent, 'base64')).toString(), '{"a":"TITLE"}');

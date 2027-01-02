@@ -9,7 +9,7 @@
 // SPRINT_PROJECT_TOKEN and sends only what differs. What it never does: write the Status field (the Project closes
 // an Issue that is set to Done), remove or archive an item, touch an item of another repository or a draft, edit a
 // status update without its marker, or create a field. The one thing it creates besides items and status updates is
-// the option of a new sprint. Its log holds counts and field names alone: the Project is private.
+// the option of a new sprint. The lines it logs hold counts and field names alone: the Project is private.
 //
 // Exit codes: 0 done; 1 a listing reached its limit (plan); 2 a usage error, or a read or a write failed.
 import fs from 'node:fs';
@@ -58,8 +58,8 @@ const WAITS = Object.freeze({ owner: 'Tadeu', blocked: 'Bloqueio', back: 'Corre�
 const LACKS = Object.freeze({
   'issue-first': 'a Issue não veio antes do trabalho',
   'issue-ready': 'a Issue não estava pronta antes do trabalho',
-  'issue-estimated': 'a Issue não tinha estimativa',
-  'issue-in-sprint': 'a Issue não estava em uma sprint',
+  'issue-estimated': 'a Issue não tinha estimativa quando o trabalho começou',
+  'issue-in-sprint': 'a Issue não estava em uma sprint quando o trabalho começou',
   'build-recorded': 'a construção não foi registrada',
   'usage-recorded': 'o consumo não foi registrado',
   'gate-approved-head': 'o revisor não aprovou o que foi mesclado',
@@ -70,16 +70,38 @@ const VERDICTS = Object.freeze({
   'Not known': ['Sem resposta', 'falta a data final da sprint ou a estimativa dos itens', null],
   Overdue: ['Atrasada', 'o dia final chegou e há itens abertos', 'OFF_TRACK'],
   'Too early to say': ['Cedo para dizer', 'passou menos de um dia', null],
-  'On track': ['No prazo', 'a parte dos pontos fechados não é menor que a parte do tempo que passou', 'ON_TRACK'],
-  'At risk': ['Em risco', 'só fica no prazo somando os pontos mesclados, que ainda aguardam prova', 'AT_RISK'],
-  Behind: ['Fora do prazo', 'mesmo somando os pontos mesclados, o feito é menos que o tempo que passou', 'OFF_TRACK'],
+  'On track': ['No prazo', 'já foi feita uma parte do trabalho igual ou maior que a parte do tempo que passou', 'ON_TRACK'],
+  'At risk': ['Em risco', 'só está no prazo contando o que está pronto e falta conferir', 'AT_RISK'],
+  Behind: ['Ritmo abaixo do necessário', 'mesmo contando o que está pronto e falta conferir, a parte do trabalho feita é menor que a parte do tempo que passou', 'OFF_TRACK'],
 });
+
+/** The values that the script sends with a status update. */
+const VALUES_SENT = Object.values(VERDICTS).map((v) => v[2]).filter(Boolean);
 
 /** A failure whose text is safe for the public log: it is written here, and carries nothing from the Project. */
 class Problem extends Error {}
 
 /** The day of an instant in a zone, as YYYY-MM-DD. @param {string} timeZone @param {string | number} at */
 const dayOf = (timeZone, at) => clock(timeZone).local(new Date(at).getTime()).date;
+
+/** The line that says who asked for an Issue, which some open with. */
+const ATTRIBUTION = /^[_*]*Requested by /;
+
+/**
+ * What an Issue changes: its first sentence, or its title where it has none or opens by saying who asked for it (the
+ * paragraph after that one states the problem, not the change).
+ * @param {any} i
+ */
+function changes(i) {
+  const first = sentence(i.body);
+  return first && !ATTRIBUTION.test(first) ? first : i.title;
+}
+
+/** "Espera por": `at` is where an open item is, and null for a closed one. @param {{ state: keyof typeof WAITS, begun?: string } | null} at */
+function waitsFor(at) {
+  if (!at) return 'Concluída';
+  return at.begun ? 'Em construção' : WAITS[at.state];
+}
 
 /**
  * The wanted state of the Project. Every call is a read.
@@ -110,11 +132,11 @@ export function plan(o, direct, now) {
     const judged = held?.row.pulls.length ? held.row : null;
     /** @type {Record<string, string | number | null>} */
     const fields = {
-      'O que muda': plain(sentence(i.body) || i.title),
+      'O que muda': plain(changes(i)),
       Pontos: points(i) || null,
-      'Espera por': !at ? 'Concluída' : at.begun ? 'Em construção' : WAITS[at.state],
+      'Espera por': waitsFor(at),
       Desde: since ? dayOf(o.timeZone, since) : null,
-      'Por que espera': (typeof record === 'string' && plain(record)) || null,
+      'Por que espera': (at && typeof record === 'string' && plain(record)) || null,
       'Gasto (M tokens)': (typeof spent === 'number' && Math.round(spent / 1e4) / 100) || null,
       Processo: judged && (judged.departed.length ? 'Faltou algo' : 'Completo'),
       'O que faltou': judged?.departed.map((/** @type {keyof typeof LACKS} */ id) => LACKS[id] ?? id).join('; ') || null,
@@ -151,15 +173,15 @@ export function plan(o, direct, now) {
       ? ' (' + percent(closed / total) + ' dos pontos fechados, ' + percent(Math.min(1, (now.getTime() - start) / (due - start))) + ' do tempo passado)' : '';
     const stopped = [['owner', 'esperando você'], ['blocked', 'bloqueado'], ['back', 'devolvido pela revisão']].flatMap(([state, name]) => {
       const list = open.filter((x) => x.state === state).map(({ i }) => '[#' + i.number + '](https://github.com/' + o.repo + '/issues/' + i.number + ') '
-        + inert(sentence(i.body) || i.title, 80));
+        + inert(changes(i), 80));
       return list.length ? [name + ': ' + list.join(', ')] : [];
     });
     return {
       status,
       body: [
-        '_Atualização automática, escrita por um robô: ela aparece com o nome do dono do token. Gráficos e lista: disponível apenas na interface web._',
         '**' + word + '**: ' + rule + figured + '.',
         stopped.length ? 'Parado. ' + stopped.join('; ') + '.' : 'Nada está marcado como bloqueado, devolvido ou esperando você.',
+        '_Atualização automática, escrita por um robô: ela aparece com o nome do dono do token. Gráficos e lista: disponíveis apenas na interface web._',
       ].join('\n\n'),
       startDate: dayOf(o.timeZone, start),
       targetDate: due === null ? null : new Date(due).toISOString().slice(0, 10),
@@ -197,6 +219,24 @@ export function mutation(changes) {
   return { query, variables: Object.fromEntries(changes.map((c, n) => ['v' + n, c.input])) };
 }
 
+/** How long GitHub asks to wait before the request is tried again, in milliseconds, or null. @param {Response} res @param {any[]} errors */
+function pause(res, errors) {
+  const after = Number(res.headers.get('retry-after'));
+  const limited = (res.status === 403 || res.status === 429) && (after > 0 || res.headers.get('x-ratelimit-remaining') === '0');
+  if (!limited && !errors.some((e) => e.type === 'RATE_LIMITED')) return null;
+  return 1000 * Math.min(after > 0 ? after : 60, 120);
+}
+
+/** Why an answer is a failure, or null. GitHub's message is never part of it. @param {Response} res @param {any[]} errors */
+function refusal(res, errors) {
+  if (res.status === 401) return 'GitHub refused the token (HTTP 401): it expired or was revoked. Make a new one and store it in the environment sprint-project';
+  if (!res.ok) return 'GitHub answered HTTP ' + res.status;
+  if (errors.some((e) => e.type === 'INSUFFICIENT_SCOPES')) return 'the token lacks the scope "project"';
+  if (!errors.length) return null;
+  const kinds = errors.map((e) => String(e.type ?? e.extensions?.code ?? 'no type') + (e.path ? ' at ' + e.path.join('.') : ''));
+  return 'GitHub refused the request: ' + [...new Set(kinds)].slice(0, 5).join(', ');
+}
+
 /**
  * The calls to GitHub with the owner's token. A failure is named by its status and type, never by GitHub's message,
  * which can quote a value.
@@ -207,21 +247,15 @@ function client(token, fetcher, sleep) {
     for (let attempt = 1; ; attempt++) {
       const res = await fetcher(API, { method: 'POST', body: JSON.stringify({ query, variables }),
         headers: { authorization: 'bearer ' + token, 'content-type': 'application/json', 'user-agent': 'phw-sprint-project' } });
-      const after = Number(res.headers.get('retry-after'));
-      const limited = (res.status === 403 || res.status === 429) && (after > 0 || res.headers.get('x-ratelimit-remaining') === '0');
       const body = /** @type {any} */ (res.ok ? await res.json() : {});
       const errors = /** @type {any[]} */ (body.errors ?? []);
-      if ((limited || errors.some((e) => e.type === 'RATE_LIMITED')) && attempt < TRIES) {
-        await sleep(1000 * Math.min(after > 0 ? after : 60, 120));
+      const wait = pause(res, errors);
+      if (wait !== null && attempt < TRIES) {
+        await sleep(wait);
         continue;
       }
-      if (res.status === 401) throw new Problem('GitHub refused the token (HTTP 401): it expired or was revoked. Make a new one and store it in the environment sprint-project');
-      if (!res.ok) throw new Problem('GitHub answered HTTP ' + res.status);
-      if (errors.some((e) => e.type === 'INSUFFICIENT_SCOPES')) throw new Problem('the token lacks the scope "project"');
-      if (errors.length) {
-        throw new Problem('GitHub refused the request: ' + [...new Set(errors.map((e) => String(e.type ?? e.extensions?.code ?? 'no type')
-          + (e.path ? ' at ' + e.path.join('.') : '')))].slice(0, 5).join(', '));
-      }
+      const why = refusal(res, errors);
+      if (why) throw new Problem(why);
       return body.data;
     }
   };
@@ -261,21 +295,120 @@ function checkFields(list) {
   return fields;
 }
 
-/** The status update to create or edit, or null where the one of today already says it. @param {any} project @param {any} wanted @param {string} timeZone @param {Date} now @returns {Change | null} */
+/**
+ * The status update to create or edit, or null where the one of today already says it. Today's is edited only when it
+ * is of the same sprint and no value of the script's has to be removed, which an edit that leaves it out does not do.
+ * @param {any} project @param {any} wanted @param {string} timeZone @param {Date} now @returns {Change | null}
+ */
 function statusChange(project, wanted, timeZone, now) {
   if (!wanted) return null;
   const mine = project.statuses.find((/** @type {any} */ s) => s.body?.includes(MARKER));
-  const today = mine && dayOf(timeZone, mine.createdAt) === dayOf(timeZone, now.getTime()) ? mine : null;
+  const stale = !wanted.status && VALUES_SENT.includes(mine?.status);
+  const today = mine && !stale && mine.startDate === wanted.startDate && dayOf(timeZone, mine.createdAt) === dayOf(timeZone, now.getTime()) ? mine : null;
   const text = MARKER + '\n' + wanted.body;
   const value = { startDate: wanted.startDate, ...(wanted.targetDate ? { targetDate: wanted.targetDate } : {}), ...(wanted.status ? { status: wanted.status } : {}) };
   // The last paragraph is the time of the writing: alone, it is not a difference.
-  if (today && today.body.replaceAll('\r\n', '\n').split('\n\n').slice(0, -1).join('\n\n') === text
+  if (today?.body.replaceAll('\r\n', '\n').split('\n\n').slice(0, -1).join('\n\n') === text
     && Object.entries(value).every(([k, v]) => today[k] === v)) return null;
   const stamp = new Intl.DateTimeFormat('pt-BR', { timeZone, day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(now);
   const body = text + '\n\nÚltima mudança em ' + stamp + ' (' + timeZone + ').';
   return today
     ? { name: 'updateProjectV2StatusUpdate', input: { statusUpdateId: today.id, body, ...value } }
     : { name: 'createProjectV2StatusUpdate', input: { projectId: project.id, body, ...value } };
+}
+
+/** Sends changes in groups and gives each one's answer; in a dry run it sends nothing and gives none. @param {ReturnType<typeof client>} send @param {boolean} dryRun */
+function sender(send, dryRun) {
+  const sent = { requests: 0, all: async (/** @type {Change[]} */ list) => {
+    const answers = /** @type {any[]} */ ([]);
+    if (dryRun) return answers;
+    for (let i = 0; i < list.length; i += BATCH) {
+      const { query, variables } = mutation(list.slice(i, i + BATCH));
+      const data = await send(query, variables);
+      sent.requests++;
+      answers.push(...Object.keys(variables).map((_, n) => data['m' + n]));
+    }
+    return answers;
+  } };
+  return sent;
+}
+
+/**
+ * A new sprint's option. Every existing one goes back with its id: without it GitHub clears that value on the items.
+ * @param {any} field @param {ReturnType<typeof plan>['items']} items @param {ReturnType<typeof sender>} out
+ * @returns {Promise<number>} how many were added
+ */
+async function addSprintOptions(field, items, out) {
+  const used = new Set(items.map((i) => /** @type {string | null} */ (i.fields[SPRINT_OF_MERGE])));
+  const fresh = [...used].filter((v) => v !== null && !field.options.some((/** @type {any} */ o) => o.name === v))
+    .map(String).sort((a, b) => a.localeCompare(b));
+  if (!fresh.length) return 0;
+  const options = [...field.options.map((/** @type {any} */ { id, name, color, description }) => ({ id, name, color, description })),
+    ...fresh.map((name) => ({ name, color: 'GRAY', description: '' }))];
+  const [answer] = await out.all([{ name: 'updateProjectV2Field', input: { fieldId: field.id, singleSelectOptions: options } }]);
+  field.options = answer ? answer.projectV2Field.options : [...field.options, ...fresh.map((name) => ({ id: 'new:' + name, name }))];
+  return fresh.length;
+}
+
+/**
+ * The items of this repository that the Project holds, by Issue, once those of the plan are added. Another
+ * repository's item, a draft and a pull request are not read.
+ * @param {Awaited<ReturnType<typeof readProject>>} project @param {ReturnType<typeof plan>} wanted @param {ReturnType<typeof sender>} out
+ */
+async function addItems(project, wanted, out) {
+  const mine = new Map(project.items.filter((i) => i.content?.repository?.nameWithOwner.toLowerCase() === wanted.repo.toLowerCase())
+    .map((i) => [i.content.number, i]));
+  const missing = wanted.items.filter((i) => !mine.has(i.number));
+  const added = await out.all(missing.map((i) => ({ name: 'addProjectV2ItemById', input: { projectId: project.id, contentId: i.id } })));
+  missing.forEach((i, n) => mine.set(i.number, { id: added[n]?.item.id ?? 'new:' + i.number, fieldValues: { nodes: [] } }));
+  return { mine, added: missing.length };
+}
+
+/**
+ * The change that gives one field of an item its value, or null where the item already has it.
+ * @param {{ projectId: string, itemId: string }} item @param {keyof typeof FIELDS} name
+ * @param {any} field @param {string | number | null} value @param {unknown} held
+ * @returns {Change | null}
+ */
+function fieldChange(item, name, field, value, held) {
+  const { type } = FIELDS[name];
+  const want = type === 'SINGLE_SELECT' && value !== null ? field.options.find((/** @type {any} */ o) => o.name === value).id : value;
+  if (want === held) return null;
+  const target = { ...item, fieldId: field.id };
+  if (want === null) return { name: 'clearProjectV2ItemFieldValue', input: target };
+  const kind = { TEXT: 'text', NUMBER: 'number', DATE: 'date', SINGLE_SELECT: 'singleSelectOptionId' }[/** @type {'TEXT'} */ (type)];
+  return { name: 'updateProjectV2ItemFieldValue', input: { ...target, value: { [kind]: want } } };
+}
+
+/**
+ * Every value that differs, with how many each field gets and loses. An item that the plan does not hold loses
+ * "Sprint atual", and three values where its Issue was closed for another reason.
+ * @param {string} projectId @param {Map<number, any>} mine @param {Map<string, any>} fields @param {ReturnType<typeof plan>} wanted
+ */
+function differences(projectId, mine, fields, wanted) {
+  const list = /** @type {Change[]} */ ([]);
+  const tally = new Map(Object.keys(FIELDS).map((name) => [name, { set: 0, cleared: 0 }]));
+  const planned = new Map(wanted.items.map((i) => [i.number, i.fields]));
+  const dropped = new Set(wanted.dropped);
+  for (const [number, item] of [...mine].filter(([, i]) => !i.isArchived)) {
+    const held = new Map(item.fieldValues.nodes.filter((/** @type {any} */ v) => v.field)
+      .map((/** @type {any} */ v) => [v.field.name, v.text ?? v.number ?? v.date ?? v.optionId ?? null]));
+    const values = planned.get(number) ?? Object.fromEntries((dropped.has(number) ? DROPPED : ['Sprint atual']).map((name) => [name, null]));
+    for (const [name, value] of Object.entries(values)) {
+      const change = fieldChange({ projectId, itemId: item.id }, /** @type {keyof typeof FIELDS} */ (name), fields.get(name), value, held.get(name) ?? null);
+      if (!change) continue;
+      list.push(change);
+      /** @type {{ set: number, cleared: number }} */ (tally.get(name))[change.name === 'clearProjectV2ItemFieldValue' ? 'cleared' : 'set']++;
+    }
+  }
+  return { list, tally, archived: [...mine.values()].filter((i) => i.isArchived).length };
+}
+
+/** @param {any} wanted @param {Change | null} status */
+function statusSaid(wanted, status) {
+  if (!wanted) return 'none, no sprint is open';
+  if (!status) return 'unchanged';
+  return status.name === 'createProjectV2StatusUpdate' ? 'to create' : 'to edit';
 }
 
 /**
@@ -286,76 +419,19 @@ function statusChange(project, wanted, timeZone, now) {
 export async function apply(wanted, { send, now, dryRun, log }) {
   const project = await readProject(send, wanted.repo.split('/')[0]);
   const fields = checkFields(project.fields);
-  let requests = 0;
-  const batches = async (/** @type {Change[]} */ changes) => {
-    const answers = [];
-    for (let i = 0; i < changes.length && !dryRun; i += BATCH) {
-      const { query, variables } = mutation(changes.slice(i, i + BATCH));
-      const data = await send(query, variables);
-      requests++;
-      answers.push(...Object.keys(variables).map((_, n) => data['m' + n]));
-    }
-    return answers;
-  };
-
-  // A new sprint's option. Every existing one goes back with its id: without it GitHub clears that value on the items.
-  const sprints = fields.get(SPRINT_OF_MERGE);
-  const fresh = [...new Set(wanted.items.map((i) => /** @type {string | null} */ (i.fields[SPRINT_OF_MERGE])).filter((v) => v !== null))]
-    .filter((v) => !sprints.options.some((/** @type {any} */ o) => o.name === v)).sort();
-  if (fresh.length) {
-    const options = [...sprints.options.map((/** @type {any} */ { id, name, color, description }) => ({ id, name, color, description })),
-      ...fresh.map((name) => ({ name, color: 'GRAY', description: '' }))];
-    const [answer] = await batches([{ name: 'updateProjectV2Field', input: { fieldId: sprints.id, singleSelectOptions: options } }]);
-    sprints.options = answer ? answer.projectV2Field.options : [...sprints.options, ...fresh.map((name) => ({ id: 'new:' + name, name }))];
-  }
-
-  // The items of this repository that the Project holds, by Issue. Another's, a draft and a pull request are not read.
-  const mine = new Map(project.items.filter((i) => i.content?.repository?.nameWithOwner.toLowerCase() === wanted.repo.toLowerCase())
-    .map((i) => [i.content.number, i]));
-  const missing = wanted.items.filter((i) => !mine.has(i.number));
-  const added = await batches(missing.map((i) => ({ name: 'addProjectV2ItemById', input: { projectId: project.id, contentId: i.id } })));
-  missing.forEach((i, n) => mine.set(i.number, { id: added[n]?.item.id ?? 'new:' + i.number, fieldValues: { nodes: [] } }));
-
-  /** @type {Change[]} */
-  const changes = [];
-  /** @type {Map<string, { set: number, cleared: number }>} */
-  const tally = new Map(Object.keys(FIELDS).map((name) => [name, { set: 0, cleared: 0 }]));
-  const planned = new Map(wanted.items.map((i) => [i.number, i.fields]));
-  const dropped = new Set(wanted.dropped);
-  let archived = 0;
-  for (const [number, item] of mine) {
-    if (item.isArchived) {
-      archived++;
-      continue;
-    }
-    const held = new Map(item.fieldValues.nodes.filter((/** @type {any} */ v) => v.field)
-      .map((/** @type {any} */ v) => [v.field.name, v.text ?? v.number ?? v.date ?? v.optionId ?? null]));
-    const values = planned.get(number) ?? Object.fromEntries((dropped.has(number) ? DROPPED : ['Sprint atual']).map((name) => [name, null]));
-    for (const [name, value] of Object.entries(values)) {
-      const { id: fieldId, options } = fields.get(name);
-      const spec = FIELDS[/** @type {keyof typeof FIELDS} */ (name)];
-      const select = spec.type === 'SINGLE_SELECT';
-      const want = select && value !== null ? options.find((/** @type {any} */ o) => o.name === value).id : value;
-      if (want === (held.get(name) ?? null)) continue;
-      const target = { projectId: project.id, itemId: item.id, fieldId };
-      const kind = /** @type {Record<string, string>} */ ({ TEXT: 'text', NUMBER: 'number', DATE: 'date', SINGLE_SELECT: 'singleSelectOptionId' })[spec.type];
-      changes.push(want === null ? { name: 'clearProjectV2ItemFieldValue', input: target }
-        : { name: 'updateProjectV2ItemFieldValue', input: { ...target, value: { [kind]: want } } });
-      /** @type {{ set: number, cleared: number }} */ (tally.get(name))[want === null ? 'cleared' : 'set']++;
-    }
-  }
-  await batches(changes);
+  const out = sender(send, dryRun);
+  const options = await addSprintOptions(fields.get(SPRINT_OF_MERGE), wanted.items, out);
+  const { mine, added } = await addItems(project, wanted, out);
+  const { list, tally, archived } = differences(project.id, mine, fields, wanted);
+  await out.all(list);
   const status = statusChange(project, wanted.status, wanted.timeZone, now);
-  if (status) await batches([status]);
+  if (status) await out.all([status]);
 
-  log('items: ' + project.items.length + ' in the Project, ' + wanted.items.length + ' planned, ' + missing.length + ' to add, ' + archived + ' archived and left alone');
-  if (fresh.length) log('new options of "' + SPRINT_OF_MERGE + '": ' + fresh.length);
+  log('items: ' + project.items.length + ' in the Project, ' + wanted.items.length + ' planned, ' + added + ' to add, ' + archived + ' archived and left alone');
+  if (options) log('new options of "' + SPRINT_OF_MERGE + '": ' + options);
   for (const [name, n] of tally) if (n.set || n.cleared) log('field "' + name + '": ' + n.set + ' to set, ' + n.cleared + ' to clear');
-  let update = 'unchanged';
-  if (!wanted.status) update = 'none, no sprint is open';
-  else if (status) update = status.name === 'createProjectV2StatusUpdate' ? 'to create' : 'to edit';
-  log('status update: ' + update);
-  log(dryRun ? 'dry run: nothing was sent' : 'sent in ' + requests + ' requests');
+  log('status update: ' + statusSaid(wanted.status, status));
+  log(dryRun ? 'dry run: nothing was sent' : 'sent in ' + out.requests + ' requests');
 }
 
 export const USAGE = [
