@@ -97,7 +97,8 @@ with exit code 1 if the repository passes 10,000 comments.
 
 [Issue #928](https://github.com/tedeuxx/phw/issues/928) is the page a person reads
 ([#913](https://github.com/tedeuxx/phw/issues/913)). The workflow `sprint-dashboard` rewrites its text at each merge into `rc/next`, and every
-three hours once a release carries the workflow to `main`. Nothing outside GitHub is read. To print the same text without writing it:
+three hours once a release carries the workflow to `main`. **The page stops once the environment `sprint-project` exists**: the Project
+below replaces it, and the Issue keeps its last text. Nothing outside GitHub is read. To print the same text without writing it:
 
 ```sh
 node .github/scripts/sprint-dashboard.js --repo=tedeuxx/phw --time-zone=America/Sao_Paulo
@@ -129,6 +130,8 @@ the usage. **It is off until the owner stores a token**, and it runs the copy on
 - **What it writes:** ten fields, whose names are in Portuguese, and one status update a day. It adds items and never removes
   or archives one. It never writes the Status field. The one thing it creates besides is the option of a new sprint in
   "Contada na sprint". Any other missing field or option stops the run with its name.
+- **A second status update is created on the day the sprint changes, or when a value has to be removed.**
+- **"O que muda" shows the title** when the Issue opens with its attribution line ("Requested by").
 - **The status update is edited when what it says changes**, so its "Última mudança em" is the time of the last change.
 - **"Espera por" says where each item is**, by the rules of the page, with one state more. An item that the page calls not
   started is "Em construção" when a draft pull request into `rc/next` cites it, or when its trusted worklog has an
@@ -136,6 +139,8 @@ the usage. **It is off until the owner stores a token**, and it runs the copy on
   then the earliest of those. Otherwise it is "Começar".
 - **The burndown is GitHub's own chart over time**: the sum of "Pontos", filtered by "Sprint atual". It was tried by hand.
   **A new sprint asks for one thing by hand: the chart's fixed period**, which has no API.
+- **With fewer than 600 API calls left in the hour, nothing is read or written**, so that one reading, about 230 calls, leaves
+  room for the required review statuses, which use the same allowance.
 - **The lines the scripts log hold counts and field names alone**, because the Project is private. GitHub also prints a step's
   variables in the public log, so the plan is there, compressed, and anyone can decode it. It holds only what the public
   tracker already shows.

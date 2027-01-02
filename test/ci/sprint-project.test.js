@@ -638,10 +638,10 @@ describe('the workflow', () => {
     assert.doesNotMatch(step, /\$\{\{/);
   });
 
-  /** @param {{ left?: string, environment?: 'none' | 'broken' | 'ok', branches?: string, everyBranch?: string, plan?: string, exit?: number }} [o] */
-  function runStep({ left = '750', environment = 'ok', branches = 'branch main', everyBranch = 'false', plan = '{"a":"TITLE"}', exit = 0 } = {}) {
+  /** @param {{ left?: string, environment?: 'none' | 'broken' | 'ok', custom?: 'true' | 'false' | 'null', branches?: string, everyBranch?: string, plan?: string, exit?: number }} [o] */
+  function runStep({ left = '600', environment = 'ok', custom = 'true', branches = 'branch main', everyBranch = 'false', plan = '{"a":"TITLE"}', exit = 0 } = {}) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sprint-project-'));
-    const env = { none: 'echo "gh: Not Found (HTTP 404)" >&2; exit 1', broken: 'echo "gh: (HTTP 500)" >&2; exit 1', ok: 'exit 0' }[environment];
+    const env = { none: 'echo "gh: Not Found (HTTP 404)" >&2; exit 1', broken: 'echo "gh: (HTTP 500)" >&2; exit 1', ok: 'echo ' + custom }[environment];
     fs.writeFileSync(path.join(dir, 'gh'), '#!/bin/sh\ncase "$2" in\n  rate_limit) echo ' + left + ' ;;\n  */deployment-branch-policies) echo "' + branches + '" ;;\n  */environments/sprint-project) ' + env + ' ;;\nesac\n', { mode: 0o755 });
     fs.writeFileSync(path.join(dir, 'plan'), plan);
     fs.writeFileSync(path.join(dir, 'node'), '#!/bin/sh\ncat "' + path.join(dir, 'plan') + '"\nexit ' + exit + '\n', { mode: 0o755 });
@@ -663,8 +663,10 @@ describe('the workflow', () => {
     ['no environment is a notice', { environment: 'none' }, 0, /::notice .*does not exist/],
     ['an environment that cannot be read is red', { environment: 'broken' }, 1, /::error .*could not be read/],
     ['an environment open to more branches is red', { branches: 'branch main, branch rc/next' }, 1, /::error .*not limited to the branch main alone/],
+    ['an environment with no list of its own branches is red', { custom: 'false' }, 1, /::error .*not limited to the branch main alone/],
+    ['an environment with no branch policy is red', { custom: 'null' }, 1, /::error .*not limited to the branch main alone/],
     ['a repository secret of the same name is red', { everyBranch: 'true' }, 1, /::error .*is a repository secret/],
-    ['749 calls left writes nothing', { left: '749' }, 0, /::warning::calls left in this hour: 749\./],
+    ['599 calls left writes nothing', { left: '599' }, 0, /::warning::calls left in this hour: 599\./],
     ['calls left not read writes nothing', { left: 'null' }, 0, /::warning::/],
   ])) test(name, () => {
     const r = runStep(over);

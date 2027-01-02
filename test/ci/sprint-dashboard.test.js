@@ -168,16 +168,20 @@ test('bars scale to the top, and mark what was not recorded', () => assert.equal
 
 describe('the workflow', () => {
   const step = WORKFLOW.slice(WORKFLOW.indexOf('        run: |\n') + 15).split('\n').map((l) => l.slice(10)).join('\n');
-  /** @param {number | string} left @param {number} exit the script's exit code */
-  function runStep(left, exit) {
+  /** @param {number | string} left @param {number} exit the script's exit code @param {'none' | 'broken' | 'ok'} [environment] of sprint-project */
+  function runStep(left, exit, environment = 'none') {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sprint-dashboard-'));
     const log = path.join(dir, 'log');
-    fs.writeFileSync(path.join(dir, 'gh'), '#!/bin/sh\nif [ "$2" = rate_limit ]; then echo ' + left + '; else echo "gh $*" >> "' + log + '"; fi\n', { mode: 0o755 });
+    const every = path.join(dir, 'every');
+    const env = { none: 'echo "gh: Not Found (HTTP 404)" >&2; exit 1', broken: 'echo "gh: (HTTP 500)" >&2; exit 1', ok: 'exit 0' }[environment];
+    fs.writeFileSync(path.join(dir, 'gh'), '#!/bin/sh\necho "gh $*" >> "' + every + '"\ncase "$2" in\n  */environments/sprint-project) ' + env
+      + ' ;;\n  rate_limit) echo ' + left + ' ;;\n  *) echo "gh $*" >> "' + log + '" ;;\nesac\n', { mode: 0o755 });
     fs.writeFileSync(path.join(dir, 'node'), '#!/bin/sh\necho "node $*" >> "' + log + '"\nexit ' + exit + '\n', { mode: 0o755 });
     const r = spawnSync('bash', ['-e', '-c', step], { encoding: 'utf8', env: { PATH: dir + ':/usr/bin:/bin', GITHUB_REPOSITORY: REPO, RUNNER_TEMP: dir, PAGE: '7' } });
     const calls = fs.existsSync(log) ? fs.readFileSync(log, 'utf8') : '';
+    const read = fs.readFileSync(every, 'utf8');
     fs.rmSync(dir, { recursive: true });
-    return { code: r.status, calls, out: r.stdout };
+    return { code: r.status, calls, read, out: r.stdout };
   }
   test('writes one Issue, and only after the script succeeded', () => {
     const good = runStep(500, 0);
@@ -196,9 +200,19 @@ describe('the workflow', () => {
     const r = runStep(left, 0);
     assert.deepEqual([r.code, r.calls], [0, '']);
   });
+  test('reads nothing else and writes nothing once the environment sprint-project exists', () => {
+    const r = runStep(500, 0, 'ok');
+    assert.deepEqual([r.code, r.calls, r.read], [0, '', 'gh api repos/acme/widgets/environments/sprint-project -X GET --silent\n']);
+    assert.match(r.out, /^::notice::The environment sprint-project exists: .*which is not updated\n$/);
+  });
+  test('writes the page where the environment cannot be read', () => {
+    const r = runStep(500, 0, 'broken');
+    assert.equal(r.code, 0);
+    assert.match(r.calls, /-X PATCH/);
+  });
   test('holds the least permissions, names one Issue, and reads rc/next', () => {
     const block = /^ {4}permissions:\n((?: {6}.*\n)+)/m.exec(WORKFLOW)?.[1];
-    assert.equal(block, '      contents: read\n      pull-requests: read\n      issues: write\n');
+    assert.equal(block, '      actions: read\n      contents: read\n      pull-requests: read\n      issues: write\n');
     assert.match(WORKFLOW, /^permissions: \{\}$/m);
     assert.equal(WORKFLOW.match(/^\s+PAGE: "\d+"$/gm)?.length, 1);
     assert.match(WORKFLOW, /^ {10}ref: rc\/next$/m);

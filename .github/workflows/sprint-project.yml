@@ -3,16 +3,17 @@
 #
 # The token is the secret SPRINT_PROJECT_TOKEN of the ENVIRONMENT `sprint-project`, which only the branch `main` may
 # use. It writes as its owner, outside this repository, so only one step of `write` holds it, and `read`, which takes
-# text from the public tracker, holds no secret. Every trigger here runs the copy of the DEFAULT branch (main): a
-# change to this file or to its scripts acts after a release, and no code of rc/next runs with the token. With no
-# environment, `read` says so and `write` is skipped: naming one that does not exist would create it unprotected.
+# text from the public tracker, holds no secret. Every trigger but a run by hand runs the copy of the default branch
+# (main). A run by hand uses the branch that the person picks, and on any other branch the environment refuses the
+# token. With no environment, `read` says so and `write` is skipped: naming one that does not exist would create it
+# unprotected.
 #
 # The log is public and the Project is private. `write` prints counts and field names alone. The plan goes from one job
 # to the other compressed, and GitHub prints it with that step's variables: anyone can decode it, and it holds only what
 # the public tracker already shows.
 #
 # One reading makes about 230 calls, from the allowance for each hour that the required review statuses use too, so
-# with fewer than 750 left nothing is read or written. The next run does it.
+# with fewer than 600 left nothing is read or written. The next run does it.
 name: sprint-project
 
 on:
@@ -68,19 +69,24 @@ jobs:
             red "SPRINT_PROJECT_TOKEN is a repository secret, so a workflow in any branch can read it. Delete it there, revoke it, and store a new one in the environment sprint-project."
           fi
           environment="repos/$GITHUB_REPOSITORY/environments/sprint-project"
-          if ! said=$(gh api "$environment" -X GET --silent 2>&1); then
+          if ! said=$(gh api "$environment" -X GET --jq .deployment_branch_policy.custom_branch_policies 2>&1); then
             case "$said" in
               *"HTTP 404"*) echo "::notice title=sprint-project::The environment sprint-project does not exist: the Project is not updated."; exit 0 ;;
               *) red "The environment sprint-project could not be read." ;;
             esac
           fi
+          # Without its own list of branches, the names read below are not what limits it.
+          unlimited="The environment sprint-project is not limited to the branch main alone, so another branch can read its token. Limit it."
+          if [ "$said" != true ]; then
+            red "$unlimited"
+          fi
           allowed=$(gh api "$environment/deployment-branch-policies" -X GET --jq '[.branch_policies[] | (.type // "branch") + " " + .name] | join(", ")' 2> /dev/null) || allowed=
           if [ "$allowed" != "branch main" ]; then
-            red "The environment sprint-project is not limited to the branch main alone, so another branch can read its token. Limit it."
+            red "$unlimited"
           fi
           left=$(gh api rate_limit --jq .resources.core.remaining)
-          # Anything that is not a number of at least 750, an empty answer included, stops here.
-          if ! [ "$left" -ge 750 ] 2>/dev/null; then
+          # Anything that is not a number of at least 600, an empty answer included, stops here.
+          if ! [ "$left" -ge 600 ] 2>/dev/null; then
             echo "::warning::calls left in this hour: ${left:-not read}. The Project is not updated"
             exit 0
           fi
