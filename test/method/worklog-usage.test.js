@@ -123,6 +123,9 @@ test('totals repeated with no basis, as at the start of a turn, keep the basis o
   assert.equal(of(usage('list', 2), usage(undefined)), null, 'other totals: the basis is of other tokens');
   assert.equal(of(usage('list'), usage('contract'), usage(undefined)), null, 'the newest basis counts');
   assert.equal(of(usage('list'), usage('contract')), null);
+  const short = /** @type {{ [OPUS]: Record<string, unknown> }} */ (usage(undefined));
+  delete short[OPUS].outputTokens;
+  assert.equal(run([page([ended(1, usage('list')), ended(2, short)])]).code, 1, 'only the basis is kept: a missing count still stops the reading');
 });
 
 test('one model under two names is one model, and has an estimate only when both names have a basis', () => {
