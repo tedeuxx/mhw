@@ -251,14 +251,17 @@ Each is raised one at a time, when a slice reaches it.
     ([#913](https://github.com/tedeuxx/phw/issues/913)): a workflow writes the sprint's GitHub Project with a token that only `main`
     can use. **Also his:** choose whose token, create it, and store it in the environment `sprint-project`:
     after the release that carries the workflow, and both in one sitting, because the page in #928 stops once the environment exists.
-58. **Accept the 2027-01-02 amendment of [ADR-0044](0044-documentation-and-dod-baseline-with-an-add-only-override.md),
-    *a test in the project's own suite compares a document's lists*** ([#929](https://github.com/tedeuxx/phw/issues/929)).
+58. ~~**Accept the 2027-01-02 amendment of [ADR-0044](0044-documentation-and-dod-baseline-with-an-add-only-override.md),
+    *a test in the project's own suite compares a document's lists*** ([#929](https://github.com/tedeuxx/phw/issues/929)).~~
+    Done 2027-01-02 ([the record of his choice](https://github.com/tedeuxx/phw/issues/929#issuecomment-8307962975)).
 59. **Accept the 2027-01-02 amendment of [ADR-0013](0013-hitl-escalation-calibration.md), *context and consequence first***
     ([#898](https://github.com/tedeuxx/phw/issues/898)): every message opens with them, and cost is a share of the weekly allowance.
 60. **Accept the 2027-01-02 amendment of [ADR-0084](0084-phw-publishes-what-a-run-cost-at-list-price.md), *each model keeps its own estimate,
     and the cost of input is split by agent*** ([#888](https://github.com/tedeuxx/phw/issues/888), [#864](https://github.com/tedeuxx/phw/issues/864)).
 61. **Accept the 2027-01-02 amendment of [ADR-0089](0089-the-closing-rites-file-issues-by-agreement.md), *the review also
     says what was delivered*** ([#912](https://github.com/tedeuxx/phw/issues/912)).
+62. **Accept the 2027-01-02 amendment of [ADR-0041](0041-mcp-active-set-native-switch-off-per-harness.md), *a plugin server is
+    denied by its name*** ([#946](https://github.com/tedeuxx/phw/issues/946)).
 
 ## Index
 
@@ -305,10 +308,10 @@ Each is raised one at a time, when a slice reaches it.
 | [0038](0038-chrome-devtools-mcp-at-user-scope-bounded-by-origin.md) | A `chrome-devtools` MCP server at Claude Code user scope, ~~bounded by origin~~ | accepted |
 | [0039](0039-codex-managed-daemon-version-and-headroom.md) | Review Codex daemon descriptor configuration without managing it | accepted |
 | [0040](0040-presence-conditioned-secret-renewal-through-the-browser.md) | With the owner present, the agent may create or renew a secret through his browser | accepted |
-| [0041](0041-mcp-active-set-native-switch-off-per-harness.md) | The MCP active set, turned off natively in each agent harness outside it | accepted |
+| [0041](0041-mcp-active-set-native-switch-off-per-harness.md) | The MCP active set, turned off natively in each agent harness outside it | accepted; 2027-01-02 amendment proposed |
 | [0042](0042-node-pty-vendored-for-the-paste-wrapper.md) | node-pty 1.1.0, vendored with its macOS prebuilds, is the paste wrapper's pty | accepted; superseded by 0047 |
 | [0043](0043-backlog-grooming-batch-confirmation-and-scrum-for-mhw.md) | Backlog grooming closes and rewrites the owner's Issues on one batch confirmation, and mhw runs scrum | accepted; amended 2026-12-28: the scrum sprint gets a due date (ADR-0087) |
-| [0044](0044-documentation-and-dod-baseline-with-an-add-only-override.md) | A declared documentation baseline kept current by every merge request, and an add-only test/DoD override | accepted; amended 2027-01-02: a test may compare a list of a document with the files that define it; 2027-01-02 amendment proposed |
+| [0044](0044-documentation-and-dod-baseline-with-an-add-only-override.md) | A declared documentation baseline kept current by every merge request, and an add-only test/DoD override | accepted; amended 2027-01-02: a test may compare a list of a document with the files that define it |
 | [0045](0045-delivery-route-on-github-rulesets-and-a-skill.md) | The delivery route on GitHub rulesets and a skill; the review verdicts as commit statuses | accepted |
 | [0046](0046-delivery-gates-as-a-reusable-github-action.md) | The delivery gates, the contract validator and the documentation baseline check as one reusable GitHub Action | accepted |
 | [0047](0047-third-party-terms-judged-by-the-model.md) | Third-party terms are judged by the model; no term list, no salt, no `mhw add-term` | accepted; parts superseded by 0072 |

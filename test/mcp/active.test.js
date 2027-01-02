@@ -10,6 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { throwawayHome, which } from '../helpers/home.js';
+import { mcpActiveLines } from '../../src/commands/status.js';
 import { mcpHomes } from '../helpers/mcp-home.js';
 import * as M from '../../src/render/mcp.js';
 import * as A from '../../src/commands/mcp-active.js';
@@ -41,7 +42,6 @@ const mode = (p) => fs.statSync(p).mode & 0o777;
 const map = (pairs) => new Map(pairs);
 /** A Map tree as plain JSON. @param {unknown} v */
 const plain = (v) => JSON.parse(JSON.stringify(v, (_k, x) => (x instanceof Map ? Object.fromEntries(x) : x)));
-const policyEntry = () => M.entry('claude-code', M.get(M.loadPolicy(), 'servers').get('chrome-devtools'));
 /** A Ctx on a throwaway HOME whose output is collected. @param {string} h @param {Partial<M.Ctx>} [over] */
 function ctxOf(h, over = {}) {
   const out = { stdout: '', stderr: '' };
@@ -106,7 +106,7 @@ group('the active set, through the CLI', { skip: POSIX_ONLY }, () => {
     const seedSettings = read(settings);
     let p = active(h, 'check');
     assert.equal(p.code, 1, p.all);
-    assert.ok(p.stdout.includes('DRIFT   claude-code: on outside the set: claude-in-chrome, out-u, plugin:plug2:local, plugin:plug1:web, claude.ai Synth Off (5)'));
+    assert.ok(p.stdout.includes('DRIFT   claude-code: on outside the set: claude-in-chrome, out-u, plugin:plug2:local, plugin:plug1:web, plugin:plug1:varred, plugin:plug1:leaky, plugin:plug1:envurl, claude.ai Synth Off (8)'));
     assert.ok(p.stdout.includes('NOTE    claude-code: browser tool(s) ADR-0058 withdrew, chrome-devtools being the one browser tool: claude-in-chrome on, install denies it'));
     assert.ok(p.stdout.includes('NOTE    claude-code: claude.ai connector(s) declared off: claude.ai Synth Off on, install denies it (documented'), 'ADR-0059: the connector is named before install');
     assert.ok(!p.stdout.includes('claude.ai Synth On'), 'a connector declared on is not named as off');
@@ -120,10 +120,10 @@ group('the active set, through the CLI', { skip: POSIX_ONLY }, () => {
     assert.equal(p.code, 0, p.all);
     assert.ok(p.stdout.includes('claude.ai connector(s) declared off: claude.ai Synth Off off, by a deniedMcpServers entry ('), 'ADR-0059: install names the entry it writes');
     assert.ok(!p.all.includes('synth.example'));
-    assert.deepEqual(jload(settings).deniedMcpServers, [{ serverName: 'owners-own' }, { serverName: 'claude-in-chrome' }, { serverName: 'out-u' }, { serverCommand: ['/bin/cat', '-u'] }, { serverUrl: 'https://synth.example/mcp' }, { serverName: 'claude.ai Synth Off' }]);
+    assert.deepEqual(jload(settings).deniedMcpServers, [{ serverName: 'owners-own' }, { serverName: 'claude-in-chrome' }, { serverName: 'out-u' }, { serverName: 'plugin:plug2:local' }, { serverName: 'plugin:plug1:web' }, { serverName: 'plugin:plug1:varred' }, { serverName: 'plugin:plug1:leaky' }, { serverName: 'plugin:plug1:envurl' }, { serverName: 'claude.ai Synth Off' }]);
     assert.equal(read(t['claude-code']), seed['claude-code'], '~/.claude.json is read, never written');
     assert.equal(mode(settings + '.pmhwc-mcp-active-backup'), 0o600);
-    assert.deepEqual(jload(manifest(h)).active['claude-code'].map((/** @type {any} */ x) => x.label), ['claude-in-chrome', 'out-u', 'plugin:plug2:local', 'plugin:plug1:web', 'claude.ai Synth Off']);
+    assert.deepEqual(jload(manifest(h)).active['claude-code'].map((/** @type {any} */ x) => x.label), ['claude-in-chrome', 'out-u', 'plugin:plug2:local', 'plugin:plug1:web', 'plugin:plug1:varred', 'plugin:plug1:leaky', 'plugin:plug1:envurl', 'claude.ai Synth Off']);
     p = active(h, 'check');
     assert.ok(!p.stdout.includes('DRIFT'));
     assert.ok(p.stdout.includes('claude-in-chrome off, by a deniedMcpServers entry (documented in the settings reference, not probed'));
@@ -155,23 +155,192 @@ group('the active set, through the CLI', { skip: POSIX_ONLY }, () => {
     assert.deepEqual(jload(settings).deniedMcpServers, [{ serverName: 'owners-own' }]);
   });
 
-  test('a plugin deny that would block a kept server is reported, not written', () => {
-    const pc = plain(policyEntry());
-    const cases = [[{ command: '/bin/cat', args: ['-u'] }, false], [{ command: '/usr/bin/synth-rendered', args: ['--x'] }, false], [{ type: 'http', url: 'https://SET.example:443/other' }, false],
-      [{ command: pc.command, args: pc.args }, false], [{ command: '/bin/synth-chrome' }, true], [{ command: '/bin/cat', args: ['-n'] }, true], [{ type: 'http', url: 'https://other.example/mcp' }, true]];
-    cases.forEach(([server, denied], i) => {
-      const h = mkHome('home-active-collide-' + i);
-      putJson(targets(h)['claude-code'], { mcpServers: { 'set-a': { type: 'stdio', command: '/bin/cat', args: ['-u'] }, 'set-web': { type: 'http', url: 'https://set.example/mcp' }, 'claude-in-chrome': { command: '/bin/synth-chrome' } } });
-      writeSource(h, { version: 1, active_set: {}, servers: { 'set-a': { command: '/bin/cat', args: ['-u'] }, 'set-r': { command: '/usr/bin/synth-rendered', args: ['--x'] }, 'set-web': { command: '/bin/echo' } } });
-      putJson(path.join(h, '.claude', 'plugins', 'synced', 'src', 'plug', '.mcp.json'), { mcpServers: { p: server } });
+  test('every plugin server outside the set is denied by its own name, and no connector is blocked by its address (#946)', () => {
+    const url = 'https://notion.synth.example/mcp';
+    /** @type {Array<[string, Record<string, string>, string[]]>} */
+    const states = [['undeclared', {}, []], ['on', { Notion: 'on' }, []], ['off', { Notion: 'off' }, ['claude.ai Notion']]];
+    for (const [state, connectors, blocked] of states) {
+      const h = mkHome('home-active-names-' + state);
+      writeSource(h, { version: 1, active_set: { connectors }, servers: { 'set-a': { command: '/bin/cat', args: ['-u'] }, 'set-web': { command: '/bin/echo' } } });
+      putJson(targets(h)['claude-code'], { mcpServers: { 'set-a': { command: '/bin/cat', args: ['-u'] }, 'set-web': { type: 'http', url } } });
+      const synced = path.join(h, '.claude', 'plugins', 'synced', 'src');
+      // Two plugins with one URL, a kept server's URL and command among them, and what had no documented match.
+      putJson(path.join(synced, 'design', '.mcp.json'), { mcpServers: { notion: { type: 'http', url }, 'google calendar': { command: '/bin/cat', args: ['-u'] } } });
+      putJson(path.join(synced, 'engineering', '.mcp.json'), { mcpServers: { notion: { type: 'http', url }, envurl: { type: 'http', url: 'https://${SYNTH_HOST}/mcp' }, bare: {} } });
       const p = active(h, 'install');
       assert.equal(p.code, 0, p.all);
-      const s = path.join(h, '.claude', 'settings.json');
-      // ADR-0058: claude-in-chrome is denied under every declared set, so it is left out of this count.
-      const written = (fs.existsSync(s) ? jload(s).deniedMcpServers || [] : []).filter((/** @type {any} */ e) => e.serverName !== 'claude-in-chrome');
-      assert.equal(written.length > 0, denied, 'case ' + i);
-      assert.equal(p.stdout.includes('as a server kept on'), !denied, 'case ' + i);
-    });
+      assert.ok(!p.stdout.includes('REPORT'), p.stdout);
+      const denied = jload(path.join(h, '.claude', 'settings.json')).deniedMcpServers;
+      const names = ['plugin:design:notion', 'plugin:design:google calendar', 'plugin:engineering:notion', 'plugin:engineering:envurl', 'plugin:engineering:bare', ...blocked, 'claude-in-chrome'];
+      assert.deepEqual(denied, names.map((serverName) => ({ serverName })), state);
+      const hit = denied.filter((/** @type {any} */ e) => A.denyMatches(map(Object.entries(e)), 'claude.ai Notion', map([['url', url]]), {}));
+      assert.deepEqual(hit, blocked.map((serverName) => ({ serverName })), state);
+    }
+  });
+
+  // What v13.4.0 left: an entry by URL or command, labelled with the plugin's folder, and recorded in the manifest.
+  /** @param {string} h @param {any} original @param {Array<[any, string]>} recorded */
+  function v13(h, original, recorded) {
+    const created = original.deniedMcpServers ? {} : { created: true };
+    putJson(path.join(h, '.claude', 'settings.json'), { ...original, deniedMcpServers: [...(original.deniedMcpServers ?? []), ...recorded.map(([e]) => e), { serverName: 'claude-in-chrome' }] });
+    putJson(manifest(h), { version: 1, surfaces: {}, active: { 'claude-code': [...recorded, [{ serverName: 'claude-in-chrome' }, 'claude-in-chrome']]
+      .map(([entry, label]) => ({ entry, label, ...created })), stamp: STAMP } });
+  }
+  const NOTION = 'https://notion.synth.example/mcp';
+  /** What phw status shows of a check's output. @param {string} stdout */
+  const status = (stdout) => mcpActiveLines(/** @type {any} */ ({ user_lines: stdout.split('\n') })).join('\n');
+  /** @param {string} h */
+  function plugins(h) {
+    writeSource(h, { version: 1, active_set: {}, servers: {} });
+    const synced = path.join(h, '.claude', 'plugins', 'synced', 'src');
+    putJson(path.join(synced, 'design', '.mcp.json'), { mcpServers: { notion: { type: 'http', url: NOTION }, own: { type: 'http', url: 'https://own.synth.example/mcp' } } });
+    putJson(path.join(synced, 'marketing~g2', '.claude-plugin', 'plugin.json'), { name: 'marketing' });
+    putJson(path.join(synced, 'marketing~g2', '.mcp.json'), { mcpServers: { notion: { type: 'http', url: NOTION }, tool: { command: '/bin/synth-tool', args: ['-q'] } } });
+  }
+  /** @type {Array<[any, string]>} */
+  const RECORDED = [[{ serverUrl: NOTION }, 'plugin:design:notion'], [{ serverCommand: ['/bin/synth-tool', '-q'] }, 'plugin:marketing~g2:tool']];
+  const NAMED = ['plugin:design:notion', 'plugin:design:own', 'plugin:marketing:notion', 'plugin:marketing:tool'];
+  const MOVED = 'plugin:design:notion, plugin:marketing:notion, plugin:marketing:tool (3)';
+
+  test('an install over a v13.4.0 record moves from address to name in one run, and uninstall restores the original (#946)', () => {
+    // The owner wrote one of the address entries himself, identical to what v13.4.0 would have written: it stays.
+    const mine = { serverUrl: 'https://own.synth.example/mcp' };
+    for (const [i, original] of [{ model: 'synthetic', deniedMcpServers: [{ serverName: 'owners-own' }, mine] }, { model: 'synthetic' }].entries()) {
+      const h = mkHome('home-active-migrate-' + i);
+      const settings = path.join(h, '.claude', 'settings.json');
+      plugins(h);
+      v13(h, original, RECORDED);
+      const before = read(settings);
+
+      const c = active(h, 'check');
+      assert.equal(c.code, 1, c.all);
+      const replaced = '2 entry(ies) phw wrote by URL or command';
+      const line = 'DRIFT   claude-code: to migrate from address to name: ' + replaced + ' (a URL entry blocks every server at that address, a claude.ai connector included; '
+        + 'a command entry blocks every server with that command); install removes them and keeps off, by name: ' + MOVED + '; on outside the set: plugin:design:own (1); install turns them off (';
+      assert.ok(c.stdout.includes(line), c.stdout);
+      assert.ok(!c.stdout.includes('back on'), c.stdout);
+      assert.match(status(c.stdout), /mcp active set {3}1 finding\(s\); \S+ install turns off what is on outside the set in 1 [^\n]*\n.*claude-code: to migrate from address to name/);
+      assert.equal(read(settings), before, 'check writes nothing');
+      assert.ok(active(h, 'dry-run').stdout.includes('would change: to migrate from address to name: ' + replaced));
+
+      const p = active(h, 'install');
+      assert.equal(p.code, 0, p.all);
+      assert.ok(p.stdout.includes('CHANGED claude-code: migrated from address to name: removed ' + replaced + ', so phw no longer blocks that address or that command; '
+        + 'still off, now by name: ' + MOVED + '; turned off plugin:design:own (1); previous file kept as '), p.stdout);
+      assert.ok(!p.stdout.includes('back on'), p.stdout);
+      const kept = original.deniedMcpServers ?? [];
+      const denied = jload(settings).deniedMcpServers;
+      assert.deepEqual(denied.slice(0, kept.length), kept);
+      assert.deepEqual(denied.slice(kept.length).map((/** @type {any} */ e) => e.serverName).sort(), ['claude-in-chrome', ...NAMED].sort());
+      assert.equal(denied.length, kept.length + 5);
+
+      const after = [read(settings), read(manifest(h))];
+      const again = active(h, 'install');
+      assert.equal(again.code, 0, again.all);
+      assert.ok(!again.stdout.includes('CHANGED'), again.stdout);
+      assert.deepEqual([read(settings), read(manifest(h))], after);
+      assert.equal(active(h, 'check').code, 0);
+
+      assert.equal(active(h, 'uninstall').code, 0);
+      assert.deepEqual(jload(settings), original);
+      assert.ok(!fs.existsSync(manifest(h)));
+    }
+  });
+
+  test('a migration reports no server back on while a name keeps it off, and an undeclared set turns it back on (#946)', () => {
+    // The owner already denies one server by its name; and one address entry's plugin is gone.
+    const h = mkHome('home-active-migrate-own-name');
+    plugins(h);
+    v13(h, { deniedMcpServers: [{ serverName: 'plugin:design:notion' }] }, [[{ serverUrl: NOTION }, 'plugin:design:notion'], [{ serverUrl: 'https://gone.synth.example/mcp' }, 'plugin:gone:x']]);
+    const p = active(h, 'install');
+    assert.ok(p.stdout.includes('removed 2 entry(ies) phw wrote by URL or command, so phw no longer blocks that address; still off, now by name: plugin:design:notion, plugin:marketing:notion (2); turned off '), p.stdout);
+    assert.ok(!p.stdout.includes('back on') && !p.stdout.includes('plugin:gone'), p.stdout);
+
+    const u = mkHome('home-active-migrate-undeclared');
+    plugins(u);
+    v13(u, {}, RECORDED);
+    writeSource(u, { version: 1, servers: {} });
+    const q = active(u, 'install');
+    assert.ok(q.stdout.includes('CHANGED claude-code: turned back on plugin:design:notion, plugin:marketing~g2:tool (2)'), q.stdout);
+    assert.ok(!q.stdout.includes('from address to name'), q.stdout);
+  });
+
+  test('each kind of address entry is said for what it blocks, and status calls a pending migration one (#946)', () => {
+    /** @type {Array<[number, string, string]>} */
+    const kinds = [[0, '(a URL entry blocks every server at that address, a claude.ai connector included)', 'that address'],
+      [1, '(a command entry blocks every server with that command)', 'that command']];
+    for (const [i, blocks, freed] of kinds) {
+      const h = mkHome('home-active-migrate-kind-' + i);
+      writeSource(h, { version: 1, active_set: {}, servers: {} });
+      const server = i ? { command: '/bin/synth-tool', args: ['-q'] } : { type: 'http', url: NOTION };
+      putJson(path.join(h, '.claude', 'plugins', 'synced', 'src', 'design', '.mcp.json'), { mcpServers: { s: server } });
+      v13(h, {}, [[RECORDED[i][0], 'plugin:design:s']]);
+      const c = active(h, 'check');
+      assert.ok(c.stdout.includes('1 entry(ies) phw wrote by URL or command ' + blocks + '; install removes them and keeps off, by name: plugin:design:s (1) ('), c.stdout);
+      assert.match(status(c.stdout), /mcp active set {3}1 finding\(s\); \S+ install moves its entries from address to name in 1 agent harness\(es\)\n/);
+      assert.ok(active(h, 'install').stdout.includes('so phw no longer blocks ' + freed + '; still off, now by name: plugin:design:s (1)'), freed);
+    }
+  });
+
+  test('a name that ends or starts with whitespace gets no entry and is reported as left on (#946)', () => {
+    const h = mkHome('home-active-space');
+    writeSource(h, { version: 1, active_set: {}, servers: {} });
+    putJson(targets(h)['claude-code'], { mcpServers: { ' lead': { command: 'x' } } });
+    const dir = path.join(h, '.claude', 'plugins', 'synced', 'src', 'plug');
+    // Only the whole entry counts: a space after "plugin:plug:" is inside it, and Claude Code accepts it.
+    putJson(path.join(dir, '.mcp.json'), { mcpServers: { 'sp ': { type: 'http', url: NOTION }, ' inner': { command: 'y' } } });
+    v13(h, {}, [[{ serverUrl: NOTION }, 'plugin:plug:sp ']]);
+    const settings = path.join(h, '.claude', 'settings.json');
+    const said = 'REPORT  claude-code: outside the set and not denied: Claude Code does not accept a deny entry for a name that starts or ends with a space, '
+      + 'so phw writes none, and the server stays on unless you rename it or turn off what provides it: " lead", "plugin:plug:sp " (2)';
+    const c = active(h, 'check');
+    assert.ok(c.stdout.includes(said + '; today an entry by URL or command turns off "plugin:plug:sp " (1); install removes it, so it comes back on ('), c.stdout);
+    assert.ok(!c.stdout.includes('keeps off'), c.stdout);
+    const p = active(h, 'install');
+    assert.equal(p.code, 0, p.all);
+    assert.ok(p.stdout.includes(said + '; an entry by URL or command had turned off "plugin:plug:sp " (1) and is removed, so it is on again ('), p.stdout);
+    assert.ok(!p.stdout.includes('still off') && !p.stdout.includes('back on'), p.stdout);
+    assert.deepEqual(jload(settings).deniedMcpServers.map((/** @type {any} */ e) => e.serverName), ['claude-in-chrome', 'plugin:plug: inner']);
+    const after = active(h, 'check');
+    assert.equal(after.code, 0, after.all);
+    assert.ok(after.stdout.includes(said + ' ('), after.stdout);
+    assert.ok(!after.stdout.includes('nothing on outside the set'), after.stdout);
+    assert.ok(after.stdout.includes('OK      claude-code: 2 turned off by phw ('), after.stdout);
+    assert.match(status(after.stdout), /mcp active set {3}1 finding\(s\)\n.*outside the set and not denied/);
+  });
+
+  test('an entry by a name Claude Code does not accept leaves as one that had no effect, never as back on (#946)', () => {
+    const h = mkHome('home-active-space-recorded');
+    writeSource(h, { version: 1, active_set: {}, servers: {} });
+    putJson(targets(h)['claude-code'], { mcpServers: { 'usr ': { command: 'x' } } });
+    v13(h, {}, [[{ serverName: 'usr ' }, 'usr ']]);
+    const none = '1 entry(ies) that had no effect, for "usr " (1)';
+    const c = active(h, 'check');
+    assert.ok(c.stdout.includes('install removes ' + none), c.stdout);
+    assert.ok(!c.stdout.includes('no longer outside the set'), c.stdout);
+    const p = active(h, 'install');
+    assert.ok(p.stdout.includes('removed ' + none), p.stdout);
+    assert.ok(!p.stdout.includes('back on'), p.stdout);
+    assert.equal(active(h, 'check').code, 0);
+
+    // An address entry did turn such a server off: with no declared set it is back on, and is said to be.
+    const u = mkHome('home-active-space-undeclared');
+    v13(u, {}, [[{ serverUrl: NOTION }, 'plugin:plug:sp ']]);
+    writeSource(u, { version: 1, servers: {} });
+    const q = active(u, 'install');
+    assert.ok(q.stdout.includes('turned back on plugin:plug:sp ') && !q.stdout.includes('no effect'), q.stdout);
+  });
+
+  test('a control character in a plugin name or a server key is not printed, and is kept in the JSON (#946)', () => {
+    const h = mkHome('home-active-control');
+    writeSource(h, { version: 1, active_set: {}, servers: {} });
+    const dir = path.join(h, '.claude', 'plugins', 'synced', 'src', 'plug');
+    putJson(path.join(dir, '.claude-plugin', 'plugin.json'), { name: 'a\nDRIFT   x' });
+    putJson(path.join(dir, '.mcp.json'), { mcpServers: { 'b\u001b[2J\u2028c': { command: 'x' } } });
+    const p = active(h, 'install');
+    assert.ok(p.stdout.includes('plugin:a?DRIFT   x:b?[2J?c'), p.stdout);
+    assert.ok(!/\u001b|\u2028|\nDRIFT {3}x/.test(p.stdout), p.stdout);
+    assert.equal(jload(path.join(h, '.claude', 'settings.json')).deniedMcpServers[0].serverName, 'plugin:a\nDRIFT   x:b\u001b[2J\u2028c');
   });
 
   test("check names a set member an owner's deny entry blocks; an owner's empty deny list stays on uninstall", () => {
@@ -418,14 +587,24 @@ test('plugin servers: installed and synced roots, hidden names skipped, .mcp.jso
   putJson(path.join(base, 'installed_plugins.json'), { plugins: { 'pi@m': [{ installPath: inst }] } });
   const { ctx } = ctxOf(h);
   assert.deepEqual(A.pluginServers(h, ctx).map(([l]) => l), ['plugin:pi:e', 'plugin:p1:a', 'plugin:p2:b']);
-  /** @param {Record<string, unknown>} o */
-  const m = (o) => new Map(Object.entries(o));
-  assert.equal(A.pluginEntry(m({ url: '' })), null);
-  assert.equal(A.pluginEntry(m({ url: 'https://h/*' })), null);
-  assert.deepEqual(plain(A.pluginEntry(m({ url: 'https://h/x' }))), { serverUrl: 'https://h/x' });
-  assert.equal(A.pluginEntry(m({ command: '' })), null);
-  assert.equal(A.pluginEntry(m({ command: 'x', args: 'no' })), null);
-  assert.deepEqual(plain(A.pluginEntry(m({ command: 'x' }))), { serverCommand: ['x'] });
+});
+
+test("a plugin's label is its manifest name, else its folder or install key (#946)", () => {
+  const h = mkHome('home-unit-plugin-names');
+  const base = path.join(h, '.claude', 'plugins');
+  /** @type {Array<[string, unknown]>} */
+  const synced = [['marketing~g2', { name: 'marketing' }], ['no-manifest', null], ['no-name', {}], ['number', { name: 3 }], ['empty', { name: '' }], ['broken', '{']];
+  for (const [dir, manifest_] of synced) {
+    putJson(path.join(base, 'synced', 's', dir, '.mcp.json'), { mcpServers: { notion: { command: 'x' } } });
+    if (manifest_ !== null) put(path.join(base, 'synced', 's', dir, '.claude-plugin', 'plugin.json'), typeof manifest_ === 'string' ? manifest_ : JSON.stringify(manifest_));
+  }
+  const inst = path.join(BASE, 'plugin-named');
+  putJson(path.join(inst, '.claude-plugin', 'plugin.json'), { name: 'real', mcpServers: { inline: { command: 'x' } } });
+  const plain_ = path.join(BASE, 'plugin-unnamed');
+  putJson(path.join(plain_, '.mcp.json'), { mcpServers: { y: { command: 'x' } } });
+  putJson(path.join(base, 'installed_plugins.json'), { plugins: { 'key@m': [{ installPath: inst }], 'other@m': [{ installPath: plain_ }] } });
+  assert.deepEqual(A.pluginServers(h, ctxOf(h).ctx).map(([l]) => l), ['plugin:real:inline', 'plugin:other:y', 'plugin:broken:notion', 'plugin:empty:notion',
+    'plugin:marketing:notion', 'plugin:no-manifest:notion', 'plugin:no-name:notion', 'plugin:number:notion']);
 });
 
 test('readJsonObject: absent, unreadable, not an object', () => {

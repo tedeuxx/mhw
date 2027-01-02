@@ -10,6 +10,8 @@
 // Since #756 the transcripts are recorded from the Node side: the Codex and Kiro cases, lines and files are gone,
 // and every other line of a kept case was compared with the recording of the original and is unchanged, but for
 // the differences that slice's expected-differences.json used to declare (git history holds them).
+// #946: the transcripts of the cases with a plugin were re-recorded from the Node side: a plugin server is denied
+// by name, and the reports of a server left on are gone.
 import { test, after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
