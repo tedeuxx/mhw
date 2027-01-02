@@ -25,7 +25,7 @@
     "A correction event is not applied: a wrong figure stands as it was first posted.",
     "A list price is an estimate, not money spent.",
     "by_agent counts input tokens only, cache included, and can be partial.",
-    "A split or a list price is summed over the sessions that carry it, never taken for the whole."
+    "A split or a list price is summed over the sessions that carry it, never taken for the whole: sessions_with_partial_list_price counts those with an estimate for only some of their models, and each model says how many of its sessions had one."
   ],
   "loop_mode": "scrum",
   "iterations": {
@@ -337,6 +337,7 @@
       "tokens_output": 14,
       "list_price_usd_estimate": 0.5,
       "sessions_with_list_price": 1,
+      "sessions_with_partial_list_price": 0,
       "sessions_with_by_model": 1,
       "sessions_with_by_agent": 1,
       "by_model": [
@@ -344,7 +345,9 @@
           "model": "m",
           "tokens_input": 40,
           "tokens_output": 4,
-          "list_price_usd_estimate": 0.5
+          "list_price_usd_estimate": 0.5,
+          "sessions": 1,
+          "sessions_with_list_price": 1
         }
       ],
       "by_agent": [
@@ -400,6 +403,7 @@
       "tokens_output": 4,
       "list_price_usd_estimate": 0.5,
       "sessions_with_list_price": 1,
+      "sessions_with_partial_list_price": 0,
       "sessions_with_by_model": 1,
       "sessions_with_by_agent": 1,
       "by_model": [
@@ -407,7 +411,9 @@
           "model": "m",
           "tokens_input": 40,
           "tokens_output": 4,
-          "list_price_usd_estimate": 0.5
+          "list_price_usd_estimate": 0.5,
+          "sessions": 1,
+          "sessions_with_list_price": 1
         }
       ],
       "by_agent": [

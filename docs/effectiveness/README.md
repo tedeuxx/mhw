@@ -59,7 +59,8 @@ node method/scripts/follow-up-report.js --repo=tedeuxx/phw --since=YYYY-MM-DD --
 Read-only ([#858](https://github.com/tedeuxx/phw/issues/858)): it prints one JSON document and writes nothing. It holds
 the iterations, the open backlog in and out of the active one, each local day's counts, the rules followed on the slices
 merged to `--slice-branch` (default `rc/next`) with each departure and each rule's number of results that are not readable, and the cost
-that worklog events record, split by session, model and agent. Each day's count names the GitHub search that reproduces
+that worklog events record, split by session, model and agent. Each model says how many of its sessions had a list-price estimate, and
+`sessions_with_partial_list_price` counts the sessions that had one for only some of their models. Each day's count names the GitHub search that reproduces
 it. The one exception is "had ready", which lists its pull requests instead. The document's `limits` say what the
 reading cannot tell. `--time-zone` defaults to UTC.
 
@@ -80,7 +81,12 @@ not change.
   of its Issues had measured usage; and tokens and list price for each Issue, over those that recorded the figure. The numbers
   of the pull requests or Issues stand beside every figure.
 - **One row for each Issue of the sprint**, in `issues`: its number, its pull requests, its input tokens or why there is no
-  figure (`not recorded`, or `a session of several Issues`), and the rules departed from.
+  figure (`not recorded`, or `a session of several Issues`), and the rules departed from. Its `usage_by_agent` holds the total of
+  input tokens over every session recorded on it, split by agent ([#864](https://github.com/tedeuxx/phw/issues/864)). The part that
+  no agent was given, and the output, which no record splits, are lines of their own. `main` is the session itself, by the role that it
+  declared. `shared_total: true` means that a session also posted a worklog event on another Issue, so the split is the session's.
+- **How many closed Issues say less than that**, in `usage.closed_issues`: with no usage record, with no split, and with a shared
+  total, each with its Issue numbers.
 - **Usage is for each Issue, not for each pull request**, so a second pull request on an Issue does not read as a saving.
   The Issues are those that the pull request cites at the start of a line, or every one it cites where none is there.
   An Issue counts once, with all its usage, in the sprint of the last pull request merged for it. One that gets a pull request in

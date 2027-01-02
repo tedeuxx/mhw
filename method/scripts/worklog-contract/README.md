@@ -1,9 +1,9 @@
 # The worklog event
 
 One event records what one agent did on one Issue at one stage. The contract is [`event.schema.json`](event.schema.json). The method's
-`worklog` skill produces it: it reads the usage from the agent harness's own session log or, in a claude.ai project thread, from the thread's own
-session record, fills the event from a template, checks it and posts it as a comment on the Issue. `test/method/worklog-skill.test.js` runs the
-skill's blocks on synthetic data and validates the result against the schema.
+`worklog` skill produces it: [`worklog-usage.mjs`](../worklog-usage.mjs) reads the usage from the agent harness's own session log or, in a claude.ai project
+thread, from the saved pages of the thread's own session record; the skill fills the event from a template, checks it and posts it as a comment on
+the Issue. `test/method/worklog-skill.test.js` and `worklog-usage.test.js` run both on synthetic data and validate the result against the schema.
 
 No producer runs by itself, and nothing runs the schema in the session that posts. No command validates, exports or sums events; the skill's
 *Summing* block reads the usage of one Issue. Comments of the kind `dispatch-metrics` are a separate instrument, and are neither read nor migrated.
@@ -14,6 +14,21 @@ No producer runs by itself, and nothing runs the schema in the session that post
   with one valid event.
 - **The marker stands alone on its own line.** A marker quoted inside a sentence is prose, not an event. A marker alone on its line with no event
   after it is malformed.
+- **For people, one readable line comes first and the event is collapsed under it**, in this form, which the skill's *Step 3* writes from the event's
+  own fields:
+
+  ```
+  **<event type>, <stage>**, by `<persona>`: <where the item is>. <the usage, when there is one>
+
+  <details><summary>Record</summary>
+
+  <the marker, and the fenced JSON block right after it>
+
+  </details>
+  ```
+
+  Nothing but space may stand between the marker and the fence: with text or `<details>` there, no reader finds the event, `review/issue` included. An
+  older comment that holds only the marker and the block stays valid.
 - A record is appended and never edited: a mistake is repaired by a `correction` event that names the one it replaces.
 
 ## The `build` checkpoint
@@ -41,10 +56,10 @@ nothing else:
 | `next_act` | **the one act a resuming session performs first**, stated as an act; a handoff always has one | **one line, at most 280 characters, none of the refused strings below; checkpoint and handoff only** |
 
 **The check also refuses a key that the contract does not name**, anywhere in the event, and usage figures that do not add up (below). It runs on
-the comment body, which is the joined event as it is posted.
+the comment body, which is the event as it is posted, with its readable line.
 
 **The refused strings, exactly: this is the whole of the privacy filter.** The skill's check block refuses a new event when its `evidence`, its
-`acceptance_evidence` or its `next_act`, or the same field of a `corrected_event`, contains any of `/tmp/`, `~/`, `/var/folders/`, `/home/`,
+`acceptance_evidence`, its `next_act` or its `handoff.state`, the same field of a `corrected_event`, or the readable line, contains any of `/tmp/`, `~/`, `/var/folders/`, `/home/`,
 `/Users/`, `/private/`, `file://`, a Windows drive path such as `C:\`, or `.brand` not followed by an ASCII letter, a digit, `_` or `-`. The match
 ignores case and can occur anywhere in the text, so `(/Users/…)`, `../.brand/…` and `<repo>/.brand/…` are covered. The schema holds the same
 filter for `next_act`. **It is a string check: copied private content is undetectable by any string filter.** Read the event before you post it.
@@ -99,11 +114,13 @@ prompt, an output, a summary or a note.
 | `model` · `effort` | the model and effort identifiers the harness shows | a fixed identifier (letters, digits, `.`, `_`, `:`, `-`; at most 64 characters, no spaces) or null |
 | `tokens_input` · `tokens_output` | token counts | a non-negative integer or null |
 | `credits` | the harness's credit count | a non-negative number or null |
-| `list_price_usd_estimate` | **list price, not money spent**: what the tokens cost at the published price, as the harness estimates it, and only where the record's `costBasis` is `list` for every model. It is not a bill | a non-negative number or null |
-| `by_model` | one entry for each model: `model`, `tokens_input`, `tokens_output` and its own `list_price_usd_estimate` | a fixed identifier, two non-negative integers, a non-negative number or null |
-| `by_agent` | one entry for each agent: `agent` and `tokens_input`, cache included. It has no output and no cost, which the record does not split by agent | a fixed identifier and a non-negative integer |
+| `list_price_usd_estimate` | **list price, not money spent**: what the tokens cost at the published price, as the harness estimates it, and only where every model has its own estimate. It is not a bill | a non-negative number or null |
+| `by_model` | one entry for each model: `model`, `tokens_input`, `tokens_output` and its own `list_price_usd_estimate`, only where the record's `costBasis` of that model is `list` | a fixed identifier, two non-negative integers, a non-negative number or null |
+| `by_agent` | one entry for each agent: `agent` and `tokens_input`, cache included, with `input_list_price_usd_estimate`, the list price of that input, where the script's published rates give back the record's own cost of each model within 1%. It has no output, which the record does not split by agent | a fixed identifier, a non-negative integer, a non-negative number |
+| `main_role` | what the main session did, as it declares: the row `main` of `by_agent` means nothing without it | one of "orchestration", "build", "both" and "unknown"; absent reads as unknown |
 
-The last three are optional: absent or null means not measured. A model's trailing bracket suffix, such as `[1m]`, is left out. `agent` is `main`
+The last four are optional: absent or null means not measured. **A total is null when one model has no estimate**, so that a part is never read as
+the whole, and each other model keeps its own. A model's trailing bracket suffix, such as `[1m]`, is left out. `agent` is `main`
 (the session itself), a phw agent (`phw:<name>`), a built-in agent, or `custom` for any other. **`by_model` adds up to the totals. `by_agent` adds
 up to `tokens_input`, or `evidence` says `by_agent partial`.** The schema cannot say either; the skill's check block holds both.
 
@@ -111,7 +128,7 @@ The estimate and `by_agent` are published only for a repository whose root `AGEN
 record holds tokens, in total and by model, with a null estimate. A thread's record stops at its last finished turn, so its `evidence` says `lower bound`. A session that also served
 another project records `unavailable`.
 
-**`unavailable` carries no numbers and none of the three optional fields; `native` carries at least one number.** An `unavailable` record with null values is the honest record. A count the
+**`unavailable` carries no numbers and, of the optional fields, only `main_role`; `native` carries at least one number.** An `unavailable` record with null values is the honest record. A count the
 harness did not show is never estimated, and never written as zero. Three reasons give `unavailable`: a harness that showed no number, a session total recorded
 on another Issue, and a session that also served another project. Only the event's `evidence` tells them apart: it names the Issue that holds the
 total, or says `mixed session`. An event with no `usage` is valid.
@@ -119,6 +136,9 @@ total, or says `mixed session`. An event with no `usage` is valid.
 **One record per run.** A run (`run_id`) on an Issue carries at most one `usage` object, on the event that ends its work there. A harness report is
 usually a running total for the session, so two records on one run could be two totals or two parts, and nobody could tell which. A correction repairs it.
 `implementation_start` cannot carry `usage`.
+
+**Who reads it:** `follow-up-report.js --by-iteration` shows each Issue's total split by agent, and `sprint-retrospective` takes it to the agents it
+consults.
 
 A sum over runs that did not all report is a lower bound of what was reported, never an estimate: say how many runs it covers.
 

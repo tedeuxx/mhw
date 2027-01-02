@@ -113,10 +113,30 @@ merge into the default branch, so this merge closes nothing by itself.
    selector returns and `closes:` does not name stays open: comment on it that this pull request
    referenced it but it is not declared delivered on the gate's `closes:` line.
 3. **The merge commit is the one this merge made**: `merge_commit_sha` from the read above.
-4. **For each Issue on the `closes:` line that is still open**, post a one-line comment citing that
-   commit, then close it as completed:
-   `gh api repos/OWNER/REPO/issues/ISSUE/comments -X POST -f body="Delivered into INTEGRATION_BRANCH by #N, merge commit MERGE_SHA."`
+4. **For each Issue on the `closes:` line that is still open**, post the closing comment below, then close it as completed:
+   `gh api repos/OWNER/REPO/issues/ISSUE/comments -X POST -F body=@"<scratchpad>/closing-comment.md"`
    `gh api repos/OWNER/REPO/issues/ISSUE -X PATCH -f state=closed -f state_reason=completed`
+
+**The closing comment says what the Issue delivered, to a person who did not follow it.** The session that closes the Issue writes it, after its own
+usage event (`worklog`) and before the close. Take each fact from the verdict, the events and the diff, never from memory, and write in the tracker's
+language, in plain words, all six parts in this order:
+
+```
+<!-- closing-comment:v1 -->
+**Problem:** <what was wrong or missing, and for whom>
+**What was done:** <the change>; <in version X, or "not released yet">
+**What the owner gains:** <what is different from now on>
+**What is missing or not proven:** <each thing, or "nothing known">
+**Usage:** <the Issue's tokens, split by agent where its events hold it, or "not recorded">
+**Evidence:** <the thing itself>
+
+Delivered into INTEGRATION_BRANCH by #N, merge commit MERGE_SHA.
+```
+
+- **Evidence is the thing itself, readable without opening a link**: a short excerpt of the configuration or code before and after, with the link to
+  the file at its commit, or the direct result of using it, such as the figure recorded. A link to a comment or to an Issue's discussion is not evidence.
+- **An Issue that stays open after the merge gets no closing comment** until it closes. One closed for another reason gets one line with that reason.
+- It is public: what `worklog` refuses in a posted field stays out of it too. Nothing checks its parts, and nothing notices a missing one.
 
 **Never run this on a merge into the trunk, and do not count on that merge to close a slice's Issue.** A release
 candidate's body carries no closing keyword, and commits use `Refs #N` by convention. A stray closing keyword in a commit

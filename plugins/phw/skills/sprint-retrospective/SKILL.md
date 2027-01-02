@@ -98,7 +98,17 @@ verdict that quotes a lens line is a gate round.
 - **The ceiling is work plus waiting, never effort**: it runs from the opening to the last marker, and a gap includes the build, the review
   and the time nobody worked.
 - **The figures are a lower bound.** A review that never posted is invisible, and so is a verdict posted anywhere but in the conversation.
-  Rounds are not tokens: consumption is in the worklog.
+  Rounds are not tokens: read those next.
+
+**Then read what each Issue of the iteration used, split by agent**: the `usage` of its worklog events (`worklog`, *Summing*), added by agent over its
+sessions, with each `main_role`. In the workstation repository, `node method/scripts/follow-up-report.js --repo=OWNER/REPO --by-iteration` gives it in each
+Issue's `usage_by_agent`, and the sprint's `closed_issues` counts.
+
+- **What is missing is said as missing, never as zero**: an Issue with no usage record, one with no split, and the part that no agent was given. Output is
+  never split.
+- **A total marked shared is the session's**, which worked on other Issues too: say so beside it, and charge no agent of this Issue with it.
+- The figures are a lower bound, and they judge nobody by themselves. What may be worth a question is a role that spends against its purpose, such as
+  an orchestration that spends more than the build.
 
 In the workstation repository, `method/scripts/effectiveness-report.js` gives the same figures for a window of dates, and
 `method/scripts/effectiveness-aggregate.js` makes the file that `docs/effectiveness/` keeps, which is no part of this rite.
@@ -111,6 +121,7 @@ One at a time. Each dispatch carries, for that agent and that iteration only:
 
 - the pull requests and Issues it touched;
 - for the gate and the machinery lens, their verdicts and step 1's figures on the pull requests they reviewed;
+- step 1's usage of those Issues, split by agent, with what is not recorded;
 - for the content pair, its sections of `docs/content-review/<slug>.md`;
 - for the agent that drove `/sprint-review`, what it returned. If that is lost, say so as a finding about the handoff.
 
