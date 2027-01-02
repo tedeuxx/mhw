@@ -1,0 +1,121 @@
+# The sprint's GitHub Project (#913): each Issue with its status and its metrics, and a status update.
+# .github/scripts/sprint-project.js decides what it holds; its header says what it never does. ADR-0090.
+#
+# The token is the secret SPRINT_PROJECT_TOKEN of the ENVIRONMENT `sprint-project`, which only the branch `main` may
+# use. It writes as its owner, outside this repository, so only one step of `write` holds it, and `read`, which takes
+# text from the public tracker, holds no secret. Every trigger but a run by hand runs the copy of the default branch
+# (main). A run by hand uses the branch that the person picks, and on any other branch the environment refuses the
+# token. With no environment, `read` says so and `write` is skipped: naming one that does not exist would create it
+# unprotected.
+#
+# The log is public and the Project is private. `write` prints counts and field names alone. The plan goes from one job
+# to the other compressed, and GitHub prints it with that step's variables: anyone can decode it, and it holds only what
+# the public tracker already shows.
+#
+# One reading makes about 230 calls, from the allowance for each hour that the required review statuses use too, so
+# with fewer than 600 left nothing is read or written. The next run does it.
+name: sprint-project
+
+on:
+  # Each merge into rc/next, and the three-hour timer: the two ways the sprint's page runs, whatever its result.
+  workflow_run:
+    workflows: [sprint-dashboard]
+    types: [completed]
+  issues:
+    types: [closed, reopened, milestoned, demilestoned]
+  workflow_dispatch:
+
+permissions: {}
+
+# One at a time, none cancelled: the newest waiting run is kept. Anyone can close and reopen an Issue of a public
+# repository, and only people with access set a milestone: a run that does nothing takes a group of its own, so that
+# it never replaces a waiting one.
+concurrency:
+  group: ${{ (github.event_name != 'issues' || github.event.issue.milestone || github.event.action == 'demilestoned') && 'sprint-project' || format('sprint-project-idle-{0}', github.run_id) }}
+  cancel-in-progress: false
+
+jobs:
+  read:
+    if: >-
+      github.repository == 'tedeuxx/phw'
+      && (github.event_name != 'issues' || github.event.issue.milestone || github.event.action == 'demilestoned')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: read
+      issues: read
+      pull-requests: read
+    outputs:
+      plan: ${{ steps.plan.outputs.plan }}
+    steps:
+      # actions/checkout v6.1.0 and actions/setup-node v7.1.0, the pins of tests.yml.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 26.13.1
+      - id: plan
+        name: check the environment and the calls left, then plan
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # Whether it exists, never its value. This job names no environment, so it sees only a secret that every branch sees.
+          EVERY_BRANCH: ${{ secrets.SPRINT_PROJECT_TOKEN != '' }}
+        run: |
+          red() { echo "::error title=sprint-project::$1"; exit 1; }
+          if [ "$EVERY_BRANCH" = true ]; then
+            red "SPRINT_PROJECT_TOKEN is a repository secret, so a workflow in any branch can read it. Delete it there, revoke it, and store a new one in the environment sprint-project."
+          fi
+          environment="repos/$GITHUB_REPOSITORY/environments/sprint-project"
+          if ! said=$(gh api "$environment" -X GET --jq .deployment_branch_policy.custom_branch_policies 2>&1); then
+            case "$said" in
+              *"HTTP 404"*) echo "::notice title=sprint-project::The environment sprint-project does not exist: the Project is not updated."; exit 0 ;;
+              *) red "The environment sprint-project could not be read." ;;
+            esac
+          fi
+          # Without its own list of branches, the names read below are not what limits it.
+          unlimited="The environment sprint-project is not limited to the branch main alone, so another branch can read its token. Limit it."
+          if [ "$said" != true ]; then
+            red "$unlimited"
+          fi
+          allowed=$(gh api "$environment/deployment-branch-policies" -X GET --jq '[.branch_policies[] | (.type // "branch") + " " + .name] | join(", ")' 2> /dev/null) || allowed=
+          if [ "$allowed" != "branch main" ]; then
+            red "$unlimited"
+          fi
+          left=$(gh api rate_limit --jq .resources.core.remaining)
+          # Anything that is not a number of at least 600, an empty answer included, stops here.
+          if ! [ "$left" -ge 600 ] 2>/dev/null; then
+            echo "::warning::calls left in this hour: ${left:-not read}. The Project is not updated"
+            exit 0
+          fi
+          plan=$(node .github/scripts/sprint-project.js plan --repo="$GITHUB_REPOSITORY" --time-zone=America/Sao_Paulo | gzip -9 | base64 -w0)
+          # Linux takes no more than about 128 KB in one environment variable.
+          if [ "${#plan}" -gt 100000 ]; then
+            red "The plan is ${#plan} bytes, over 100 KB: it cannot pass to the job write."
+          fi
+          echo "plan=$plan" >> "$GITHUB_OUTPUT"
+
+  write:
+    needs: read
+    # Empty where there is no environment, or too few calls.
+    if: needs.read.outputs.plan != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: sprint-project
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 26.13.1
+      - name: write the Project
+        shell: bash
+        env:
+          SPRINT_PROJECT_TOKEN: ${{ secrets.SPRINT_PROJECT_TOKEN }}
+          PLAN: ${{ needs.read.outputs.plan }}
+        run: printf %s "$PLAN" | base64 -d | gunzip | node .github/scripts/sprint-project.js write

@@ -5,7 +5,7 @@
 //                                           [--time-zone=IANA] [--slice-branch=BRANCH]
 //   node method/scripts/follow-up-report.js --repo=OWNER/REPO --by-iteration [--slice-branch=BRANCH]
 //
-// The second form (#913) prints another document: the same rules, and the usage, sprint by sprint.
+// The second form (#913) prints another document: the same rules, and the usage, sprint by sprint and Issue by Issue.
 //
 // Its only calls are `gh api <endpoint> -X GET`: a cloud session refuses `gh issue` and `gh pr`. It reads the
 // repository through the forge alone, never the current directory, so the figures do not depend on who runs it:
@@ -96,6 +96,8 @@ const ESTIMATE = /^sp:(\d+)$/;
 const TYPES = Object.freeze(['product', 'loop', 'content']);
 const ARG_NAMES = new Set(['repo', 'since', 'until', 'time-zone', 'slice-branch']);
 const NOT_RECORDED = 'not recorded';
+/** Why an Issue has no token figure of its own, when it is not that none was recorded. */
+const SHARED = 'a session of several Issues';
 // A citation anywhere is a keyword, then the run of numbers that follows it: "#1", "#1, #2", "#1 and #2". Each
 // alternative of the run starts with its own character, so it does not backtrack.
 const KEYWORD = /(?<![a-z0-9])(?:refs?|close[sd]?|fix(?:e[sd])?|resolve[sd]?):?/gi;
@@ -614,8 +616,39 @@ function sprintOfIssues(placed) {
   return last;
 }
 
-/** One sprint's figures. @param {Sprint} s @param {{ j: ReturnType<typeof judgeEach>[number], reason: string }[]} given @param {UsageEvent[]} held @param {number[]} issues */
-function sprintRow(s, given, held, issues) {
+/**
+ * What each Issue spent: the input tokens of its measured sessions, or why there is no figure. It leaves out what the
+ * average of a sprint leaves out: a session that worked several Issues, or one that lacks the figure.
+ * @param {ReturnType<typeof sessions>} recorded
+ */
+function spent(recorded) {
+  const held = recorded.measured.map(([run, e]) => ({ ...e, several: (recorded.issues.get(run)?.size ?? 0) > 1 }));
+  const shared = new Set([...recorded.issues.values()].filter((s) => s.size > 1).flatMap((s) => [...s]));
+  /** @param {number} n @returns {number | string} */
+  const of = (n) => {
+    const own = held.filter((e) => e.issue === n);
+    const sum = total(own.map((e) => e.usage.tokens_input));
+    if (typeof sum === 'number' && own.every((e) => !e.several && amount(e.usage.tokens_input) !== null)) return sum;
+    return own.some((e) => e.several) || (!own.length && shared.has(n)) ? SHARED : NOT_RECORDED;
+  };
+  return { held, of };
+}
+
+/**
+ * The input tokens of each Issue, also of one that no sprint counts yet.
+ * @param {number[]} issues @param {(n: number) => ReturnType<typeof comments>} thread
+ */
+export const tokensByIssue = (issues, thread) => spent(sessions(issues.flatMap((n) => usageEvents(thread(n), n)))).of;
+
+/** One row for each Issue that a sprint counts. @param {number[]} issues @param {ReturnType<typeof judgeEach>} slices @param {(n: number) => number | string} tokens */
+const issueRows = (issues, slices, tokens) => issues.map((number) => {
+  const own = slices.filter((j) => workedIssues(j).includes(number));
+  return { number, pulls: own.map((j) => j.pull.number), tokens_input: tokens(number),
+    departed: RULES.map((r) => r.id).filter((id) => own.some((j) => departs(j.outcomes[id]))) };
+});
+
+/** One sprint's figures. @param {Sprint} s @param {{ j: ReturnType<typeof judgeEach>[number], reason: string }[]} given @param {UsageEvent[]} held @param {number[]} issues @param {(n: number) => number | string} tokens */
+function sprintRow(s, given, held, issues, tokens) {
   const slices = given.map((g) => g.j);
   const because = (/** @type {string} */ reason) => given.filter((g) => g.reason === reason).length;
   const measuredIssues = new Set(held.map((e) => e.issue));
@@ -636,6 +669,7 @@ function sprintRow(s, given, held, issues) {
       issues: { count: issues.length, numbers: issues },
       issues_with_measured_usage: { count: withUsage.length, of: issues.length, share: share(withUsage.length, issues.length), numbers: withUsage },
       per_issue: Object.fromEntries(USAGE_FIELDS.map((f) => [f, perIssue(f, held, issues)])) },
+    issues: issueRows(issues, slices, tokens),
   };
 }
 
@@ -671,7 +705,7 @@ export function iterations(o, run, now) {
     });
   const recorded = sessions(tracked.flatMap((i) => usageEvents(thread(i.number), i.number)));
   const last = sprintOfIssues(placed);
-  const held = recorded.measured.map(([run, e]) => ({ ...e, several: (recorded.issues.get(run)?.size ?? 0) > 1 }));
+  const { held, of: tokens } = spent(recorded);
 
   const strays = placed.filter((p) => !p.sprint);
   return {
@@ -681,7 +715,7 @@ export function iterations(o, run, now) {
     merged: { count: merged.length, to_slice_branch: placed.length, given_to_a_sprint: placed.length - strays.length,
       not_given_to_one_sprint: strays.length, to_other_branches: merged.length - placed.length },
     sprints: sprints.map((s) => sprintRow(s, placed.filter((p) => p.sprint === s), held.filter((e) => last.get(e.issue) === s),
-      [...last].filter(([, sprint]) => sprint === s).map(([n]) => n).sort((a, b) => a - b))),
+      [...last].filter(([, sprint]) => sprint === s).map(([n]) => n).sort((a, b) => a - b), tokens)),
     not_given_to_one_sprint: { pulls: strays.map((p) => ({ number: p.j.pull.number, reason: p.reason })),
       sessions_measured: held.filter((e) => !last.has(e.issue)).length },
   };
@@ -819,7 +853,8 @@ export const USAGE = [
   'search that reproduces it. The one exception is "had ready", which lists its pull requests instead.',
   '--time-zone defaults to UTC, --slice-branch to rc/next.',
   '--by-iteration prints another document instead: for every sprint, closed or open, the share of merged slices that',
-  'followed each rule, and the recorded usage for each of them, with the pull requests behind every figure.',
+  'followed each rule, and the recorded usage for each of them, with the pull requests behind every figure and one',
+  'row for each Issue: its pull requests, its input tokens or why they are missing, and the rules departed from.',
   'Read-only: it runs gh api with -X GET and writes nothing. No body, comment or Issue title is printed.',
   'Exit codes: 0 printed; 1 a listing reached its limit (nothing printed); 2 a usage error, or a read failed.',
 ].join('\n');

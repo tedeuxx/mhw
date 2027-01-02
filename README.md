@@ -266,7 +266,7 @@ the goal it serves.
 | [Session defaults and allow lists](docs/mechanisms.md#session-defaults-and-allow-list) | model, effort, allowed commands | start the same way and stop less often |
 | [Browser server](docs/mechanisms.md#browser-server) | 1 | let an agent check a page |
 | [Command line](docs/mechanisms.md#command-line) | 6 public commands | install, check and remove |
-| [Workflows](docs/mechanisms.md#workflows) | 10 | gate and release this repository |
+| [Workflows](docs/mechanisms.md#workflows) | 11 | gate and release this repository |
 | [Behaviour evals](docs/mechanisms.md#behaviour-evals) | 16 cases | test whether a model follows some of the rules |
 | [Shared CI action](docs/mechanisms.md#shared-ci-action) | 1 | let a project reuse the release gates |
 | [Repository settings](docs/mechanisms.md#rulesets) | the rulesets of both branches | make GitHub require the checks |
@@ -321,14 +321,15 @@ if he gave none then. A confidentiality or safety finding, and an act only he ma
 | [`agent-review.yml`](.github/workflows/agent-review.yml) | a `tests` run that passed | shows a review of a release as jobs that can be watched | no |
 | [`version-main.yml`](.github/workflows/version-main.yml) | a merge into `main` | creates the tag and the GitHub Release | no: it runs after the merge |
 | [`changelog-review.yml`](.github/workflows/changelog-review.yml) | Mondays, or by hand | lists, in an Issue, new Claude Code changelog entries about configuration | no |
-| [`sprint-dashboard.yml`](.github/workflows/sprint-dashboard.yml) | a merge into `rc/next`, every three hours, or by hand | rewrites [one Issue](https://github.com/tedeuxx/phw/issues/928) with the health of the sprint and the trend of each metric | no |
+| [`sprint-dashboard.yml`](.github/workflows/sprint-dashboard.yml) | a merge into `rc/next`, every three hours, or by hand | rewrites [one Issue](https://github.com/tedeuxx/phw/issues/928) with the health of the sprint and the trend of each metric, until the environment `sprint-project` exists | no |
+| [`sprint-project.yml`](.github/workflows/sprint-project.yml) | the end of `sprint-dashboard`, a milestoned Issue closed, reopened or moved, or by hand | brings [a GitHub Project](https://github.com/users/tedeuxx/projects/1) (private, so anyone else gets a 404; only available in the web interface) up to date with each Issue's status and metrics; [off until the owner stores its token](docs/effectiveness/README.md#the-sprints-github-project) | no |
 
 **SonarCloud** has no workflow file here. Its GitHub app analyses the code of a pull request, and its check,
 `SonarCloud Code Analysis`, stops a merge.
 
 **A change here does not always act at once.** `review-status`, `skills-eval`, `agent-review` and the scheduled runs of
-`changelog-review` and `sprint-dashboard` use the copy on `main`, so a change to them acts only after a release. `agent-review` also needs an
-environment that the owner creates. The rows *Visible reviews* and *Behaviour evals* in [Current state](#current-state) say
+`changelog-review` and `sprint-dashboard` use the copy on `main`, so a change to them acts only after a release. So does every run of
+`sprint-project` that writes. `agent-review` and `sprint-project` also need an environment that the owner creates. The rows *Visible reviews* and *Behaviour evals* in [Current state](#current-state) say
 what runs, with the evidence.
 
 #### What each branch requires

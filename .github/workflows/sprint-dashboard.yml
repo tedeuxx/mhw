@@ -1,12 +1,14 @@
 # The sprint's page (#913): one Issue whose text is the health of the sprint in progress and the figures sprint by
 # sprint. .github/scripts/sprint-dashboard.js prints it, and the last step writes it. Nothing is committed.
+# Once the environment `sprint-project` exists, the sprint's Project replaces the page, and the step does nothing.
 #
 # Least privilege: one job, reads and issues write, no secret beyond the job's own token, no model call. The token can
 # edit any Issue, so the number is written here, once. No text from the tracker reaches a `run:` line or an expression.
 # The write comes only after the script exits 0, so a failed read leaves the last good page, with its date.
 #
-# A push to rc/next is a merge, and runs the copy of this file on rc/next. `schedule` and `workflow_dispatch` run the
-# copy on the default branch. All of them check out rc/next, or two copies of the script would take turns.
+# A push to rc/next is a merge, and runs the copy of this file on rc/next. `schedule` runs the copy on the default
+# branch, and `workflow_dispatch` the one of the branch picked. All of them check out rc/next, or two copies of the
+# script would take turns.
 #
 # One page makes about 220 calls. The repository's token has an allowance for each hour, which the required review
 # statuses use too, so with fewer than 500 calls left nothing is read or written. The next run updates the page.
@@ -33,6 +35,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
+      actions: read
       contents: read
       pull-requests: read
       issues: write
@@ -50,6 +53,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PAGE: "928"
         run: |
+          if gh api "repos/$GITHUB_REPOSITORY/environments/sprint-project" -X GET --silent 2> /dev/null; then
+            echo "::notice::The environment sprint-project exists: the sprint's Project replaces this page, which is not updated"
+            exit 0
+          fi
           left=$(gh api rate_limit --jq .resources.core.remaining)
           # Anything that is not a number of at least 500, an empty answer included, stops here.
           if ! [ "$left" -ge 500 ] 2>/dev/null; then

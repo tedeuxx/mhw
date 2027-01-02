@@ -8,55 +8,14 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { bars, inert, main, onTime, opening } from '../../.github/scripts/sprint-dashboard.js';
+import { bars, main } from '../../.github/scripts/sprint-dashboard.js';
+import { inert, onTime, opening } from '../../.github/scripts/sprint-health.js';
+import { NOW, REPO, gate, issue, label, opened, pull, record, runner, sprint, world } from '../helpers/sprint-world.js';
+
+/** @typedef {import('../helpers/sprint-world.js').World} World */
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const WORKFLOW = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'sprint-dashboard.yml'), 'utf8');
-const REPO = 'acme/widgets';
-const HEAD = 'a'.repeat(40);
-const NOW = new Date('2026-11-04T12:00:00Z');
-
-const label = (/** @type {string} */ name) => ({ name });
-const issue = (/** @type {number} */ number, over = {}) => ({ number, title: 'Title ' + number, body: 'Opening ' + number + '.', state: 'open',
-  created_at: '2026-10-30T09:00:00Z', closed_at: null, state_reason: null, labels: ['loop', 'ready', 'sp:2'].map(label), milestone: { number: 2 }, ...over });
-const pull = (/** @type {number} */ number, /** @type {number} */ cites, over = {}) => ({ number, title: 'pr', body: 'Refs #' + cites, state: 'closed', draft: false,
-  created_at: '2026-11-02T10:00:00Z', merged_at: '2026-11-02T11:00:00Z', base: { ref: 'rc/next' }, head: { sha: HEAD }, ...over });
-const opened = { state: 'open', merged_at: null };
-const sprint = (/** @type {number} */ number, over = {}) => ({ number, title: 'sprint-0' + number, state: 'open',
-  created_at: '2026-11-01T00:00:00Z', due_on: '2026-11-08T00:00:00Z', closed_at: null, ...over });
-const comment = (/** @type {string} */ body, at = '2026-11-02T10:30:00Z', who = 'OWNER') => ({ body, created_at: at, author_association: who });
-const gate = (/** @type {string} */ literal, at = '2026-11-03T08:00:00Z', who = 'OWNER') =>
-  comment('<!-- gatekeeper-verdict: quality-assurance -->\n' + literal + '\nhead: ' + HEAD + '\nowner-check: none', at, who);
-const record = (/** @type {string} */ state, over = {}, at = '2026-11-02T10:30:00Z', who = 'OWNER') => comment('<!-- worklog-event:v1 -->\n```json\n' + JSON.stringify({ stage: 'build',
-  run_id: 'run-1', timestamp: '2026-11-02T10:30:00Z', evidence: [], handoff: { state, to: null }, ...over }) + '\n```\n', at, who);
-
-/** @typedef {{ milestones: any[], issues: any[], pulls: any[], timelines: Record<number, any[]>, threads: Record<number, any[]> }} World */
-/** @param {Partial<World>} over @returns {World} */
-const world = (over) => ({ milestones: [sprint(2)], issues: [], pulls: [], timelines: {}, threads: {}, ...over });
-
-/** @param {World} w @param {string[]} [calls] @param {string} [fail] */
-function runner(w, calls = [], fail = '') {
-  return (/** @type {string} */ tool, /** @type {string[]} */ args) => {
-    assert.equal(tool, 'gh');
-    assert.deepEqual([args[0], args[2], args[3]], ['api', '-X', 'GET'], 'only a read by its method');
-    calls.push(args.join(' '));
-    const endpoint = args[1].replace('repos/' + REPO + '/', '');
-    /** @type {any} */
-    const fields = Object.fromEntries(args.slice(4).filter((a) => a !== '-f').map((a) => a.split('=')));
-    if (fail === endpoint) return { code: 1, stdout: '', stderr: 'no' };
-    const page = (/** @type {any[]} */ list) => ({ code: 0, stderr: '', stdout: JSON.stringify(list.slice((Number(fields.page) - 1) * 100, Number(fields.page) * 100)) });
-    if (endpoint === 'milestones') return page(w.milestones);
-    if (endpoint === 'pulls') return page(w.pulls.filter((p) => p.state === fields.state));
-    if (endpoint === 'issues') return page([...w.issues, ...w.pulls.map((p) => issue(p.number, { state: p.state, labels: [], milestone: null, pull_request: {} }))]);
-    if (endpoint === 'issues/comments') {
-      return page(Object.entries(w.threads).flatMap(([n, list]) => list.map((c) => ({ ...c, issue_url: 'https://api.github.com/repos/' + REPO + '/issues/' + n }))));
-    }
-    const m = /^issues\/(\d+)\/timeline$/.exec(endpoint);
-    if (m) return page(w.timelines[Number(m[1])] ?? []);
-    throw new Error('unexpected endpoint ' + endpoint);
-  };
-}
-
 /** @param {Partial<World>} over @param {{ now?: Date, calls?: string[], fail?: string, args?: string[] }} [io] */
 function read(over, { now = NOW, calls = [], fail = '', args = [] } = {}) {
   let out = '';
@@ -209,16 +168,20 @@ test('bars scale to the top, and mark what was not recorded', () => assert.equal
 
 describe('the workflow', () => {
   const step = WORKFLOW.slice(WORKFLOW.indexOf('        run: |\n') + 15).split('\n').map((l) => l.slice(10)).join('\n');
-  /** @param {number | string} left @param {number} exit the script's exit code */
-  function runStep(left, exit) {
+  /** @param {number | string} left @param {number} exit the script's exit code @param {'none' | 'broken' | 'ok'} [environment] of sprint-project */
+  function runStep(left, exit, environment = 'none') {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sprint-dashboard-'));
     const log = path.join(dir, 'log');
-    fs.writeFileSync(path.join(dir, 'gh'), '#!/bin/sh\nif [ "$2" = rate_limit ]; then echo ' + left + '; else echo "gh $*" >> "' + log + '"; fi\n', { mode: 0o755 });
+    const every = path.join(dir, 'every');
+    const env = { none: 'echo "gh: Not Found (HTTP 404)" >&2; exit 1', broken: 'echo "gh: (HTTP 500)" >&2; exit 1', ok: 'exit 0' }[environment];
+    fs.writeFileSync(path.join(dir, 'gh'), '#!/bin/sh\necho "gh $*" >> "' + every + '"\ncase "$2" in\n  */environments/sprint-project) ' + env
+      + ' ;;\n  rate_limit) echo ' + left + ' ;;\n  *) echo "gh $*" >> "' + log + '" ;;\nesac\n', { mode: 0o755 });
     fs.writeFileSync(path.join(dir, 'node'), '#!/bin/sh\necho "node $*" >> "' + log + '"\nexit ' + exit + '\n', { mode: 0o755 });
     const r = spawnSync('bash', ['-e', '-c', step], { encoding: 'utf8', env: { PATH: dir + ':/usr/bin:/bin', GITHUB_REPOSITORY: REPO, RUNNER_TEMP: dir, PAGE: '7' } });
     const calls = fs.existsSync(log) ? fs.readFileSync(log, 'utf8') : '';
+    const read = fs.readFileSync(every, 'utf8');
     fs.rmSync(dir, { recursive: true });
-    return { code: r.status, calls, out: r.stdout };
+    return { code: r.status, calls, read, out: r.stdout };
   }
   test('writes one Issue, and only after the script succeeded', () => {
     const good = runStep(500, 0);
@@ -237,9 +200,19 @@ describe('the workflow', () => {
     const r = runStep(left, 0);
     assert.deepEqual([r.code, r.calls], [0, '']);
   });
+  test('reads nothing else and writes nothing once the environment sprint-project exists', () => {
+    const r = runStep(500, 0, 'ok');
+    assert.deepEqual([r.code, r.calls, r.read], [0, '', 'gh api repos/acme/widgets/environments/sprint-project -X GET --silent\n']);
+    assert.match(r.out, /^::notice::The environment sprint-project exists: .*which is not updated\n$/);
+  });
+  test('writes the page where the environment cannot be read', () => {
+    const r = runStep(500, 0, 'broken');
+    assert.equal(r.code, 0);
+    assert.match(r.calls, /-X PATCH/);
+  });
   test('holds the least permissions, names one Issue, and reads rc/next', () => {
     const block = /^ {4}permissions:\n((?: {6}.*\n)+)/m.exec(WORKFLOW)?.[1];
-    assert.equal(block, '      contents: read\n      pull-requests: read\n      issues: write\n');
+    assert.equal(block, '      actions: read\n      contents: read\n      pull-requests: read\n      issues: write\n');
     assert.match(WORKFLOW, /^permissions: \{\}$/m);
     assert.equal(WORKFLOW.match(/^\s+PAGE: "\d+"$/gm)?.length, 1);
     assert.match(WORKFLOW, /^ {10}ref: rc\/next$/m);
