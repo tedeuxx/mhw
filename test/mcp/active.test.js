@@ -187,6 +187,8 @@ group('the active set, through the CLI', { skip: POSIX_ONLY }, () => {
       .map(([entry, label]) => ({ entry, label, ...created })), stamp: STAMP } });
   }
   const NOTION = 'https://notion.synth.example/mcp';
+  /** What phw status shows of a check's output. @param {string} stdout */
+  const status = (stdout) => mcpActiveLines(/** @type {any} */ ({ user_lines: stdout.split('\n') })).join('\n');
   /** @param {string} h */
   function plugins(h) {
     writeSource(h, { version: 1, active_set: {}, servers: {} });
@@ -213,17 +215,17 @@ group('the active set, through the CLI', { skip: POSIX_ONLY }, () => {
       const c = active(h, 'check');
       assert.equal(c.code, 1, c.all);
       const replaced = '2 entry(ies) phw wrote by URL or command';
-      const line = 'DRIFT   claude-code: to migrate from address to name: ' + replaced + ', which block every server at that address, a claude.ai connector included; '
-        + 'install removes them and keeps off, by name: ' + MOVED + '; on outside the set: plugin:design:own (1); install turns them off (';
+      const line = 'DRIFT   claude-code: to migrate from address to name: ' + replaced + ' (a URL entry blocks every server at that address, a claude.ai connector included; '
+        + 'a command entry blocks every server with that command); install removes them and keeps off, by name: ' + MOVED + '; on outside the set: plugin:design:own (1); install turns them off (';
       assert.ok(c.stdout.includes(line), c.stdout);
       assert.ok(!c.stdout.includes('back on'), c.stdout);
-      assert.match(mcpActiveLines(/** @type {any} */ ({ user_lines: c.stdout.split('\n') })).join('\n'), /mcp active set {3}1 finding\(s\).*\n.*claude-code: to migrate from address to name/);
+      assert.match(status(c.stdout), /mcp active set {3}1 finding\(s\); \S+ install turns off what is on outside the set in 1 [^\n]*\n.*claude-code: to migrate from address to name/);
       assert.equal(read(settings), before, 'check writes nothing');
       assert.ok(active(h, 'dry-run').stdout.includes('would change: to migrate from address to name: ' + replaced));
 
       const p = active(h, 'install');
       assert.equal(p.code, 0, p.all);
-      assert.ok(p.stdout.includes('CHANGED claude-code: migrated from address to name: removed ' + replaced + ', so phw no longer blocks that address; '
+      assert.ok(p.stdout.includes('CHANGED claude-code: migrated from address to name: removed ' + replaced + ', so phw no longer blocks that address or that command; '
         + 'still off, now by name: ' + MOVED + '; turned off plugin:design:own (1); previous file kept as '), p.stdout);
       assert.ok(!p.stdout.includes('back on'), p.stdout);
       const kept = original.deniedMcpServers ?? [];
@@ -261,6 +263,50 @@ group('the active set, through the CLI', { skip: POSIX_ONLY }, () => {
     const q = active(u, 'install');
     assert.ok(q.stdout.includes('CHANGED claude-code: turned back on plugin:design:notion, plugin:marketing~g2:tool (2)'), q.stdout);
     assert.ok(!q.stdout.includes('from address to name'), q.stdout);
+  });
+
+  test('each kind of address entry is said for what it blocks, and status calls a pending migration one (#946)', () => {
+    /** @type {Array<[number, string, string]>} */
+    const kinds = [[0, '(a URL entry blocks every server at that address, a claude.ai connector included)', 'that address'],
+      [1, '(a command entry blocks every server with that command)', 'that command']];
+    for (const [i, blocks, freed] of kinds) {
+      const h = mkHome('home-active-migrate-kind-' + i);
+      writeSource(h, { version: 1, active_set: {}, servers: {} });
+      const server = i ? { command: '/bin/synth-tool', args: ['-q'] } : { type: 'http', url: NOTION };
+      putJson(path.join(h, '.claude', 'plugins', 'synced', 'src', 'design', '.mcp.json'), { mcpServers: { s: server } });
+      v13(h, {}, [[RECORDED[i][0], 'plugin:design:s']]);
+      const c = active(h, 'check');
+      assert.ok(c.stdout.includes('1 entry(ies) phw wrote by URL or command ' + blocks + '; install removes them and keeps off, by name: plugin:design:s (1) ('), c.stdout);
+      assert.match(status(c.stdout), /mcp active set {3}1 finding\(s\); \S+ install moves its entries from address to name in 1 agent harness\(es\)\n/);
+      assert.ok(active(h, 'install').stdout.includes('so phw no longer blocks ' + freed + '; still off, now by name: plugin:design:s (1)'), freed);
+    }
+  });
+
+  test('a name that ends or starts with whitespace gets no entry and is reported as left on (#946)', () => {
+    const h = mkHome('home-active-space');
+    writeSource(h, { version: 1, active_set: {}, servers: {} });
+    putJson(targets(h)['claude-code'], { mcpServers: { ' lead': { command: 'x' } } });
+    const dir = path.join(h, '.claude', 'plugins', 'synced', 'src', 'plug');
+    // Only the whole entry counts: a space after "plugin:plug:" is inside it, and Claude Code accepts it.
+    putJson(path.join(dir, '.mcp.json'), { mcpServers: { 'sp ': { type: 'http', url: NOTION }, ' inner': { command: 'y' } } });
+    v13(h, {}, [[{ serverUrl: NOTION }, 'plugin:plug:sp ']]);
+    const settings = path.join(h, '.claude', 'settings.json');
+    const said = 'REPORT  claude-code: outside the set and not denied: Claude Code does not accept a deny entry for a name that starts or ends with a space, '
+      + 'so phw writes none, and the server stays on unless you rename it or turn off what provides it: " lead", "plugin:plug:sp " (2)';
+    const c = active(h, 'check');
+    assert.ok(c.stdout.includes(said + '; today an entry by URL or command turns off "plugin:plug:sp " (1); install removes it, so it comes back on ('), c.stdout);
+    assert.ok(!c.stdout.includes('keeps off'), c.stdout);
+    const p = active(h, 'install');
+    assert.equal(p.code, 0, p.all);
+    assert.ok(p.stdout.includes(said + '; an entry by URL or command had turned off "plugin:plug:sp " (1) and is removed, so it is on again ('), p.stdout);
+    assert.ok(!p.stdout.includes('still off') && !p.stdout.includes('back on'), p.stdout);
+    assert.deepEqual(jload(settings).deniedMcpServers.map((/** @type {any} */ e) => e.serverName), ['claude-in-chrome', 'plugin:plug: inner']);
+    const after = active(h, 'check');
+    assert.equal(after.code, 0, after.all);
+    assert.ok(after.stdout.includes(said + ' ('), after.stdout);
+    assert.ok(!after.stdout.includes('nothing on outside the set'), after.stdout);
+    assert.ok(after.stdout.includes('OK      claude-code: 2 turned off by phw ('), after.stdout);
+    assert.match(status(after.stdout), /mcp active set {3}1 finding\(s\)\n.*outside the set and not denied/);
   });
 
   test('a control character in a plugin name or a server key is not printed, and is kept in the JSON (#946)', () => {

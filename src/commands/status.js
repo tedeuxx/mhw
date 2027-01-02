@@ -205,7 +205,11 @@ export function mcpActiveLines(f) {
   const prefix = unread.length ? 'not read for ' + unread.join(', ') + '; ' : '';
   if (!findings.length) return [head + 'declared; nothing on outside the set and no set member missing'];
   if (findings.length === unread.length) return [head + 'declared; ' + rstripChars(prefix, '; '), ...findings.map((x) => MCP_INDENT + x)];
-  const fix = drift ? '; ' + W.fix + ' turns off what is on outside the set in ' + drift + ' agent harness(es)' : '';
+  // A migration from address to name that turns nothing else off (#946) is said as one.
+  const moving = hits.map(activeLine).filter((m) => m?.[0] === 'DRIFT')
+    .every((m) => m?.[2].startsWith('to migrate from address to name') && !m[2].includes('; install turns them off'));
+  const verb = moving ? ' moves its entries from address to name' : ' turns off what is on outside the set';
+  const fix = drift ? '; ' + W.fix + verb + ' in ' + drift + ' agent harness(es)' : '';
   return [head + prefix + (findings.length - unread.length) + ' finding(s)' + fix, ...findings.map((x) => MCP_INDENT + x)];
 }
 

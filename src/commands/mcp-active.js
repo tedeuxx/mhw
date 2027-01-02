@@ -387,7 +387,8 @@ function keptServers(aset, userServers) {
 }
 
 /**
- * -> [[entry, label]]: every entry the set asks for, each by serverName.
+ * -> want, [[entry, label]]: every entry the set asks for, each by serverName; and left, the names no entry can
+ * carry: Claude Code accepts a denied serverName only without leading or trailing whitespace, and drops the entry.
  * @param {ActiveSet} aset @param {Dict} userServers @param {Array<[string, Dict]>} plugins
  * @param {Dict[]} [prior] what phw turned off before
  */
@@ -395,6 +396,8 @@ export function wantedDenies(aset, userServers, plugins, prior = []) {
   /** @type {Array<[Map<string, any>, string]>} */
   const want = [];
   const seen = new Set();
+  /** @type {Set<string>} */
+  const left = new Set();
   /** @param {Map<string, any>} entry @param {string} label */
   const add = (entry, label) => {
     const key = dumps(entry, { sortKeys: true, separators: [', ', ': '] });
@@ -404,14 +407,17 @@ export function wantedDenies(aset, userServers, plugins, prior = []) {
     }
   };
   /** @param {string} name */
-  const deny = (name) => add(dict([['serverName', name]]), name);
-  if (aset.none) return want;
+  const deny = (name) => {
+    if (name === name.trim()) add(dict([['serverName', name]]), name);
+    else left.add(name);
+  };
+  if (aset.none) return { want, left: [...left] };
   if (aset.unread) for (const p of prior) add(get(p, 'entry'), get(p, 'label'));
   for (const n of sorted(keysOf(userServers))) if (aset.outside('claude-code', n)) deny(n);
   for (const [label] of aset.declared ? plugins : []) deny(label);
   for (const c of aset.off) deny(CONNECTOR + c);
   deny(CLAUDE_BUILTIN_BROWSER); // ADR-0058: withdrawn, on every install
-  return want;
+  return { want, left: [...left] };
 }
 
 /**
@@ -496,21 +502,26 @@ class Run {
   }
 
   /**
-   * Report or apply one surface's change. old counts the entries by URL or command that leave as names
+   * Report or apply one surface's change. old holds the entries by URL or command that leave as names
    * replace them, and moved names the plugin servers they had turned off, which stay off (#946).
    * @param {string} surface @param {string} cfg @param {string} newText @param {string[]} off @param {string[]} back
-   * @param {number} old @param {string[]} moved
+   * @param {unknown[]} old @param {string[]} moved
    */
   change(surface, cfg, newText, off, back, old, moved) {
-    const replaced = old + ' entry(ies) phw wrote by URL or command';
+    const replaced = old.length + ' entry(ies) phw wrote by URL or command';
+    const byUrl = old.some((e) => has(/** @type {Dict} */ (e), 'serverUrl'));
+    const byCommand = old.some((e) => has(/** @type {Dict} */ (e), 'serverCommand'));
     let parts;
     if (this.writing) {
-      parts = [...(old ? ['migrated from address to name: removed ' + replaced + ', so phw no longer blocks that address'
+      parts = [...(old.length ? ['migrated from address to name: removed ' + replaced + ', so phw no longer blocks '
+        + [...(byUrl ? ['that address'] : []), ...(byCommand ? ['that command'] : [])].join(' or ')
         + (moved.length ? '; still off, now by name: ' + names(moved) : '')] : []),
         ...(off.length ? ['turned off ' + names(off)] : []), ...(back.length ? ['turned back on ' + names(back)] : [])];
     } else {
-      parts = [...(old ? ['to migrate from address to name: ' + replaced + ', which block every server at that address, a claude.ai '
-        + 'connector included; install removes them' + (moved.length ? ' and keeps off, by name: ' + names(moved) : '')] : []),
+      const blocks = [...(byUrl ? ['a URL entry blocks every server at that address, a claude.ai connector included'] : []),
+        ...(byCommand ? ['a command entry blocks every server with that command'] : [])].join('; ');
+      parts = [...(old.length ? ['to migrate from address to name: ' + replaced + ' (' + blocks + '); install removes them'
+        + (moved.length ? ' and keeps off, by name: ' + names(moved) : '')] : []),
         ...(off.length ? [(this.aset.declared ? 'on outside the set: ' : 'on: ') + names(off) + '; install turns them off'] : []),
         ...(back.length ? ['turned off by phw and no longer outside the set: ' + names(back) + '; install turns them back on'] : [])];
     }
@@ -558,9 +569,9 @@ class Run {
     return cfg;
   }
 
-  /** @param {string} surface @param {string} cfg @param {number} count */
-  ok(surface, cfg, count) {
-    if (this.aset.declared) this.say('OK', surface, 'nothing on outside the set (' + count + ' turned off by phw)', cfg);
+  /** @param {string} surface @param {string} cfg @param {number} count @param {number} left servers no entry can turn off */
+  ok(surface, cfg, count, left) {
+    if (this.aset.declared && !left) this.say('OK', surface, 'nothing on outside the set (' + count + ' turned off by phw)', cfg);
     else if (count) this.say('OK', surface, count + ' turned off by phw', cfg);
   }
 
@@ -597,7 +608,7 @@ class Run {
     let userServers = get(user, 'mcpServers', dict());
     userServers = isD(userServers) ? userServers : dict();
     const plugins = pluginServers(h, this.ctx);
-    const want = wantedDenies(this.aset, userServers, plugins, prior);
+    const { want, left } = wantedDenies(this.aset, userServers, plugins, prior);
     let plan;
     try {
       plan = planClaude(data, want, prior);
@@ -607,6 +618,18 @@ class Run {
       return prior;
     }
     const { next, add, gone, record } = plan;
+    // Under a declared set, an entry by URL or command that leaves is replaced by names: a server it turned off
+    // stays off, so it is never reported as turned off, nor as back on. One that no name can carry comes back on.
+    const old = this.aset.declared ? gone.filter((p) => !has(get(p, 'entry'), 'serverName')) : [];
+    const covered = [...new Set(plugins.filter(([, s]) => old.some((p) => byAddress(get(p, 'entry'), s))).map(([label]) => label))];
+    if (left.length && this.mode !== 'uninstall') {
+      const quoted = (/** @type {string[]} */ list) => names(list.map((n) => '"' + n + '"'));
+      const lost = covered.filter((label) => left.includes(label));
+      this.say('REPORT', 'claude-code', 'outside the set and not denied: Claude Code does not accept a deny entry for a name that starts '
+        + 'or ends with a space, so phw writes none, and the server stays on unless you rename it or turn off what provides it: ' + quoted(left)
+        + (lost.length ? (this.writing ? '; an entry by URL or command had turned off ' + quoted(lost) + ' and is removed, so it is on again'
+          : '; today an entry by URL or command turns off ' + quoted(lost) + '; install removes it, so it comes back on') : ''), cfg);
+    }
     const builtin = dict([['serverName', CLAUDE_BUILTIN_BROWSER]]);
     const denied = get(data, 'deniedMcpServers', []);
     this.browser('claude-code', cfg, [[CLAUDE_BUILTIN_BROWSER,
@@ -625,16 +648,13 @@ class Run {
         + 'whether they are connected cannot be read here (' + cfg + ') ' + TAG + '\n');
     }
     if (!(add.length || gone.length)) {
-      this.ok('claude-code', cfg, record.length);
+      this.ok('claude-code', cfg, record.length, left.length);
       return record;
     }
-    // Under a declared set, an entry by URL or command that leaves is replaced by names: a server it turned off
-    // stays off, so it is never reported as turned off, nor as back on.
-    const old = this.aset.declared ? gone.filter((p) => !has(get(p, 'entry'), 'serverName')) : [];
-    const moved = [...new Set(plugins.filter(([, s]) => old.some((p) => byAddress(get(p, 'entry'), s))).map(([label]) => label))];
+    const moved = covered.filter((label) => !left.includes(label));
     this.change('claude-code', cfg, dumps(next, { indent: indentOf(cfg), sortKeys: false }) + '\n',
       add.map(([, label]) => label).filter((label) => !moved.includes(label)),
-      gone.filter((p) => !old.includes(p)).map((p) => get(p, 'label')), old.length, moved);
+      gone.filter((p) => !old.includes(p)).map((p) => get(p, 'label')), old.map((p) => get(p, 'entry')), moved);
     return this.writing ? record : prior;
   }
 
