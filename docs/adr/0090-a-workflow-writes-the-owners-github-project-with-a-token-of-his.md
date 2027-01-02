@@ -12,8 +12,8 @@ fixed Issue and chose GitHub Projects, knowing that it needs a token of his.
 
 The Project belongs to his user account and is private. GitHub's documentation says that neither a workflow's own `GITHUB_TOKEN` nor
 a fine-grained token reaches a user's Project (reported by the session that read it). What is left is a classic token with the scope
-`project`. **No workflow here has held a credential that writes as the owner outside this repository**: the two stored today, for
-`agent-review` and `skills-eval`, only call Claude.
+`project`. **No workflow here has held a credential that writes as the owner outside this repository**: the one stored today, for
+`skills-eval`, only calls Claude, and so will the one planned for `agent-review`.
 
 ## Decision drivers
 
@@ -44,7 +44,8 @@ Option 1. The workflow is `.github/workflows/sprint-project.yml`; its fields and
   decision and an amendment here.
 - **What it writes:** values of named fields, new items, a new sprint's option in one field, and its own daily status update. It never
   sets Status, because Done would close an open Issue. It never removes an item, or touches one from elsewhere.
-- **The log** carries counts and field names, never a title or a value.
+- **The lines the scripts log** carry counts and field names, never a title or a value. The plan itself is in the public log,
+  compressed, because GitHub prints a step's variables: anyone can decode it. It holds only what this public tracker already shows.
 
 **Left for the owner: whose token it is.** This record holds for both. The separate account was not tried.
 
@@ -57,16 +58,17 @@ Option 1. The workflow is `.github/workflows/sprint-project.yml`; its fields and
 ## Consequences
 
 - Good: the sprint is read in GitHub, with no service outside it and no work by hand during a sprint.
-- Good: the token waits in the same kind of environment as the other two.
+- Good: the token waits in the same kind of environment as the one of `skills-eval`.
 - Bad: each change to the workflow or its scripts acts only after a release.
-- Bad: every 90 days he makes a new token. Until then the run is red, and the Project keeps its last values with their date.
+- Bad: every 90 days he makes a new token. Until then the run is red and the Project keeps its last values. The items carry no
+  date of writing: an old date on the newest status update is the sign.
 - Bad: what the scripts may write is held by their code and their tests. GitHub enforces only the scope and the branch.
 - Bad: charts have no API, so the chart's period is changed by hand at each new sprint.
 - To undo it: revoke the token. Nothing else in the loop reads the Project.
 
 ## Links
 
-- [#913](https://github.com/tedeuxx/phw/issues/913), [#928](https://github.com/tedeuxx/phw/issues/928) (the page it replaces)
+- [#913](https://github.com/tedeuxx/phw/issues/913), [#928](https://github.com/tedeuxx/phw/issues/928) (the page it will replace)
 - [ADR-0062](0062-the-model-graded-skills-eval-runs-locally-before-the-release-candidate.md) and
   [ADR-0081](0081-releases-are-also-reviewed-in-visible-jobs-that-clear-no-merge.md), the environments limited to `main`
 - [ADR-0084](0084-phw-publishes-what-a-run-cost-at-list-price.md), why the usage figures are already public
