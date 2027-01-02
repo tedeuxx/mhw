@@ -130,7 +130,7 @@ function eventMessage(body, at) {
 
 /** When an event happened, in a saved page or a typed one. @param {unknown} event */
 function dated(event) {
-  const at = isDict(event) ? Date.parse(event.created_at) : NaN;
+  const at = isDict(event) ? Date.parse(event.created_at) : Number.NaN;
   if (Number.isNaN(at)) throw new RecordError('an event has no date');
   return at;
 }
@@ -183,25 +183,22 @@ function newestTotals(results) {
   }));
 }
 
+/** A page typed by hand, in the form that the skill gives. @param {Record<string, any>} page @returns {ReturnType<typeof readPage>} */
+function readTyped(page) {
+  if (!('modelUsage' in page) && !Array.isArray(page.messages)) throw new RecordError('a page holds no events');
+  return { results: 'modelUsage' in page ? [{ at: dated(page), body: page }] : [],
+    messages: (page.messages ?? []).map((/** @type {any} */ m) => message(isDict(m) ? m : {}, m, agentName(m?.agent), dated(m))) };
+}
+
 /** The thread's record, from its pages. @param {string[]} texts @returns {Session | null} */
 export function fromPages(texts) {
-  /** @type {Message[]} */
-  const messages = [];
-  /** @type {ReturnType<typeof readPage>['results']} */
-  const results = [];
-  for (const page of texts.map(parsePage)) {
+  const read = texts.map(parsePage).map((page) => {
     const data = isDict(page.ccr) ? page.ccr.data : page.data;
-    if (Array.isArray(data)) {
-      const read = readPage(data);
-      messages.push(...read.messages);
-      results.push(...read.results);
-      continue;
-    }
-    if (!('modelUsage' in page) && !Array.isArray(page.messages)) throw new RecordError('a page holds no events');
-    if ('modelUsage' in page) results.push({ at: dated(page), body: page });
-    for (const m of page.messages ?? []) messages.push(message(isDict(m) ? m : {}, m, agentName(m?.agent), dated(m)));
-  }
-  const newest = results.sort((a, b) => a.at - b.at).at(-1);
+    return Array.isArray(data) ? readPage(data) : readTyped(page);
+  });
+  const messages = read.flatMap((p) => p.messages);
+  const results = read.flatMap((p) => p.results).toSorted((a, b) => a.at - b.at);
+  const newest = results.at(-1);
   if (!newest) return null;
   // The totals stop at that event, so a newer message, a typed one too, is not in them.
   return { models: models(newestTotals(results)), messages: messages.filter((m) => m.at !== null && m.at <= newest.at) };

@@ -498,8 +498,8 @@ export function cost(events) {
     return { ...row, sessions: own.length, sessions_with_list_price: own.filter((r) => r.every((x) => amount(x.list_price_usd_estimate) !== null)).length };
   }));
   const partlyPriced = usages.filter((u) => {
-    const has = rowsOf(u, 'by_model').map((r) => amount(r.list_price_usd_estimate) !== null);
-    return has.includes(true) && has.includes(false);
+    const estimates = rowsOf(u, 'by_model').map((r) => amount(r.list_price_usd_estimate));
+    return estimates.includes(null) && estimates.some((e) => e !== null);
   });
   // What by_agent covers is compared over the same sessions: those that carry it and their own tokens_input.
   const withAgent = usages.filter((u) => rowsOf(u, 'by_agent').length);
