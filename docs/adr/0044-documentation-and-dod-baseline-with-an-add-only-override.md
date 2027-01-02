@@ -1,6 +1,6 @@
 # ADR-0044: A declared documentation baseline kept current by every merge request, and an add-only test/DoD override
 
-- **Status:** ~~proposed~~ accepted; amended 2027-01-02: a test may compare a list of a document with the files that define it. The 2027-01-02 amendment is proposed, for the owner's acceptance. (Accepted 2026-11-20; https://github.com/tedeuxx/mhw/issues/523#issuecomment-7053423698). ~~(agent-written, awaiting the owner's ratification).~~ The owner decided where the
+- **Status:** ~~proposed~~ accepted; amended 2027-01-02: a test may compare a list of a document with the files that define it. ~~The 2027-01-02 amendment is proposed, for the owner's acceptance.~~ The owner accepted it on 2027-01-02 ([the record of his choice](https://github.com/tedeuxx/phw/issues/929#issuecomment-8307962975)). (Accepted 2026-11-20; https://github.com/tedeuxx/mhw/issues/523#issuecomment-7053423698). ~~(agent-written, awaiting the owner's ratification).~~ The owner decided where the
   override lives on 2026-11-20 ([his answer on Issue #523](https://github.com/tedeuxx/mhw/issues/523));
   the rest of this record is the implementing agent's design.
 - **Date:** 2026-11-20
@@ -210,7 +210,8 @@ its test `test/render/shell-rc.test.js` join the capability in their place. No d
 
 ## Amendment 2027-01-02: a test in the project's own suite compares a document's lists ([#929](https://github.com/tedeuxx/phw/issues/929))
 
-**Status of this amendment: proposed.** It is accepted only on the owner's ratification.
+**Status of this amendment:** ~~proposed. It is accepted only on the owner's ratification.~~ accepted 2027-01-02, on a decision
+card ([the record of his choice](https://github.com/tedeuxx/phw/issues/929#issuecomment-8307962975)).
 
 The rule of 2026-12-24 stands, and was not enough as an instruction alone. It depends on somebody searching: on
 2027-01-01 the README said that `changelog-review` had never run on a schedule, four days after
