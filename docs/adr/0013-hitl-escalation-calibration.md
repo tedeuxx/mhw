@@ -3,7 +3,7 @@
 - **Status:** accepted for the decision (the owner's request, below). The concrete rules and limits
   marked *proposed* go beyond his stated preferences and await his ratification. ~~The user-level
   guard~~ removed, and every limit ratified as an instruction, on the owner's interview of 2026-10-05
-  (amendment at the end).
+  (amendment at the end). The 2027-01-02 amendment is proposed.
 - **Date:** 2026-10-01
 - **Deciders:** the owner
 
@@ -358,3 +358,33 @@ the stem"*. The owner made #431 (conversation rules) `ready` at the 2026-11-22 g
   mutation-checked against its source). **Not installed** on the reference machine.
 - Version cut (ADR-0002, 2026-11-23 amendment): **patch**, an incremental change to the briefs and
   the method.
+
+## Amendment 2027-01-02: context and consequence first ([Issue #898](https://github.com/tedeuxx/phw/issues/898))
+
+**Status of this amendment:** proposed until the owner accepts it.
+
+**Context.** The 2026-12-05 amendment says that a short label is enough, because a bare number "no longer costs him a lookup". His words of 2026-12-30
+and 2026-12-31 show that it still does: «esses sumários da issue não entendo direito o que cada uma faz» and «você precisa assumir nas suas
+comunicações a premissa que não temos contexto suficiente caso você não explique nível de comunicação executiva de forma sucinta e direta que
+apresente contexto e consequencia». He asked for it in every project that runs phw.
+
+**Decision.**
+
+- **Every message, question or act opens with the context and the consequence**, not only a question. The label, the six owner words and the limit of the
+  question stem stand, and so does one ask at a time.
+- **The first mention of an Issue or a pull request says what it changes and for whom**, or that no user will notice.
+- **A result has a fixed order, with the evidence last**, and evidence is the changed artifact or the direct result of its use, never a link to a comment.
+- **A request that spends gives the share of the weekly allowance**, or of a spend limit, or, with neither, the list price.
+- **A link says beside it where it was seen to open badly, where it opened well, and when**, and says nothing where nobody looked.
+
+The first two are in the common brief. The last three are in the `escalation` skill alone, because the brief has no room for them. `escalation` repeats the
+first mention, because a subagent does not get that part of the brief from the plugin. Its "technical register" and "tweet" are gone.
+
+**Alternative rejected:** the owner's profile. He asked for a pattern that holds for everyone who runs phw; that he acts as the executive stays out of it.
+
+**Consequences.**
+
+- Good: a decision can be taken by someone who did not follow the work.
+- Bad: messages grow by about one line for each Issue at its first mention.
+- Bad: the share is always an estimate, because the allowance is of the whole account and work in parallel moves it.
+- Bad: nothing enforces any of it. Two eval cases judge it before a release, and the retrospective counts up to ten recorded questions.

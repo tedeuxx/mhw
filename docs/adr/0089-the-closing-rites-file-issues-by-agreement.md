@@ -1,7 +1,8 @@
 # ADR-0089: The sprint review and the retrospective file Issues by agreement, and write no files
 
 - **Status:** ~~proposed~~ accepted (2027-01-01; the owner's answer in the project's chat, «sim», after the first real closing,
-  recorded on [#881](https://github.com/tedeuxx/phw/issues/881#issuecomment-8280918981))
+  recorded on [#881](https://github.com/tedeuxx/phw/issues/881#issuecomment-8280918981)).
+  The 2027-01-02 amendment is proposed.
 - **Deciders:** the owner, through his words of 2026-12-29 on [#881](https://github.com/tedeuxx/phw/issues/881) and his
   choice, on a decision card, that the change enters phw-sprint-05; written by the developer lane for #881
 - **Date:** 2026-12-29
@@ -64,6 +65,21 @@ The acceptance of 2027-01-01 covers them.
   closing ran this way on 2026-12-31, for phw-sprint-05. It exercised the retrospective only: `sprint-review` ended as
   `FAILED` with nothing to file, because this repository has no pages to sweep
   ([#912](https://github.com/tedeuxx/phw/issues/912)). The agreement between `product-lead` and `tech-lead` has not run yet.
+
+## Amendment 2027-01-02: the review also says what was delivered ([#912](https://github.com/tedeuxx/phw/issues/912))
+
+**Status of this amendment:** proposed until the owner accepts it.
+
+**Problem.** The owner could not tell what came out of a sprint: «o resultado de cada sprint ainda é apenas uma promessa, eu não consegui verificar como
+ficou cada item ao final». The review of a project with no pages could only say `FAILED`, and what was delivered was one part of the executive report.
+
+- **A project with no pages declares it**, with the line `sprint-review: no pages` in its root `AGENTS.md`. Its review then reads what the sprint delivered.
+  Without the line, routes that cannot be listed still mean `FAILED`, so a generator that broke is not taken for a project with no pages.
+- **`product-lead` checks the evidence of each item**, in the dispatch that the rite already makes, and answers delivered, not proven or not finished.
+- **What was delivered is told once**, in one message to the owner when the review ends. The executive report of the retrospective points to it.
+- The record is still the milestone's description, and no file is written. Alternative rejected: a versioned report for each sprint, which this record
+  already refused.
+- Bad: nothing checks the message, and it is only as good as the closing comments it is written from.
 
 ## Links
 

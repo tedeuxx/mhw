@@ -267,7 +267,7 @@ the goal it serves.
 | [Browser server](docs/mechanisms.md#browser-server) | 1 | let an agent check a page |
 | [Command line](docs/mechanisms.md#command-line) | 6 public commands | install, check and remove |
 | [Workflows](docs/mechanisms.md#workflows) | 11 | gate and release this repository |
-| [Behaviour evals](docs/mechanisms.md#behaviour-evals) | 16 cases | test whether a model follows some of the rules |
+| [Behaviour evals](docs/mechanisms.md#behaviour-evals) | 17 cases | test whether a model follows some of the rules |
 | [Shared CI action](docs/mechanisms.md#shared-ci-action) | 1 | let a project reuse the release gates |
 | [Repository settings](docs/mechanisms.md#rulesets) | the rulesets of both branches | make GitHub require the checks |
 

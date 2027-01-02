@@ -269,7 +269,7 @@ Each is raised one at a time, when a slice reaches it.
 | [0010](0010-global-brief-rendered-to-each-harness.md) | One global brief, rendered from a single source to each harness's user-level location | accepted |
 | [0011](0011-clipboard-prompt-anonymisation.md) | Clipboard-borne prompts are anonymised and cleaned of employer and client references, automatically | superseded by 0033 |
 | [0012](0012-operational-judgement-delegated-to-the-harness.md) | Operational judgement is delegated to the agent harness, to minimise human error | accepted |
-| [0013](0013-hitl-escalation-calibration.md) | HITL escalation calibration: one generic policy, an owner overlay, and a user-level guard where a harness can carry one | accepted |
+| [0013](0013-hitl-escalation-calibration.md) | HITL escalation calibration: one generic policy, an owner overlay, and a user-level guard where a harness can carry one | accepted; 2027-01-02 amendment proposed |
 | [0014](0014-purpose-boundary-firewall-vs-plugin.md) | Purpose boundary: this repository is the firewall, the plugin is the way of working | accepted |
 | [0015](0015-master-of-first-principles-ethical-locks-on-own-aims.md) | Master of first principles: ethical locks on the owner's own aims | accepted |
 | [0016](0016-user-level-deny-floor-rendered-per-harness.md) | A generic user-level deny floor, rendered per harness | accepted |
@@ -345,6 +345,6 @@ Each is raised one at a time, when a slice reaches it.
 | [0086](0086-a-status-for-a-ready-issue-and-a-build-worklog.md) | A commit status says whether a slice has a ready Issue and a build worklog | accepted; amended 2026-12-30: rc/next requires the status, applied by the owner and so accepted on 2026-12-31 |
 | [0087](0087-a-scrum-sprint-runs-week-by-week.md) | A scrum sprint runs week by week, and stops only for a verdict that waits for the owner | accepted |
 | [0088](0088-the-push-hook-asks-for-a-ready-issue.md) | The plugin's push hook asks for a ready Issue | accepted |
-| [0089](0089-the-closing-rites-file-issues-by-agreement.md) | The sprint review and the retrospective file Issues by agreement, and write no files | accepted |
+| [0089](0089-the-closing-rites-file-issues-by-agreement.md) | The sprint review and the retrospective file Issues by agreement, and write no files | accepted; 2027-01-02 amendment proposed |
 | [0090](0090-a-workflow-writes-the-owners-github-project-with-a-token-of-his.md) | A workflow writes the owner's GitHub Project, with a token that only `main` can use | proposed |
 <!-- adr-index:end -->

@@ -1,7 +1,7 @@
 ---
 # managed-by: personal-multi-harness-workstation-configuration; source: method/skills/sprint-review/SKILL.md; plugin phw; do not edit, re-run the installer
 name: "sprint-review"
-description: "Sweep every route of the running product when an iteration closes, and report what a reader would meet. Use when the sprint ends, or when the owner asks, by iteration title, named in the request. It advises and gates nothing."
+description: "Sweep every route of the running product when an iteration closes, or with no pages check what it delivered, and report it. Use when the sprint ends, or when the owner asks, by iteration title, named in the request. It advises and gates nothing."
 user-invocable: false
 metadata:
   purpose: "give the closing of an iteration a look at the running product, because every gate in this loop reads a diff and none of them can see a page that renders wrong"
@@ -29,6 +29,39 @@ badly on a phone.
 It runs when the sprint ends, or when the owner asks. It is the first of the three:
 `sprint-review`, then `sprint-retrospective`, which reads what this one returned, then `sprint-planning`. Nothing fires it and nothing
 notices that it was skipped.
+
+## What was delivered
+
+**This part runs in every project.** It ends in one message that says what each item of the iteration changed for the owner.
+
+**A project with no pages says so with the line `sprint-review: no pages`, alone, in its root `AGENTS.md`.** There, this part is the whole review: skip
+the browser, the routes and the sweep. Without the line the sweep runs too, and a project whose routes cannot be listed has `FAILED`, as below. Never
+take a generator that broke for a project with no pages.
+
+1. **List the items.** The Issues of the milestone, closed and open, and those on the `Returned to the pool` line of its description, which have left it.
+2. **For each item gather** its closing comment (`post-merge`, the one that starts with the marker `closing-comment:v1`), the diff of its pull request, and the
+   figures its use recorded. An item with no closing comment is written from its Issue and its diff, and the message says that the comment is missing.
+3. **`product-lead` checks the evidence, in the one dispatch of this rite**: it did not build the items. Give it each item with what you gathered, in the
+   dispatch of *Dispatch `product-lead`, once* where there is a sweep. For each item it returns one of three:
+   - **delivered**: the changed artifact, or a direct result of its use, is there and shows what the closing comment says;
+   - **not proven**: there is neither, or it does not show that. A link to a comment or to a discussion is never the evidence. Where it cannot open
+     one, such as a workflow run, the main session opens it and returns what it holds, or the item stays not proven;
+   - **not finished**: the item left the iteration, or is still open, with why.
+   It may add findings, each with `file` or `do not file`: they go through *After the sweep* with the others.
+
+### The message to the owner
+
+**The main session sends one message, in the chat and in his language, when the review ends**, a `FAILED` sweep included. For each item, in this order
+and in at most five short lines: **the problem** that existed; **what was done**, and "not released yet" when no release carries it; **what he gains**;
+**what is missing** or not proven; and last **the evidence itself**, an excerpt of at most six lines or the figure recorded (`escalation`, *How to ask the
+owner*). Items not finished are named, with why.
+
+**It closes with the state of the collection**: what is measured now, what is not yet, and what changed since the iteration before. The figures come from
+`follow-up-report.js --by-iteration`, which holds both. Where the project does not have it, say that the collection was not measured.
+
+**It asks nothing.** A question is only for an item that does not work and whose way out is his choice, and it goes apart, by `escalation`.
+
+Nothing checks the message. His answer on whether he could follow it is recorded with the rite's result, which here counts the items: `5 delivered, 1 not proven, 1 not finished, filed none`.
 
 ## The main session: before the dispatch
 

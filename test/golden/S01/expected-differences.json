@@ -586,5 +586,20 @@
       "const COMMAND_ATTRIBUTION = new RegExp(String.raw`(?<![^\\n\"'])(` + core.ci('co-authored-by') + String.raw`:((?:(?!` + core.ci('co-authored-by') + String.raw`:)[^<>\\n])*)<)(?:`"
     ],
     "why": "#877: the fixed-pattern check also exempts the attribution address of a Co-Authored-By: trailer that starts right after a quote, so the installed copy of src/hooks/pattern-check.js differs. Compared by kind and mode only while the base's script lacks the new COMMAND_ATTRIBUTION line; test/hooks/pattern-check.test.js holds the behaviour, mutation-checked."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "stdout",
+    "pattern": "^  - Your settings in Claude Code: 51 file\\(s\\) to write ",
+    "replace": "  - Your settings in Claude Code: 52 file(s) to write ",
+    "whenBaseLacks": "method/scripts/worklog-usage.mjs",
+    "why": "#864: the install writes one script more, the one that the worklog skill names, so the plan counts one file more. Applied on the original's side, only while the base does not hold the script."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree-drop",
+    "pattern": "/method/scripts/worklog-usage\\.mjs$",
+    "whenBaseLacks": "method/scripts/worklog-usage.mjs",
+    "why": "#864: the script that the worklog skill names is a new file of the install. Left out of the comparison only while the base does not hold it; test/method/worklog-usage.test.js pins that it is installed and runs."
   }
 ]

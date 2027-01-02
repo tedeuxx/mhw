@@ -20,7 +20,7 @@ const POSIX = process.platform !== 'win32';
 // installs. Today that is the script of the gate's hold 2 (#757). No document is named since #599; that half
 // is exercised on a source copy below and in S18.
 /** @type {string[]} */
-const DOCUMENTS = ['hold-2.mjs'];
+const DOCUMENTS = ['hold-2.mjs', 'worklog-usage.mjs'];
 // The old command names, kept for one release as deprecated aliases (2026-10-26) and removed at #524 once
 // that release had shipped. Stated, so the regression below names exactly what an earlier install left.
 /** @type {Record<string, string>} */
@@ -370,7 +370,7 @@ describe('orchestration owns the blocks', () => {
     assert.deepEqual([...orchestrationSection('How to ask the owner', false, ESCALATION).matchAll(/^(\d)\. \*\*/gm)].map((m) => m[1]), ['1', '2', '3', '4', '5']);
     const section = orchestrationSection('How to ask the owner', true, ESCALATION);
     for (const clause of ['One owner ask per activation or message.', 'Never move the remainder into a prose or numbered list',
-      'the context lives in the options', 'four is a ceiling', 'is an order and a link, not a question',
+      'Each option states its consequence in its own visible text.', 'four is a ceiling', 'is an order and a link, not a question',
       'An interview takes no options; an escalation of a decision always does.', 'Do not build an automatic control on the form of a question.']) {
       assert.ok(section.includes(clause), clause);
     }
@@ -542,15 +542,17 @@ describe('render', () => {
     assert.ok(first.out.includes('METHOD  installed: ' + Object.keys(AGENTS).length + ' agents, ' + SKILLS.length + ' skills (' + COMMANDS.length + ' typed by the user as /<name>)'));
   });
 
-  test('only the script a brief names is installed, not executable, and the summary counts it (#757)', () => {
+  test('only the scripts a brief names are installed, not executable, and the summary counts them (#757, #864)', () => {
     const dir = h.p(SCRIPTS_DIR);
     assert.deepEqual(filesUnder(dir).map((f) => path.relative(dir, f).split(path.sep).join('/')), DOCUMENTS);
-    assert.ok(first.out.includes('; the documents its rites name in ' + dir + ', with 1 script'), first.out.slice(-300));
-    const installed = path.join(dir, 'hold-2.mjs');
-    const [stamp, ...rest] = read(installed).split('\n');
-    assert.ok(stamp.startsWith('// ' + MARKER) && stamp.includes('; source: method/scripts/hold-2.mjs; '), stamp);
-    assert.equal(rest.join('\n'), read(src('scripts/hold-2.mjs')), 'the script is the source, below its stamp');
-    if (POSIX) assert.equal(fs.statSync(installed).mode & 0o111, 0);
+    assert.ok(first.out.includes('; the documents its rites name in ' + dir + ', with 2 scripts'), first.out.slice(-300));
+    for (const name of DOCUMENTS) {
+      const installed = path.join(dir, name);
+      const [stamp, ...rest] = read(installed).split('\n');
+      assert.ok(stamp.startsWith('// ' + MARKER) && stamp.includes('; source: method/scripts/' + name + '; '), stamp);
+      assert.equal(rest.join('\n'), read(src('scripts/' + name)), 'the script is the source, below its stamp');
+      if (POSIX) assert.equal(fs.statSync(installed).mode & 0o111, 0);
+    }
   });
 
   test('every rendered file carries the stamp', () => {

@@ -48,9 +48,33 @@ test('a decision has options, an act has none, and the five rules keep their wor
   for (const words of ['| The form | options, each with its consequence | one line: the act and the full URL. No options, no recommendation |',
     '**The test: is there a second option you would defend?** If not, it is an act.', 'because the loop cannot perform it, never because a choice exists.']) assert.ok(d.includes(words), words);
   const ask = part(SKILL, 'How to ask the owner');
-  for (const words of ['**Rule 1 governs every ask directed to the owner', 'Keep every remaining ask until after he answers', '**The interruption is a tweet; the context lives in the options**',
-    'name the objects, not the process', 'cannot be reduced to that many choices is not ready to reach him.', 'every option is the same act at a different time.',
+  for (const words of ['**Rule 1 governs every ask directed to the owner', 'Keep every remaining ask until after he answers',
+    'Each option states its consequence in its own visible text.', 'cannot be reduced to that many choices is not ready to reach him.', 'every option is the same act at a different time.',
     '**Never a bare `#N`**, and never a number with only a label', 'he would never see the question it suppressed.']) assert.ok(ask.includes(words), words);
+});
+
+// Each of the six rules of #898 stands in one file. The first mention stands in the skill too: a subagent does not get that part of the brief.
+test('context and consequence, the first mention, a result, a cost and a link: each rule in its place (#898)', () => {
+  const ask = part(SKILL, 'How to ask the owner');
+  const here = ['**A result comes in this order:** the problem, what changed, what he gains, what is missing, the evidence last.',
+    '**Evidence is the thing itself, shown in the text**: the configuration that changed, as a short excerpt before and after with a link to the file at its commit, or the direct result of its use, such as the figure recorded. A link to a comment or to an Issue\'s discussion is not evidence.',
+    // A subscription, a spend limit, neither.
+    '**A request that spends says its estimated share of the weekly allowance, how much is used and when it renews**, with no dollar figure.',
+    'With no allowance, it gives the share of his spend limit; with neither, the list price. What cannot be read is "not known", never a guess.',
+    '**Beside a link, say where it was seen to open badly, where it opened well, and when.** If nobody looked, say nothing. Keep the observation where the project records the link; a newer one replaces it.'];
+  for (const words of here) assert.ok(ask.includes(words), words);
+  assert.ok(ask.includes('**Context and consequence open every message**, in one or two plain lines, and assume that he has no background.'));
+  assert.ok(ask.includes('**The first mention of an Issue or a pull request says what it changes and for whom**, or that no user will notice'));
+  const brief = flatten(text('global/AGENTS.md'));
+  assert.ok(brief.includes('**Context and consequence first.**') && brief.includes('Its first mention also says what it changes and for whom'));
+  for (const rel of [...FILES.filter((f) => f !== HOME), 'global/AGENTS.md']) {
+    for (const words of here) assert.ok(!flatten(text(rel)).includes(words), rel + ': ' + words);
+  }
+  for (const rel of [...FILES, 'global/AGENTS.md']) assert.doesNotMatch(text(rel), /technical register/i, rel);
+  // The cost of a choice is the share, never tokens, and the record of an answer quotes what he read.
+  assert.ok(part(SKILL, "What makes a decision the owner's").includes('in its share of the allowance (*How to ask the owner*) and in scope.'));
+  assert.ok(flatten(text('method/skills/need-me/SKILL.md')).includes('quoting the question as he read it, its opening lines included, and his words'));
+  assert.ok(flatten(text('method/skills/sprint-retrospective/SKILL.md')).includes('Take up to ten of the iteration, the newest first, and count how many opened with the context and the consequence and held one decision'));
 });
 
 test('workflow keeps what always reaches the owner, whether or not the skill loads, and says when to load it', () => {

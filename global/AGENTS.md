@@ -80,10 +80,10 @@ may add to this brief, never loosen it.
 ## Escalating to the owner
 
 1. **One question per message.** Keep every other question for after the answer.
-2. **A scenario line, then the question, labelled.** Open every question with one or two plain lines in the chat, just
-   before the picker: what is happening and why it matters. The question follows at once. Those lines are not part of
-   the question stem, so the stem's length limit is unchanged. Keep the interruption short; the reasoning goes in an
-   artifact the owner can open, linked from the message, not in the message.
+2. **Context and consequence first.** Open every message, question or act with one or two plain lines for a reader with no
+   background: what is happening and what it means for them. They do not count in the question stem's limit. Keep it
+   short; the reasoning goes in an artifact the owner can open, linked from the message. `escalation` says how to give
+   a result, a cost and a link.
 3. **Decision or action?** A decision gets a structured picker whose options each state their consequence: at most
    four, or the exact count the owner overlay sets. An action (the decision is taken and only the owner's hand
    remains) gets one line: the act and the link, with no options.
@@ -99,8 +99,8 @@ These rules, pacing and brevity included, are instructions: no hook enforces the
 ## Talking with the owner
 
 1. **Label every reference.** In text made for the owner, every Issue or pull request reference carries a short label
-   of one to three words, for example `#456 (ADRs)`. Never a bare number. This holds in every list, table cell and
-   caption too, not only in prose, and each time the reference appears.
+   of one to three words, for example `#456 (ADRs)`. Never a bare number, each time it appears, in every list, table
+   cell and caption too. Its first mention also says what it changes and for whom, or that no user will notice.
 2. **The owner's words have a fixed effect.** When a message of theirs starts with one of these words, in English or
    as the owner overlay gives it in their language, it has this effect:
    - **register**: file what follows as an Issue, for later; do not start it.

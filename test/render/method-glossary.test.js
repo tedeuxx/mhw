@@ -69,18 +69,19 @@ test('the owner words are the six fixed words, the same in the brief and the glo
 test('the brief writes the label rule, the no-approval rule and the glossary pointer (#431)', () => {
   const body = section(read('global/AGENTS.md'), 'Talking with the owner');
   assert.ok(body.includes('every Issue or pull request reference carries a short label'));
-  assert.ok(body.includes('`#456 (ADRs)`. Never a bare number.'));
-  assert.ok(body.includes('in every list, table cell and\n   caption too, not only in prose, and each time the reference appears.'));
+  assert.ok(body.includes('Never a bare number, each time it appears, in every list, table\n   cell and caption too.'));
+  assert.ok(body.includes('Its first mention also says what it changes and for whom, or that no user will notice.'));
   assert.ok(body.includes('**No word is an approval.** "decide" records a decision; it does not authorise'));
   assert.ok(body.includes('the deny floor refuses'));
   assert.ok(body.includes('`method/glossary.md`'));
   assert.ok(fs.existsSync(path.join(ROOT, 'method', 'glossary.md')));
 });
 
-test('every question opens with a scenario line, outside the unchanged stem limit (#431)', () => {
+test('every message opens with its context and consequence, outside the unchanged stem limit (#431, #898)', () => {
   const escalation = section(read('global/AGENTS.md'), 'Escalating to the owner');
-  assert.ok(escalation.includes('Open every question with one or two plain lines in the chat, just\n   before the picker'));
-  assert.ok(escalation.includes('Those lines are not part of\n   the question stem, so the stem\'s length limit is unchanged.'));
+  assert.ok(escalation.includes('**Context and consequence first.** Open every message, question or act with one or two plain lines for a reader with no\n   background: what is happening and what it means for them.'));
+  assert.ok(escalation.includes('They do not count in the question stem\'s limit.'));
+  assert.ok(escalation.includes('`escalation` says how to give\n   a result, a cost and a link.'));
   assert.ok(!escalation.includes('The question goes first'));
   const profile = JSON.parse(read('overlay/profile.json'));
   assert.equal(profile.interaction.max_question_chars, 280);
@@ -103,7 +104,7 @@ test('the rules and their pointers carry no bare reference (#431)', () => {
   assert.ok(example.length > 0);
   assert.deepEqual(bareRefs(example), []);
   assert.ok(needMe.includes("the common brief's **Talking with the owner**"));
-  assert.ok(needMe.includes('one or two scenario lines in\nthe chat, then the ask, labelled'));
+  assert.ok(needMe.includes('one or two scenario lines in\nthe chat, with what is happening and what it means for him, then the ask;'));
 });
 
 test("another re-asks the same question with new options and keeps the queue (#431, owner decision on PR #630)", () => {

@@ -109,6 +109,10 @@ Issue's `usage_by_agent`, and the sprint's `closed_issues` counts.
 In the workstation repository, `method/scripts/effectiveness-report.js` gives the same figures for a window of dates, and
 `method/scripts/effectiveness-aggregate.js` makes the file that `docs/effectiveness/` keeps, which is no part of this rite.
 
+**Then read how the owner was asked.** A comment that records a decision quotes the question as he read it. Take up to ten of the iteration, the newest first,
+and count how many opened with the context and the consequence and held one decision (`escalation`, *How to ask the owner*). Count apart the times that
+he asked what something means, which are misses. What no comment records is not seen: say so beside the count. The count goes in the rite's result.
+
 **Ask every agent that ran, one with no `Write` too.** The set is a lower bound: in the executive report, say **"at least these ran"**.
 
 ## Step 2 — the first question, each agent alone
@@ -155,11 +159,11 @@ is closing, the result, the findings not filed and the rite's line: `github-mile
 
 ## Step 6 — one executive report, reviewed by three leads
 
-The three closing rites end in one report for the owner. `/sprint-planning` is not part of it.
+This rite ends in one report for the owner. `/sprint-planning` is not part of it.
 
 1. **The main session drafts it** from the rites' answers and the filed Issues, the funnel report or why there is none, and the proposals
-   of step 5. It says what was delivered, what the audience did, what the method should change, and which decisions wait for him, each with
-   its source. It adds no finding of its own.
+   of step 5. It says what the audience did, what the method should change, and which decisions wait for him, each with its source. **What was
+   delivered is in the message of `sprint-review`**: point to it, and repeat none of it. It adds no finding of its own.
 2. **`tech-lead`, `product-lead` and `harness-engineer` each review the draft**, in separate dispatches, against the same sources: the system
    and its cost; the reader, and the market where the project's root brief gives `product-lead` that side; the machinery. Each returns
    corrections, not a rewrite. **Apply them before he sees anything.** Where two leads disagree, the report gives him the disagreement as a
