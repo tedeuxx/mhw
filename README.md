@@ -505,7 +505,8 @@ loaded it from an account's plugin, no Issue had closed with the new comment, an
 - **Usage is split by agent, by a script**, `worklog-usage.mjs`, where the project publishes its cost. A model with no list price no
   longer hides the estimate of the others. The output of each agent is not known.
 - **Turning off a plugin's server no longer blocks the claude.ai connector at the same address.** phw turns each plugin server off
-  by its own name. The first `phw install` replaces the entries it had written by address and says so. A plugin that renames a server
+  by its own name, so it no longer blocks a connector, or another server, that uses that address. The first `phw install`
+  replaces the entries it had written by address and says so. A plugin that renames a server
   brings it back on until your next install; `phw check` shows it.
 - **Documents are corrected in place.** An agent changes the sentence that describes the behaviour, in the pull request that changes
   it, instead of adding a second document. Lists that files of the repository define are compared with them by a test, where the
