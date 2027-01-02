@@ -166,6 +166,23 @@ function parsePage(text) {
   return page;
 }
 
+/**
+ * The newest totals, each model with its basis. At the start of a turn the record repeats the last totals without
+ * `costBasis`: a model whose counts and cost are all the same as in an older result keeps the basis that one gave.
+ * @param {ReturnType<typeof readPage>['results']} results from the oldest to the newest
+ */
+function newestTotals(results) {
+  const held = results.at(-1)?.body.modelUsage;
+  if (!isDict(held)) return held;
+  return Object.fromEntries(Object.entries(held).map(([name, v]) => {
+    if (!isDict(v) || v.costBasis !== undefined) return [name, v];
+    const fields = Object.keys(v);
+    const same = results.map((r) => (isDict(r.body.modelUsage) ? r.body.modelUsage[name] : null))
+      .findLast((o) => isDict(o) && o.costBasis !== undefined && fields.every((k) => o[k] === v[k]));
+    return [name, same ?? v];
+  }));
+}
+
 /** The thread's record, from its pages. @param {string[]} texts @returns {Session | null} */
 export function fromPages(texts) {
   /** @type {Message[]} */
@@ -187,7 +204,7 @@ export function fromPages(texts) {
   const newest = results.sort((a, b) => a.at - b.at).at(-1);
   if (!newest) return null;
   // The totals stop at that event, so a newer message, a typed one too, is not in them.
-  return { models: models(newest.body.modelUsage), messages: messages.filter((m) => m.at !== null && m.at <= newest.at) };
+  return { models: models(newestTotals(results)), messages: messages.filter((m) => m.at !== null && m.at <= newest.at) };
 }
 
 /** Every file under a folder; a missing folder has none. @param {string} dir @returns {string[]} */

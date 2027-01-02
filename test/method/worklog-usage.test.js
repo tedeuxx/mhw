@@ -116,6 +116,15 @@ test('each model keeps its own estimate: one with no list basis is null alone, a
   assert.equal(both.usage.list_price_usd_estimate, 2.2);
 });
 
+test('totals repeated with no basis, as at the start of a turn, keep the basis of the same totals before them', () => {
+  const usage = (/** @type {unknown} */ costBasis, /** @type {number} */ output = 1) => ({ [OPUS]: total([1, 0, 0, 0, output], { costUSD: 0.5, costBasis }) });
+  const of = (/** @type {Record<string, unknown>[]} */ ...list) => run([page(list.map((u, i) => ended(i + 1, u)))]).made.usage.list_price_usd_estimate;
+  assert.equal(of(usage('list'), usage(undefined)), 0.5);
+  assert.equal(of(usage('list', 2), usage(undefined)), null, 'other totals: the basis is of other tokens');
+  assert.equal(of(usage('list'), usage('contract'), usage(undefined)), null, 'the newest basis counts');
+  assert.equal(of(usage('list'), usage('contract')), null);
+});
+
 test('one model under two names is one model, and has an estimate only when both names have a basis', () => {
   const entry = (/** @type {unknown} */ costBasis) => total([1, 0, 0, 0, 1], { costUSD: 0.5, costBasis });
   const of = (/** @type {unknown} */ basis) => run([page([ended(6, { [OPUS + '[1m]']: entry('list'), [OPUS]: entry(basis) })])]).made.usage;

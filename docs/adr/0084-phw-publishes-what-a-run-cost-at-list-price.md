@@ -64,7 +64,7 @@ held tokens without a cost, and it did not say what the main session had done, s
 from a session that built.
 
 - **The estimate is published for each model whose `costBasis` is `list`.** Any other model has null, and so has the total. An absent basis is not
-  proof of a list price. No partial total is published, because it would be read as the whole. On acceptance this
+  proof of a list price, except where the record repeats, to the token, totals that had one: it does so at the start of a turn. No partial total is published, because it would be read as the whole. On acceptance this
   strikes "for every model" above.
 - **A row of `by_agent` may hold the list price of its input**, where the project publishes cost and where a small table of published rates gives back the
   record's own cost of each model within 1%. Otherwise the row holds tokens alone. The table carries its date and its source, and a stale rate

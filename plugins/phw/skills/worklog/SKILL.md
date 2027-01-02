@@ -77,7 +77,8 @@ It prints `run_id`, the `usage` object and the lines that `evidence` owes. **Kee
 Exit 1: the record it printed is `unavailable`; post that, and report the reason it gave. Exit 2: it printed nothing; correct the command and run it again.
 
 - **`list_price_usd_estimate` is list price, not money spent.** What a person pays depends on their plan. Each model keeps its own where its
-  `costBasis` is `list`, and is null otherwise; the total is null when one model has none. The basis describes the latest request only. Never write it as `credits`.
+  `costBasis` is `list`, and is null otherwise; the total is null when one model has none. The basis describes the latest request only; totals that
+  the record repeats without one keep it. Never write it as `credits`.
 - **Cost, and the split by agent, are published only where the project says so**: a line `worklog-cost: public`, alone, in its root `AGENTS.md`.
   Without it the script gives tokens, in total and by model.
 - **An agent's row can hold the list price of its input**, only where the published rates give back the record's own cost of the model, within 1%. Output by agent
