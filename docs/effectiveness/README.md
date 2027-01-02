@@ -124,7 +124,9 @@ above follow, for the last six sprints.
 only available in the web interface), holds one item for each Issue of the sprint in progress and of every sprint
 from 04 on ([#913](https://github.com/tedeuxx/phw/issues/913)). Its charts are made by hand on GitHub, once, and read the
 fields that the workflow `sprint-project` fills. The same rules as the page give the word for "on time", where an item is and
-the usage. **It is off until the owner stores a token**, and it runs the copy on `main`, so a change to it acts after a release.
+the usage. **It is off until the owner stores a token**, and a run that
+writes uses the copy on `main`, so a change to it acts after a release. Create the environment after that release, and store the
+token in the same sitting: the page stops once the environment exists.
 
 - **When it runs:** when `sprint-dashboard` ends, when a milestoned Issue is closed, reopened or moved, or by hand.
 - **What it writes:** ten fields, whose names are in Portuguese, and one status update a day. It adds items and never removes
@@ -140,7 +142,8 @@ the usage. **It is off until the owner stores a token**, and it runs the copy on
 - **The burndown is GitHub's own chart over time**: the sum of "Pontos", filtered by "Sprint atual". It was tried by hand.
   **A new sprint asks for one thing by hand: the chart's fixed period**, which has no API.
 - **With fewer than 600 API calls left in the hour, nothing is read or written**, so that one reading, about 230 calls, leaves
-  room for the required review statuses, which use the same allowance.
+  room for the required review statuses, which use the same allowance. On a busy day the Project can then be up to about four
+  hours behind a merge (a replay of one week, not a measurement).
 - **The lines the scripts log hold counts and field names alone**, because the Project is private. GitHub also prints a step's
   variables in the public log, so the plan is there, compressed, and anyone can decode it. It holds only what the public
   tracker already shows.

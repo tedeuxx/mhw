@@ -66,7 +66,8 @@ Option 1. The workflow is `.github/workflows/sprint-project.yml`; its fields and
 - Bad: once the environment exists, the page in #928 is no longer updated, so that both do not spend the same hourly API allowance.
   If the Project then fails, neither is current until that is repaired or the environment is removed.
 - Bad: charts have no API, so the chart's period is changed by hand at each new sprint.
-- To undo it: revoke the token. Nothing else in the loop reads the Project.
+- To undo it: revoke the token and remove the environment, which also brings the page in #928 back. Nothing else in the loop reads
+  the Project.
 
 ## Links
 

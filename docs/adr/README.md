@@ -249,7 +249,8 @@ Each is raised one at a time, when a slice reaches it.
     *the cases of the brief test each version's own brief*** ([#910](https://github.com/tedeuxx/phw/issues/910)).
 57. **Ratify [ADR-0090](0090-a-workflow-writes-the-owners-github-project-with-a-token-of-his.md)**
     ([#913](https://github.com/tedeuxx/phw/issues/913)): a workflow writes the sprint's GitHub Project with a token that only `main`
-    can use. **Also his:** choose whose token, create it, and store it in the environment `sprint-project`.
+    can use. **Also his:** choose whose token, create it, and store it in the environment `sprint-project`:
+    after the release that carries the workflow, and both in one sitting, because the page in #928 stops once the environment exists.
 
 ## Index
 
