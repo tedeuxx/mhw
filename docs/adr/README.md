@@ -254,14 +254,18 @@ Each is raised one at a time, when a slice reaches it.
 58. ~~**Accept the 2027-01-02 amendment of [ADR-0044](0044-documentation-and-dod-baseline-with-an-add-only-override.md),
     *a test in the project's own suite compares a document's lists*** ([#929](https://github.com/tedeuxx/phw/issues/929)).~~
     Done 2027-01-02 ([the record of his choice](https://github.com/tedeuxx/phw/issues/929#issuecomment-8307962975)).
-59. **Accept the 2027-01-02 amendment of [ADR-0013](0013-hitl-escalation-calibration.md), *context and consequence first***
-    ([#898](https://github.com/tedeuxx/phw/issues/898)): every message opens with them, and cost is a share of the weekly allowance.
-60. **Accept the 2027-01-02 amendment of [ADR-0084](0084-phw-publishes-what-a-run-cost-at-list-price.md), *each model keeps its own estimate,
-    and the cost of input is split by agent*** ([#888](https://github.com/tedeuxx/phw/issues/888), [#864](https://github.com/tedeuxx/phw/issues/864)).
-61. **Accept the 2027-01-02 amendment of [ADR-0089](0089-the-closing-rites-file-issues-by-agreement.md), *the review also
-    says what was delivered*** ([#912](https://github.com/tedeuxx/phw/issues/912)).
-62. **Accept the 2027-01-02 amendment of [ADR-0041](0041-mcp-active-set-native-switch-off-per-harness.md), *a plugin server is
-    denied by its name*** ([#946](https://github.com/tedeuxx/phw/issues/946)).
+59. ~~**Accept the 2027-01-02 amendment of [ADR-0013](0013-hitl-escalation-calibration.md), *context and consequence first***
+    ([#898](https://github.com/tedeuxx/phw/issues/898)): every message opens with them, and cost is a share of the weekly allowance.~~
+    Done 2027-01-02 ([the record of his choice](https://github.com/tedeuxx/phw/issues/898#issuecomment-8309827964)).
+60. ~~**Accept the 2027-01-02 amendment of [ADR-0084](0084-phw-publishes-what-a-run-cost-at-list-price.md), *each model keeps its own estimate,
+    and the cost of input is split by agent*** ([#888](https://github.com/tedeuxx/phw/issues/888), [#864](https://github.com/tedeuxx/phw/issues/864)).~~
+    Done 2027-01-02 ([the record of his choice](https://github.com/tedeuxx/phw/issues/864#issuecomment-8309886017)).
+61. ~~**Accept the 2027-01-02 amendment of [ADR-0089](0089-the-closing-rites-file-issues-by-agreement.md), *the review also
+    says what was delivered*** ([#912](https://github.com/tedeuxx/phw/issues/912)).~~
+    Done 2027-01-02 ([the record of his choice](https://github.com/tedeuxx/phw/issues/912#issuecomment-8309920160)).
+62. ~~**Accept the 2027-01-02 amendment of [ADR-0041](0041-mcp-active-set-native-switch-off-per-harness.md), *a plugin server is
+    denied by its name*** ([#946](https://github.com/tedeuxx/phw/issues/946)).~~
+    Done 2027-01-02 ([the record of his choice](https://github.com/tedeuxx/phw/issues/946#issuecomment-8309880006)).
 
 ## Index
 
@@ -280,7 +284,7 @@ Each is raised one at a time, when a slice reaches it.
 | [0010](0010-global-brief-rendered-to-each-harness.md) | One global brief, rendered from a single source to each harness's user-level location | accepted |
 | [0011](0011-clipboard-prompt-anonymisation.md) | Clipboard-borne prompts are anonymised and cleaned of employer and client references, automatically | superseded by 0033 |
 | [0012](0012-operational-judgement-delegated-to-the-harness.md) | Operational judgement is delegated to the agent harness, to minimise human error | accepted |
-| [0013](0013-hitl-escalation-calibration.md) | HITL escalation calibration: one generic policy, an owner overlay, and a user-level guard where a harness can carry one | accepted; 2027-01-02 amendment proposed |
+| [0013](0013-hitl-escalation-calibration.md) | HITL escalation calibration: one generic policy, an owner overlay, and a user-level guard where a harness can carry one | accepted |
 | [0014](0014-purpose-boundary-firewall-vs-plugin.md) | Purpose boundary: this repository is the firewall, the plugin is the way of working | accepted |
 | [0015](0015-master-of-first-principles-ethical-locks-on-own-aims.md) | Master of first principles: ethical locks on the owner's own aims | accepted |
 | [0016](0016-user-level-deny-floor-rendered-per-harness.md) | A generic user-level deny floor, rendered per harness | accepted |
@@ -308,7 +312,7 @@ Each is raised one at a time, when a slice reaches it.
 | [0038](0038-chrome-devtools-mcp-at-user-scope-bounded-by-origin.md) | A `chrome-devtools` MCP server at Claude Code user scope, ~~bounded by origin~~ | accepted |
 | [0039](0039-codex-managed-daemon-version-and-headroom.md) | Review Codex daemon descriptor configuration without managing it | accepted |
 | [0040](0040-presence-conditioned-secret-renewal-through-the-browser.md) | With the owner present, the agent may create or renew a secret through his browser | accepted |
-| [0041](0041-mcp-active-set-native-switch-off-per-harness.md) | The MCP active set, turned off natively in each agent harness outside it | accepted; 2027-01-02 amendment proposed |
+| [0041](0041-mcp-active-set-native-switch-off-per-harness.md) | The MCP active set, turned off natively in each agent harness outside it | accepted |
 | [0042](0042-node-pty-vendored-for-the-paste-wrapper.md) | node-pty 1.1.0, vendored with its macOS prebuilds, is the paste wrapper's pty | accepted; superseded by 0047 |
 | [0043](0043-backlog-grooming-batch-confirmation-and-scrum-for-mhw.md) | Backlog grooming closes and rewrites the owner's Issues on one batch confirmation, and mhw runs scrum | accepted; amended 2026-12-28: the scrum sprint gets a due date (ADR-0087) |
 | [0044](0044-documentation-and-dod-baseline-with-an-add-only-override.md) | A declared documentation baseline kept current by every merge request, and an add-only test/DoD override | accepted; amended 2027-01-02: a test may compare a list of a document with the files that define it |
@@ -351,11 +355,11 @@ Each is raised one at a time, when a slice reaches it.
 | [0081](0081-releases-are-also-reviewed-in-visible-jobs-that-clear-no-merge.md) | Releases are also reviewed in visible jobs on GitHub Actions, which clear no merge | proposed |
 | [0082](0082-a-merge-that-publishes-to-production-waits-for-the-owner.md) | A merge that publishes to production waits for the owner | accepted |
 | [0083](0083-the-basic-package-is-a-plugin-of-its-own.md) | The basic package is a plugin of its own, and its welcome is a lesson | proposed |
-| [0084](0084-phw-publishes-what-a-run-cost-at-list-price.md) | phw publishes what each run cost at list price, and other projects publish no cost and no split by agent | accepted; 2027-01-02 amendment proposed |
+| [0084](0084-phw-publishes-what-a-run-cost-at-list-price.md) | phw publishes what each run cost at list price, and other projects publish no cost and no split by agent | accepted |
 | [0085](0085-a-review-stays-valid-when-only-the-base-moved.md) | A review stays valid when only the base moved | accepted |
 | [0086](0086-a-status-for-a-ready-issue-and-a-build-worklog.md) | A commit status says whether a slice has a ready Issue and a build worklog | accepted; amended 2026-12-30: rc/next requires the status, applied by the owner and so accepted on 2026-12-31 |
 | [0087](0087-a-scrum-sprint-runs-week-by-week.md) | A scrum sprint runs week by week, and stops only for a verdict that waits for the owner | accepted |
 | [0088](0088-the-push-hook-asks-for-a-ready-issue.md) | The plugin's push hook asks for a ready Issue | accepted |
-| [0089](0089-the-closing-rites-file-issues-by-agreement.md) | The sprint review and the retrospective file Issues by agreement, and write no files | accepted; 2027-01-02 amendment proposed |
+| [0089](0089-the-closing-rites-file-issues-by-agreement.md) | The sprint review and the retrospective file Issues by agreement, and write no files | accepted |
 | [0090](0090-a-workflow-writes-the-owners-github-project-with-a-token-of-his.md) | A workflow writes the owner's GitHub Project, with a token that only `main` can use | proposed |
 <!-- adr-index:end -->
