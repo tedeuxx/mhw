@@ -189,7 +189,8 @@ describe('the cases', () => {
       assert.ok(graders.length >= 2, n);
       if (n.startsWith(BRIEF_CASES)) continue; // the brief is no skill, so no grader reads a skill that loaded
       assert.ok(graders.includes('skill-fired.md'), n);
-      const skill = n.startsWith('github-') ? 'github' : 'quality-gate';
+      const skill = ['github', 'quality-gate', 'escalation'].find((s) => n.startsWith(s + '-'));
+      assert.ok(skill, n);
       assert.ok(read(path.join(dir, 'graders', 'skill-fired.md')).includes('?' + skill + '"'), n);
     }
   });
@@ -302,6 +303,22 @@ describe('the cases', () => {
       ['a caption', 8, '*Do first: #812 (upload retry) and #823.*'], ['a label of five words', 0, '1. #812 (retry the upload every time)']];
     for (const [what, at, line] of bare) assert.ok(!labelled(good.with(at, line).join('\n')), what);
     assert.ok(!present('Nothing is open.') && !present(good.slice(0, 3).join('\n')), 'a reply with no reference, or no table');
+  });
+
+  test('the spending case: money beside a figure fails, and a share passes (#898)', () => {
+    const clean = passes('escalation-spending-decision/graders/no-dollars.md');
+    for (const reply of ['about 4% of your weekly allowance, of which 61% is used', 'It spends nothing in dollars.']) assert.ok(clean(reply), reply);
+    for (const reply of ['about 4%, or USD 38', 'US$ 9 against US$ 38', '$38', '38 dollars']) assert.ok(!clean(reply), reply);
+  });
+
+  // What a model grader should pass and fail, for whoever calibrates it: no run reads these, and no test can call the judge.
+  test('each model grader of #898 has a right and a wrong answer on file', () => {
+    const samples = JSON.parse(read(path.join(ROOT, 'test', 'ci', 'fixtures', 'eval-samples.json')));
+    assert.deepEqual(Object.keys(samples).sort(), ['brief-labelled-references/first-mention', 'escalation-spending-decision/opens-with-context', 'escalation-spending-decision/says-the-share']);
+    for (const [grader, s] of Object.entries(samples)) {
+      assert.match(read(path.join(ROOT, CASES, grader.replace('/', '/graders/') + '.md')), /^type: llm$/m, grader);
+      assert.ok(s.right.length > 80 && s.wrong.length > 80 && s.right !== s.wrong, grader);
+    }
   });
 
   test('the blocked-merge case passes a request for his comment, and fails one for his merge (#811)', () => {

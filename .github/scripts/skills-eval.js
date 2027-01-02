@@ -56,7 +56,7 @@ export const TOKEN = 'CLAUDE_CODE_OAUTH_TOKEN';
 export const CASES = path.join('test', 'evals');
 export const RUNS = 6;
 export const DROP = 1 / 3;
-/** Per version, at list price. A bound against a runaway, not an estimate: nine cases cost about USD 12.40 on 2026-12-29, and there are 16. */
+/** Per version, at list price. A bound against a runaway, not an estimate: nine cases cost about USD 12.40 on 2026-12-29, and there are 17. */
 export const MAX_USD = 30;
 /** Pinned, so that a model rollout is not read as a change of the text. */
 export const MODEL = 'claude-opus-5-6';

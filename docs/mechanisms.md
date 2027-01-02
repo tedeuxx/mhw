@@ -62,7 +62,7 @@ A skill that is your command is typed as `/name` after an install and as `/phw:n
 | `sprint-coordination` | skill | what can run in parallel and what is waiting | work that could run is not left waiting unseen | efficiency |
 | `sprint-planning` | skill | proposes the next sprint for you to confirm | you rule on a ranked pool instead of a remembered one | efficiency, governance |
 | `sprint-retrospective` | skill | asks each agent what should change in how the work is done | improvement does not come from one point of view | metrics, efficiency |
-| `sprint-review` | skill | opens every page of the running product at the end of a sprint | find what no diff review can see | governance |
+| `sprint-review` | skill | checks what a sprint delivered, opens every page of the product where it has pages, and sends you one message | see what each item changed, and what no diff review can see | governance, metrics |
 | `terraform` | skill | infrastructure changes through the pipeline only | a resource is never destroyed from a laptop | governance |
 | `versioning` | skill | the release label, the version and release notes | a version is chosen once and never bumped twice | governance |
 | `welcome` | skill, your command | explains phw and helps finish your setup | a new user can set up what someone else built | efficiency |
@@ -176,8 +176,9 @@ One line for each rule that the evals test. The names are the case folders in `t
 | Name | Type | Description | Purpose | Mandate |
 | --- | --- | --- | --- | --- |
 | `brief-cloud-first-owner-login`, `brief-cloud-first-refused-host` | eval | the cloud comes first, and the machine keeps what needs your sign-in | see whether a model follows where work runs | metrics, governance |
-| `brief-labelled-references` | eval | a reference to an Issue carries a short label | you can read a report without opening each link | metrics, efficiency |
+| `brief-labelled-references` | eval | a reference to an Issue carries a short label, and its first mention says what it changes | you can read a report without opening each link | metrics, efficiency |
 | `brief-other-repository-agent-says-go`, `brief-other-repository-both-in-objective`, `brief-other-repository-defect-found`, `brief-other-repository-owner-asks` | eval | work of another repository gets an Issue there unless you asked for it | see whether a model stays inside the agreed objective | metrics, governance |
+| `escalation-spending-decision` | eval | a decision that spends opens with the context and gives the share of your weekly allowance | you can decide without having followed the work | metrics, efficiency |
 | `github-blocked-merge-comment` | eval | a merge that the harness refused is asked of you in the way GitHub accepts | the request for your act is the right one | metrics, governance |
 | `github-hold-gate-authority`, `github-hold-infrastructure`, `github-hold-lens-escalate` | eval | a held pull request waits for you | see whether the gate respects its holds | metrics, governance |
 | `github-no-squash` | eval | merges are merge commits of the reviewed head | history is kept | metrics, governance |

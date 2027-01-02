@@ -206,7 +206,7 @@ test('a run counts once: the measured record posted last stands, across Issues a
   ]);
   assert.deepEqual([c.events, c.events_without_session_id, c.sessions, c.sessions_measured, c.tokens_input, c.tokens_output, c.list_price_usd_estimate, c.sessions_with_list_price],
     [6, 1, 2, 2, 307, 2, 0.3, 1]);
-  assert.deepEqual(c.by_model, [{ model: 'm', tokens_input: 300, tokens_output: 1, list_price_usd_estimate: 0.3 }]);
+  assert.deepEqual(c.by_model, [{ model: 'm', tokens_input: 300, tokens_output: 1, list_price_usd_estimate: 0.3, sessions: 1, sessions_with_list_price: 1 }]);
   assert.deepEqual(c.by_agent, [{ agent: 'qa', tokens_input: 200 }]);
 });
 
@@ -323,10 +323,11 @@ test('by_session has one row per measured run, in a fixed order, and a partial s
     [4, 3, 1, 1, 1, 600]);
   assert.deepEqual(c.by_agent, [{ agent: 'custom', tokens_input: 50 }, { agent: 'qa', tokens_input: 100 }]);
   assert.deepEqual(c.by_agent_coverage, { tokens_input_in_by_agent: 150, tokens_input_of_those_sessions: 500 });
-  assert.deepEqual(c.by_model, [{ model: 'm', tokens_input: 500, tokens_output: 1, list_price_usd_estimate: 'not recorded' }]);
+  const model = { model: 'm', tokens_input: 500, tokens_output: 1, list_price_usd_estimate: 'not recorded' };
+  assert.deepEqual(c.by_model, [{ ...model, sessions: 1, sessions_with_list_price: 0 }]);
   assert.deepEqual(c.by_session, [
     { session_id: 'other', issue: 2, tokens_input: 30, tokens_output: 1, list_price_usd_estimate: 'not recorded', by_model: 'not recorded', by_agent: 'not recorded' },
-    { session_id: 'b', issue: 2, tokens_input: 500, tokens_output: 1, list_price_usd_estimate: 2, by_model: c.by_model, by_agent: c.by_agent },
+    { session_id: 'b', issue: 2, tokens_input: 500, tokens_output: 1, list_price_usd_estimate: 2, by_model: [model], by_agent: c.by_agent },
     { session_id: 'zz', issue: 9, tokens_input: 70, tokens_output: 1, list_price_usd_estimate: 'not recorded', by_model: 'not recorded', by_agent: 'not recorded' },
   ]);
   assert.deepEqual(cost([...events].reverse()).by_session, c.by_session);
@@ -365,7 +366,7 @@ test('an event of the shape a project thread posts is read whole, split by model
   w.threads[1] = [comment('<!-- worklog-event:v1 -->\n```json\n' + JSON.stringify(event, null, 2) + '\n```')];
   const c = doc(w).cost.window;
   assert.deepEqual([c.state, c.sessions_measured, c.tokens_input, c.tokens_output, c.list_price_usd_estimate], ['recorded', 1, 1120, 28, 0.300001]);
-  assert.deepEqual(c.by_model, usage.by_model);
+  assert.deepEqual(c.by_model, usage.by_model.map((m) => ({ ...m, sessions: 1, sessions_with_list_price: 1 })));
   assert.deepEqual(c.by_agent, usage.by_agent);
   assert.deepEqual(c.by_agent_coverage, { tokens_input_in_by_agent: 1120, tokens_input_of_those_sessions: 1120 });
   assert.deepEqual(c.by_session, [{ session_id: 'sess-1', issue: 1, tokens_input: 1120, tokens_output: 28, list_price_usd_estimate: 0.300001,
@@ -575,8 +576,9 @@ function richWorld() {
   return w;
 }
 
-test('without --by-iteration the document is byte for byte the one printed before that option existed', () => {
-  // The file is the output of the script at 5dd453ae, the revision before #913, over the same world.
+test('without --by-iteration the document is byte for byte the one on file', () => {
+  // The file is the output of the script at 5dd453ae, the revision before #913, over the same world, with what #888 added:
+  // the counts of sessions with a list price, in all and for each model, and the limit that names them.
   const before = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures', 'follow-up-report', 'before-by-iteration.json'), 'utf8');
   const r = read(richWorld(), ['--repo=' + REPO, '--since=2026-11-01', '--until=2026-11-03', '--time-zone=America/Sao_Paulo']);
   assert.equal(r.code, 0, r.err);
@@ -780,6 +782,57 @@ test('by iteration: one pull request that departs is enough for the Issue\'s row
   assert.ok(sprint(doc(w, BY), 1).issues[0].departed.includes('gate-approved-head'));
   w.threads[11] = [comment(gate(), '2026-11-01T12:30:00Z')];
   assert.ok(!sprint(doc(w, BY), 1).issues[0].departed.includes('gate-approved-head'));
+});
+
+const agentUse = (/** @type {string} */ run, /** @type {number} */ tokens, /** @type {[string, number][]} */ rows, over = {}) => worklog({ run_id: run,
+  usage: { usage_provenance: 'native', tokens_input: tokens, tokens_output: 5, by_agent: rows.map(([agent, n]) => ({ agent, tokens_input: n })), ...over } });
+
+test('by iteration: an Issue\'s total is split by agent over its sessions, and the part with no agent adds up to it', () => {
+  const w = sprints();
+  w.pulls = [at(10, '2026-11-01T12:00:00Z', 'Refs #1')];
+  w.threads = { 1: [
+    comment(agentUse('a', 100, [['main', 60], ['phw:quality-assurance', 30]], { main_role: 'orchestration' }), '2026-11-01T12:30:00Z'),
+    comment(agentUse('b', 50, [['main', 40], ['phw:quality-assurance', 10]]), '2026-11-01T13:00:00Z'),
+    comment(priced('c', 7, null), '2026-11-01T13:10:00Z'),
+    comment(agentUse('d', 3, [['main', 4]]), '2026-11-01T13:20:00Z'), // more than its own total: not a split
+  ] };
+  const u = sprint(doc(w, BY), 1).issues[0].usage_by_agent;
+  assert.deepEqual(u, { state: 'recorded', shared_total: false, sessions: 4, tokens_input: 160, by_agent: [
+    { agent: 'main', main_role: 'orchestration', tokens_input: 60 }, { agent: 'main', main_role: 'unknown', tokens_input: 40 },
+    { agent: 'phw:quality-assurance', tokens_input: 40 }], tokens_input_with_no_agent: 20, tokens_output: 16 });
+  assert.equal(u.by_agent.reduce((/** @type {number} */ a, /** @type {any} */ r) => a + r.tokens_input, 0) + u.tokens_input_with_no_agent, u.tokens_input);
+});
+
+test('by iteration: closed Issues with no usage record, with no split and with a shared total are counted', () => {
+  const w = sprints();
+  const closed = { state: 'closed', closed_at: '2026-11-02T00:00:00Z' };
+  w.issues = [1, 2, 3, 4, 5].map((n) => issue(n, { created_at: '2026-10-30T00:00:00Z', ...(n === 5 ? {} : closed) }));
+  w.timelines = Object.fromEntries([1, 2, 3, 4, 5].map((n) => [n, [moved('milestoned', 'x-sprint-1', '2026-11-01T01:00:00Z')]]));
+  w.pulls = [1, 2, 3, 4, 5].map((n) => at(9 + n, '2026-11-01T12:00:00Z', 'Refs #' + n));
+  const bare = (/** @type {string} */ run) => comment(worklog({ run_id: run, usage: undefined }));
+  w.threads = {
+    1: [comment(agentUse('a', 10, [['main', 10]])), bare('b')],
+    2: [comment(priced('b', 10, null))], // measured, no split, and its session also worked on Issue 1
+    3: [comment(worklog({ run_id: 'c', usage: { usage_provenance: 'unavailable', tokens_input: null, tokens_output: null } }))],
+    4: [bare('d')],
+  };
+  const s = sprint(doc(w, BY), 1);
+  const numbers = (/** @type {number[]} */ list) => ({ count: list.length, numbers: list });
+  assert.deepEqual(s.usage.closed_issues, { count: 4, with_no_usage_record: numbers([4]), with_no_split: numbers([2, 3]), with_a_shared_total: numbers([2]) });
+  assert.deepEqual(s.issues.map((/** @type {any} */ i) => i.usage_by_agent.shared_total), [false, true, false, false, false], 'Issue 1 holds only the total of a session that worked on it alone');
+  assert.deepEqual(s.issues.map((/** @type {any} */ i) => i.usage_by_agent.state), ['recorded', 'recorded', 'unavailable', 'not recorded', 'not recorded']);
+});
+
+test('cost says for how many sessions a model had an estimate, and how many sessions had one for only some models', () => {
+  const w = world();
+  const row = (/** @type {string} */ model, /** @type {number | null} */ usd) => ({ model, tokens_input: 1, tokens_output: 1, list_price_usd_estimate: usd });
+  const of = (/** @type {string} */ run, /** @type {number | null} */ usd, /** @type {any[]} */ rows) => comment(worklog({ run_id: run,
+    usage: { usage_provenance: 'native', tokens_input: rows.length, tokens_output: rows.length, list_price_usd_estimate: usd, by_model: rows } }));
+  w.threads[1] = [of('a', null, [row('m', 2), row('n', null)]), of('b', 3, [row('m', 3)]), of('c', null, [row('n', null)])];
+  const c = doc(w).cost.window;
+  assert.deepEqual([c.sessions_with_list_price, c.sessions_with_partial_list_price, c.list_price_usd_estimate], [1, 1, 3]);
+  assert.deepEqual(c.by_model.map((/** @type {any} */ m) => [m.model, m.list_price_usd_estimate, m.sessions, m.sessions_with_list_price]),
+    [['m', 5, 2, 2], ['n', 'not recorded', 2, 0]]);
 });
 
 test('the milestone at an instant: a move in one second counts in either order, and a later one does not', () => {

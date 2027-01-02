@@ -21,7 +21,8 @@ precedence, and where two differ it follows the stricter:
 
 Read those sections now, and the common brief's **Talking with the owner**; do not work from this
 summary of them. In short, and only as a pointer: one ask per message; one or two scenario lines in
-the chat, then the ask, labelled; every Issue or pull request reference carries a short label; the
+the chat, with what is happening and what it means for him, then the ask; every Issue or pull request reference carries a short label,
+and its first mention says what it changes and for whom; a request that spends gives its share of the allowance; the
 question stem is at most 280 characters, or the limit the overlay sets, and the scenario lines are
 outside it; the reasoning goes in an artifact he can open, linked from the message; and
 **decision or action** decides the form. Decide what is yours: anything reversible that you have the
@@ -79,7 +80,7 @@ others in the message: where a surface shows only the first, the rest never reac
   label and states its risk and expected benefit. Recommend one, on the evidence. Leave the native
   free-text route open; it is not a fourth option. Never invent an unsafe or misleading option to fill
   a position. With no picker, show three numbered choices and wait.
-- **An action** (the decision is taken and only his hand remains): one line, the act and the link, for
+- **An action** (the decision is taken and only his hand remains): after the scenario lines, one line, the act and the link, for
   example `Merge the release candidate: <url>`. No options, no recommendation. If every option you
   could write is the same act at a different time, it is an action.
 
@@ -88,8 +89,8 @@ artifact (the Issue, the pull request, or a comment on it), not in the message.
 
 ## After he answers
 
-1. **Record it where the decision belongs**: a comment on that Issue or pull request, quoting his
-   words, posted from a file: `gh api repos/<owner>/<repo>/issues/<n>/comments -X POST -F body=@<file>`, for an Issue and
+1. **Record it where the decision belongs**: a comment on that Issue or pull request, quoting the question as he read it, its
+   opening lines included, and his words, posted from a file: `gh api repos/<owner>/<repo>/issues/<n>/comments -X POST -F body=@<file>`, for an Issue and
    for a pull request alike. An action needs no record unless his reply carries a decision; check the
    object's state once he says it is done.
 2. If no Issue or pull request owns the item, do not open one; say his answer lives only in this

@@ -7,8 +7,9 @@ not treated as client work on that ground.
 
 worklog-cost: public
 
-**This file is the brief for any agent harness that reads `AGENTS.md`** (Claude Code and whatever comes next). It is
-authored, not generated.
+sprint-review: no pages
+
+**This file is the brief for any agent harness that reads `AGENTS.md`**. It is authored, not generated.
 
 ## Mission
 

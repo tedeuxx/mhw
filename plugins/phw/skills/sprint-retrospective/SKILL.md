@@ -98,10 +98,25 @@ verdict that quotes a lens line is a gate round.
 - **The ceiling is work plus waiting, never effort**: it runs from the opening to the last marker, and a gap includes the build, the review
   and the time nobody worked.
 - **The figures are a lower bound.** A review that never posted is invisible, and so is a verdict posted anywhere but in the conversation.
-  Rounds are not tokens: consumption is in the worklog.
+  Rounds are not tokens: read those next.
+
+**Then read what each Issue of the iteration used, split by agent**: add the `by_agent` rows of its worklog events over its sessions, with each
+`main_role`. Count each session (`run_id`) once: its measured event, the one posted last where there are several. The block in `worklog`, *Summing*, does
+not do that, and prints totals only. In the workstation repository, `node method/scripts/follow-up-report.js --repo=OWNER/REPO --by-iteration` gives it in each
+Issue's `usage_by_agent`, and the sprint's `closed_issues` counts.
+
+- **What is missing is said as missing, never as zero**: an Issue with no usage record, one with no split, and the part that no agent was given. Output is
+  never split.
+- **A total marked shared holds a session that worked on other Issues too**: say so beside it, and charge no agent of this Issue with it.
+- The figures are a lower bound, and they judge nobody by themselves. What may be worth a question is a role that spends against its purpose, such as
+  an orchestration that spends more than the build.
 
 In the workstation repository, `method/scripts/effectiveness-report.js` gives the same figures for a window of dates, and
 `method/scripts/effectiveness-aggregate.js` makes the file that `docs/effectiveness/` keeps, which is no part of this rite.
+
+**Then read how the owner was asked.** A comment that records a decision quotes the question as he read it. Take up to ten of the iteration, the newest first,
+and count how many opened with the context and the consequence and held one decision (`escalation`, *How to ask the owner*). Count apart the times that
+he asked what something means, which are misses. What no comment records is not seen: say so beside the count. The count goes in the rite's result.
 
 **Ask every agent that ran, one with no `Write` too.** The set is a lower bound: in the executive report, say **"at least these ran"**.
 
@@ -111,6 +126,7 @@ One at a time. Each dispatch carries, for that agent and that iteration only:
 
 - the pull requests and Issues it touched;
 - for the gate and the machinery lens, their verdicts and step 1's figures on the pull requests they reviewed;
+- step 1's usage of those Issues, split by agent, with what is not recorded;
 - for the content pair, its sections of `docs/content-review/<slug>.md`;
 - for the agent that drove `/sprint-review`, what it returned. If that is lost, say so as a finding about the handoff.
 
@@ -148,11 +164,11 @@ is closing, the result, the findings not filed and the rite's line: `github-mile
 
 ## Step 6 — one executive report, reviewed by three leads
 
-The three closing rites end in one report for the owner. `/sprint-planning` is not part of it.
+This rite ends in one report for the owner. `/sprint-planning` is not part of it.
 
 1. **The main session drafts it** from the rites' answers and the filed Issues, the funnel report or why there is none, and the proposals
-   of step 5. It says what was delivered, what the audience did, what the method should change, and which decisions wait for him, each with
-   its source. It adds no finding of its own.
+   of step 5. It says what the audience did, what the method should change, and which decisions wait for him, each with its source. **What was
+   delivered is in the message of `sprint-review`**: point to it, and repeat none of it. It adds no finding of its own.
 2. **`tech-lead`, `product-lead` and `harness-engineer` each review the draft**, in separate dispatches, against the same sources: the system
    and its cost; the reader, and the market where the project's root brief gives `product-lead` that side; the machinery. Each returns
    corrections, not a rewrite. **Apply them before he sees anything.** Where two leads disagree, the report gives him the disagreement as a

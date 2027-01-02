@@ -39,7 +39,7 @@ An agent has no channel to another agent, so the main session carries each messa
 4. **The main session to the owner: that message**, one ask at a time. It changes the language and the form where
    his rules require it, never the substance.
 5. **The owner's answer comes back the same way.** The main session records it on the Issue or pull request,
-   quoting his words, and hands it to the agent that asked.
+   quoting the question and his words, and hands it to the agent that asked.
 
 ## What `scrum-master` cannot hold back
 
@@ -100,7 +100,7 @@ dropping it.
 - **Carrying out a decision already made is not a new decision.** It reaches him only as an act, when only his hand can do it.
 - **There is no escalation without work on a filed Issue**, whether or not a sprint is open. A design conversation, an interview or a request
   typed at the terminal is not one.
-- **A choice that you raise says what each option costs** in time (work and waiting), in tokens and in scope.
+- **A choice that you raise says what each option costs** in time (work and waiting), in its share of the allowance (*How to ask the owner*) and in scope.
 - **No number says how far time or cost may run before you raise it.** Do not invent one.
 
 ## Decision or act
@@ -109,7 +109,7 @@ dropping it.
 |---|---|---|
 | What is left | a choice that is his, reduced to options | the decision is taken, and only his hand remains |
 | What he supplies | judgement | execution |
-| The form | options, each with its consequence | one line: the act and the full URL. No options, no recommendation |
+| The form | options, each with its consequence | the opening, then one line: the act and the full URL. No options, no recommendation |
 
 **The test: is there a second option you would defend?** If not, it is an act. An act reaches him because the loop
 cannot perform it, never because a choice exists.
@@ -121,39 +121,43 @@ cannot perform it, never because a choice exists.
 **Rule 1 governs every ask directed to the owner: decisions and acts, inside or outside work in flight.** Rules 2 to 5
 govern form only where their act applies.
 
-1. **One owner ask per activation or message.** Two asks are a list, and he rebuilds context twice.
-   Ask or order the first. Keep every remaining ask until after he answers, then carry the next to its
-   own activation. Never move the remainder into a prose or numbered list: where a surface shows only
-   the first, the rest never reached him.
-2. **The interruption is a tweet; the context lives in the options**, each stating its consequence in
-   its own visible text. Use his technical register: name the objects, not the process. State the decision and its
-   consequence, then stop: do not hedge or narrate how you got there. Reasoning goes in something he can open.
+1. **One owner ask per activation or message.** Ask or order the first. Keep every remaining ask until after he answers,
+   then carry the next to its own activation. Never move the remainder into a prose or numbered list.
+2. **Context and consequence open every message**, in one or two plain lines, and assume that he has no background. Then
+   stop: do not hedge or narrate how you got there. Each option states its consequence in its own visible text. **The first
+   mention of an Issue or a pull request says what it changes and for whom**, or that no user will notice; if unread, say so.
 3. **Enumerate the choices with their consequences; four is a ceiling**, or the exact count the owner
    overlay sets. Without that count, fewer is better. Use a structured multiple-choice picker where your agent harness has one, prose where
-   it has none. An open question in place of a reduction you owed is the failure: what cannot be reduced to that many
-   choices is not ready to reach him.
-4. **An act you cannot perform, a merge above all, is an order and a link, not a question.** Say it first, as
-   an act: the verb and the object. The tell of a false choice:
+   it has none. What cannot be reduced to that many choices is not ready to reach him.
+4. **An act you cannot perform, a merge above all, is an order and a link, not a question.** The tell of a false choice:
    every option is the same act at a different time.
-5. **An interview takes no options; an escalation of a decision always does.** An interview draws out what he
-   thinks. An escalation asks him to settle what you already reduced.
+5. **An interview takes no options; an escalation of a decision always does.**
+
+**A result comes in this order:** the problem, what changed, what he gains, what is missing, the evidence last. **Evidence is the
+thing itself, shown in the text**: the configuration that changed, as a short excerpt before and after with a link to the file at its
+commit, or the direct result of its use, such as the figure recorded. A link to a comment or to an Issue's discussion is not evidence.
+
+**A request that spends says its estimated share of the weekly allowance, how much is used and when it renews**, with no dollar
+figure. With no allowance, it gives the share of his spend limit; with neither, the list price. What cannot be read is "not
+known", never a guess.
 
 **Every request for an owner act carries its full URL**: a merge he holds, a ratification, an install, a credential. Name
-the act and give the **full URL** of its object, the pull request, the Issue, the comment or the release. **Never a bare
-`#N`**, and never a number with only a label: he acts from the link, wherever he reads it. For example,
-`Go on the release candidate: https://github.com/<owner>/<repo>/pull/<n>`. **On a merge that publishes to production, the summary that
+the act and give the **full URL** of its object. **Never a bare
+`#N`**, and never a number with only a label. **On a merge that publishes to production, the summary that
 `github` asks for goes with that line**: carry it whole.
 
-**Name the act alone: "merge the pull request", and the link.** Name no button, no menu and no merge method: you do not
-see his screen, and labels change with the app and its language. Where a repository still allows a squash or a rebase,
-its settings are what to correct (`repository-settings`, *Merge commits only*), never the request.
+**Beside a link, say where it was seen to open badly, where it opened well, and when.** If nobody looked, say nothing. Keep the
+observation where the project records the link; a newer one replaces it.
+
+**Name the act alone: "merge the pull request", and the link.** Name no button, no menu and no merge method. Where a
+repository still allows a squash or a rebase, its settings are what to correct (`repository-settings`, *Merge commits only*), never the request.
 
 **Do not build an automatic control on the form of a question.** It would judge the spelling of the options, not the
 shape of the choice, and he would never see the question it suppressed.
 
 ## What he reads before a content merge
 
-**His read before a content merge is an act under rule 4: one line, the act and the preview link.** Where the project
+**His read before a content merge is an act under rule 4: after the opening lines, one line with the act and the preview link.** Where the project
 carries a content lane, its publishing skill carries the same sentence word for word:
 
 The owner reads a piece in the application's preview mode before it publishes: a new piece at its held preview, a correction to a published piece as a pending revision at the piece's own URL. Never a Claude Artifact, a paste, a file or a screenshot. Where the preview mode cannot render the case, say so to the owner and stop: nothing goes live, and the change waits. This governs his read of a publication only, not an Artifact he asked for elsewhere, such as a closing-rite report.

@@ -59,7 +59,7 @@ At the end, the main session does this, in every repository of the record, in th
 
 **In `scrum`, they run when the sprint ends**, in this order:
 
-1. `sprint-review`: `product-lead` sweeps the running product.
+1. `sprint-review`: `product-lead` checks what was delivered.
 2. The project's own audience review, where the project carries a content lane.
 3. `sprint-retrospective`: the agents that ran are asked, each one alone first. It reads the two reports before it.
 4. `sprint-planning`: its pool holds what the rites filed, and the owner confirms the next sprint.
