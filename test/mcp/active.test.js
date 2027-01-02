@@ -309,6 +309,28 @@ group('the active set, through the CLI', { skip: POSIX_ONLY }, () => {
     assert.match(status(after.stdout), /mcp active set {3}1 finding\(s\)\n.*outside the set and not denied/);
   });
 
+  test('an entry by a name Claude Code does not accept leaves as one that had no effect, never as back on (#946)', () => {
+    const h = mkHome('home-active-space-recorded');
+    writeSource(h, { version: 1, active_set: {}, servers: {} });
+    putJson(targets(h)['claude-code'], { mcpServers: { 'usr ': { command: 'x' } } });
+    v13(h, {}, [[{ serverName: 'usr ' }, 'usr ']]);
+    const none = '1 entry(ies) that had no effect, for "usr " (1)';
+    const c = active(h, 'check');
+    assert.ok(c.stdout.includes('install removes ' + none), c.stdout);
+    assert.ok(!c.stdout.includes('no longer outside the set'), c.stdout);
+    const p = active(h, 'install');
+    assert.ok(p.stdout.includes('removed ' + none), p.stdout);
+    assert.ok(!p.stdout.includes('back on'), p.stdout);
+    assert.equal(active(h, 'check').code, 0);
+
+    // An address entry did turn such a server off: with no declared set it is back on, and is said to be.
+    const u = mkHome('home-active-space-undeclared');
+    v13(u, {}, [[{ serverUrl: NOTION }, 'plugin:plug:sp ']]);
+    writeSource(u, { version: 1, servers: {} });
+    const q = active(u, 'install');
+    assert.ok(q.stdout.includes('turned back on plugin:plug:sp ') && !q.stdout.includes('no effect'), q.stdout);
+  });
+
   test('a control character in a plugin name or a server key is not printed, and is kept in the JSON (#946)', () => {
     const h = mkHome('home-active-control');
     writeSource(h, { version: 1, active_set: {}, servers: {} });

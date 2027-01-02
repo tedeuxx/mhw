@@ -386,6 +386,9 @@ function keptServers(aset, userServers) {
   return kept;
 }
 
+/** Whether Claude Code accepts this name in a deny entry. @param {string} name */
+const deniable = (name) => name === name.trim();
+
 /**
  * -> want, [[entry, label]]: every entry the set asks for, each by serverName; and left, the names no entry can
  * carry: Claude Code accepts a denied serverName only without leading or trailing whitespace, and drops the entry.
@@ -408,7 +411,7 @@ export function wantedDenies(aset, userServers, plugins, prior = []) {
   };
   /** @param {string} name */
   const deny = (name) => {
-    if (name === name.trim()) add(dict([['serverName', name]]), name);
+    if (deniable(name)) add(dict([['serverName', name]]), name);
     else left.add(name);
   };
   if (aset.none) return { want, left: [...left] };
@@ -504,10 +507,12 @@ class Run {
   /**
    * Report or apply one surface's change. old holds the entries by URL or command that leave as names
    * replace them, and moved names the plugin servers they had turned off, which stay off (#946).
+   * dead names the servers whose entry leaves and never had an effect, since Claude Code drops such a name.
    * @param {string} surface @param {string} cfg @param {string} newText @param {string[]} off @param {string[]} back
-   * @param {unknown[]} old @param {string[]} moved
+   * @param {unknown[]} old @param {string[]} moved @param {string[]} dead
    */
-  change(surface, cfg, newText, off, back, old, moved) {
+  change(surface, cfg, newText, off, back, old, moved, dead) {
+    const noEffect = dead.length + ' entry(ies) that had no effect, for ' + names(dead.map((n) => '"' + n + '"'));
     const replaced = old.length + ' entry(ies) phw wrote by URL or command';
     const byUrl = old.some((e) => has(/** @type {Dict} */ (e), 'serverUrl'));
     const byCommand = old.some((e) => has(/** @type {Dict} */ (e), 'serverCommand'));
@@ -516,14 +521,16 @@ class Run {
       parts = [...(old.length ? ['migrated from address to name: removed ' + replaced + ', so phw no longer blocks '
         + [...(byUrl ? ['that address'] : []), ...(byCommand ? ['that command'] : [])].join(' or ')
         + (moved.length ? '; still off, now by name: ' + names(moved) : '')] : []),
-        ...(off.length ? ['turned off ' + names(off)] : []), ...(back.length ? ['turned back on ' + names(back)] : [])];
+        ...(off.length ? ['turned off ' + names(off)] : []), ...(back.length ? ['turned back on ' + names(back)] : []),
+        ...(dead.length ? ['removed ' + noEffect] : [])];
     } else {
       const blocks = [...(byUrl ? ['a URL entry blocks every server at that address, a claude.ai connector included'] : []),
         ...(byCommand ? ['a command entry blocks every server with that command'] : [])].join('; ');
       parts = [...(old.length ? ['to migrate from address to name: ' + replaced + ' (' + blocks + '); install removes them'
         + (moved.length ? ' and keeps off, by name: ' + names(moved) : '')] : []),
         ...(off.length ? [(this.aset.declared ? 'on outside the set: ' : 'on: ') + names(off) + '; install turns them off'] : []),
-        ...(back.length ? ['turned off by phw and no longer outside the set: ' + names(back) + '; install turns them back on'] : [])];
+        ...(back.length ? ['turned off by phw and no longer outside the set: ' + names(back) + '; install turns them back on'] : []),
+        ...(dead.length ? ['install removes ' + noEffect] : [])];
     }
     const text = parts.join('; ');
     if (this.mode === 'check') {
@@ -651,10 +658,12 @@ class Run {
       this.ok('claude-code', cfg, record.length, left.length);
       return record;
     }
+    const dead = gone.filter((p) => !deniable(get(get(p, 'entry'), 'serverName') ?? ''));
     const moved = covered.filter((label) => !left.includes(label));
     this.change('claude-code', cfg, dumps(next, { indent: indentOf(cfg), sortKeys: false }) + '\n',
       add.map(([, label]) => label).filter((label) => !moved.includes(label)),
-      gone.filter((p) => !old.includes(p)).map((p) => get(p, 'label')), old.map((p) => get(p, 'entry')), moved);
+      gone.filter((p) => !old.includes(p) && !dead.includes(p)).map((p) => get(p, 'label')), old.map((p) => get(p, 'entry')), moved,
+      dead.map((p) => get(p, 'label')));
     return this.writing ? record : prior;
   }
 
