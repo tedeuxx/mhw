@@ -40,7 +40,7 @@ const SPRINT_OF_MERGE = 'Contada na sprint';
 export const FIELDS = Object.freeze({
   'O que muda': { type: 'TEXT' },
   Pontos: { type: 'NUMBER' },
-  'Espera por': { type: 'SINGLE_SELECT', options: ['Tadeu', 'Bloqueio', 'Correção', 'Revisão', 'Prova', 'Começar', 'Concluída'] },
+  'Espera por': { type: 'SINGLE_SELECT', options: ['Tadeu', 'Em construção', 'Bloqueio', 'Correção', 'Revisão', 'Prova', 'Começar', 'Concluída'] },
   Desde: { type: 'DATE' },
   'Por que espera': { type: 'TEXT' },
   'Gasto (M tokens)': { type: 'NUMBER' },
@@ -52,7 +52,7 @@ export const FIELDS = Object.freeze({
 /** What an Issue loses when it is closed for a reason other than completed. */
 const DROPPED = ['Pontos', 'Espera por', 'Sprint atual'];
 
-/** "Espera por", for each answer of `whereItIs`. */
+/** "Espera por", for each answer of `whereItIs`. One not started whose work has begun is "Em construção" instead. */
 const WAITS = Object.freeze({ owner: 'Tadeu', blocked: 'Bloqueio', back: 'Correção', review: 'Revisão', merged: 'Prova', idle: 'Começar' });
 /** Each rule departed from, as the owner reads it. */
 const LACKS = Object.freeze({
@@ -103,7 +103,7 @@ export function plan(o, direct, now) {
 
   const items = wanted.map((i) => {
     const at = i.state === 'open' ? where(i) : null;
-    const since = at ? at.since : i.closed_at;
+    const since = at ? at.begun ?? at.since : i.closed_at;
     const held = counted.get(i.number);
     const spent = tokens(i.number);
     const record = last(i.number);
@@ -112,7 +112,7 @@ export function plan(o, direct, now) {
     const fields = {
       'O que muda': plain(sentence(i.body) || i.title),
       Pontos: points(i) || null,
-      'Espera por': at ? WAITS[at.state] : 'Concluída',
+      'Espera por': !at ? 'Concluída' : at.begun ? 'Em construção' : WAITS[at.state],
       Desde: since ? dayOf(o.timeZone, since) : null,
       'Por que espera': (typeof record === 'string' && plain(record)) || null,
       'Gasto (M tokens)': (typeof spent === 'number' && Math.round(spent / 1e4) / 100) || null,
@@ -157,7 +157,7 @@ export function plan(o, direct, now) {
     return {
       status,
       body: [
-        '_Atualização automática, escrita por um robô: ela aparece com o nome do dono do token._',
+        '_Atualização automática, escrita por um robô: ela aparece com o nome do dono do token. Gráficos e lista: disponível apenas na interface web._',
         '**' + word + '**: ' + rule + figured + '.',
         stopped.length ? 'Parado. ' + stopped.join('; ') + '.' : 'Nada está marcado como bloqueado, devolvido ou esperando você.',
       ].join('\n\n'),
@@ -272,7 +272,7 @@ function statusChange(project, wanted, timeZone, now) {
   if (today && today.body.replaceAll('\r\n', '\n').split('\n\n').slice(0, -1).join('\n\n') === text
     && Object.entries(value).every(([k, v]) => today[k] === v)) return null;
   const stamp = new Intl.DateTimeFormat('pt-BR', { timeZone, day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(now);
-  const body = text + '\n\nEscrito em ' + stamp + ' (' + timeZone + ').';
+  const body = text + '\n\nÚltima mudança em ' + stamp + ' (' + timeZone + ').';
   return today
     ? { name: 'updateProjectV2StatusUpdate', input: { statusUpdateId: today.id, body, ...value } }
     : { name: 'createProjectV2StatusUpdate', input: { projectId: project.id, body, ...value } };

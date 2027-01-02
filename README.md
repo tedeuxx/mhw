@@ -322,7 +322,7 @@ if he gave none then. A confidentiality or safety finding, and an act only he ma
 | [`version-main.yml`](.github/workflows/version-main.yml) | a merge into `main` | creates the tag and the GitHub Release | no: it runs after the merge |
 | [`changelog-review.yml`](.github/workflows/changelog-review.yml) | Mondays, or by hand | lists, in an Issue, new Claude Code changelog entries about configuration | no |
 | [`sprint-dashboard.yml`](.github/workflows/sprint-dashboard.yml) | a merge into `rc/next`, every three hours, or by hand | rewrites [one Issue](https://github.com/tedeuxx/phw/issues/928) with the health of the sprint and the trend of each metric | no |
-| [`sprint-project.yml`](.github/workflows/sprint-project.yml) | the end of `sprint-dashboard`, a milestoned Issue closed, reopened or moved, or by hand | brings a private GitHub Project up to date with each Issue's status and metrics; [off until the owner stores its token](docs/effectiveness/README.md#the-sprints-github-project) | no |
+| [`sprint-project.yml`](.github/workflows/sprint-project.yml) | the end of `sprint-dashboard`, a milestoned Issue closed, reopened or moved, or by hand | brings [a GitHub Project](https://github.com/users/tedeuxx/projects/1) (private, so anyone else gets a 404; only available in the web interface) up to date with each Issue's status and metrics; [off until the owner stores its token](docs/effectiveness/README.md#the-sprints-github-project) | no |
 
 **SonarCloud** has no workflow file here. Its GitHub app analyses the code of a pull request, and its check,
 `SonarCloud Code Analysis`, stops a merge.

@@ -119,7 +119,8 @@ above follow, for the last six sprints.
 
 ### The sprint's GitHub Project
 
-A private GitHub Project of the owner, number 1, holds one item for each Issue of the sprint in progress and of every sprint
+[A GitHub Project of the owner](https://github.com/users/tedeuxx/projects/1), number 1 (private, so anyone else gets a 404;
+only available in the web interface), holds one item for each Issue of the sprint in progress and of every sprint
 from 04 on ([#913](https://github.com/tedeuxx/phw/issues/913)). Its charts are made by hand on GitHub, once, and read the
 fields that the workflow `sprint-project` fills. The same rules as the page give the word for "on time", where an item is and
 the usage. **It is off until the owner stores a token**, and it runs the copy on `main`, so a change to it acts after a release.
@@ -128,7 +129,13 @@ the usage. **It is off until the owner stores a token**, and it runs the copy on
 - **What it writes:** ten fields, whose names are in Portuguese, and one status update a day. It adds items and never removes
   or archives one. It never writes the Status field. The one thing it creates besides is the option of a new sprint in
   "Contada na sprint". Any other missing field or option stops the run with its name.
-- **The status update is edited when what it says changes**, so its "Escrito em" is the time of the last change.
+- **The status update is edited when what it says changes**, so its "Última mudança em" is the time of the last change.
+- **"Espera por" says where each item is**, by the rules of the page, with one state more. An item that the page calls not
+  started is "Em construção" when a draft pull request into `rc/next` cites it, or when its trusted worklog has an
+  `implementation_start` event, or one of stage `build`, after the last merge and after the newest `intake` event. "Desde" is
+  then the earliest of those. Otherwise it is "Começar".
+- **The burndown is GitHub's own chart over time**: the sum of "Pontos", filtered by "Sprint atual". It was tried by hand.
+  **A new sprint asks for one thing by hand: the chart's fixed period**, which has no API.
 - **Its log holds counts and field names alone**, because the Project is private.
 
 To see what it would change, without writing:

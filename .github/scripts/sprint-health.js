@@ -78,9 +78,11 @@ function verdict(thread) {
 }
 
 /**
- * Where one open item is, and since when.
+ * Where one open item is, and since when. An item that is not started may have work that has begun and waits for
+ * nobody: `begun` then says since when. A draft pull request shows it, or a worklog event of the build that is later
+ * than the newest description closed again, and so than the last merge.
  * @param {{ labels: string[], pulls: Record<string, any>[], thread: (n: number) => Comment[], number: number, blockedSince: () => string | null }} item
- * @returns {{ state: State, since: string | null }}
+ * @returns {{ state: State, since: string | null, begun?: string }}
  */
 export function whereItIs({ labels, pulls, thread, number, blockedSince }) {
   if (labels.includes('blocked')) return { state: 'blocked', since: blockedSince() };
@@ -97,8 +99,13 @@ export function whereItIs({ labels, pulls, thread, number, blockedSince }) {
   if (open.length) return { state: 'review', since: open.map((p) => p.created_at).sort(byCodeUnit)[0] };
   const merged = pulls.map((p) => p.merged_at).filter(Boolean).sort(byCodeUnit).at(-1);
   // A description closed again after the last merge means a part that has not begun.
-  const reopened = merged && events.some((e) => e.event.stage === 'intake' && Date.parse(e.at) > Date.parse(merged));
-  return merged && !reopened ? { state: 'merged', since: merged } : { state: 'idle', since: null };
+  const closings = events.filter((e) => e.event.stage === 'intake').map((e) => Date.parse(e.at));
+  const reopened = merged && closings.some((at) => at > Date.parse(merged));
+  if (merged && !reopened) return { state: 'merged', since: merged };
+  const floor = Math.max(0, merged ? Date.parse(merged) : 0, ...closings);
+  const [begun] = [...pulls.filter((p) => p.state === 'open' && p.draft).map((p) => p.created_at),
+    ...events.filter((e) => (e.event.event_type === 'implementation_start' || e.event.stage === 'build') && Date.parse(e.at) > floor).map((e) => e.at)].sort(byCodeUnit);
+  return { state: 'idle', since: null, ...(begun ? { begun } : {}) };
 }
 
 /** One answer for each call, so that a listing which two readers need is read once. @param {Runner} run @returns {Runner} */

@@ -155,6 +155,27 @@ describe('the plan', () => {
       ['Prova', '2026-11-02'], ['Começar', null], ['Concluída', '2026-11-03']]);
     assert.deepEqual([row(p, 1)['O que muda'], row(p, 1).Pontos, row(p, 2)['Por que espera'], row(p, 1)['Sprint atual']], ['Opening 1.', 2, 'no token', 'Sim']);
   });
+  const draft = pull(16, 6, { ...opened, draft: true, created_at: '2026-11-03T09:00:00Z' });
+  const event = (/** @type {Record<string, unknown>} */ over, /** @type {string} */ at, who = 'OWNER') => record('x', over, at, who);
+  const start = { event_type: 'implementation_start', stage: 'start' };
+  const build = { event_type: 'checkpoint', stage: 'build' };
+  const intake = { event_type: 'checkpoint', stage: 'intake' };
+  for (const [name, pulls, thread, wait, since] of /** @type {[string, any[], any[], string, string | null][]} */ ([
+    ['a draft pull request', [draft], [], 'Em construção', '2026-11-03'],
+    ['implementation_start', [], [event(start, '2026-11-02T10:00:00Z')], 'Em construção', '2026-11-02'],
+    ['a build event, and the earliest of it and a draft', [draft], [event(build, '2026-11-01T10:00:00Z')], 'Em construção', '2026-11-01'],
+    ['a build event older than the intake', [], [event(build, '2026-11-01T10:00:00Z'), event(intake, '2026-11-02T10:00:00Z')], 'Começar', null],
+    ['a build event older than the last merge, before the intake', [pull(16, 6)], [event(build, '2026-11-02T10:00:00Z'), event(intake, '2026-11-03T10:00:00Z')], 'Começar', null],
+    ['a build event after the merge and the intake', [pull(16, 6)], [event(intake, '2026-11-03T10:00:00Z'), event(build, '2026-11-04T10:00:00Z')], 'Em construção', '2026-11-04'],
+    ['a stranger\'s event', [], [event(start, '2026-11-02T10:00:00Z', 'NONE')], 'Começar', null],
+    ['a draft into another branch', [{ ...draft, base: { ref: 'main' } }], [], 'Começar', null],
+  ])) test('work that has begun: ' + name, async () => {
+    const w = states();
+    w.pulls.push(...pulls);
+    Object.assign(w.threads, { 6: thread });
+    const p = await planned(w);
+    assert.deepEqual([row(p, 6)['Espera por'], row(p, 6).Desde], [wait, since]);
+  });
   test('Processo and "Contada na sprint" come from the merged pull requests, and are empty before one', async () => {
     const p = await planned(states());
     assert.deepEqual([row(p, 7).Processo, row(p, 7)['Contada na sprint']], ['Faltou algo', '05']);
@@ -292,7 +313,7 @@ describe('the write', () => {
   });
   for (const [name, spoil, said] of /** @type {[string, (f: any[]) => void, RegExp][]} */ ([
     ['a missing field', (f) => f.splice(f.findIndex((x) => x.name === 'Desde'), 1), /lacks the field "Desde"\. Nothing was written/],
-    ['a renamed option', (f) => { f.find((x) => x.name === 'Espera por').options[6].name = 'Fim'; }, /lacks the option "Concluída" of "Espera por"/],
+    ['a renamed option', (f) => { f.find((x) => x.name === 'Espera por').options.find((/** @type {any} */ o) => o.name === 'Concluída').name = 'Fim'; }, /lacks the option "Concluída" of "Espera por"/],
     ['a field of another type', (f) => { f.find((x) => x.name === 'Pontos').dataType = 'TEXT'; }, /lacks the field "Pontos" of type NUMBER/],
   ])) test(name + ' stops the run with its name, before any change', async () => {
     const project = standIn();
@@ -340,7 +361,7 @@ describe('the write', () => {
     await written(project, await planned(states()));
     assert.equal(project.statuses.length, 2);
     assert.ok(project.statuses[0].body.startsWith(MARKER + '\n'));
-    assert.match(project.statuses[0].body, /Escrito em 4 de nov\. de 2026.*09:00 \(America\/Sao_Paulo\)\.$/);
+    assert.match(project.statuses[0].body, /Última mudança em 4 de nov\. de 2026.*09:00 \(America\/Sao_Paulo\)\.$/);
     const later = states();
     later.issues[5].labels = ['loop', 'ready', 'blocked'].map(label);
     const evening = new Date('2026-11-05T01:00:00Z'); // still 4 November in the owner's zone
