@@ -219,14 +219,16 @@ diff shows them: rows of the README's *Current state* still said "not installed"
 ([pull request 932](https://github.com/tedeuxx/phw/pull/932)). A reader acts on such a sentence.
 
 - **What returns:** a check that goes red when a document and the files of the repository disagree, in a narrower form.
-  It compares names, it is a test of the project's own suite, and it runs when either side changes. phw ships no check to
-  a project, and a project declares nothing to phw (decisions 23 and 24 of the requirements document).
+  It compares names, it is a test of the project's own suite, and it runs when either side changes. phw ships no
+  documentation check to a project, and a project declares nothing to phw (in line with decisions 23 and 24 of the
+  requirements document).
 - **What does not return:** the manifest that mapped code to documents, the `docs-baseline` gate and its workflow, any
   other structure of phw's own in a project, and any check that a change of code touches a document.
 - **What the test cannot see:** whether a description is true. It would not have caught the `changelog-review` sentence,
   since a changed trigger in the table leaves it green. Nor does it see a ruleset on GitHub that differs from the file, a
   fact that changed with no pull request, a list that nobody wrote a test for, or anything in a project with no suite.
-  The review holds those.
+  The review holds those that a pull request touches. A fact that changes without one has only its date and the command
+  or link that reads it.
 - **In this repository** the test reads the README's CI section: the workflow files, and the required checks of each
   branch.
 - **Rejected:** a scheduled task that reads the merged pull requests and proposes corrections (the *Docs drift* example of

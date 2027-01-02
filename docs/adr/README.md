@@ -251,6 +251,8 @@ Each is raised one at a time, when a slice reaches it.
     ([#913](https://github.com/tedeuxx/phw/issues/913)): a workflow writes the sprint's GitHub Project with a token that only `main`
     can use. **Also his:** choose whose token, create it, and store it in the environment `sprint-project`:
     after the release that carries the workflow, and both in one sitting, because the page in #928 stops once the environment exists.
+58. **Accept the 2027-01-02 amendment of [ADR-0044](0044-documentation-and-dod-baseline-with-an-add-only-override.md),
+    *a test in the project's own suite compares a document's lists*** ([#929](https://github.com/tedeuxx/phw/issues/929)).
 
 ## Index
 

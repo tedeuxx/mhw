@@ -2,7 +2,8 @@
 // delivery branch in global/github-repo-settings.json. It reads names only: it does not prove that a description is
 // true, nor that GitHub's rulesets match the file.
 // A workflow is a `*.yml` name in the first cell of a table row. A check is a backticked name, outside parentheses, in
-// a bullet whose bold lead names its branches. The check runs on the tree and must then find each fault planted in it.
+// a bullet whose bold lead names its branches. The check runs on the tree, and must find each fault planted in a
+// document of the test's own, so that a rewording of the README breaks no planted fault.
 import '../helpers/isolate.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -49,42 +50,65 @@ function findings(readme, real) {
   return out;
 }
 
-const README = read('README.md');
-
 test('the CI section of the README names every workflow file and the required checks of each branch', () => {
-  assert.deepEqual(findings(README, sources()), []);
+  assert.deepEqual(findings(read('README.md'), sources()), []);
 });
 
+// Two rows, one without a link; a bullet of both branches, wrapped and with a name in parentheses; a bullet of one
+// branch; and a section after it, which is not read.
+const DOC = `# A project
+
+## CI
+
+| Workflow | Starts on |
+| --- | --- |
+| [\`one.yml\`](.github/workflows/one.yml) | a pull request |
+| \`two.yaml\` | a merge |
+
+- **Both \`rc/next\` and \`main\`:** a pull request, and \`build\`, \`scan\` (what \`docs/\` holds is left out)
+  and \`review/route\`.
+- **\`rc/next\` only:** \`review/issue\`.
+
+## Next
+
+| \`three.yml\` | not a workflow of the CI section |
+- **\`main\`:** \`elsewhere\`.
+`;
+/** @type {Lists} */
+const LISTS = {
+  workflows: ['one.yml', 'two.yaml'],
+  checks: { 'rc/next': ['build', 'scan', 'review/route', 'review/issue'], main: ['build', 'scan', 'review/route'] },
+};
+
 test('each planted fault is found', () => {
-  const real = sources();
-  const says = (/** @type {string} */ readme, /** @type {Lists} */ lists, /** @type {string} */ text, /** @type {string} */ what) => {
-    assert.ok(findings(readme, lists).some((f) => f.includes(text)), what + ': no finding says "' + text + '" in ' + JSON.stringify(findings(readme, lists)));
+  assert.deepEqual(findings(DOC, LISTS), []);
+  const says = (/** @type {string} */ doc, /** @type {Lists} */ lists, /** @type {string} */ text, /** @type {string} */ what) => {
+    assert.ok(findings(doc, lists).some((f) => f.includes(text)), what + ': no finding says "' + text + '" in ' + JSON.stringify(findings(doc, lists)));
   };
-  const [first, ...rest] = real.workflows;
-  says(README, { ...real, workflows: [...real.workflows, 'no-such.yml'] }, 'workflows: not in README.md, "## CI": no-such.yml', 'a workflow added');
-  says(README, { ...real, workflows: rest }, 'not in the files: ' + first, 'a workflow removed');
-  says(README, { ...real, workflows: ['renamed-' + first, ...rest] }, ': renamed-' + first, 'a workflow renamed');
-  says(README, { ...real, workflows: [] }, 'workflows: the files give an empty list', 'no workflow file');
-  for (const [branch, checks] of Object.entries(real.checks)) {
-    const of = (/** @type {string[]} */ names) => ({ ...real, checks: { ...real.checks, [branch]: names } });
+  const at = 'README.md, "## CI"';
+  says(DOC, { ...LISTS, workflows: [...LISTS.workflows, 'no-such.yml'] }, 'workflows: not in ' + at + ': no-such.yml', 'a workflow added');
+  says(DOC, { ...LISTS, workflows: ['two.yaml'] }, 'workflows: in ' + at + ', not in the files: one.yml', 'a workflow removed');
+  says(DOC, { ...LISTS, workflows: ['uno.yml', 'two.yaml'] }, 'workflows: not in ' + at + ': uno.yml', 'a workflow renamed');
+  says(DOC, { ...LISTS, workflows: [] }, 'workflows: the files give an empty list', 'no workflow file');
+  for (const [branch, checks] of Object.entries(LISTS.checks)) {
+    const of = (/** @type {string[]} */ names) => ({ ...LISTS, checks: { ...LISTS.checks, [branch]: names } });
     const label = 'required checks of ' + branch + ': ';
-    says(README, of([...checks, 'no-such']), label + 'not in README.md, "## CI": no-such', branch + ': a check added');
-    says(README, of(checks.slice(1)), label + 'in README.md, "## CI", not in the files: ' + checks[0], branch + ': a check removed');
-    says(README, of(['renamed', ...checks.slice(1)]), label + 'not in README.md, "## CI": renamed', branch + ': a check renamed');
-    says(README, of([]), label + 'the files give an empty list', branch + ': no check');
+    says(DOC, of([...checks, 'no-such']), label + 'not in ' + at + ': no-such', branch + ': a check added');
+    says(DOC, of(checks.slice(1)), label + 'in ' + at + ', not in the files: build', branch + ': a check removed');
+    says(DOC, of(['renamed', ...checks.slice(1)]), label + 'not in ' + at + ': renamed', branch + ': a check renamed');
+    says(DOC, of([]), label + 'the files give an empty list', branch + ': no check');
   }
-  says(README, { ...real, checks: {} }, 'the files give no branch', 'no ruleset');
+  says(DOC, { ...LISTS, checks: {} }, 'the files give no branch', 'no ruleset');
   /** @param {string} what @param {RegExp} from @param {string} to @param {string} text */
   const planted = (what, from, to, text) => {
-    const doc = README.replace(from, to);
-    assert.notEqual(doc, README, what + ': the fault was not planted');
-    says(doc, real, text, what);
+    const doc = DOC.replace(from, to);
+    assert.ok(doc !== DOC, what + ': the fault was not planted');
+    says(doc, LISTS, text, what);
   };
-  const row = /^\| \[`tests\.yml`\].*$/m;
   planted('no section', /^## CI$/m, '## Continuous integration', 'there is no "## CI" section');
-  planted('a row gone', row, '', 'not in README.md, "## CI": tests.yml');
-  planted('a row twice', row, '$&\n$&', 'listed twice: tests.yml');
-  planted('no table', /^## CI\n[^]*?(?=^## )/m, (/** @type {string} */ (/^## CI\n[^]*?(?=^## )/m.exec(README)?.[0])).replace(/^\|.*\n/gm, ''), 'workflows: README.md, "## CI" gives an empty list');
-  planted('no bullet of both branches', /^- \*\*Both `rc\/next` and `main`:\*\*/m, '- **Both branches:**', 'required checks of main: README.md, "## CI" gives an empty list');
-  planted('a check gone', /`scan`, /, '', 'required checks of main: not in README.md, "## CI": scan');
+  planted('a row gone', /^\| `two\.yaml`.*\n/m, '', 'workflows: not in ' + at + ': two.yaml');
+  planted('a row twice', /^\| `two\.yaml`.*$/m, '$&\n$&', 'workflows: listed twice: two.yaml');
+  planted('no table', /(?:^\|.*\n)+(?=\n- )/m, '', 'workflows: ' + at + ' gives an empty list');
+  planted('no bullet of both branches', /^- \*\*Both `rc\/next` and `main`:\*\*/m, '- **Both:**', 'required checks of main: ' + at + ' gives an empty list');
+  planted('a check gone', /`scan` /, '', 'required checks of main: not in ' + at + ': scan');
 });

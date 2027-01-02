@@ -162,9 +162,9 @@ pull request as the change**: `tech-lead` for product and system architecture, `
   bind this product, or every project that uses the method?
 - **Numbers** are zero-padded and sequential in each library; the file is `NNNN-kebab-title.md`.
 - **Status:** `proposed → accepted → superseded`, or `rejected`. Only the owner's ratification makes a record `accepted`.
-- **Inside a live record, amend by appending and strike in place** (`~~…~~`); never rewrite. So are the library's index and the
-  numbered decisions of a requirements document, and no other document: a skill, an agent or a brief states the rule in force
-  and nothing else.
+- **Inside a live record, amend by appending and strike in place** (`~~…~~`); never rewrite. The library's index and the numbered
+  decisions of a requirements document are amended the same way, and no other document is: a skill, an agent or a brief states
+  the rule in force and nothing else.
 
 ## A record earns its place by explaining the current codebase
 

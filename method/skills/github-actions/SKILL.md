@@ -109,7 +109,8 @@ Everything below is specific to GitHub Actions. A tool switch replaces this sect
 - Dispatching a workflow (`workflow_dispatch`) is the owner's act: the deny floor forbids `gh workflow run` to
   agents.
 - Where no file of the repository holds the required checks, the README's CI section dates them and gives
-  `gh api repos/<owner>/<repo>/rules/branches/<branch>`, which reads a ruleset.
+  `gh api repos/<owner>/<repo>/rules/branches/<branch>`, which reads rulesets; for classic protection,
+  `gh api repos/<owner>/<repo>/branches/<branch> --jq .protection.required_status_checks.contexts`.
 - `permissions:` per job, least privilege; `concurrency:` groups on deploys; third-party actions pinned
   `uses: owner/action@<40-char-sha>` (every `@<sha>` below means that pin, never a tag such as `@v4`).
 
