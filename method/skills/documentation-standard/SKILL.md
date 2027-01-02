@@ -106,7 +106,20 @@ block-beta
 
 An item that the repository's shape does not have (no flow to draw, for example) is absent on purpose: the README says so in one
 line. **A change updates each document it makes false, in the same pull request.** When it makes none false, the pull request
-says which ones you checked. No check in phw proves it: the review reads the document's change against the behaviour's.
+says which ones you checked.
+
+- **In place.** Correct the sentence that describes the behaviour, where it is: no second document, no struck text, no
+  dated history. Git keeps the history.
+- **Exceptions.** A decision record, its library's index and the numbered decisions of a requirements document are
+  amended as Part II says. A dated record of one event, such as a planning, is not updated.
+- **Link the file, do not copy it**: what a reader can read in it, such as the order of jobs, stays out of the document.
+- **A list of things that files of the repository define** is compared with them by a test in the repository's own suite,
+  where it has one. The test runs when either side changes.
+- **A fact that changes with no pull request**, such as a schedule that has run or a ruleset that is applied, carries its
+  date and the command or link that reads it.
+
+Such a test proves that the names match, never that a description is true: the review reads the document's change against
+the behaviour's.
 
 To see or fill the gaps of a repository, use `repository-onboarding`.
 
@@ -145,8 +158,9 @@ pull request as the change**: `tech-lead` for product and system architecture, `
   bind this product, or every project that uses the method?
 - **Numbers** are zero-padded and sequential in each library; the file is `NNNN-kebab-title.md`.
 - **Status:** `proposed → accepted → superseded`, or `rejected`. Only the owner's ratification makes a record `accepted`.
-- **Inside a live record, amend by appending and strike in place** (`~~…~~`); never rewrite. This holds for ADRs only: a skill, an
-  agent or a brief states the rule in force and nothing else.
+- **Inside a live record, amend by appending and strike in place** (`~~…~~`); never rewrite. The library's index and the numbered
+  decisions of a requirements document are amended the same way, and no other document is: a skill, an agent or a brief states
+  the rule in force and nothing else.
 
 ## A record earns its place by explaining the current codebase
 

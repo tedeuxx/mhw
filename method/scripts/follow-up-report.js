@@ -3,6 +3,9 @@
 //
 //   node method/scripts/follow-up-report.js --repo=OWNER/REPO --since=YYYY-MM-DD --until=YYYY-MM-DD
 //                                           [--time-zone=IANA] [--slice-branch=BRANCH]
+//   node method/scripts/follow-up-report.js --repo=OWNER/REPO --by-iteration [--slice-branch=BRANCH]
+//
+// The second form (#913) prints another document: the same rules, and the usage, sprint by sprint and Issue by Issue.
 //
 // Its only calls are `gh api <endpoint> -X GET`: a cloud session refuses `gh issue` and `gh pr`. It reads the
 // repository through the forge alone, never the current directory, so the figures do not depend on who runs it:
@@ -27,9 +30,10 @@ import {
 } from './effectiveness-report.js';
 
 export const SCHEMA = 'phw-follow-up-report:v1';
+export const ITERATIONS_SCHEMA = 'phw-follow-up-iterations:v2';
 
-/** The limits of the reading, printed in the document's header. */
-export const LIMITS = Object.freeze([
+/** The limits of the reading of the rules, which both documents print. */
+const RULE_LIMITS = Object.freeze([
   'One account can author, label, comment and merge for the owner and for every agent: who did an act is not read.',
   'An Issue is cited by refs, closes, fixes or resolves #N. Each rule that rests on the Issue is judged on the citations that start a line, and again on every one anywhere in the body, lists included: where one reading follows the rule and the other does not, it is not readable; where both depart, it is a departure, described by the wider reading.',
   'A citation with no such keyword before it is not read.',
@@ -40,13 +44,37 @@ export const LIMITS = Object.freeze([
   'gate-approved-head is not readable when the newest verdict approves an earlier head: whether it still counted, because only the base moved, is not read here.',
   'usage-recorded is met by an event that says unavailable, so it can be followed while the cost reads not recorded.',
   'issue-in-sprint is met by any milestone, not only the active sprint\'s.',
+]);
+
+/** The limits of the reading, printed in the document's header. */
+export const LIMITS = Object.freeze([
+  ...RULE_LIMITS,
   'A session is a worklog run_id. Cost counts each session once, by the record that stands: a measured one, then the one posted last. Events with no session id and sessions not measured are left out of the sums.',
   'A session\'s cost is its total so far: two windows can hold the same tokens, so their costs are not added.',
   'A session that worked several Issues posts its total on one of them: the cost of the active iteration, and the Issue of a by_session row, depend on which one.',
   'A correction event is not applied: a wrong figure stands as it was first posted.',
   'A list price is an estimate, not money spent.',
   'by_agent counts input tokens only, cache included, and can be partial.',
-  'A split or a list price is summed over the sessions that carry it, never taken for the whole.',
+  'A split or a list price is summed over the sessions that carry it, never taken for the whole: sessions_with_partial_list_price counts those with an estimate for only some of their models, and each model says how many of its sessions had one.',
+]);
+
+/** The limits of the reading by iteration, printed in that document's header. */
+export const ITERATION_LIMITS = Object.freeze([
+  ...RULE_LIMITS,
+  'A sprint is a milestone whose title ends in sprint-<number>. Its days run from its creation to its close.',
+  'A pull request merged to the slice branch belongs to the sprint that its cited Issue was in when it merged, even one already closed; with none, to the only sprint open at that moment; otherwise to no sprint, and it is listed with the reason, never shared out. Those merged to other branches are only counted, in merged.to_other_branches.',
+  'The share of a rule is over the pull requests that could be read, and that of measured usage over the Issues given to the sprint. A sprint of few pull requests moves more than one of many.',
+  'A rule is judged in every sprint, also in one older than the rule: when it came into force is not read here.',
+  'A better figure after a change does not show that the change caused it.',
+  'An open sprint is partial. A comment or an event added later can change a closed one.',
+  'A session is a worklog run_id, counted once, by the record that stands: a measured one, then the one posted last. It belongs to the Issue that carries that record.',
+  'Usage is for each Issue, never for each pull request. The Issues are those that a pull request given to the sprint cites at the start of a line, or every one it cites where none is there. An Issue counts once, with all its usage, in the sprint of the last pull request merged for it: one that gets a pull request in a later sprint moves there, and the figures of the earlier sprint change.',
+  'An Issue is left out of an average when one of its measured sessions lacks the figure or posted usage events on several Issues, because that session\'s total covers them all: with every one left out the average reads "not recorded", and recorded_but_left_out names them. A session whose Issue no pull request given to a sprint cites is left out too, and counted in not_given_to_one_sprint.',
+  'A session\'s figure is its total up to the moment it was read. One that worked on other Issues and posted no usage event there is not told apart in an average; the row of the Issue that carries its total says shared_total when it posted any worklog event on another Issue, and then that part of the split covers both. The other Issue, with no total of that session, says nothing.',
+  'usage_by_agent holds input tokens only, cache included: no record splits output by agent. The row main is the session itself, by the role that it declared, or unknown. Each total is a lower bound, because a record stops at the last finished turn.',
+  'closed_issues counts the closed Issues among those given to the sprint. One closed with no merged pull request is not among them. A session that no event names is not seen.',
+  'Usage events with no session id and sessions not measured are left out, and a correction event is not applied.',
+  'A list price is an estimate, not money spent.',
 ]);
 
 /** The rules judged, each with the method/skills text that states it. */
@@ -70,16 +98,22 @@ const ESTIMATE = /^sp:(\d+)$/;
 const TYPES = Object.freeze(['product', 'loop', 'content']);
 const ARG_NAMES = new Set(['repo', 'since', 'until', 'time-zone', 'slice-branch']);
 const NOT_RECORDED = 'not recorded';
+/** Why an Issue has no token figure of its own, when it is not that none was recorded. */
+const SHARED = 'a session of several Issues';
 // A citation anywhere is a keyword, then the run of numbers that follows it: "#1", "#1, #2", "#1 and #2". Each
 // alternative of the run starts with its own character, so it does not backtrack.
 const KEYWORD = /(?<![a-z0-9])(?:refs?|close[sd]?|fix(?:e[sd])?|resolve[sd]?):?/gi;
 const NUMBERS = /(?:[ \t`*_,&]|and|#\d+)*/iy;
+/** A line that starts with a citation, as effectiveness-report.js reads one. A list of numbers may follow. */
+const LEADING = /^[`*_]*(?:refs?|close[sd]?|fix(?:e[sd])?|resolve[sd]?) #\d/i;
 /** The rules that rest on which Issue the pull request cites. */
 const ISSUE_RULES = Object.freeze(['issue-first', 'issue-ready', 'issue-estimated', 'issue-in-sprint', 'build-recorded', 'usage-recorded']);
 const HOUR = 3600000;
+const SPRINT = /sprint-\d+$/;
+const USAGE_FIELDS = Object.freeze(['tokens_input', 'tokens_output', 'list_price_usd_estimate']);
 
 /**
- * @typedef {{ repo: string, since: string, until: string, timeZone: string, sliceBranch: string }} Options
+ * @typedef {{ repo: string, since: string, until: string, timeZone: string, sliceBranch: string, byIteration: boolean }} Options
  * @typedef {import('./effectiveness-report.js').Runner} Runner
  */
 
@@ -132,8 +166,12 @@ export function clock(timeZone) {
 /** The command line's flags, in the spaced and the attached form. @param {string[]} argv */
 function flags(argv) {
   /** @type {Record<string, string>} */
-  const o = { 'time-zone': 'UTC', 'slice-branch': 'rc/next' };
+  const o = {};
   for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === '--by-iteration') {
+      o['by-iteration'] = 'yes';
+      continue;
+    }
     const m = /^--([a-z-]+)(=[\s\S]*)?$/.exec(argv[i]);
     if (!m || !ARG_NAMES.has(m[1])) throw new UsageError('unknown argument: ' + argv[i]);
     if (m[2]) {
@@ -172,10 +210,15 @@ function zoneName(name) {
 export function parseArgs(argv) {
   const o = flags(argv);
   if (!REPO.test(o.repo || '')) throw new UsageError('--repo=OWNER/REPO is required');
+  const sliceBranch = o['slice-branch'] ?? 'rc/next';
+  if (!BRANCH.test(sliceBranch)) throw new UsageError('--slice-branch names a branch');
+  if (o['by-iteration']) {
+    for (const k of ['since', 'until', 'time-zone']) if (k in o) throw new UsageError('--by-iteration reads every sprint: it takes no --' + k);
+    return { repo: o.repo, since: '', until: '', timeZone: 'UTC', sliceBranch, byIteration: true };
+  }
   for (const k of ['since', 'until']) if (!isDay(o[k])) throw new UsageError('--' + k + '=YYYY-MM-DD is required');
   if (o.since > o.until) throw new UsageError('--since is after --until');
-  if (!BRANCH.test(o['slice-branch'])) throw new UsageError('--slice-branch names a branch');
-  return { repo: o.repo, since: o.since, until: o.until, timeZone: zoneName(o['time-zone']), sliceBranch: o['slice-branch'] };
+  return { repo: o.repo, since: o.since, until: o.until, timeZone: zoneName(o['time-zone'] ?? 'UTC'), sliceBranch, byIteration: false };
 }
 
 /** Each entry once: a repeated number means the listing moved while it was read. @template {{ number: number }} T @param {T[]} list @param {string} what */
@@ -251,12 +294,13 @@ function readTimeline(o, run, n) {
     .map((e) => {
       const label = e.event === 'labeled' || e.event === 'unlabeled';
       shape(isStamp(e.created_at) && (!label || (isDict(e.label) && typeof e.label.name === 'string')), 'timeline event');
-      return { event: String(e.event), at: Date.parse(e.created_at), label: label ? String(e.label.name) : '' };
+      return { event: String(e.event), at: Date.parse(e.created_at), label: label ? String(e.label.name) : '',
+        title: isDict(e.milestone) ? String(e.milestone.title) : '' };
     })
     .sort((a, b) => a.at - b.at);
 }
 
-/** An Issue's labels and whether it was in a milestone, at one instant. @param {ReturnType<typeof readTimeline>} events @param {number} at */
+/** An Issue's labels and whether it was in a milestone, at one instant. @param {{ event: string, at: number, label: string }[]} events @param {number} at */
 export function stateAt(events, at) {
   /** @type {Set<string>} */
   const labels = new Set();
@@ -268,6 +312,22 @@ export function stateAt(events, at) {
     else milestone = e.event === 'milestoned';
   }
   return { ready: labels.has('ready'), estimated: [...labels].some((l) => ESTIMATE.test(l)), milestone };
+}
+
+/**
+ * The title of the milestone an Issue was in at one instant, or null. A move writes both events at the same
+ * second, in either order, so an Issue leaves only the milestone that the event names.
+ * @param {{ event: string, at: number, title: string }[]} events @param {number} at
+ */
+export function milestoneAt(events, at) {
+  /** @type {string | null} */
+  let held = null;
+  for (const e of events) {
+    if (e.at > at) continue;
+    if (e.event === 'milestoned') held = e.title;
+    else if (e.event === 'demilestoned' && e.title === held) held = null;
+  }
+  return held;
 }
 
 /** Why no referenced Issue was ready when the pull request opened. @param {ReturnType<typeof readTimeline>[]} timelines @param {number} at */
@@ -393,39 +453,61 @@ function split(usages, list, name, fields) {
   return summed.length ? summed : NOT_RECORDED;
 }
 
+/** @param {{ usage: Record<string, any> }} e */
+const measured = (e) => e.usage.usage_provenance === 'native';
+
 /**
- * The cost over a set of usage events, each session (a worklog run_id) counted once. The harness reports a running
- * total of the session, so of a session's records the one that stands is a measured one over an unmeasured one, then the one
- * posted last.
+ * Each session (a worklog run_id) once, by the record that stands. The harness reports a running total of the
+ * session, so of a session's records the one that stands is a measured one over an unmeasured one, then the one
+ * posted last. `measured` holds the measured ones, by Issue, then by session id, so they never follow the order
+ * of the reads. `issues` holds the Issues that each session posted a usage event on.
  * @param {ReturnType<typeof usageEvents>} events
- * @returns {Record<string, any>}
  */
-export function cost(events) {
+function sessions(events) {
   /** @type {Map<string, ReturnType<typeof usageEvents>[number]>} */
   const runs = new Map();
-  const measured = (/** @type {{ usage: Record<string, any> }} */ e) => e.usage.usage_provenance === 'native';
+  /** @type {Map<string, Set<number>>} */
+  const issues = new Map();
   let unnamed = 0;
   for (const e of [...events].sort((a, b) => a.at - b.at || a.issue - b.issue)) {
     if (typeof e.run !== 'string' || !e.run) {
       unnamed++;
       continue;
     }
+    issues.set(e.run, (issues.get(e.run) ?? new Set()).add(e.issue));
     const held = runs.get(e.run);
     if (!held || measured(e) || !measured(held)) runs.set(e.run, e);
   }
-  // By Issue, then by session id, so the rows never follow the order of the reads.
-  const standing = [...runs.entries()].filter(([, e]) => measured(e))
-    .sort(([a, x], [b, y]) => x.issue - y.issue || byCodeUnit(a, b));
+  return { count: runs.size, unnamed, issues, measured: [...runs.entries()].filter(([, e]) => measured(e))
+    .sort(([a, x], [b, y]) => x.issue - y.issue || byCodeUnit(a, b)) };
+}
+
+/**
+ * The cost over a set of usage events, each session counted once.
+ * @param {ReturnType<typeof usageEvents>} events
+ * @returns {Record<string, any>}
+ */
+export function cost(events) {
+  const { count, unnamed, measured: standing } = sessions(events);
   const usages = standing.map(([, e]) => e.usage);
   const byModel = (/** @type {Record<string, any>[]} */ u) => split(u, 'by_model', 'model', MODEL_FIELDS);
   const byAgent = (/** @type {Record<string, any>[]} */ u) => split(u, 'by_agent', 'agent', AGENT_FIELDS);
+  // Of the sessions that used a model, how many have its estimate: a sum alone would read as the whole.
+  const pricedByModel = (/** @type {ReturnType<typeof byModel>} */ rows) => (typeof rows === 'string' ? rows : rows.map((row) => {
+    const own = usages.map((u) => rowsOf(u, 'by_model').filter((r) => identifier(r.model) === row.model)).filter((r) => r.length);
+    return { ...row, sessions: own.length, sessions_with_list_price: own.filter((r) => r.every((x) => amount(x.list_price_usd_estimate) !== null)).length };
+  }));
+  const partlyPriced = usages.filter((u) => {
+    const estimates = rowsOf(u, 'by_model').map((r) => amount(r.list_price_usd_estimate));
+    return estimates.includes(null) && estimates.some((e) => e !== null);
+  });
   // What by_agent covers is compared over the same sessions: those that carry it and their own tokens_input.
   const withAgent = usages.filter((u) => rowsOf(u, 'by_agent').length);
   const compared = withAgent.filter((u) => amount(u.tokens_input) !== null);
   const tokensInput = total(usages.map((u) => u.tokens_input));
   const tokensOutput = total(usages.map((u) => u.tokens_output));
   const price = total(usages.map((u) => u.list_price_usd_estimate));
-  const counts = { events: events.length, events_without_session_id: unnamed, sessions: runs.size, sessions_measured: usages.length };
+  const counts = { events: events.length, events_without_session_id: unnamed, sessions: count, sessions_measured: usages.length };
   if ([tokensInput, tokensOutput, price].every((v) => v === NOT_RECORDED)) return { state: NOT_RECORDED, ...counts };
   return {
     state: 'recorded',
@@ -434,9 +516,10 @@ export function cost(events) {
     tokens_output: tokensOutput,
     list_price_usd_estimate: price,
     sessions_with_list_price: usages.filter((u) => amount(u.list_price_usd_estimate) !== null).length,
+    sessions_with_partial_list_price: partlyPriced.length,
     sessions_with_by_model: usages.filter((u) => rowsOf(u, 'by_model').length).length,
     sessions_with_by_agent: withAgent.length,
-    by_model: byModel(usages),
+    by_model: pricedByModel(byModel(usages)),
     by_agent: byAgent(usages),
     by_agent_coverage: compared.length ? {
       tokens_input_in_by_agent: total(compared.flatMap((u) => rowsOf(u, 'by_agent').map((r) => r.tokens_input))),
@@ -464,6 +547,249 @@ function once(read) {
   };
 }
 
+/** The milestones, the closed pull requests and the Issues, checked against each other. @param {Options} o @param {Runner} run */
+function readTracker(o, run) {
+  const milestones = readMilestones(o, run);
+  // Pull requests first: one that the later Issues listing does not hold means that listing was cut.
+  const pulls = readPulls(o, run);
+  const issues = readIssues(o, run);
+  const byNumber = new Map(issues.map((i) => [i.number, i]));
+  if (!pulls.every((p) => byNumber.get(p.number)?.isPull)) throw new ToolError('the Issue listing does not hold every pull request; read again');
+  return { milestones, pulls, byNumber, tracked: issues.filter((i) => !i.isPull) };
+}
+
+/** Each pull request with its rules judged. @param {ReturnType<typeof readPulls>} pulls @param {Omit<Reading, 'pull'>} readers */
+const judgeEach = (pulls, readers) => pulls.map((pull) => ({ pull, ...judge({ ...readers, pull,
+  refs: referencedIssues(pull.body, pull.number), cited: citedIssues(pull.body, pull.number) }) }));
+
+/** A share to three decimals, or "not recorded" over nothing. @param {number} part @param {number} whole */
+const share = (part, whole) => (whole ? Math.round(1000 * part / whole) / 1000 : NOT_RECORDED);
+
+/**
+ * @typedef {{ number: number, title: string, state: string, start: number, end: number }} Sprint
+ * @typedef {ReturnType<typeof usageEvents>[number] & { several: boolean }} UsageEvent
+ */
+
+/**
+ * The sprint that something belongs to at one instant, and why: the one its Issues were in, or else the only one open.
+ * @param {(string | null)[]} titles the milestone each Issue was in @param {number} at @param {Sprint[]} sprints
+ * @returns {{ sprint: Sprint | null, reason: string }}
+ */
+function place(titles, at, sprints) {
+  const named = [...new Set(titles)].filter((t) => t !== null && SPRINT.test(t));
+  if (named.length > 1) return { sprint: null, reason: 'issues-of-several-sprints' };
+  if (named.length) {
+    const sprint = sprints.find((s) => s.title === named[0]) ?? null;
+    return { sprint, reason: sprint ? 'issue' : 'sprint-not-listed' };
+  }
+  const open = sprints.filter((s) => s.start <= at && at < s.end);
+  if (open.length === 1) return { sprint: open[0], reason: 'only-open-sprint' };
+  return { sprint: null, reason: open.length ? 'several-sprints-open' : 'no-sprint-open' };
+}
+
+/**
+ * One usage figure for each Issue given to a sprint, so a second pull request on an Issue does not read as a saving. An
+ * Issue counts when each of its measured sessions carries the figure and worked on that Issue alone: a session of
+ * several posts its whole total on one of them, which would overstate it.
+ * @param {string} field @param {UsageEvent[]} held @param {number[]} issues
+ */
+function perIssue(field, held, issues) {
+  const lacking = new Set(held.filter((e) => e.several || amount(e.usage[field]) === null).map((e) => e.issue));
+  const counted = held.filter((e) => !lacking.has(e.issue));
+  const carrying = new Set(counted.map((e) => e.issue));
+  const numbers = issues.filter((n) => carrying.has(n));
+  const sum = total(counted.map((e) => e.usage[field]));
+  return { value: typeof sum === 'number' ? Math.round(1e6 * sum / numbers.length) / 1e6 : sum, sum, sessions: counted.length,
+    issues: numbers.length, numbers, recorded_but_left_out: issues.filter((n) => lacking.has(n) && held.some((e) => e.issue === n && amount(e.usage[field]) !== null)) };
+}
+
+/**
+ * The Issues a pull request was made for: those it cites at the start of a line, or every one it cites where none is
+ * there. A number mentioned in passing would otherwise bring an old Issue into the sprint.
+ * @param {ReturnType<typeof judgeEach>[number]} j
+ */
+function workedIssues(j) {
+  const led = new Set(citedIssues(j.pull.body.split(/\r?\n/).filter((l) => LEADING.test(l)).join('\n'), j.pull.number));
+  const first = j.issues.filter((n) => led.has(n));
+  return first.length ? first : j.issues;
+}
+
+/**
+ * The sprint that each Issue's usage counts in: that of the last pull request merged for it, so an Issue worked in two
+ * sprints counts once, whole. @param {{ j: ReturnType<typeof judgeEach>[number], sprint: Sprint | null }[]} placed
+ */
+function sprintOfIssues(placed) {
+  /** @type {Map<number, Sprint>} */
+  const last = new Map();
+  const merged = (/** @type {typeof placed[number]} */ p) => /** @type {number} */ (p.j.pull.merged);
+  for (const p of [...placed].sort((a, b) => merged(a) - merged(b) || a.j.pull.number - b.j.pull.number)) {
+    if (p.sprint) for (const n of workedIssues(p.j)) last.set(n, p.sprint);
+  }
+  return last;
+}
+
+/**
+ * What each Issue spent: the input tokens of its measured sessions, or why there is no figure. It leaves out what the
+ * average of a sprint leaves out: a session that worked several Issues, or one that lacks the figure.
+ * @param {ReturnType<typeof sessions>} recorded
+ */
+function spent(recorded) {
+  const held = recorded.measured.map(([run, e]) => ({ ...e, several: (recorded.issues.get(run)?.size ?? 0) > 1 }));
+  const shared = new Set([...recorded.issues.values()].filter((s) => s.size > 1).flatMap((s) => [...s]));
+  /** @param {number} n @returns {number | string} */
+  const of = (n) => {
+    const own = held.filter((e) => e.issue === n);
+    const sum = total(own.map((e) => e.usage.tokens_input));
+    if (typeof sum === 'number' && own.every((e) => !e.several && amount(e.usage.tokens_input) !== null)) return sum;
+    return own.some((e) => e.several) || (!own.length && shared.has(n)) ? SHARED : NOT_RECORDED;
+  };
+  return { held, of };
+}
+
+/**
+ * The input tokens of each Issue, also of one that no sprint counts yet.
+ * @param {number[]} issues @param {(n: number) => ReturnType<typeof comments>} thread
+ */
+export const tokensByIssue = (issues, thread) => spent(sessions(issues.flatMap((n) => usageEvents(thread(n), n)))).of;
+
+/**
+ * What each Issue used in all, split by agent over every session whose record stands on it. The rows and the part with no
+ * agent add up to tokens_input. The total is shared when one of those sessions posted any worklog event on another Issue.
+ * @param {ReturnType<typeof sessions>} recorded @param {ReturnType<typeof usageEvents>} events
+ * @param {Map<unknown, Set<number>>} worked the Issues on which each session posted an event
+ */
+function splitByAgent(recorded, events, worked) {
+  const noted = new Set(events.map((e) => e.issue));
+  /** @param {number} n */
+  return (n) => {
+    if (!noted.has(n)) return { state: NOT_RECORDED, shared_total: false };
+    const held = recorded.measured.filter(([, e]) => e.issue === n && amount(e.usage.tokens_input) !== null);
+    const own = held.map(([, e]) => e.usage);
+    const base = { state: own.length ? 'recorded' : 'unavailable', shared_total: held.some(([run]) => (worked.get(run)?.size ?? 0) > 1) };
+    if (!own.length) return base;
+    /** @type {Map<string, { agent: string, main_role?: string, tokens_input: number }>} */
+    const rows = new Map();
+    let split = 0;
+    for (const u of own) {
+      const parts = rowsOf(u, 'by_agent').map((row) => ({ agent: identifier(row.agent), tokens: amount(row.tokens_input) ?? 0 }));
+      const sum = parts.reduce((a, b) => a + b.tokens, 0);
+      // A split above its own total is wrong: the whole session then counts as not split.
+      if (!parts.length || sum > u.tokens_input) continue;
+      split += sum;
+      for (const { agent, tokens } of parts) {
+        const role = agent === 'main' ? { main_role: identifier(u.main_role ?? 'unknown') } : {};
+        const key = agent + ' ' + (role.main_role ?? '');
+        rows.set(key, { agent, ...role, tokens_input: (rows.get(key)?.tokens_input ?? 0) + tokens });
+      }
+    }
+    const whole = own.reduce((a, u) => a + u.tokens_input, 0);
+    return { ...base, sessions: own.length, tokens_input: whole, by_agent: rows.size ? [...rows.entries()].sort(([a], [b]) => byCodeUnit(a, b)).map(([, row]) => row) : NOT_RECORDED,
+      tokens_input_with_no_agent: whole - split, tokens_output: total(own.map((u) => u.tokens_output)) };
+  };
+}
+
+/** One row for each Issue that a sprint counts. @param {number[]} issues @param {ReturnType<typeof judgeEach>} slices @param {(n: number) => number | string} tokens @param {ReturnType<typeof splitByAgent>} agents */
+const issueRows = (issues, slices, tokens, agents) => issues.map((number) => {
+  const own = slices.filter((j) => workedIssues(j).includes(number));
+  return { number, pulls: own.map((j) => j.pull.number), tokens_input: tokens(number), usage_by_agent: agents(number),
+    departed: RULES.map((r) => r.id).filter((id) => own.some((j) => departs(j.outcomes[id]))) };
+});
+
+/** The closed Issues of a sprint whose usage says less than a split of their own. @param {number[]} issues @param {(n: number) => boolean} closed @param {ReturnType<typeof splitByAgent>} agents */
+function closedIssues(issues, closed, agents) {
+  const own = issues.filter(closed);
+  const counted = (/** @type {(u: ReturnType<typeof agents>) => boolean} */ is) => {
+    const numbers = own.filter((n) => is(agents(n)));
+    return { count: numbers.length, numbers };
+  };
+  return { count: own.length, with_no_usage_record: counted((u) => u.state === NOT_RECORDED),
+    with_no_split: counted((u) => u.state !== NOT_RECORDED && !('by_agent' in u && Array.isArray(u.by_agent))), with_a_shared_total: counted((u) => u.shared_total) };
+}
+
+/** One sprint's figures. @param {Sprint} s @param {{ j: ReturnType<typeof judgeEach>[number], reason: string }[]} given @param {UsageEvent[]} held @param {number[]} issues @param {(n: number) => number | string} tokens @param {ReturnType<typeof splitByAgent>} agents @param {(n: number) => boolean} closed */
+function sprintRow(s, given, held, issues, tokens, agents, closed) {
+  const slices = given.map((g) => g.j);
+  const because = (/** @type {string} */ reason) => given.filter((g) => g.reason === reason).length;
+  const measuredIssues = new Set(held.map((e) => e.issue));
+  const withUsage = issues.filter((n) => measuredIssues.has(n));
+  return {
+    number: s.number, title: s.title, state: s.state, partial: s.state === 'open',
+    created_at: new Date(s.start).toISOString(), closed_at: s.end === Infinity ? null : new Date(s.end).toISOString(),
+    pulls: { count: slices.length, by_issue: because('issue'), by_only_open_sprint: because('only-open-sprint'),
+      numbers: slices.map((j) => j.pull.number) },
+    rules: RULES.map(({ id }) => {
+      const at = (/** @type {(outcome: string | null) => boolean} */ is) => slices.filter((j) => is(j.outcomes[id])).map((j) => j.pull.number);
+      const followed = at((r) => r === null);
+      const departed = at(departs);
+      return { id, followed: followed.length, readable: followed.length + departed.length, share: share(followed.length, followed.length + departed.length),
+        followed_numbers: followed, departed_numbers: departed, not_readable_numbers: at((r) => r === 'not-readable') };
+    }),
+    usage: { sessions_measured: held.length, sessions_of_several_issues: held.filter((e) => e.several).length,
+      issues: { count: issues.length, numbers: issues },
+      issues_with_measured_usage: { count: withUsage.length, of: issues.length, share: share(withUsage.length, issues.length), numbers: withUsage },
+      per_issue: Object.fromEntries(USAGE_FIELDS.map((f) => [f, perIssue(f, held, issues)])),
+      closed_issues: closedIssues(issues, closed, agents) },
+    issues: issueRows(issues, slices, tokens, agents),
+  };
+}
+
+/**
+ * The document by iteration: each sprint's rules and usage, from the first sprint's creation to now. Read-only.
+ * @param {Options} o @param {Runner} run @param {Date} now
+ */
+export function iterations(o, run, now) {
+  const { milestones, pulls, byNumber, tracked } = readTracker(o, run);
+  const sprints = milestones.filter((m) => SPRINT.test(m.title)).map((m) => ({ number: m.number, title: m.title, state: m.state,
+    start: Date.parse(m.created_at), end: m.closed_at === null ? Infinity : Date.parse(m.closed_at) }))
+    .sort((a, b) => a.start - b.start || a.number - b.number);
+  const header = { schema: ITERATIONS_SCHEMA, repo: o.repo, read_at: now.toISOString(), slice_branch: o.sliceBranch, limits: ITERATION_LIMITS };
+  if (!sprints.length) return { ...header, state: 'no-sprints' };
+
+  // Every comment in one listing: far fewer calls than one for each Issue and pull request.
+  /** @type {Map<number, ReturnType<typeof comments>>} */
+  const threads = new Map();
+  for (const c of pages(run, 'repos/' + o.repo + '/issues/comments', ['sort=created', 'direction=asc'])) {
+    const n = Number(String(c.issue_url).split('/').pop());
+    shape(isNumber(n) && isStamp(c.created_at), 'comment');
+    threads.set(n, [...(threads.get(n) ?? []), { body: c.body, createdAt: c.created_at, authorAssociation: c.author_association }]);
+  }
+  const thread = (/** @type {number} */ n) => threads.get(n) ?? [];
+  const timeline = once((n) => readTimeline(o, run, n));
+
+  const start = sprints[0].start;
+  const merged = pulls.filter((p) => p.merged !== null && p.merged >= start && p.merged <= now.getTime()).sort((a, b) => a.number - b.number);
+  const placed = judgeEach(merged.filter((p) => p.base === o.sliceBranch), { issue: (n) => byNumber.get(n), timeline, thread })
+    .map((j) => {
+      const at = /** @type {number} */ (j.pull.merged);
+      return { j, ...place(j.issues.map((n) => milestoneAt(timeline(n), at)), at, sprints) };
+    });
+  const events = tracked.flatMap((i) => usageEvents(thread(i.number), i.number));
+  const recorded = sessions(events);
+  /** @type {Map<unknown, Set<number>>} */
+  const worked = new Map();
+  for (const i of tracked) {
+    for (const e of thread(i.number).flatMap((c) => worklogEvents([c]))) {
+      if (typeof e.run_id === 'string' && e.run_id) worked.set(e.run_id, (worked.get(e.run_id) ?? new Set()).add(i.number));
+    }
+  }
+  const agents = splitByAgent(recorded, events, worked);
+  const last = sprintOfIssues(placed);
+  const { held, of: tokens } = spent(recorded);
+
+  const strays = placed.filter((p) => !p.sprint);
+  return {
+    ...header,
+    state: 'listed',
+    period: { from: new Date(start).toISOString(), until: now.toISOString() },
+    merged: { count: merged.length, to_slice_branch: placed.length, given_to_a_sprint: placed.length - strays.length,
+      not_given_to_one_sprint: strays.length, to_other_branches: merged.length - placed.length },
+    sprints: sprints.map((s) => sprintRow(s, placed.filter((p) => p.sprint === s), held.filter((e) => last.get(e.issue) === s),
+      [...last].filter(([, sprint]) => sprint === s).map(([n]) => n).sort((a, b) => a - b), tokens, agents, (n) => !byNumber.get(n)?.open)),
+    not_given_to_one_sprint: { pulls: strays.map((p) => ({ number: p.j.pull.number, reason: p.reason })),
+      sessions_measured: held.filter((e) => !last.has(e.issue)).length },
+  };
+}
+
 /**
  * The report. Read-only: every call is a read.
  * @param {Options} o @param {Runner} run @param {Date} now
@@ -474,13 +800,7 @@ export function report(o, run, now) {
   const url = (/** @type {string} */ kind, /** @type {number} */ n) => 'https://github.com/' + o.repo + '/' + kind + '/' + n;
 
   const mode = readMode(o, run);
-  const milestones = readMilestones(o, run);
-  // Pull requests first: one that the later Issues listing does not hold means that listing was cut.
-  const pulls = readPulls(o, run);
-  const issues = readIssues(o, run);
-  const byNumber = new Map(issues.map((i) => [i.number, i]));
-  if (!pulls.every((p) => byNumber.get(p.number)?.isPull)) throw new ToolError('the Issue listing does not hold every pull request; read again');
-  const tracked = issues.filter((i) => !i.isPull);
+  const { milestones, pulls, byNumber, tracked } = readTracker(o, run);
 
   const thread = once((n) => comments(/** @type {any} */ (o), run, n));
   const timeline = once((n) => readTimeline(o, run, n));
@@ -497,9 +817,7 @@ export function report(o, run, now) {
 
   const merged = pulls.filter((p) => p.merged !== null && within(p.merged, { start: first, next: end }))
     .sort((a, b) => a.number - b.number);
-  const judged = merged.filter((p) => p.base === o.sliceBranch).map((pull) => ({ pull,
-    ...judge({ pull, refs: referencedIssues(pull.body, pull.number), cited: citedIssues(pull.body, pull.number),
-      issue: (n) => byNumber.get(n), timeline, thread }) }));
+  const judged = judgeEach(merged.filter((p) => p.base === o.sliceBranch), { issue: (n) => byNumber.get(n), timeline, thread });
 
   const dayRows = days.map((d) => {
     const on = merged.filter((p) => within(p.merged, d));
@@ -596,12 +914,17 @@ export function report(o, run, now) {
 export const USAGE = [
   'usage: node method/scripts/follow-up-report.js --repo=OWNER/REPO --since=YYYY-MM-DD --until=YYYY-MM-DD',
   '                                               [--time-zone=IANA] [--slice-branch=BRANCH]',
+  '       node method/scripts/follow-up-report.js --repo=OWNER/REPO --by-iteration [--slice-branch=BRANCH]',
   '',
   'Prints one JSON document on stdout: the iterations, the open backlog in and out of the active one, each local',
   'day\'s counts, the rules followed on the merged slices with each departure and each rule\'s number of results that are not readable,',
   'and the cost that worklog events record, split by session, model and agent. Each day\'s count names the GitHub',
   'search that reproduces it. The one exception is "had ready", which lists its pull requests instead.',
   '--time-zone defaults to UTC, --slice-branch to rc/next.',
+  '--by-iteration prints another document instead: for every sprint, closed or open, the share of merged slices that',
+  'followed each rule, and the recorded usage for each of them, with the pull requests behind every figure and one',
+  'row for each Issue: its pull requests, its input tokens or why they are missing, their split by agent, and the rules',
+  'departed from. Each sprint also counts its closed Issues with no usage record, with no split and with a shared total.',
   'Read-only: it runs gh api with -X GET and writes nothing. No body, comment or Issue title is printed.',
   'Exit codes: 0 printed; 1 a listing reached its limit (nothing printed); 2 a usage error, or a read failed.',
 ].join('\n');
@@ -615,7 +938,8 @@ export function main(argv, env, io = {}) {
   return cli(argv, 'follow-up-report', USAGE, io, () => {
     const o = parseArgs(argv);
     const run = io.run || toolRunner(process.cwd(), env, process.platform);
-    return JSON.stringify(report(o, run, io.now || new Date()), null, 2) + '\n';
+    const read = o.byIteration ? iterations : report;
+    return JSON.stringify(read(o, run, io.now || new Date()), null, 2) + '\n';
   });
 }
 

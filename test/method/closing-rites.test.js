@@ -74,6 +74,47 @@ test('the result line is written by every run, one with no finding and a failed 
   has(part(skill('sprint-retrospective'), 'Step 4 — file, then record'), ["the result, the findings not filed and the rite's line: `github-milestones`, *Rites ran*. A run that failed is recorded too."]);
 });
 
+// What a sprint delivered (#912).
+test('the line in AGENTS.md selects the review of what was delivered; without it no route still means FAILED', () => {
+  const review = skill('sprint-review');
+  has(part(review, 'What was delivered'), ['**This part runs in every project.**',
+    '**A project with no pages says so with the line `sprint-review: no pages`, alone, in its root `AGENTS.md`.** There, this part is the whole review',
+    'Without the line the sweep runs too, and a project whose routes cannot be listed has `FAILED`', 'Never take a generator that broke for a project with no pages.']);
+  assert.ok(readRepo('AGENTS.md').split(/\r?\n/).includes('sprint-review: no pages'), 'this repository has no pages');
+  // The sweep of a project with pages keeps its words.
+  has(part(review, '2. List the routes'), ['**If no generator is named, or it fails, or it prints no route, the sweep has `FAILED`**, and the report says why.']);
+  has(part(review, 'The sweep'), ['**Open every route, on a phone viewport and on a desktop one, in every locale.** On each page: - take a screenshot and look at it;']);
+});
+
+test('an item is delivered only when the thing itself is there, and a link to a comment is never evidence', () => {
+  const p = part(skill('sprint-review'), 'What was delivered');
+  has(p, ['closed and open, and those on the `Returned to the pool` line', 'the one that starts with the marker `closing-comment:v1`', 'the message says that the comment is missing',
+    '**`product-lead` checks the evidence, in the one dispatch of this rite**: it did not build the items.',
+    '**delivered**: the changed artifact, or a direct result of its use, is there and shows what the closing comment says;',
+    '**not proven**: there is neither, or it does not show that. A link to a comment or to a discussion is never the evidence.', '**not finished**: the item left the iteration, or is still open with work left, with why;', '**merged, to be proven in use**']);
+  assert.ok(readRepo('method/skills/post-merge/SKILL.md').includes('<!-- closing-comment:v1 -->'), 'the comment that it looks for');
+});
+
+test('one message to the owner: five parts in order, the state of the collection, and no question', () => {
+  const p = part(skill('sprint-review'), 'The message to the owner');
+  const parts = ['**the problem**', '**what was done**, and "not released yet" when no release carries it', '**what he gains**', '**what is missing** or not proven', '**the evidence itself**, an excerpt of at most six lines or the figure recorded'];
+  has(p, ['**The main session sends one message, in the chat and in his language, when the review ends**', 'in at most five short lines', ...parts,
+    '**It closes with the state of the collection**', 'say that the collection was not measured.', '**It asks nothing.**']);
+  const at = parts.map((w) => p.indexOf(w));
+  assert.deepEqual(at, [...at].sort((a, b) => a - b));
+  // Told once: the report of the retrospective points to it.
+  const report = part(skill('sprint-retrospective'), 'Step 6 — one executive report, reviewed by three leads');
+  has(report, ['**What was delivered is in the message of `sprint-review`**: point to it, and repeat none of it.', 'It says what the audience did, what the method should change, and which decisions wait for him']);
+  assert.ok(!report.includes('It says what was delivered'));
+});
+
+test('the retrospective reads what each Issue used, split by agent, and hands it to each agent (#864)', () => {
+  const retro = skill('sprint-retrospective');
+  has(part(retro, 'Step 1 — who ran, and what each review cost'), ['**Then read what each Issue of the iteration used, split by agent**', '**What is missing is said as missing, never as zero**',
+    '**A total marked shared holds a session that worked on other Issues too**']);
+  has(part(retro, 'Step 2 — the first question, each agent alone'), ["step 1's usage of those Issues, split by agent, with what is not recorded;"]);
+});
+
 test('each finding not filed keeps a line with its reason, and the next rites read every milestone', () => {
   has(part(skill('github-milestones'), 'The result of a review or a retrospective'), [
     'Not filed, sprint-retrospective 2026-01-15: <the finding> (<the reason, in a few words>)', '**Each other finding not filed has one `Not filed` line**, with its reason.',

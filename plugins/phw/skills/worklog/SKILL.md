@@ -45,103 +45,44 @@ the Issue was handed off, or the session closes with the Issue still open.
 
 ## Step 1. Read the usage
 
-Read the local log; in a claude.ai project thread, then the thread's own record; else `unavailable`. Both hold the conversation: never copy,
-quote or post anything from them but the numbers and identifiers named here.
+A script takes the numbers from the session's own record, which holds the conversation: **never copy, quote or post anything from it but what the
+script prints.** It reads the local logs by itself. In a claude.ai project thread, give it the pages of the thread's record:
 
-### The local log
+1. Where `CLAUDE_CODE_REMOTE_SESSION_ID` is set and you hold `list_events` of the `claude-code-remote` server, call it with that value as the
+   session id, `kinds` `["assistant", "user", "result"]` and `limit` 100. **Read only that session, never another's.** While `has_more` is true, call again
+   with `before_id` set to `first_id`.
+2. A full page is too long for the context, and the harness saves it to a file and names it: give that path as a `--page`. **Do not open the file.**
+3. A short page stays in your context and goes to no file. Write only its identifiers and counts, with the `Write` tool in the session scratchpad,
+   and give that file as a `--page`. Put in `modelUsage` only when the page holds the newest `result` event, from its
+   `internal_anthropic_catchall`, with that event's `created_at` beside it. Each message keeps its own event's `created_at`: one newer than the totals is
+   not in them, and the script leaves it out. `agent` is `main` when `parent_tool_use_id` is null, or else the `subagent_type`:
 
-Run the block. It prints one `usage` object and writes nothing.
+```
+{"modelUsage": {"<model>": {<its token counts, costUSD and costBasis, as they are>}}, "created_at": "<of the result event>",
+ "messages": [{"id": "<message id>", "created_at": "<of its event>", "model": "<model>", "agent": "<name>", "input_tokens": 0, "cache_creation_input_tokens": 0,
+   "cache_read_input_tokens": 0, "cache_creation": {"ephemeral_5m_input_tokens": 0, "ephemeral_1h_input_tokens": 0}}]}
+```
 
-It reads the main session's log and every subagent log under it, and counts each message once. `tokens_input` counts every input token
-processed: uncached, written to the cache and read from it. The effort is the session's `CLAUDE_EFFORT`.
+Pages left unread make the split by agent partial, never wrong, and each costs a request: stop early in a very long thread. Then run it, with one
+`--page` for each page, or none for the local logs. `<repo root>` is the checkout of the Issue's repository:
 
 ```sh
-# worklog-usage: claude-code
-find "$HOME/.claude/projects" \( -name "${CLAUDE_CODE_SESSION_ID:-none}.jsonl" -o -path "*/${CLAUDE_CODE_SESSION_ID:-none}/subagents/agent-*.jsonl" \) -exec cat {} + | jq -s --arg effort "${CLAUDE_EFFORT:-}" '
-  [.[] | select(.type == "assistant" and (.message.usage | type) == "object" and ((.message.model // "") | test("^[A-Za-z0-9]")))]
-  | group_by(.message.id) | map(last.message)
-  | (length > 0) as $any
-  | { usage_provenance: (if $any then "native" else "unavailable" end),
-      model: ([.[].model] | unique | if length == 1 then .[0] else null end),
-      effort: (if $effort == "" then null else $effort end),
-      tokens_input: (if $any then (map(.usage | .input_tokens + (.cache_creation_input_tokens // 0) + (.cache_read_input_tokens // 0)) | add) else null end),
-      tokens_output: (if $any then (map(.usage.output_tokens) | add) else null end),
-      credits: null }'
+# worklog-usage
+node "${CLAUDE_PLUGIN_ROOT}/scripts/method/worklog-usage.mjs" --repo-root="<repo root>" --main-role=<role> --out="<scratchpad>/worklog-usage.json" --page="<page>"
 ```
 
-If `CLAUDE_CODE_SESSION_ID` is empty in your shell, it prints an `unavailable` record. Never take the newest log on the machine instead: it may
-be another session's.
+**`<role>` is what you, the main session, did**: "orchestration" when you dispatched the work, "build" when you wrote it, "both", or "unknown".
 
-### The thread's own record
+It prints `run_id`, the `usage` object and the lines that `evidence` owes. **Keep what it prints as it is**, an `unavailable` record included.
+Exit 1: the record it printed is `unavailable`; post that, and report the reason it gave. Exit 2: it printed nothing; correct the command and run it again.
 
-A thread's shell has no log. Where `CLAUDE_CODE_REMOTE_SESSION_ID` is set and you hold `list_events` of the `claude-code-remote` server, that
-value is the thread's session id and the event's `run_id`. **Read only that session, never another's.**
-
-1. **The totals.** Call `list_events` with that id, `kinds` `["result"]` and `limit` 100. The filter runs after a page is read, so a page may
-   hold none: while there is none and `has_more` is true, call again with `before_id` set to `first_id`. Take the newest `result` event, and
-   from its `result.internal_anthropic_catchall` copy `total_cost_usd` and, for each model of `modelUsage`, only `inputTokens`, `outputTokens`,
-   `cacheCreationInputTokens`, `cacheReadInputTokens`, `costUSD` and `costBasis`. **Never copy its `result`, which is reply text.**
-2. **The agents**, only where the project publishes cost (below). Read the `assistant` events older than that one, the same way. Write one row
-   for each: its `message.id`, the three input counts of `message.usage`, and as `agent` `main` when `parent_tool_use_id` is null, or else its
-   `subagent_type`. A message comes as several events: the block counts each id once. Rows left unread make `by_agent` partial.
-   **`by_agent` is optional, and each page you read costs context**: the events carry the conversation, and a dozen can take thousands of
-   tokens. In a long thread, leave `messages` empty, which gives no `by_agent`, or stop early and keep it partial. Do not spend much to measure
-   what was spent.
-
-Write what you copied, numbers and identifiers only, with the `Write` tool, in the session scratchpad, as `worklog-thread.json`:
-
-```
-{"modelUsage": {"<model>": {"inputTokens": 0, "outputTokens": 0, "cacheCreationInputTokens": 0, "cacheReadInputTokens": 0, "costUSD": 0, "costBasis": <copied>}},
- "total_cost_usd": <copied>,
- "messages": [{"id": "<message id>", "agent": "<name>", "input_tokens": 0, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 0}]}
-```
-
-Then run the block, with `<repo root>` the checkout of the Issue's repository. With no file it prints an `unavailable` record, and so it does for
-a record that shows no token yet. It stops on a count that is missing.
-
-```sh
-# worklog-usage: claude-code-thread
-{ cat "<scratchpad>/worklog-thread.json" 2>/dev/null; grep -x 'worklog-cost: public' "<repo root>/AGENTS.md" 2>/dev/null | jq -R '{public: true}'; } | jq -s --arg effort "${CLAUDE_EFFORT:-}" '
-  def usd: . * 1000000 | round / 1000000;
-  def n: if type == "number" and . >= 0 then . else error("worklog: a count is missing") end;
-  def agent: if type == "string" and (test("^phw:[a-z0-9-]+$") or IN("main", "general-purpose", "Explore", "Plan", "claude", "claude-code-guide", "statusline-setup", "fork")) then . else "custom" end;
-  any(.[]; .public == true) as $public
-  | (map(select(has("modelUsage")))[0] // {}) as $r
-  | (($r.modelUsage // {}) | all(.[]; .costBasis == "list")) as $list
-  | [($r.modelUsage // {}) | to_entries[] | .value as $v
-     | { model: (.key | sub("\\[[^\\]]*\\]$"; "")), cost: $v.costUSD, tokens_output: ($v.outputTokens | n),
-         tokens_input: (($v.inputTokens | n) + ($v.cacheCreationInputTokens | n) + ($v.cacheReadInputTokens | n)) }]
-  | group_by(.model)
-  | map({ model: .[0].model, tokens_input: (map(.tokens_input) | add), tokens_output: (map(.tokens_output) | add),
-          list_price_usd_estimate: (if $public and $list and all(.[]; .cost != null) then (map(.cost) | add | usd) else null end) }) as $m
-  | (($m | map(.tokens_input + .tokens_output) | add // 0) > 0) as $any
-  | [$r.messages[]?] | unique_by(.id | if type == "string" then . else error("worklog: a message id is missing") end)
-  | map({ agent: (.agent | agent), tokens_input: ((.input_tokens | n) + (.cache_creation_input_tokens | n) + (.cache_read_input_tokens | n)) })
-  | group_by(.agent) | map({ agent: .[0].agent, tokens_input: (map(.tokens_input) | add) }) as $a
-  | { usage_provenance: (if $any then "native" else "unavailable" end),
-      model: (if $any and ($m | length) == 1 then $m[0].model else null end),
-      effort: (if $effort == "" then null else $effort end),
-      tokens_input: (if $any then ($m | map(.tokens_input) | add) else null end),
-      tokens_output: (if $any then ($m | map(.tokens_output) | add) else null end),
-      credits: null }
-    + (if $any then { by_model: $m } else {} end)
-    + (if $any and $public then { list_price_usd_estimate: (if all($m[]; .list_price_usd_estimate != null) then ($m | map(.list_price_usd_estimate) | add | usd)
-                                  elif $list and ($r.total_cost_usd // 0) > 0 then ($r.total_cost_usd | usd) else null end) } else {} end)
-    + (if $any and $public and ($a | length) > 0 then { by_agent: $a } else {} end)'
-```
-
-- **`list_price_usd_estimate` is list price, not money spent**: what the tokens cost at the published price. What a person pays depends on their
-  plan. The block gives it only where `costBasis` is `list` for every model, and null otherwise.
-  The vendor documents `costBasis` as describing the model's latest request, so a price table that changed during the session can leave other
-  rates in the sum. Never write it as `credits`.
-- **The record stops at the last finished turn**, so say in `evidence` that the usage is a `lower bound`.
-- **When `by_agent` adds to less than `tokens_input`**, say `by_agent partial` in `evidence`.
-- **The cost and the split of tokens by agent are published only where the project says so**: a line `worklog-cost: public`, alone, in its root `AGENTS.md`. Without it the
-  block gives tokens, in total and by model: no estimate, and no `by_agent`.
-- With no such tool or `result` event, keep the `unavailable` record and say in `evidence` that the usage was not measured. Never copy a number
-  from the app's screen.
-
-Save the object with the `Write` tool, in the session scratchpad, as `worklog-usage.json`.
+- **`list_price_usd_estimate` is list price, not money spent.** What a person pays depends on their plan. Each model keeps its own where its
+  `costBasis` is `list`, and is null otherwise; the total is null when one model has none. The basis describes the latest request only; totals that
+  the record repeats without one keep it. Never write it as `credits`.
+- **Cost, and the split by agent, are published only where the project says so**: a line `worklog-cost: public`, alone, in its root `AGENTS.md`.
+  Without it the script gives tokens, in total and by model.
+- **An agent's row can hold the list price of its input**, only where the published rates give back the record's own cost of the model, within 1%. Output by agent
+  is not known.
 
 ## Step 2. Write the event
 
@@ -169,35 +110,41 @@ ended, and add `outcome`, with `completion_sprint` and `acceptance_evidence` whe
   },
   "revision": { "repository": "<owner/repo>", "branch": "<branch>", "commit": "<the full or short SHA>" },
   "evidence": ["<a public reference: the pull request URL, a check run, a verdict comment>"],
-  "handoff": { "state": "<where the item is>", "to": null }
+  "handoff": { "state": "<in plain words: what happened, and where the item is>", "to": null }
 }
 ```
 
-**Public only.** `evidence`, `acceptance_evidence` and `next_act` never carry a machine-local path (`/tmp/`, `~/`, `/var/folders/`, `/home/`,
+**Public only.** `evidence`, `acceptance_evidence`, `next_act` and `handoff.state` never carry a machine-local path (`/tmp/`, `~/`, `/var/folders/`, `/home/`,
 `/Users/`, `/private/`, `file://`, a Windows drive such as `C:\`), a `.brand` reference or copied private content. The check in Step 3 refuses the
 paths and `.brand`. **Copied content is detected by nothing.**
 
 ## Step 3. Post it
 
-Join the two files. A dispatched agent skips the join, and posts `worklog-event.json` itself.
+The same script writes the comment body: one line for people, made from the event's own fields, and the event collapsed under it, joined with the
+usage. An event with no `usage`, or with its own `unavailable` one, leaves `--usage` out of the command. On exit 2, post nothing.
 
 ```sh
-# worklog-join
-jq -S --slurpfile usage "<scratchpad>/worklog-usage.json" '. + {usage: $usage[0]}' "<scratchpad>/worklog-event.json"
+# worklog-body
+node "${CLAUDE_PLUGIN_ROOT}/scripts/method/worklog-usage.mjs" --event="<scratchpad>/worklog-event.json" --usage="<scratchpad>/worklog-usage.json" --comment="<scratchpad>/worklog-comment.md"
 ```
 
-An agent whose shell is limited to a list writes no file and does not run the check below: it reads its own fields against the list in
-*Public only*, and sends the same body with the comment command in `shell`.
-
-Write the comment body with the `Write` tool, in the session scratchpad, as `worklog-comment.md`: the marker alone on the first line, then a
-`json` fence with the event, the joined one where there was a join, and nothing else:
+An agent whose shell is limited to a list writes no file and does not run the check below: it reads its own fields against the list in *Public only*,
+and sends the same body, written by hand, with the comment command in `shell`:
 
 ````
+**<event type>, <stage>**, by `<persona>`: <what happened, and where the item is; no @name>.
+
+<details><summary>Record</summary>
+
 <!-- worklog-event:v1 -->
 ```json
 <the event>
 ```
+
+</details>
 ````
+
+**Nothing but space may stand between the marker and the `json` fence**: the required status and the reports would not find the event.
 
 Then check that file, which is what gets posted. **If this block exits non-zero, do not post**: fix the event and run it again. It prints `true`
 and exits 0 when the event is clean: no key that the contract does not name, no private material in a free-text field, and usage figures that
@@ -206,15 +153,15 @@ add up. It names no matched text.
 ```sh
 # worklog-check
 jq -Rse '
-  "schema_version event_id issue timestamp event_type stage run_id attempt_id predecessor_event_id resume_of_event_id attribution attribution/harness attribution/runtime_version attribution/plugin attribution/plugin/version attribution/plugin/source_revision attribution/persona attribution/provenance revision revision/repository revision/branch revision/commit evidence handoff handoff/state handoff/to frozen_estimate frozen_estimate/points frozen_estimate/provenance frozen_estimate/commitment_points usage usage/usage_provenance usage/model usage/effort usage/tokens_input usage/tokens_output usage/credits usage/list_price_usd_estimate usage/by_model usage/by_model/[]/model usage/by_model/[]/tokens_input usage/by_model/[]/tokens_output usage/by_model/[]/list_price_usd_estimate usage/by_agent usage/by_agent/[]/agent usage/by_agent/[]/tokens_input next_act outcome completion_sprint acceptance_evidence supersedes_event_id corrected_event" as $known
+  "schema_version event_id issue timestamp event_type stage run_id attempt_id predecessor_event_id resume_of_event_id attribution attribution/harness attribution/runtime_version attribution/plugin attribution/plugin/version attribution/plugin/source_revision attribution/persona attribution/provenance revision revision/repository revision/branch revision/commit evidence handoff handoff/state handoff/to frozen_estimate frozen_estimate/points frozen_estimate/provenance frozen_estimate/commitment_points usage usage/usage_provenance usage/model usage/effort usage/tokens_input usage/tokens_output usage/credits usage/list_price_usd_estimate usage/by_model usage/by_model/[]/model usage/by_model/[]/tokens_input usage/by_model/[]/tokens_output usage/by_model/[]/list_price_usd_estimate usage/by_agent usage/by_agent/[]/agent usage/by_agent/[]/tokens_input usage/by_agent/[]/input_list_price_usd_estimate usage/main_role next_act outcome completion_sprint acceptance_evidence supersedes_event_id corrected_event" as $known
   | def unknown: any(paths; (.[-1] | type) == "string" and ((.[-1] | contains("/"))
         or ((map(if type == "number" then "[]" else . end) | join("/") | sub("^(corrected_event/)+"; "")) as $p | $known | split(" ") | index([$p]) == null)));
-    def private: [.evidence, .acceptance_evidence, .next_act | .. | strings]
+    def private: [.evidence, .acceptance_evidence, .next_act, .handoff.state?, .line? | .. | strings]
       | any(.[]; test("/tmp/|~/|/var/folders/|/home/|/users/|/private/|file://|\\.brand(?![a-z0-9_-])|\\b[a-z]:\\\\"; "i"));
     def figures: [.evidence[]? | strings] as $ev | .usage // {} | . as $u
       | (select(.usage_provenance == "unavailable" and (has("list_price_usd_estimate") or has("by_model") or has("by_agent")))
           | "an unavailable record carries no new field"),
-        ((., (.by_model // [] | .[])) | .list_price_usd_estimate | select(. != null and (type != "number" or . < 0))
+        ((., (.by_model // [] | .[]) | .list_price_usd_estimate), (.by_agent // [] | .[].input_list_price_usd_estimate) | select(. != null and (type != "number" or . < 0))
           | "an estimate is not a number of 0 or more"),
         (.by_model // [] | select(length > 0) | . as $m
           | (select((map(.tokens_input) | add) != $u.tokens_input or (map(.tokens_output) | add) != $u.tokens_output
@@ -226,9 +173,12 @@ jq -Rse '
           | if $u.tokens_input == null or $sum > $u.tokens_input then "by_agent adds to more than tokens_input"
             elif $sum < $u.tokens_input and (any($ev[]; test("by_agent partial"; "i")) | not) then "evidence does not say by_agent partial"
             else empty end);
-    ((try (capture("^<!-- worklog-event:v1 -->\\s*\\x60{3}json\\s+(?<j>\\{[\\s\\S]*\\})\\s*\\x60{3}\\s*$").j | fromjson) catch null) // null) as $e
-  | (if ($e | type) != "object" then ["the file is not the marker and one event"]
+    ((try (capture("^(?:(?<line>[^\\n]+)\\n\\n<details><summary>Record</summary>\\n\\n)?<!-- worklog-event:v1 -->\\s*\\x60{3}json\\s+(?<j>\\{[\\s\\S]*\\})\\s*\\x60{3}\\s*(?<end></details>\\s*)?$")
+        | select(((.line // "") == "") == ((.end // "") == ""))) catch null) // null) as $c
+  | ((try ($c.j | fromjson) catch null) // null) as $e
+  | (if ($e | type) != "object" then ["the file is not one event in a form of this skill"]
      else try [ ($e | select(unknown) | "a key that the contract does not name"),
+                ($c | select(private) | "private or machine-local material in a posted field"),
                 ($e, ($e.corrected_event // empty) | (select(private) | "private or machine-local material in a posted field"), figures) ]
        catch ["the event is not shaped as the contract says"] end) as $why
   | if ($why | length) > 0 then error("worklog: " + ($why | unique | join("; "))) else true end' "<scratchpad>/worklog-comment.md"
@@ -264,6 +214,7 @@ run has none. A corrected record counts as it was first posted.
 
 ## What nothing enforces
 
-Nothing makes anyone record an event, and nothing compares the numbers with the harness. A thread copies them by hand. In the session, the check
+Nothing makes anyone record an event, and nothing compares a posted number with the harness. In the session, the check
 block is the only thing that runs on the event; the schema does not. The session log and the session record are the vendor's undocumented data:
-a release can change their layout silently, and a block then stops, records `unavailable` or records a wrong number.
+when a release changes their layout, the script is built to stop and say `unavailable`, and a change that keeps the names and alters their meaning
+is not seen.

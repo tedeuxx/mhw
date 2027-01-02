@@ -1,7 +1,7 @@
 ---
 # managed-by: personal-multi-harness-workstation-configuration; source: method/skills/sprint-review/SKILL.md; plugin phw; do not edit, re-run the installer
 name: "sprint-review"
-description: "Sweep every route of the running product when an iteration closes, and report what a reader would meet. Use when the sprint ends, or when the owner asks, by iteration title, named in the request. It advises and gates nothing."
+description: "Check what an iteration delivered when it closes, sweep every route of the running product where it has pages, and report both. Use when the sprint ends, or when the owner asks, by iteration title, named in the request. It advises and gates nothing."
 user-invocable: false
 metadata:
   purpose: "give the closing of an iteration a look at the running product, because every gate in this loop reads a diff and none of them can see a page that renders wrong"
@@ -17,7 +17,7 @@ type a milestone's name from memory.
 
 ## What it is
 
-**A sweep of the running product, for what no diff shows**: a banner off centre, a bar without its link, a line that breaks
+**A check of what was delivered, in every project, and a sweep of the running product, for what no diff shows**: a banner off centre, a bar without its link, a line that breaks
 badly on a phone.
 
 - **It is not a gate and gives no verdict.** The merges it looks at are done. Every finding is advice, the broken image
@@ -30,6 +30,40 @@ It runs when the sprint ends, or when the owner asks. It is the first of the thr
 `sprint-review`, then `sprint-retrospective`, which reads what this one returned, then `sprint-planning`. Nothing fires it and nothing
 notices that it was skipped.
 
+## What was delivered
+
+**This part runs in every project.** It ends in one message that says what each item of the iteration changed for the owner.
+
+**A project with no pages says so with the line `sprint-review: no pages`, alone, in its root `AGENTS.md`.** There, this part is the whole review: skip
+the browser, the routes and the sweep. Without the line the sweep runs too, and a project whose routes cannot be listed has `FAILED`, as below. Never
+take a generator that broke for a project with no pages.
+
+1. **List the items.** The Issues of the milestone, closed and open, and those on the `Returned to the pool` line of its description, which have left it.
+2. **For each item gather** its closing comment (`post-merge`, the one that starts with the marker `closing-comment:v1`), the diff of its pull request, and the
+   figures its use recorded. An item with no closing comment is written from its Issue and its diff, and the message says that the comment is missing.
+3. **`product-lead` checks the evidence, in the one dispatch of this rite**: it did not build the items. Give it each item with what you gathered, in the
+   dispatch of *Dispatch `product-lead`, once* where there is a sweep. For each item it returns one of four:
+   - **delivered**: the changed artifact, or a direct result of its use, is there and shows what the closing comment says;
+   - **not proven**: there is neither, or it does not show that. A link to a comment or to a discussion is never the evidence. Where it cannot open
+     one, such as a workflow run, the main session opens it and returns what it holds, or the item stays not proven;
+   - **not finished**: the item left the iteration, or is still open with work left, with why;
+   - **merged, to be proven in use**: all of its work is merged, and it is open only for that proof.
+   It may add findings, each with `file` or `do not file`: they go through *After the sweep* with the others.
+
+### The message to the owner
+
+**The main session sends one message, in the chat and in his language, when the review ends**, a `FAILED` sweep included. For each item, in this order
+and in at most five short lines and one excerpt: **the problem** that existed; **what was done**, and "not released yet" when no release carries it; **what he gains**, or that no user will notice;
+**what is missing** or not proven; and last **the evidence itself**, an excerpt of at most six lines or the figure recorded (`escalation`, *How to ask the
+owner*). Items not finished are named, with why.
+
+**It closes with the state of the collection**: what is measured now, what is not yet, and what changed since the iteration before. The figures come from
+`follow-up-report.js --by-iteration`, which holds this iteration and the one before. Where the project does not have it, say that the collection was not measured.
+
+**It asks nothing.** A question is only for an item that does not work and whose way out is his choice, and it goes apart, by `escalation`.
+
+Nothing checks the message. His answer on whether he could follow it is recorded with the rite's result, which here counts the items: `5 delivered, 1 not proven, 1 not finished, 1 to be proven in use, filed none`.
+
 ## The main session: before the dispatch
 
 ### 1. Check that a browser is attached
@@ -41,8 +75,8 @@ ps -ax -o pid=,args= | grep -E -- 'chrome-devtools-mcp[^ ]* .*--(autoConnect|hea
 ```
 
 - **At least one `unbounded` line**: go on, and put the process ids in the dispatch.
-- **Nothing, or only `BOUND` lines**: stop. No server runs here, or it is an older one that refuses most sites. Dispatch
-  nobody and write no report. Only the owner can restart his session, so give him this one line:
+- **Nothing, or only `BOUND` lines**: the sweep stops. No server runs here, or it is an older one that refuses most sites. Dispatch
+  nobody for it and write no sweep report; *What was delivered* still runs. Only the owner can restart his session, so give him this one line:
 
 ```
 SWEEP-BROWSER-UNREADY — run phw install, start a fresh session, then ask for the sprint review again: https://github.com/tedeuxx/phw#readme
@@ -117,7 +151,7 @@ The two halves are never merged, and **an empty half says that it is empty**.
 **`product-lead` ends each finding with `file` or `do not file`, with why.**
 
 **The report says `FAILED`, never "no findings", when any of these holds**: the routes could not be listed; the browser did not
-start or the first page failed; fewer routes were visited than emitted, for any reason. If you were dispatched with no browser
+start or the first page failed; fewer routes were visited than emitted, for any reason. If you were dispatched for a sweep with no browser
 tools, return `SWEEP-BROWSER-UNREADY` and nothing else.
 
 ## After the sweep

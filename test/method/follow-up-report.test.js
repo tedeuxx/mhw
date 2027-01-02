@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
-import { main, clock, cost, stateAt, citedIssues, SCHEMA } from '../../method/scripts/follow-up-report.js';
+import { main, clock, cost, stateAt, milestoneAt, citedIssues, SCHEMA, ITERATIONS_SCHEMA } from '../../method/scripts/follow-up-report.js';
 import { byCodeUnit, gateAtMerge } from '../../method/scripts/effectiveness-report.js';
 import { validate } from '../helpers/json-schema.js';
 
@@ -206,7 +206,7 @@ test('a run counts once: the measured record posted last stands, across Issues a
   ]);
   assert.deepEqual([c.events, c.events_without_session_id, c.sessions, c.sessions_measured, c.tokens_input, c.tokens_output, c.list_price_usd_estimate, c.sessions_with_list_price],
     [6, 1, 2, 2, 307, 2, 0.3, 1]);
-  assert.deepEqual(c.by_model, [{ model: 'm', tokens_input: 300, tokens_output: 1, list_price_usd_estimate: 0.3 }]);
+  assert.deepEqual(c.by_model, [{ model: 'm', tokens_input: 300, tokens_output: 1, list_price_usd_estimate: 0.3, sessions: 1, sessions_with_list_price: 1 }]);
   assert.deepEqual(c.by_agent, [{ agent: 'qa', tokens_input: 200 }]);
 });
 
@@ -323,10 +323,11 @@ test('by_session has one row per measured run, in a fixed order, and a partial s
     [4, 3, 1, 1, 1, 600]);
   assert.deepEqual(c.by_agent, [{ agent: 'custom', tokens_input: 50 }, { agent: 'qa', tokens_input: 100 }]);
   assert.deepEqual(c.by_agent_coverage, { tokens_input_in_by_agent: 150, tokens_input_of_those_sessions: 500 });
-  assert.deepEqual(c.by_model, [{ model: 'm', tokens_input: 500, tokens_output: 1, list_price_usd_estimate: 'not recorded' }]);
+  const model = { model: 'm', tokens_input: 500, tokens_output: 1, list_price_usd_estimate: 'not recorded' };
+  assert.deepEqual(c.by_model, [{ ...model, sessions: 1, sessions_with_list_price: 0 }]);
   assert.deepEqual(c.by_session, [
     { session_id: 'other', issue: 2, tokens_input: 30, tokens_output: 1, list_price_usd_estimate: 'not recorded', by_model: 'not recorded', by_agent: 'not recorded' },
-    { session_id: 'b', issue: 2, tokens_input: 500, tokens_output: 1, list_price_usd_estimate: 2, by_model: c.by_model, by_agent: c.by_agent },
+    { session_id: 'b', issue: 2, tokens_input: 500, tokens_output: 1, list_price_usd_estimate: 2, by_model: [model], by_agent: c.by_agent },
     { session_id: 'zz', issue: 9, tokens_input: 70, tokens_output: 1, list_price_usd_estimate: 'not recorded', by_model: 'not recorded', by_agent: 'not recorded' },
   ]);
   assert.deepEqual(cost([...events].reverse()).by_session, c.by_session);
@@ -365,7 +366,7 @@ test('an event of the shape a project thread posts is read whole, split by model
   w.threads[1] = [comment('<!-- worklog-event:v1 -->\n```json\n' + JSON.stringify(event, null, 2) + '\n```')];
   const c = doc(w).cost.window;
   assert.deepEqual([c.state, c.sessions_measured, c.tokens_input, c.tokens_output, c.list_price_usd_estimate], ['recorded', 1, 1120, 28, 0.300001]);
-  assert.deepEqual(c.by_model, usage.by_model);
+  assert.deepEqual(c.by_model, usage.by_model.map((m) => ({ ...m, sessions: 1, sessions_with_list_price: 1 })));
   assert.deepEqual(c.by_agent, usage.by_agent);
   assert.deepEqual(c.by_agent_coverage, { tokens_input_in_by_agent: 1120, tokens_input_of_those_sessions: 1120 });
   assert.deepEqual(c.by_session, [{ session_id: 'sess-1', issue: 1, tokens_input: 1120, tokens_output: 28, list_price_usd_estimate: 0.300001,
@@ -558,6 +559,330 @@ test('a bad argument is a usage error, and no read is made', () => {
     assert.deepEqual([r.code, r.out, calls.length], [2, '', 0], args.join(' '));
     assert.match(r.err, /usage:/);
   }
+});
+
+/** A world that reaches most branches of the document: two milestones, rules kept, broken and unreadable, measured and unmeasured usage. */
+function richWorld() {
+  const w = world();
+  w.milestones = [milestone(1, { state: 'closed', closed_at: '2026-11-02T12:00:00Z' }), milestone(2, { due_on: '2026-11-09T00:00:00Z' })];
+  w.issues = [issue(1, { state: 'closed', closed_at: '2026-11-02T11:00:00Z', milestone: { number: 1 } }), issue(2, { milestone: { number: 2 },
+    labels: ['loop', 'ready', 'sp:5'].map((name) => ({ name })) }), issue(3, { created_at: '2026-11-02T10:05:00Z' })];
+  w.pulls = [pull(10), pull(11, { body: 'Refs #3' }), pull(12, { body: 'Refs #2\nand (Refs #1)' }), pull(13, { body: 'none', base: { ref: 'main' } })];
+  w.timelines[2] = [placed, { event: 'demilestoned', created_at: '2026-11-02T09:00:00Z', milestone: { title: 'sprint-1' } }];
+  w.threads[2] = [comment(worklog({ run_id: 'run-2', usage: { usage_provenance: 'native', tokens_input: 40, tokens_output: 4, list_price_usd_estimate: 0.5,
+    by_model: [{ model: 'm', tokens_input: 40, tokens_output: 4, list_price_usd_estimate: 0.5 }], by_agent: [{ agent: 'main', tokens_input: 30 }] } })),
+  comment(worklog({ run_id: 'run-3', usage: { usage_provenance: 'unavailable', tokens_input: null, tokens_output: null } }))];
+  w.threads[12] = [comment(gate('REQUEST-CHANGES'))];
+  return w;
+}
+
+test('without --by-iteration the document is byte for byte the one on file', () => {
+  // The file is the output of the script at 5dd453ae, the revision before #913, over the same world, with what #888 added:
+  // the counts of sessions with a list price, in all and for each model, and the limit that names them.
+  const before = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures', 'follow-up-report', 'before-by-iteration.json'), 'utf8');
+  const r = read(richWorld(), ['--repo=' + REPO, '--since=2026-11-01', '--until=2026-11-03', '--time-zone=America/Sao_Paulo']);
+  assert.equal(r.code, 0, r.err);
+  assert.equal(r.out, before.replace(/\r\n/g, '\n'));
+});
+
+const BY = ['--repo=' + REPO, '--by-iteration'];
+const moved = (/** @type {'milestoned' | 'demilestoned'} */ event, /** @type {string} */ title, /** @type {string} */ at) => ({ event, created_at: at, milestone: { title } });
+const priced = (/** @type {string} */ run, /** @type {number} */ tokens, /** @type {number | null} */ usd) => worklog({ run_id: run,
+  usage: { usage_provenance: 'native', tokens_input: tokens, tokens_output: 1, ...(usd === null ? {} : { list_price_usd_estimate: usd }) } });
+
+/**
+ * Three sprints. x-sprint-1 runs on 1 and 2 November and overlaps x-sprint-2 on the 2nd; x-sprint-2 closes on the 3rd;
+ * x-sprint-3 is open from the 4th. A milestone that is not a sprint stays open all along.
+ * @returns {any}
+ */
+function sprints() {
+  const w = world();
+  w.milestones = [
+    milestone(1, { title: 'x-sprint-1', state: 'closed', created_at: '2026-11-01T00:00:00Z', closed_at: '2026-11-03T00:00:00Z' }),
+    milestone(2, { title: 'x-sprint-2', state: 'closed', created_at: '2026-11-02T00:00:00Z', closed_at: '2026-11-04T00:00:00Z' }),
+    milestone(3, { title: 'x-sprint-3', created_at: '2026-11-04T00:00:00Z' }),
+    milestone(4, { title: 'due-date-probe', created_at: '2026-10-01T00:00:00Z' }),
+  ];
+  w.issues = [1, 2, 3, 4].map((n) => issue(n, { created_at: '2026-10-30T00:00:00Z' }));
+  w.timelines = {
+    1: [ready(), sized, moved('milestoned', 'x-sprint-1', '2026-11-01T01:00:00Z')],
+    2: [moved('milestoned', 'x-sprint-2', '2026-11-02T01:00:00Z')],
+    3: [],
+    4: [moved('milestoned', 'due-date-probe', '2026-11-01T01:00:00Z')],
+  };
+  w.pulls = [];
+  w.threads = {};
+  return w;
+}
+const at = (/** @type {number} */ number, /** @type {string} */ merged, /** @type {string} */ body, over = {}) =>
+  pull(number, { created_at: merged, merged_at: merged, body, ...over });
+const sprint = (/** @type {any} */ d, /** @type {number} */ n) => d.sprints.find((/** @type {any} */ s) => s.number === n);
+const given = (/** @type {any} */ d) => Object.fromEntries(d.sprints.map((/** @type {any} */ s) => [s.title, s.pulls.numbers]));
+
+test('by iteration: the cited Issue decides, then the only sprint open, and an overlap is shared out to nobody', () => {
+  const w = sprints();
+  w.pulls = [
+    at(10, '2026-11-01T12:00:00Z', 'Refs #3'), // no sprint on its Issue: only sprint 1 is open
+    at(11, '2026-11-02T12:00:00Z', 'Refs #3'), // the same, while sprints 1 and 2 are both open
+    at(12, '2026-11-02T12:00:00Z', 'Refs #2'), // its Issue decides, in the overlap
+    at(13, '2026-11-02T12:00:00Z', 'Refs #1\nRefs #2'), // two sprints
+    at(14, '2026-11-03T12:00:00Z', 'Refs #1'), // its Issue's sprint is closed already, and still decides
+    at(15, '2026-11-03T12:00:00Z', 'no citation'),
+    at(16, '2026-11-03T12:00:00Z', 'Refs #4'), // a milestone that is not a sprint
+    at(17, '2026-11-03T12:00:00Z', 'Refs #1', { base: { ref: 'main' } }),
+    at(18, '2026-10-31T12:00:00Z', 'Refs #1'), // before the first sprint: outside the period
+    at(19, '2026-11-04T12:00:00Z', 'Refs #1\nRefs #3'), // one Issue in a sprint is enough
+  ];
+  const d = doc(w, BY);
+  assert.deepEqual([d.schema, d.state, d.slice_branch], [ITERATIONS_SCHEMA, 'listed', 'rc/next']);
+  assert.deepEqual(given(d), { 'x-sprint-1': [10, 14, 19], 'x-sprint-2': [12, 15, 16], 'x-sprint-3': [] });
+  assert.deepEqual([sprint(d, 1).pulls.by_issue, sprint(d, 1).pulls.by_only_open_sprint], [2, 1]);
+  assert.deepEqual(d.not_given_to_one_sprint.pulls, [{ number: 11, reason: 'several-sprints-open' }, { number: 13, reason: 'issues-of-several-sprints' }]);
+  assert.deepEqual(d.merged, { count: 9, to_slice_branch: 8, given_to_a_sprint: 6, not_given_to_one_sprint: 2, to_other_branches: 1 });
+});
+
+test('by iteration: a sprint with no pull request and an open one read "not recorded" and partial, never zero', () => {
+  const w = sprints();
+  w.pulls = [at(10, '2026-11-01T12:00:00Z', 'Refs #1')];
+  const d = doc(w, BY);
+  assert.deepEqual(d.sprints.map((/** @type {any} */ s) => [s.number, s.state, s.partial, s.closed_at]),
+    [[1, 'closed', false, '2026-11-03T00:00:00.000Z'], [2, 'closed', false, '2026-11-04T00:00:00.000Z'], [3, 'open', true, null]]);
+  for (const n of [2, 3]) {
+    assert.equal(sprint(d, n).pulls.count, 0);
+    assert.ok(sprint(d, n).rules.every((/** @type {any} */ r) => r.share === 'not recorded' && r.readable === 0));
+    assert.equal(sprint(d, n).usage.issues_with_measured_usage.share, 'not recorded');
+  }
+  assert.deepEqual(sprint(d, 1).usage.per_issue.tokens_input, { value: 'not recorded', sum: 'not recorded', sessions: 0, issues: 0, numbers: [], recorded_but_left_out: [] });
+  assert.equal(sprint(d, 1).usage.issues_with_measured_usage.share, 0, 'an Issue with no usage is counted, and is a true zero');
+});
+
+test('by iteration: a rule\'s share is over the pull requests that could be read, each named', () => {
+  const w = sprints();
+  w.issues.push(issue(5, { created_at: '2026-11-01T18:00:00Z' }));
+  w.pulls = [
+    at(10, '2026-11-01T12:00:00Z', 'Refs #1'),
+    at(11, '2026-11-01T12:00:00Z', 'Refs #1'),
+    at(12, '2026-11-01T12:00:00Z', 'Refs #3'),
+    at(13, '2026-11-01T12:00:00Z', 'Refs #1\nRefs #5'), // an older and a newer Issue
+  ];
+  const r = sprint(doc(w, BY), 1).rules.find((/** @type {any} */ x) => x.id === 'issue-first');
+  assert.deepEqual(r, { id: 'issue-first', followed: 3, readable: 3, share: 1, followed_numbers: [10, 11, 12], departed_numbers: [], not_readable_numbers: [13] });
+  const s = sprint(doc(w, BY), 1).rules.find((/** @type {any} */ x) => x.id === 'issue-ready');
+  assert.deepEqual([s.followed_numbers, s.departed_numbers, s.share], [[10, 11, 13], [12], 0.75]);
+});
+
+test('by iteration: usage is for each Issue that recorded the figure, each session once', () => {
+  const w = sprints();
+  w.pulls = [
+    at(10, '2026-11-01T12:00:00Z', 'Refs #1'),
+    at(11, '2026-11-01T13:00:00Z', 'Refs #1'),
+    at(12, '2026-11-01T14:00:00Z', 'Refs #3'),
+    at(13, '2026-11-01T15:00:00Z', 'Refs #4'),
+    at(20, '2026-11-02T12:00:00Z', 'Refs #2'),
+  ];
+  w.issues.push(issue(6, { created_at: '2026-10-30T00:00:00Z' }));
+  w.threads = {
+    1: [comment(priced('a', 100, 1), '2026-11-01T12:30:00Z'), comment(priced('a', 300, 3), '2026-11-01T13:30:00Z')], // one run, read twice
+    2: [comment(priced('b', 50, 5), '2026-11-02T12:30:00Z')],
+    3: [comment(priced('c', 80, null), '2026-11-01T14:30:00Z')], // tokens, no price
+    6: [comment(priced('d', 7000, 70), '2026-11-01T14:30:00Z')], // no pull request cites it
+    4: [comment(priced('e', 9, 9), '2026-11-02T14:30:00Z')], // posted in the overlap: its pull request still gives the sprint
+  };
+  const d = doc(w, BY);
+  const u = sprint(d, 1).usage;
+  assert.deepEqual([u.sessions_measured, u.sessions_of_several_issues], [3, 0]);
+  assert.deepEqual(u.issues, { count: 3, numbers: [1, 3, 4] });
+  assert.deepEqual(u.issues_with_measured_usage, { count: 3, of: 3, share: 1, numbers: [1, 3, 4] });
+  // Issue 1 has two pull requests and counts once.
+  assert.deepEqual(u.per_issue.tokens_input, { value: 129.666667, sum: 389, sessions: 3, issues: 3, numbers: [1, 3, 4], recorded_but_left_out: [] });
+  assert.deepEqual(u.per_issue.list_price_usd_estimate, { value: 6, sum: 12, sessions: 2, issues: 2, numbers: [1, 4], recorded_but_left_out: [] });
+  assert.deepEqual(sprint(d, 2).usage.per_issue.list_price_usd_estimate, { value: 5, sum: 5, sessions: 1, issues: 1, numbers: [2], recorded_but_left_out: [] });
+  assert.equal(d.not_given_to_one_sprint.sessions_measured, 1);
+  // An Issue with one session that lacks the price gives no price.
+  w.threads[1].push(comment(priced('f', 20, null), '2026-11-01T13:40:00Z'));
+  assert.deepEqual(sprint(doc(w, BY), 1).usage.per_issue.list_price_usd_estimate.numbers, [4]);
+});
+
+test('by iteration: an Issue worked in two sprints counts once, whole, in the sprint of its last merge', () => {
+  const w = sprints();
+  w.timelines[1].push(moved('demilestoned', 'x-sprint-1', '2026-11-04T01:00:00Z'), moved('milestoned', 'x-sprint-3', '2026-11-04T01:00:00Z'));
+  w.threads = { 1: [comment(priced('a', 100, 1), '2026-11-01T12:30:00Z'), comment(priced('b', 40, 2), '2026-11-04T12:30:00Z')] };
+  const first = at(10, '2026-11-01T12:00:00Z', 'Refs #1');
+  w.pulls = [first];
+  const tokens = (/** @type {any} */ d) => d.sprints.map((/** @type {any} */ s) => s.usage.per_issue.tokens_input.sum);
+  assert.deepEqual(tokens(doc(w, BY)), [140, 'not recorded', 'not recorded']);
+  // The newer pull request has the lower number: the time of the merge decides.
+  w.pulls = [at(9, '2026-11-04T12:00:00Z', 'Refs #1'), first];
+  const d = doc(w, BY);
+  assert.deepEqual(tokens(d), ['not recorded', 'not recorded', 140]);
+  assert.deepEqual([sprint(d, 1).usage.issues.count, sprint(d, 1).pulls.numbers, sprint(d, 3).usage.per_issue.tokens_input.issues], [0, [10], 1]);
+});
+
+test('by iteration: an Issue mentioned in passing is not worked on, unless no Issue leads a line', () => {
+  const w = sprints();
+  w.threads = { 1: [comment(priced('a', 100, 1), '2026-11-01T12:30:00Z')] };
+  w.pulls = [at(10, '2026-11-01T12:00:00Z', 'The text said `Refs #3` before.\n\n**Refs #1, #4**')];
+  const worked = () => sprint(doc(w, BY), 1).usage.issues.numbers;
+  assert.deepEqual(worked(), [1, 4]);
+  w.pulls[0].body = 'This follows refs #1, and refs #3.';
+  assert.deepEqual(worked(), [1, 3]);
+});
+
+test('by iteration: a second pull request on an Issue does not change its usage', () => {
+  const w = sprints();
+  w.threads = { 1: [comment(priced('a', 100, 1), '2026-11-01T12:30:00Z')] };
+  w.pulls = [at(10, '2026-11-01T12:00:00Z', 'Refs #1')];
+  const before = sprint(doc(w, BY), 1).usage;
+  w.pulls.push(at(11, '2026-11-01T13:00:00Z', 'Refs #1'));
+  assert.deepEqual(sprint(doc(w, BY), 1).usage, before);
+  assert.equal(before.per_issue.tokens_input.value, 100);
+});
+
+test('by iteration: a run on two Issues counts once, and its total is not one Issue\'s usage', () => {
+  const unavailable = worklog({ run_id: 'a', usage: { usage_provenance: 'unavailable', tokens_input: null, tokens_output: null } });
+  // The other Issue holds a measured record of the run, or one that says unavailable, as the worklog skill asks.
+  for (const other of [priced('a', 200, 2), unavailable]) {
+    const w = sprints();
+    w.pulls = [at(10, '2026-11-01T12:00:00Z', 'Refs #1'), at(11, '2026-11-01T14:00:00Z', 'Refs #3')];
+    w.threads = {
+      1: [comment(priced('a', 900, 9), '2026-11-01T13:30:00Z'), comment(priced('own', 10, 1), '2026-11-01T13:40:00Z')],
+      2: [comment(other, '2026-11-01T13:00:00Z')],
+      3: [comment(priced('c', 80, 4), '2026-11-01T14:30:00Z')],
+    };
+    const d = doc(w, BY);
+    const u = sprint(d, 1).usage;
+    assert.deepEqual([u.sessions_measured, u.sessions_of_several_issues, sprint(d, 2).usage.sessions_measured], [3, 1, 0]);
+    assert.deepEqual(u.issues_with_measured_usage.numbers, [1, 3]);
+    // Issue 1 is left out whole: its other session alone would understate it.
+    assert.deepEqual(u.per_issue.tokens_input, { value: 80, sum: 80, sessions: 1, issues: 1, numbers: [3], recorded_but_left_out: [1] });
+  }
+});
+
+test('by iteration: one row for each Issue, with its pull requests, its tokens or why not, and what departed', () => {
+  const w = sprints();
+  w.pulls = [at(10, '2026-11-01T12:00:00Z', 'Refs #1'), at(11, '2026-11-01T13:00:00Z', 'Refs #1'), at(12, '2026-11-01T14:00:00Z', 'Refs #3'),
+    at(13, '2026-11-01T15:00:00Z', 'Refs #4')];
+  w.threads = {
+    1: [comment(priced('a', 100, 1), '2026-11-01T12:30:00Z'), comment(priced('own', 20, 1), '2026-11-01T13:30:00Z')],
+    3: [comment(priced('b', 80, 4), '2026-11-01T14:30:00Z')],
+    2: [comment(priced('b', 90, 4), '2026-11-01T14:40:00Z')], // the run of Issue 3, posted again on another
+  };
+  const rows = sprint(doc(w, BY), 1).issues;
+  assert.deepEqual(rows.map((/** @type {any} */ r) => [r.number, r.pulls, r.tokens_input]),
+    [[1, [10, 11], 120], [3, [12], 'a session of several Issues'], [4, [13], 'not recorded']]);
+  assert.ok(rows[0].departed.includes('build-recorded') === false && rows[2].departed.includes('build-recorded'));
+  assert.ok(rows[2].departed.includes('usage-recorded'));
+  assert.deepEqual(sprint(doc(w, BY), 3).issues, []);
+});
+
+test('by iteration: one pull request that departs is enough for the Issue\'s row, when another of it does not', () => {
+  const w = sprints();
+  w.pulls = [at(10, '2026-11-01T12:00:00Z', 'Refs #1'), at(11, '2026-11-01T13:00:00Z', 'Refs #1')];
+  w.threads = { 10: [comment(gate(), '2026-11-01T11:30:00Z')] };
+  assert.ok(sprint(doc(w, BY), 1).issues[0].departed.includes('gate-approved-head'));
+  w.threads[11] = [comment(gate(), '2026-11-01T12:30:00Z')];
+  assert.ok(!sprint(doc(w, BY), 1).issues[0].departed.includes('gate-approved-head'));
+});
+
+const agentUse = (/** @type {string} */ run, /** @type {number} */ tokens, /** @type {[string, number][]} */ rows, over = {}) => worklog({ run_id: run,
+  usage: { usage_provenance: 'native', tokens_input: tokens, tokens_output: 5, by_agent: rows.map(([agent, n]) => ({ agent, tokens_input: n })), ...over } });
+
+test('by iteration: an Issue\'s total is split by agent over its sessions, and the part with no agent adds up to it', () => {
+  const w = sprints();
+  w.pulls = [at(10, '2026-11-01T12:00:00Z', 'Refs #1')];
+  w.threads = { 1: [
+    comment(agentUse('a', 100, [['main', 60], ['phw:quality-assurance', 30]], { main_role: 'orchestration' }), '2026-11-01T12:30:00Z'),
+    comment(agentUse('b', 50, [['main', 40], ['phw:quality-assurance', 10]]), '2026-11-01T13:00:00Z'),
+    comment(priced('c', 7, null), '2026-11-01T13:10:00Z'),
+    comment(agentUse('d', 3, [['main', 4]]), '2026-11-01T13:20:00Z'), // more than its own total: not a split
+  ] };
+  const u = sprint(doc(w, BY), 1).issues[0].usage_by_agent;
+  assert.deepEqual(u, { state: 'recorded', shared_total: false, sessions: 4, tokens_input: 160, by_agent: [
+    { agent: 'main', main_role: 'orchestration', tokens_input: 60 }, { agent: 'main', main_role: 'unknown', tokens_input: 40 },
+    { agent: 'phw:quality-assurance', tokens_input: 40 }], tokens_input_with_no_agent: 20, tokens_output: 16 });
+  assert.equal(u.by_agent.reduce((/** @type {number} */ a, /** @type {any} */ r) => a + r.tokens_input, 0) + u.tokens_input_with_no_agent, u.tokens_input);
+});
+
+test('by iteration: closed Issues with no usage record, with no split and with a shared total are counted', () => {
+  const w = sprints();
+  const closed = { state: 'closed', closed_at: '2026-11-02T00:00:00Z' };
+  w.issues = [1, 2, 3, 4, 5].map((n) => issue(n, { created_at: '2026-10-30T00:00:00Z', ...(n === 5 ? {} : closed) }));
+  w.timelines = Object.fromEntries([1, 2, 3, 4, 5].map((n) => [n, [moved('milestoned', 'x-sprint-1', '2026-11-01T01:00:00Z')]]));
+  w.pulls = [1, 2, 3, 4, 5].map((n) => at(9 + n, '2026-11-01T12:00:00Z', 'Refs #' + n));
+  const bare = (/** @type {string} */ run) => comment(worklog({ run_id: run, usage: undefined }));
+  w.threads = {
+    1: [comment(agentUse('a', 10, [['main', 10]])), bare('b')],
+    2: [comment(priced('b', 10, null))], // measured, no split, and its session also worked on Issue 1
+    3: [comment(worklog({ run_id: 'c', usage: { usage_provenance: 'unavailable', tokens_input: null, tokens_output: null } }))],
+    4: [bare('d')],
+  };
+  const s = sprint(doc(w, BY), 1);
+  const numbers = (/** @type {number[]} */ list) => ({ count: list.length, numbers: list });
+  assert.deepEqual(s.usage.closed_issues, { count: 4, with_no_usage_record: numbers([4]), with_no_split: numbers([2, 3]), with_a_shared_total: numbers([2]) });
+  assert.deepEqual(s.issues.map((/** @type {any} */ i) => i.usage_by_agent.shared_total), [false, true, false, false, false], 'Issue 1 holds only the total of a session that worked on it alone');
+  assert.deepEqual(s.issues.map((/** @type {any} */ i) => i.usage_by_agent.state), ['recorded', 'recorded', 'unavailable', 'not recorded', 'not recorded']);
+});
+
+test('cost says for how many sessions a model had an estimate, and how many sessions had one for only some models', () => {
+  const w = world();
+  const row = (/** @type {string} */ model, /** @type {number | null} */ usd) => ({ model, tokens_input: 1, tokens_output: 1, list_price_usd_estimate: usd });
+  const of = (/** @type {string} */ run, /** @type {number | null} */ usd, /** @type {any[]} */ rows) => comment(worklog({ run_id: run,
+    usage: { usage_provenance: 'native', tokens_input: rows.length, tokens_output: rows.length, list_price_usd_estimate: usd, by_model: rows } }));
+  w.threads[1] = [of('a', null, [row('m', 2), row('n', null)]), of('b', 3, [row('m', 3)]), of('c', null, [row('n', null)])];
+  const c = doc(w).cost.window;
+  assert.deepEqual([c.sessions_with_list_price, c.sessions_with_partial_list_price, c.list_price_usd_estimate], [1, 1, 3]);
+  assert.deepEqual(c.by_model.map((/** @type {any} */ m) => [m.model, m.list_price_usd_estimate, m.sessions, m.sessions_with_list_price]),
+    [['m', 5, 2, 2], ['n', 'not recorded', 2, 0]]);
+});
+
+test('the milestone at an instant: a move in one second counts in either order, and a later one does not', () => {
+  const T = '2026-11-02T10:00:00Z';
+  const events = (/** @type {any[]} */ list) => list.map((e) => ({ event: e.event, at: Date.parse(e.created_at), label: '', title: e.milestone.title }));
+  const first = moved('milestoned', 'a', '2026-11-01T10:00:00Z');
+  for (const move of [[moved('demilestoned', 'a', T), moved('milestoned', 'b', T)], [moved('milestoned', 'b', T), moved('demilestoned', 'a', T)]]) {
+    assert.equal(milestoneAt(events([first, ...move]), Date.parse(T)), 'b');
+    assert.equal(milestoneAt(events([first, ...move]), Date.parse(T) - 1), 'a');
+  }
+  assert.equal(milestoneAt(events([first, moved('demilestoned', 'a', T)]), Date.parse(T)), null);
+});
+
+test('by iteration: a sprint title that no milestone has now is named, not taken for another sprint', () => {
+  const w = sprints();
+  w.timelines[1] = [moved('milestoned', 'old-sprint-1', '2026-11-01T01:00:00Z')];
+  w.pulls = [at(10, '2026-11-01T12:00:00Z', 'Refs #1')];
+  assert.deepEqual(doc(w, BY).not_given_to_one_sprint.pulls, [{ number: 10, reason: 'sprint-not-listed' }]);
+});
+
+test('by iteration: no sprint is said, no private text is printed, and a failed read prints nothing', () => {
+  const none = doc(world(), BY);
+  assert.deepEqual([none.state, 'sprints' in none], ['no-sprints', false]);
+  const w = sprints();
+  w.pulls = [at(10, '2026-11-01T12:00:00Z', SECRET + '\nRefs #1')];
+  w.threads = { 1: [comment(priced('run ' + SECRET, 5, 1), '2026-11-01T12:30:00Z')], 10: [comment(gate(), '2026-11-01T11:30:00Z')] };
+  const r = read(w, BY);
+  assert.equal(r.code, 0, r.err);
+  assert.equal(sprint(r.doc, 1).usage.sessions_measured, 1);
+  assert.equal(sprint(r.doc, 1).rules.at(-1).share, 1);
+  assert.ok(!r.out.includes(SECRET), 'the sentinel is in the output');
+  for (const endpoint of ['milestones', 'pulls', 'issues', 'issues/comments', 'issues/1/timeline']) {
+    for (const broken of [{ fail: endpoint }, { junk: endpoint }]) {
+      const failed = read(w, BY, broken);
+      assert.deepEqual([failed.code, failed.out], [2, ''], endpoint);
+      assert.ok(!failed.err.includes(SECRET), endpoint);
+    }
+  }
+});
+
+test('--by-iteration takes no window, no zone and no value', () => {
+  for (const extra of ['--since=2026-11-02', '--until=2026-11-02', '--time-zone=UTC', '--by-iteration=yes', '--slice-branch=x y']) {
+    /** @type {string[]} */
+    const calls = [];
+    const r = read(sprints(), [...BY, extra], {}, calls);
+    assert.deepEqual([r.code, r.out, calls.length], [2, '', 0], extra);
+  }
+  const w = sprints();
+  w.pulls = [at(10, '2026-11-01T12:00:00Z', 'Refs #1', { base: { ref: 'trunk' } })];
+  assert.deepEqual(given(doc(w, [...BY, '--slice-branch', 'trunk']))['x-sprint-1'], [10]);
 });
 
 test('a label set at the very instant the pull request opened counts', () => {

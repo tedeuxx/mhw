@@ -159,8 +159,9 @@ function assertCloseStep(skill, qa) {
   // Only open Issues, as completed, citing the merge commit this merge made.
   assert.ok(close.includes('`merge_commit_sha` from the read above'));
   assert.ok(close.includes('**For each Issue on the `closes:` line that is still open**'));
-  assert.match(close, /`gh api repos\/OWNER\/REPO\/issues\/ISSUE\/comments -X POST -f body="[^"`]*merge commit MERGE_SHA[^"`]*"` `gh api repos\/OWNER\/REPO\/issues\/ISSUE -X PATCH -f state=closed -f state_reason=completed`/);
-  assert.ok(close.includes('"Delivered into INTEGRATION_BRANCH by #N'));
+  assert.match(close, /`gh api repos\/OWNER\/REPO\/issues\/ISSUE\/comments -X POST -F body=@"<scratchpad>\/closing-comment\.md"` `gh api repos\/OWNER\/REPO\/issues\/ISSUE -X PATCH -f state=closed -f state_reason=completed`/);
+  // The closing comment: its marker first, its six parts in order, then the links, the merge commit this merge made among them.
+  assert.match(close, /``` <!-- closing-comment:v1 --> \*\*Problem:\*\* .*\*\*What was done:\*\* .*\*\*What the owner gains:\*\* .*\*\*What is missing or not proven:\*\* .*\*\*Usage:\*\* .*\*\*Evidence:\*\* .*Delivered into INTEGRATION_BRANCH by #N, merge commit MERGE_SHA\. ```/);
   // The gate writes the line on such a slice, with only the Issues it verified delivered.
   const shape = qa.replace(/\r\n?/g, '\n').split(/\s+/).join(' ');
   assert.ok(shape.includes('**On a slice into the declared integration branch (`rc/next` here), write the line although the forge closes nothing.**'));
@@ -189,7 +190,7 @@ test('the release-candidate route says where the behaviour evals run, and that t
   const route = liveOf('workspace/README.md').split(/\s+/).join(' ');
   const release = route.slice(route.indexOf('## Releasing the candidate'), route.indexOf('## Boundaries and recovery'));
   for (const clause of [
-    'CI runs the behaviour evals on a pull request that changes a skill or an agent once its tests pass, in the default branch\'s `skills-eval` workflow, and posts `evals/method`, red when a case is worse than the version in force.',
+    'CI runs the behaviour evals on a pull request that changes a skill, an agent or the common brief once its tests pass, in the default branch\'s `skills-eval` workflow, and posts `evals/method`, red when a case is worse than the version in force.',
     '**Until the owner makes the environment `skills-eval` and stores the token `CLAUDE_CODE_OAUTH_TOKEN` in it, nothing is evaluated**: `skills-eval` is skipped, and the verdict says that this layer did not run.',
     'It is not a required check.',
     'they prove structure and wording, not that a skill triggers or helps.',

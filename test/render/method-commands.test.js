@@ -65,7 +65,7 @@ const PHRASES = {
   handoff: ['re-derive the state from the tracker', 'It prints only', '## Native resume or a fresh launch', 'at most 280 characters', 'Then stop working in this session',
     '## Quote it', '## Check it', 'and nothing after it', 'claude --continue', '*Hypothesis, not measured:*'],
   'need-me': ['**Escalating to the owner**', '**owner overlay**', 'Exactly **three** authored, mutually exclusive', 'one line, the act and the link',
-    'Put **only the first** to him', '**Never manufacture an ask**', 'labels=owner-action&state=open', 'queue was **not read**', '-F body=@<file>', 'quoting his'],
+    'Put **only the first** to him', '**Never manufacture an ask**', 'labels=owner-action&state=open', 'queue was **not read**', '-F body=@<file>', 'quoting the question as he read it'],
   cleanup: ['`git -C WORKTREE status --porcelain --ignored --untracked-files=normal`', '`git -C WORKTREE ls-files -v`', '**The confirmation covers exactly the items listed in the scan.**',
     'Never `--force`, `-f` or `-D`.', '**The remote is not touched**', '**Old backups are held, never deleted.**', 'On a container engine, never `-f`, `--force` or a `prune`.'],
   'backlog-grooming': ['*Product Backlog refinement*', "gh api 'repos/<owner>/<repo>/issues?state=open&per_page=100&page=<page>'", 'open_issues_count', 'If it does not, stop', 'partitioned read-only dispatches',
@@ -377,10 +377,10 @@ describe('method scripts', () => {
   const sourceScripts = fs.readdirSync(path.join(SOURCE, 'scripts')).filter((n) => /\.(?:py|sh)$/.test(n));
 
   test('render succeeds', () => assert.equal(r.code, 0, r.out));
-  test('the hold 2 script is installed, and nothing else', () => {
+  test('the scripts that a skill names are installed, and nothing else', () => {
     // The source holds no *.py or *.sh since #478; one added back is not installed either (#489).
     assert.deepEqual(sourceScripts, [], 'method/scripts/ holds a script again; a rite runs a phw command instead');
-    assert.deepEqual(filesUnder(dir).map((f) => path.relative(dir, f).split(path.sep).join('/')), ['hold-2.mjs']);
+    assert.deepEqual(filesUnder(dir).map((f) => path.relative(dir, f).split(path.sep).join('/')), ['hold-2.mjs', 'worklog-usage.mjs']);
   });
   test('rendered paths into the scripts directory exist', () => {
     const files = filesUnder(r.home.p('.claude'));
@@ -398,9 +398,9 @@ describe('method scripts', () => {
       }
     }
     assert.deepEqual(missing, []);
-    // Calibration: the one reference is the github skill's hold 2 command. The document half is exercised on a source
+    // Calibration: the github skill's hold 2 command and the worklog skill's two commands. The document half is exercised on a source
     // copy below (uninstall) and in test/render/method.test.js and the S18 goldens.
-    assert.equal(refs, 1);
+    assert.equal(refs, 3);
     const planning = read(r.home.p('.claude/skills/sprint-planning/SKILL.md'));
     // #475, #476: the milestone routes were phw commands; the rite names no installed script. #594: the
     // worklog is the worklog skill, and `phw worklog` survives only struck. #593: the milestone calls are
@@ -429,8 +429,8 @@ describe('method scripts', () => {
       for (const m of text.matchAll(SCRIPT_SELECTOR)) if (!listed.has(m[1])) problems.push(rel + ': scripts/' + m[1] + ' is neither shipped nor listed as not shipped');
     }
     assert.deepEqual(problems, []);
-    // The gate's hold 2 command (#757).
-    assert.equal(tokens, 1);
+    // The gate's hold 2 command (#757) and the worklog's two commands (#864, #911).
+    assert.equal(tokens, 3);
   });
   test('no live instruction runs an installed method script with python3 (#489)', () => {
     // The Issue's criterion: `git grep -nE 'python3 .*method/scripts' method/` returns no live instruction.

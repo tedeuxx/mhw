@@ -1,6 +1,7 @@
 # ADR-0084: phw publishes what each run cost at list price, and other projects publish no cost and no split by agent
 
-- **Status:** accepted (the owner's [choice on #857](https://github.com/tedeuxx/phw/issues/857#issuecomment-8157976439), 2026-12-28)
+- **Status:** accepted (the owner's [choice on #857](https://github.com/tedeuxx/phw/issues/857#issuecomment-8157976439), 2026-12-28).
+  The 2027-01-02 amendment is proposed.
 - **Deciders:** the owner, on publishing every figure of this repository's effectiveness and on the default for other projects; Claude, on the
   fields and the meaning given to the estimate
 - **Date:** 2026-12-28
@@ -53,6 +54,29 @@ installs phw.
 - Bad: the record is the vendor's undocumented data and can change.
 - Bad: a published figure cannot be taken back.
 - Bad: `by_agent` is expensive to read, because the events carry the conversation, so it will often be missing or partial.
+
+## Amendment 2027-01-02: each model keeps its own estimate, and the cost of input is split by agent (#888, #864)
+
+**Status of this amendment:** proposed until the owner accepts it.
+
+**Problem.** A session that used a second model lost its whole estimate, because the record gave a `costBasis` for one model only. The split by agent
+held tokens without a cost, and it did not say what the main session had done, so an orchestration that spent more than the build could not be told
+from a session that built.
+
+- **The estimate is published for each model whose `costBasis` is `list`.** Any other model has null, and so has the total. An absent basis is not
+  proof of a list price, except where the record repeats, to the token, totals that had one. One thread's record did so at the start of two
+  turns, read on 2027-01-02. No partial total is published, because it would be read as the whole. On acceptance this
+  strikes "for every model" above.
+- **A row of `by_agent` may hold the list price of its input**, where the project publishes cost and where a small table of published rates gives back the
+  record's own cost of each model within 1%. Otherwise the row holds tokens alone. The table carries its date and its source, and a stale rate
+  that moves the model's cost by more than 1% fails that check. A smaller error passes, and can make one agent's figure wrong by more than 1%. On
+  acceptance this strikes "input tokens only" and "or cost" above.
+- **`main_role`** is what the main session declares it did: `orchestration`, `build`, `both` or `unknown`. The record cannot show it.
+- **A script takes the numbers**, `method/scripts/worklog-usage.mjs`: the model copies none by hand, except from a page too short to be saved to a file. On acceptance
+  this strikes the two bad consequences above on copying by hand and on `by_agent` being expensive to read: a saved page is not read into the context.
+- `schema_version` stays 1: every older event stays valid.
+- Bad: output by agent is still unknown, and a role declared wrongly is not noticed.
+- Evidence level: *written and tested*. Not installed, and no worklog event holds a split made by the script yet.
 
 ## Links
 

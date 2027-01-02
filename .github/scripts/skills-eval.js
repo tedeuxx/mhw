@@ -1,12 +1,12 @@
-// skills-eval (#758, ADR-0062; PRD decision 59, layer 4): `claude plugin eval` over the method of this pull request and
+// skills-eval (#758, ADR-0062; PRD decision 59, layer 4): `claude plugin eval` over the method and the brief of this pull request and
 // over the version in force, with the same cases, and red when a case got worse. It calls a model, so the workflow
 // .github/workflows/skills-eval.yml starts the evaluation (compare, install, run) only when the environment that holds the owner's
 // token exists, and never for a fork. `locate` runs before that, after every `tests` run of a pull request.
 //
 //   locate                              read the workflow_run event and say which pull request to evaluate, or why none. No token.
-//   compare --head=<sha> --base=<sha> --work=<dir>   stage the pull request's method and that of its merge base with <base> as
-//                                       throwaway plugins, and say whether a model is needed at all: not when the two texts are
-//                                       equal, nor when this pull request already has the result of the same two. No token.
+//   compare --head=<sha> --base=<sha> --work=<dir>   stage the pull request's method and brief and those of its merge base
+//                                       with <base> as throwaway plugins, and say whether a model is needed at all: not when the
+//                                       two are equal, nor when this pull request already has the result of the same two. No token.
 //   install --work=<dir>                install Claude Code at the version in .github/changelog-review.json. No token either.
 //   run --work=<dir>                    run the cases on both, compare, print. It needs CLAUDE_CODE_OAUTH_TOKEN.
 //
@@ -15,6 +15,10 @@
 // carry a hook, so stagePlugin admits no more than it knows: regular Markdown files read from git's objects, never checked
 // out; front matter parsed by the renderer and written again from the parsed fields, so any other key stops it; and no
 // shell line in a body. The agent under test gets the Skill tool alone: no file, no command, no host.
+//
+// The brief (global/AGENTS.md) is no file of a plugin, so each version's own goes into its cases whose name starts with
+// `brief-`, as their `append_system_prompt`. It is read from git's objects as one regular file, and written as one string,
+// so that no line of it becomes a field of a case. The other cases get none. No `brief-` prompt may quote the rule it tests.
 //
 // Worse means that a case lost more than DROP of its score over RUNS runs. Both are fixed before a run is seen, and a result
 // is final for its pair of texts (the key that compare prints): running again until it passes would be a way round it. Only a
@@ -52,11 +56,14 @@ export const TOKEN = 'CLAUDE_CODE_OAUTH_TOKEN';
 export const CASES = path.join('test', 'evals');
 export const RUNS = 6;
 export const DROP = 1 / 3;
-/** Per version, at list price. A bound against a runaway, not an estimate: nine cases cost about USD 12.40 on 2026-12-29, and there are 16. */
+/** Per version, at list price. A bound against a runaway, not an estimate: nine cases cost about USD 12.40 on 2026-12-29, and there are 17. */
 export const MAX_USD = 30;
 /** Pinned, so that a model rollout is not read as a change of the text. */
 export const MODEL = 'claude-opus-5-6';
 export const JUDGE = 'claude-haiku-5-5';
+/** The common brief, and how a case that tests it is named. */
+export const BRIEF = 'global/AGENTS.md';
+export const BRIEF_CASES = 'brief-';
 /** The commit status that carries the result, and the key of its pair at the end of the description. */
 export const STATUS = 'evals/method';
 
@@ -92,25 +99,47 @@ const HEAD_LINES = [/^# managed-by: /, /^(?:name|description|argument-hint|user-
   /^ {2}purpose: ".*"$/, /^ {2}- [a-z0-9-]+$/];
 
 /**
+ * What one git command says about one commit, as bytes.
+ * @param {string} git @param {string} repo @param {string} sha @param {string} what for the error @param {string[]} args
+ */
+function read(git, repo, sha, what, args) {
+  const p = spawnSync(git, ['-C', repo, ...args], { maxBuffer: 64 * 1024 * 1024 });
+  if (p.status !== 0) throw new Error('the ' + what + ' of ' + sha + ' could not be read');
+  return p.stdout;
+}
+
+/** @param {Buffer} bytes */
+const utf8 = (bytes) => new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+
+/**
  * The method of one commit, as text: path below method/ -> content. It throws on anything that is not a regular Markdown file.
  * @param {string} git @param {string} repo @param {string} sha @returns {Record<string, string>}
  */
 export function methodOf(git, repo, sha) {
   if (!/^[0-9a-f]{40}$/.test(sha)) throw new Error('a version must be a full commit');
   /** @param {string[]} args */
-  const ask = (args) => {
-    const p = spawnSync(git, ['-C', repo, ...args], { maxBuffer: 64 * 1024 * 1024 });
-    if (p.status !== 0) throw new Error('the method of ' + sha + ' could not be read');
-    return p.stdout;
-  };
+  const ask = (args) => read(git, repo, sha, 'method', args);
   /** @type {Record<string, string>} */
   const files = {};
   for (const line of ask(['ls-tree', '-r', '-z', '--full-tree', sha, TREE + 'skills', TREE + 'agents']).toString('utf8').split('\0').filter(Boolean)) {
     const m = /^(\d+) (\w+) ([0-9a-f]+)\tmethod\/([\s\S]+)$/.exec(line);
     if (!m || m[1] !== '100644' || m[2] !== 'blob' || !ADMITTED.test(m[4])) throw new Error('refused, not a plain Markdown file of a skill or an agent: ' + JSON.stringify(m?.[4] ?? 'an entry of the tree'));
-    files[m[4]] = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(ask(['cat-file', 'blob', m[3]]));
+    files[m[4]] = utf8(ask(['cat-file', 'blob', m[3]]));
   }
   return files;
+}
+
+/**
+ * The brief of one commit. It throws when it is missing, empty, or anything but one regular file with mode 100644.
+ * @param {string} git @param {string} repo @param {string} sha
+ */
+export function briefOf(git, repo, sha) {
+  if (!/^[0-9a-f]{40}$/.test(sha)) throw new Error('a version must be a full commit');
+  const entry = read(git, repo, sha, 'brief', ['ls-tree', '-z', '--full-tree', sha, BRIEF]).toString('utf8');
+  const m = /^100644 blob ([0-9a-f]+)\tglobal\/AGENTS\.md\0$/.exec(entry);
+  const text = m ? utf8(read(git, repo, sha, 'brief', ['cat-file', 'blob', m[1]])) : '';
+  if (!text.trim()) throw new Error('refused, the brief is missing, empty or not a plain file: ' + BRIEF);
+  return text;
 }
 
 /** Refuse a rendered file whose front matter holds a line the renderer does not write. @param {string} file @param {string} text */
@@ -122,10 +151,24 @@ function onlyKnownKeys(file, text) {
 }
 
 /**
- * One version of the method, with the default branch's cases, as a plugin.
- * @param {Record<string, string>} files what methodOf returned @param {string} root the default branch @param {string} dir
+ * A case's prompt with the brief appended to the system prompt of its runs. JSON is YAML, so the brief is one value on one
+ * line; the characters that JSON leaves bare and YAML may read as a line break or refuse are escaped too. So is each hyphen
+ * before another: Claude Code 2.1.355 ends the front matter at the first `---`, inside a string too.
+ * @param {string} prompt the case's prompt.md @param {string} brief
  */
-export function stagePlugin(files, root, dir) {
+export function withBrief(prompt, brief) {
+  const open = /^---\r?\n/.exec(prompt);
+  if (!open) throw new Error('a case of the brief has no front matter');
+  const value = JSON.stringify(brief).replace(/[\u007f-\u009f\u2028\u2029\ufeff\ufffe\uffff]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')).replace(/-(?=-)/g, '\\u002d');
+  return open[0] + 'append_system_prompt: ' + value + '\n' + prompt.slice(open[0].length);
+}
+
+/**
+ * One version of the method and of the brief, with the default branch's cases, as a plugin.
+ * @param {Record<string, string>} files what methodOf returned @param {string} root the default branch @param {string} dir
+ * @param {string} brief what briefOf returned, for the cases of the brief alone
+ */
+export function stagePlugin(files, root, dir, brief) {
   const source = dir + '-source';
   for (const [file, text] of Object.entries(files)) {
     if (SHELL_LINE.test(text)) throw new Error('refused, a shell line that runs when the text loads: ' + file);
@@ -147,6 +190,10 @@ export function stagePlugin(files, root, dir) {
   // What a skill keeps beside its SKILL.md is text for the reader, with no front matter of its own.
   for (const [file, text] of Object.entries(files)) if (/^skills\/.*\/(?!SKILL)/.test(file)) put(file, text);
   fs.cpSync(path.join(root, CASES), path.join(dir, 'evals'), { recursive: true });
+  for (const name of caseNames(root).filter((n) => n.startsWith(BRIEF_CASES))) {
+    const prompt = path.join(dir, 'evals', name, 'prompt.md');
+    fs.writeFileSync(prompt, withBrief(fs.readFileSync(prompt, 'utf8'), brief));
+  }
 }
 
 /** @param {string} plugin @param {string} out */
@@ -248,7 +295,7 @@ export function judge(plan, head, base) {
     ...(base === undefined ? ['cost  base: the version in force was not run, because the pull request\'s version could not be judged'] : costs('base', base, plan.cases)));
   for (const [who, doc] of /** @type {const} */ ([['head', head], ['base', base]])) {
     const why = unjudged(doc ?? null, plan.cases);
-    if (why) return { code: 3, outcome: blocker(doc ?? null), lines: [...lines, '::error::skills-eval: NOT JUDGED, ' + who + ': ' + why + '. Nothing here says that a skill is worse'] };
+    if (why) return { code: 3, outcome: blocker(doc ?? null), lines: [...lines, '::error::skills-eval: NOT JUDGED, ' + who + ': ' + why + '. Nothing here says that a skill, an agent or the brief is worse'] };
   }
   /** @param {Doc | null} doc @param {string} name */
   const score = (doc, name) => /** @type {number} */ (doc?.cases?.find((c) => c.name === name)?.aggregates?.score);
@@ -270,9 +317,9 @@ function mergeBase(git, repo, base, head) {
   return p.stdout.trim();
 }
 
-/** Whether two commits hold the same skills and agents, as git compares them. @param {string} git @param {string} repo @param {string} a @param {string} b */
-function sameMethod(git, repo, a, b) {
-  const p = spawnSync(git, ['-C', repo, 'diff', '--quiet', '--no-ext-diff', a, b, '--', TREE + 'skills', TREE + 'agents']);
+/** Whether two commits hold the same skills, agents and brief, as git compares them. @param {string} git @param {string} repo @param {string} a @param {string} b */
+function sameTexts(git, repo, a, b) {
+  const p = spawnSync(git, ['-C', repo, 'diff', '--quiet', '--no-ext-diff', a, b, '--', TREE + 'skills', TREE + 'agents', BRIEF]);
   if (p.status !== 0 && p.status !== 1) throw new Error('the two versions could not be compared');
   return p.status === 0;
 }
@@ -281,7 +328,7 @@ function sameMethod(git, repo, a, b) {
  * Stage both versions and name their pair: the two texts, the cases and everything that the result depends on.
  * @param {{ root: string, repo?: string, work: string, head: string, base: string, version: string }} input
  *   root holds the cases and repo the commits: the same checkout, except in the suite
- * @returns {Plan} with no pair, and nothing staged, when neither a skill nor an agent changed
+ * @returns {Plan} with no pair, and nothing staged, when no skill, no agent and not the brief changed
  */
 export function compare({ root, repo = root, work, head, base, version }) {
   const git = onPath('git', process.env);
@@ -289,10 +336,10 @@ export function compare({ root, repo = root, work, head, base, version }) {
   const from = mergeBase(git, repo, base, head);
   fs.mkdirSync(work, { recursive: true });
   // Before staging: what main does not admit yet, already merged into the base, is no fault of a pull request that leaves it alone.
-  if (sameMethod(git, repo, from, head)) return { version, cases: [], same: true, pair: '' };
+  if (sameTexts(git, repo, from, head)) return { version, cases: [], same: true, pair: '' };
   for (const [name, sha] of /** @type {const} */ ([['head', head], ['base', from]])) {
     try {
-      stagePlugin(methodOf(git, repo, sha), root, path.join(work, name));
+      stagePlugin(methodOf(git, repo, sha), root, path.join(work, name), briefOf(git, repo, sha));
     } catch (e) {
       throw new Error(name + ': ' + /** @type {Error} */ (e).message, { cause: e });
     }
@@ -397,13 +444,13 @@ function first({ work, head = '', base = '' }, version, log) {
   const plan = compare({ root: ROOT, work, head, base, version });
   if (plan.same) {
     output({ pair: '', outcome: 'same' });
-    log('skills-eval: this pull request changes no skill and no agent, so there is nothing to compare and no model was called');
+    log('skills-eval: this pull request changes no skill, agent or brief, so there is nothing to compare and no model was called');
     return 0;
   }
   const before = known(plan.pair, statusesOf(ROOT, base, head, process.env.REPOSITORY ?? ''));
   output({ pair: plan.pair, outcome: before?.state ?? '' });
   if (!before) {
-    log('skills-eval: a skill or an agent changed; pair ' + plan.pair + ', ' + plan.cases.length + ' cases, ' + RUNS + ' runs each on both versions');
+    log('skills-eval: a skill, agent or brief changed; pair ' + plan.pair + ', ' + plan.cases.length + ' cases, ' + RUNS + ' runs each on both versions');
     return 0;
   }
   const failed = before.state === 'failure';

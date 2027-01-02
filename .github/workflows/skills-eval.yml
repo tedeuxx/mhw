@@ -3,8 +3,8 @@
 #
 # Which copy runs is the point of the trigger, as in review-status.yml, and it is never the pull request's: `workflow_run` runs
 # the workflow, the script and the cases of the DEFAULT branch (main), once the `tests` run of a pull request has completed,
-# whatever its conclusion. The pull request is evaluated only when that run passed, and gives the text of its skills and agents,
-# read from git's objects and never checked out (the script's header).
+# whatever its conclusion. The pull request is evaluated only when that run passed, and gives the text of its skills, agents
+# and common brief (global/AGENTS.md), read from git's objects and never checked out (the script's header).
 #
 # The token is the secret CLAUDE_CODE_OAUTH_TOKEN of the ENVIRONMENT `skills-eval`, which only the branch `main` may use. So a
 # workflow edited in another branch asks for the environment and is refused. The first job looks at both halves: a secret of the
@@ -15,8 +15,8 @@
 # Open: whoever can push to main, or administer the repository, reaches the token. A change to this file, the script or a case
 # acts once it is on main.
 #
-# A model is called only when the pull request changes a skill or an agent, and once for each pair of texts: with no such change
-# the result is green at once, and a pair that was judged keeps its result, on a new push and on a re-run (the script's header).
+# A model is called only when the pull request changes a skill, an agent or the brief, and once for each pair of texts: with no
+# such change the result is green at once, and a pair that was judged keeps its result, on a new push and on a re-run (the script's header).
 #
 # The result is the commit status `evals/method` on the pull request's head, with the key of the pair. It is not in the rulesets.
 # Every open pull request of this repository into rc/next or main gets one once its `tests` run completes: a result, `pending`
@@ -171,7 +171,7 @@ jobs:
           fi
           state=error
           case "$OUTCOME" in
-            same) state=success; say="No skill or agent changed: nothing to compare" ;;
+            same) state=success; say="No skill, agent or brief changed: nothing to compare" ;;
             success) state=success; say="No case is worse than the version in force" ;;
             failure) state=failure; say="A case is worse: change the text, a re-run keeps this result" ;;
             pending) state=pending; say="Waits for the tests to pass" ;;

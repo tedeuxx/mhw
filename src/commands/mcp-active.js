@@ -7,9 +7,10 @@
 // src/render/mcp.js checks the arguments and calls run() here; phw install-user runs it on every phw
 // install, check and uninstall:
 //
-//   Claude Code  a deniedMcpServers entry in ~/.claude/settings.json: serverName for a server in
-//                ~/.claude.json and for a claude.ai connector declared "off"; serverUrl (or serverCommand)
-//                for a server a plugin provides, read from the plugins' own files
+//   Claude Code  a deniedMcpServers entry in ~/.claude/settings.json, always by serverName: a server in
+//                ~/.claude.json, a claude.ai connector declared "off", and a server a plugin provides, as
+//                plugin:<plugin>:<server>, read from the plugins' own files. Never by URL or command: such an
+//                entry blocks every server at that address, a connector included (#946)
 //   Claude app   report only: its configuration has no switch for one server
 //
 // claude-in-chrome is denied in Claude Code by every install on macOS and Linux, whether or not a file names it,
@@ -36,7 +37,7 @@ import { RETIRED_NAMES } from '../lib/retired.js';
 import { readSettings, refusedShape } from '../render/settings-merge.js';
 import {
   Refuse, SURFACES, MANIFEST_KEYS, ACTIVE_BACKUP, BROWSER_TOOL, isD, get, pyEq, home, surfaceTarget,
-  defaultSource, manifestPath, loadManifestDoc, writeManifest, provenance, atomicWrite, looksLikeCredentialValue,
+  defaultSource, manifestPath, loadManifestDoc, writeManifest, provenance, atomicWrite,
   committable, loadSource, activeFacts, withdrawnLine, readJson, entries, keysOf, has, dict,
   exists, isDir, clsOf, msgOf, truthy,
 } from '../render/mcp.js';
@@ -92,9 +93,13 @@ export class ActiveSet {
   }
 }
 
-/** "a, b (2)". @param {Iterable<string>} items */
+/**
+ * "a, b (2)". A plugin's name and a server's key come from a third party's file: a control character or a line
+ * separator in one is printed as "?", so it cannot start a line of the output.
+ * @param {Iterable<string>} items
+ */
 export function names(items) {
-  const list = [...items];
+  const list = [...items].map((n) => n.replaceAll(/[\x00-\x1f\x7f-\x9f\u2028\u2029]/g, '?'));
   return list.join(', ') + ' (' + list.length + ')';
 }
 
@@ -161,39 +166,26 @@ export function pluginRoots(h, ctx) {
 
 /**
  * [label, server] for each MCP server a plugin provides, from its .mcp.json and from an inline mcpServers
- * object in its .claude-plugin/plugin.json. The label is plugin:<plugin>:<server>.
+ * object in its .claude-plugin/plugin.json. The label is plugin:<plugin>:<server>, the name Claude Code
+ * registers the server by: <plugin> is the manifest's "name", else the folder or install key.
  * @param {string} h @param {Ctx} ctx
  */
 export function pluginServers(h, ctx) {
   /** @type {Array<[string, Dict]>} */
   const found = [];
-  for (const [plugin, root] of pluginRoots(h, ctx)) {
-    for (const [rel, inline] of /** @type {Array<[string, boolean]>} */ ([['.mcp.json', false], [path.join('.claude-plugin', 'plugin.json'), true]])) {
-      const read = quietJson(path.resolve(ctx.cwd, root, rel));
+  for (const [fallback, root] of pluginRoots(h, ctx)) {
+    const manifest = quietJson(path.resolve(ctx.cwd, root, '.claude-plugin', 'plugin.json'));
+    const name = get(manifest, 'name');
+    const plugin = typeof name === 'string' && name ? name : fallback;
+    for (const [read, inline] of /** @type {Array<[Map<string, any> | null, boolean]>} */ ([[quietJson(path.resolve(ctx.cwd, root, '.mcp.json')), false], [manifest, true]])) {
       const doc = read?.size ? read : dict();
       const servers = inline || doc.has('mcpServers') ? doc.get('mcpServers') : doc;
-      for (const [name, s] of isD(servers) ? entries(servers) : []) {
-        if (isD(s)) found.push(['plugin:' + plugin + ':' + name, s]);
+      for (const [key, s] of isD(servers) ? entries(servers) : []) {
+        if (isD(s)) found.push(['plugin:' + plugin + ':' + key, s]);
       }
     }
   }
   return found;
-}
-
-/**
- * The documented deniedMcpServers entry matching one plugin server, or null. A URL or command that carries
- * a ${VAR}, a wildcard or a credential-looking value is never copied into the settings.
- * @param {Dict} server
- */
-export function pluginEntry(server) {
-  const url = get(server, 'url');
-  if (typeof url === 'string') {
-    if (url && !url.includes('${') && !url.includes('*') && !looksLikeCredentialValue(url)) return dict([['serverUrl', url]]);
-    return null;
-  }
-  const parts = commandOf(server);
-  if (parts === null || parts.some((p) => p.includes('${') || looksLikeCredentialValue(p))) return null;
-  return dict([['serverCommand', parts]]);
 }
 
 /** [command, ...args] when both are strings, else null. @param {Dict} server */
@@ -394,19 +386,21 @@ function keptServers(aset, userServers) {
   return kept;
 }
 
+/** Whether Claude Code accepts this name in a deny entry. @param {string} name */
+const deniable = (name) => name === name.trim();
+
 /**
- * -> [[entry, label]], the labels with no documented match, the labels that would block a kept server.
- * @param {ActiveSet} aset @param {Dict} userServers @param {Array<[string, Dict]>} plugins @param {Ctx} ctx
+ * -> want, [[entry, label]]: every entry the set asks for, each by serverName; and left, the names no entry can
+ * carry: Claude Code accepts a denied serverName only without leading or trailing whitespace, and drops the entry.
+ * @param {ActiveSet} aset @param {Dict} userServers @param {Array<[string, Dict]>} plugins
  * @param {Dict[]} [prior] what phw turned off before
  */
-export function wantedDenies(aset, userServers, plugins, ctx, prior = []) {
+export function wantedDenies(aset, userServers, plugins, prior = []) {
   /** @type {Array<[Map<string, any>, string]>} */
   const want = [];
-  /** @type {string[]} */
-  const stuck = [];
-  /** @type {string[]} */
-  const collide = [];
   const seen = new Set();
+  /** @type {Set<string>} */
+  const left = new Set();
   /** @param {Map<string, any>} entry @param {string} label */
   const add = (entry, label) => {
     const key = dumps(entry, { sortKeys: true, separators: [', ', ': '] });
@@ -415,20 +409,26 @@ export function wantedDenies(aset, userServers, plugins, ctx, prior = []) {
       want.push([entry, label]);
     }
   };
-  if (aset.none) return { want, stuck, collide };
+  /** @param {string} name */
+  const deny = (name) => {
+    if (deniable(name)) add(dict([['serverName', name]]), name);
+    else left.add(name);
+  };
+  if (aset.none) return { want, left: [...left] };
   if (aset.unread) for (const p of prior) add(get(p, 'entry'), get(p, 'label'));
-  const kept = keptServers(aset, userServers);
-  for (const n of sorted(keysOf(userServers))) if (aset.outside('claude-code', n)) add(dict([['serverName', n]]), n);
-  for (const [label, server] of aset.declared ? plugins : []) {
-    const entry = pluginEntry(server);
-    if (entry === null) stuck.push(label);
-    else if (kept.some(([n, s]) => denyMatches(entry, n, s, ctx.env))) collide.push(label); // the deny would block the kept server too
-    else add(entry, label);
-  }
-  for (const c of aset.off) add(dict([['serverName', CONNECTOR + c]]), CONNECTOR + c);
-  add(dict([['serverName', CLAUDE_BUILTIN_BROWSER]]), CLAUDE_BUILTIN_BROWSER); // ADR-0058: withdrawn, on every install
-  return { want, stuck, collide };
+  for (const n of sorted(keysOf(userServers))) if (aset.outside('claude-code', n)) deny(n);
+  for (const [label] of aset.declared ? plugins : []) deny(label);
+  for (const c of aset.off) deny(CONNECTOR + c);
+  deny(CLAUDE_BUILTIN_BROWSER); // ADR-0058: withdrawn, on every install
+  return { want, left: [...left] };
 }
+
+/**
+ * Whether an entry phw wrote by URL or command, before #946, was the one that turned this plugin server off.
+ * @param {unknown} entry @param {Dict} server
+ */
+const byAddress = (entry, server) => (has(/** @type {Dict} */ (entry), 'serverUrl')
+  ? pyEq(get(entry, 'serverUrl'), get(server, 'url')) : pyEq(get(entry, 'serverCommand'), commandOf(server)));
 
 /** Set members and policy servers one of these deny entries blocks (the owner's own included). @param {ActiveSet} aset @param {Dict} userServers @param {unknown[]} denied @param {Ctx} ctx */
 function blockedMembers(aset, userServers, denied, ctx) {
@@ -504,14 +504,33 @@ class Run {
     this.status = Math.max(this.status, code);
   }
 
-  /** Report or apply one surface's change. @param {string} surface @param {string} cfg @param {string} newText @param {string[]} off @param {string[]} back */
-  change(surface, cfg, newText, off, back) {
+  /**
+   * Report or apply one surface's change. old holds the entries by URL or command that leave as names
+   * replace them, and moved names the plugin servers they had turned off, which stay off (#946).
+   * dead names the servers whose entry leaves and never had an effect, since Claude Code drops such a name.
+   * @param {string} surface @param {string} cfg @param {string} newText @param {string[]} off @param {string[]} back
+   * @param {unknown[]} old @param {string[]} moved @param {string[]} dead
+   */
+  change(surface, cfg, newText, off, back, old, moved, dead) {
+    const noEffect = dead.length + ' entry(ies) that had no effect, for ' + names(dead.map((n) => '"' + n + '"'));
+    const replaced = old.length + ' entry(ies) phw wrote by URL or command';
+    const byUrl = old.some((e) => has(/** @type {Dict} */ (e), 'serverUrl'));
+    const byCommand = old.some((e) => has(/** @type {Dict} */ (e), 'serverCommand'));
     let parts;
     if (this.writing) {
-      parts = [...(off.length ? ['turned off ' + names(off)] : []), ...(back.length ? ['turned back on ' + names(back)] : [])];
+      parts = [...(old.length ? ['migrated from address to name: removed ' + replaced + ', so phw no longer blocks '
+        + [...(byUrl ? ['that address'] : []), ...(byCommand ? ['that command'] : [])].join(' or ')
+        + (moved.length ? '; still off, now by name: ' + names(moved) : '')] : []),
+        ...(off.length ? ['turned off ' + names(off)] : []), ...(back.length ? ['turned back on ' + names(back)] : []),
+        ...(dead.length ? ['removed ' + noEffect] : [])];
     } else {
-      parts = [...(off.length ? [(this.aset.declared ? 'on outside the set: ' : 'on: ') + names(off) + '; install turns them off'] : []),
-        ...(back.length ? ['turned off by phw and no longer outside the set: ' + names(back) + '; install turns them back on'] : [])];
+      const blocks = [...(byUrl ? ['a URL entry blocks every server at that address, a claude.ai connector included'] : []),
+        ...(byCommand ? ['a command entry blocks every server with that command'] : [])].join('; ');
+      parts = [...(old.length ? ['to migrate from address to name: ' + replaced + ' (' + blocks + '); install removes them'
+        + (moved.length ? ' and keeps off, by name: ' + names(moved) : '')] : []),
+        ...(off.length ? [(this.aset.declared ? 'on outside the set: ' : 'on: ') + names(off) + '; install turns them off'] : []),
+        ...(back.length ? ['turned off by phw and no longer outside the set: ' + names(back) + '; install turns them back on'] : []),
+        ...(dead.length ? ['install removes ' + noEffect] : [])];
     }
     const text = parts.join('; ');
     if (this.mode === 'check') {
@@ -557,9 +576,9 @@ class Run {
     return cfg;
   }
 
-  /** @param {string} surface @param {string} cfg @param {number} count */
-  ok(surface, cfg, count) {
-    if (this.aset.declared) this.say('OK', surface, 'nothing on outside the set (' + count + ' turned off by phw)', cfg);
+  /** @param {string} surface @param {string} cfg @param {number} count @param {number} left servers no entry can turn off */
+  ok(surface, cfg, count, left) {
+    if (this.aset.declared && !left) this.say('OK', surface, 'nothing on outside the set (' + count + ' turned off by phw)', cfg);
     else if (count) this.say('OK', surface, count + ' turned off by phw', cfg);
   }
 
@@ -595,7 +614,8 @@ class Run {
     }
     let userServers = get(user, 'mcpServers', dict());
     userServers = isD(userServers) ? userServers : dict();
-    const { want, stuck, collide } = wantedDenies(this.aset, userServers, pluginServers(h, this.ctx), this.ctx, prior);
+    const plugins = pluginServers(h, this.ctx);
+    const { want, left } = wantedDenies(this.aset, userServers, plugins, prior);
     let plan;
     try {
       plan = planClaude(data, want, prior);
@@ -605,13 +625,17 @@ class Run {
       return prior;
     }
     const { next, add, gone, record } = plan;
-    if (stuck.length && this.mode !== 'uninstall') {
-      this.say('REPORT', 'claude-code', 'on outside the set, a plugin server with no documented match (a ${VAR}, a wildcard or a '
-        + 'credential-looking value in its URL or command), so it is not denied: ' + names(stuck), cfg);
-    }
-    if (collide.length && this.mode !== 'uninstall') {
-      this.say('REPORT', 'claude-code', 'on outside the set, a plugin server with the same command, or a URL on the same host, as a '
-        + 'server kept on, so it is not denied (the deny would block both): ' + names(collide), cfg);
+    // Under a declared set, an entry by URL or command that leaves is replaced by names: a server it turned off
+    // stays off, so it is never reported as turned off, nor as back on. One that no name can carry comes back on.
+    const old = this.aset.declared ? gone.filter((p) => !has(get(p, 'entry'), 'serverName')) : [];
+    const covered = [...new Set(plugins.filter(([, s]) => old.some((p) => byAddress(get(p, 'entry'), s))).map(([label]) => label))];
+    if (left.length && this.mode !== 'uninstall') {
+      const quoted = (/** @type {string[]} */ list) => names(list.map((n) => '"' + n + '"'));
+      const lost = covered.filter((label) => left.includes(label));
+      this.say('REPORT', 'claude-code', 'outside the set and not denied: Claude Code does not accept a deny entry for a name that starts '
+        + 'or ends with a space, so phw writes none, and the server stays on unless you rename it or turn off what provides it: ' + quoted(left)
+        + (lost.length ? (this.writing ? '; an entry by URL or command had turned off ' + quoted(lost) + ' and is removed, so it is on again'
+          : '; today an entry by URL or command turns off ' + quoted(lost) + '; install removes it, so it comes back on') : ''), cfg);
     }
     const builtin = dict([['serverName', CLAUDE_BUILTIN_BROWSER]]);
     const denied = get(data, 'deniedMcpServers', []);
@@ -631,10 +655,15 @@ class Run {
         + 'whether they are connected cannot be read here (' + cfg + ') ' + TAG + '\n');
     }
     if (!(add.length || gone.length)) {
-      this.ok('claude-code', cfg, record.length);
+      this.ok('claude-code', cfg, record.length, left.length);
       return record;
     }
-    this.change('claude-code', cfg, dumps(next, { indent: indentOf(cfg), sortKeys: false }) + '\n', add.map(([, label]) => label), gone.map((p) => get(p, 'label')));
+    const dead = gone.filter((p) => !deniable(get(get(p, 'entry'), 'serverName') ?? ''));
+    const moved = covered.filter((label) => !left.includes(label));
+    this.change('claude-code', cfg, dumps(next, { indent: indentOf(cfg), sortKeys: false }) + '\n',
+      add.map(([, label]) => label).filter((label) => !moved.includes(label)),
+      gone.filter((p) => !old.includes(p) && !dead.includes(p)).map((p) => get(p, 'label')), old.map((p) => get(p, 'entry')), moved,
+      dead.map((p) => get(p, 'label')));
     return this.writing ? record : prior;
   }
 
