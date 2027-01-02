@@ -5,8 +5,8 @@ One event records what one agent did on one Issue at one stage. The contract is 
 thread, from the saved pages of the thread's own session record; the skill fills the event from a template, checks it and posts it as a comment on
 the Issue. `test/method/worklog-skill.test.js` and `worklog-usage.test.js` run both on synthetic data and validate the result against the schema.
 
-No producer runs by itself, and nothing runs the schema in the session that posts. No command validates, exports or sums events; the skill's
-*Summing* block reads the usage of one Issue. Comments of the kind `dispatch-metrics` are a separate instrument, and are neither read nor migrated.
+No producer runs by itself, and nothing runs the schema in the session that posts. No command validates or exports events. The skill's
+*Summing* block adds up the usage of one Issue, and [`follow-up-report.js`](../follow-up-report.js) adds it up by session, model, agent and Issue, read only. Comments of the kind `dispatch-metrics` are a separate instrument, and are neither read nor migrated.
 
 ## The envelope
 
@@ -115,7 +115,7 @@ prompt, an output, a summary or a note.
 | `tokens_input` · `tokens_output` | token counts | a non-negative integer or null |
 | `credits` | the harness's credit count | a non-negative number or null |
 | `list_price_usd_estimate` | **list price, not money spent**: what the tokens cost at the published price, as the harness estimates it, and only where every model has its own estimate. It is not a bill | a non-negative number or null |
-| `by_model` | one entry for each model: `model`, `tokens_input`, `tokens_output` and its own `list_price_usd_estimate`, only where the record's `costBasis` of that model is `list` | a fixed identifier, two non-negative integers, a non-negative number or null |
+| `by_model` | one entry for each model: `model`, `tokens_input`, `tokens_output` and its own `list_price_usd_estimate`, only where the record's `costBasis` of that model is `list`, or was in an older result with the same totals | a fixed identifier, two non-negative integers, a non-negative number or null |
 | `by_agent` | one entry for each agent: `agent` and `tokens_input`, cache included, with `input_list_price_usd_estimate`, the list price of that input, where the script's published rates give back the record's own cost of each model within 1%. It has no output, which the record does not split by agent | a fixed identifier, a non-negative integer, a non-negative number |
 | `main_role` | what the main session did, as it declares: the row `main` of `by_agent` means nothing without it | one of "orchestration", "build", "both" and "unknown"; absent reads as unknown |
 

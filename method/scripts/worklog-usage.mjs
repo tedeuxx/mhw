@@ -167,8 +167,8 @@ function parsePage(text) {
 }
 
 /**
- * The newest totals, each model with its basis. At the start of a turn the record repeats the last totals without
- * `costBasis`: a model whose counts and cost are all the same as in an older result keeps the basis that one gave.
+ * The newest totals, each model with its basis. The record can repeat the last totals without `costBasis`, seen
+ * at the start of a turn: a model whose counts and cost are all the same as in an older result keeps the basis that one gave.
  * @param {ReturnType<typeof readPage>['results']} results from the oldest to the newest
  */
 function newestTotals(results) {
@@ -179,7 +179,7 @@ function newestTotals(results) {
     const fields = Object.keys(v);
     const same = results.map((r) => (isDict(r.body.modelUsage) ? r.body.modelUsage[name] : null))
       .findLast((o) => isDict(o) && o.costBasis !== undefined && fields.every((k) => o[k] === v[k]));
-    return [name, same ?? v];
+    return [name, same ? { ...v, costBasis: same.costBasis } : v];
   }));
 }
 
