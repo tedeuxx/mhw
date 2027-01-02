@@ -68,9 +68,6 @@ test('the owner words are the six fixed words, the same in the brief and the glo
 
 test('the brief writes the label rule, the no-approval rule and the glossary pointer (#431)', () => {
   const body = section(read('global/AGENTS.md'), 'Talking with the owner');
-  assert.ok(body.includes('every Issue or pull request reference carries a short label'));
-  assert.ok(body.includes('Never a bare number, each time it appears, in every list, table\n   cell and caption too.'));
-  assert.ok(body.includes('Its first mention also says what it changes and for whom, or that no user will notice.'));
   assert.ok(body.includes('**No word is an approval.** "decide" records a decision; it does not authorise'));
   assert.ok(body.includes('the deny floor refuses'));
   assert.ok(body.includes('`method/glossary.md`'));

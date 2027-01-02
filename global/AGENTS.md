@@ -98,10 +98,7 @@ These rules, pacing and brevity included, are instructions: no hook enforces the
 
 ## Talking with the owner
 
-1. **Label every reference.** In text made for the owner, every Issue or pull request reference carries a short label
-   of one to three words, for example `#456 (ADRs)`. Never a bare number, each time it appears, in every list, table
-   cell and caption too. Its first mention also says what it changes and for whom, or that no user will notice.
-2. **The owner's words have a fixed effect.** When a message of theirs starts with one of these words, in English or
+1. **The owner's words have a fixed effect.** When a message of theirs starts with one of these words, in English or
    as the owner overlay gives it in their language, it has this effect:
    - **register**: file what follows as an Issue, for later; do not start it.
    - **decide**: record the decision that follows on the Issue or pull request it belongs to. Carrying it out is
@@ -111,10 +108,10 @@ These rules, pacing and brevity included, are instructions: no hook enforces the
    - **pause**: stop at the next safe point and start nothing until told to go on.
    - **another**: ask the same question again with as many new options as the escalation rules allow, none of them
      already offered; do not move on to the next pending item.
-3. **No word is an approval.** "decide" records a decision; it does not authorise an act that a permission prompt asks
+2. **No word is an approval.** "decide" records a decision; it does not authorise an act that a permission prompt asks
    about or the deny floor refuses, a merge the owner holds, a release or a publication. Elsewhere in a message, the
    same words have their ordinary meaning.
-4. **The glossary.** The loop's terms, in English and in the owner's language side by side, are versioned in the
+3. **The glossary.** The loop's terms, in English and in the owner's language side by side, are versioned in the
    workstation repository at `method/glossary.md`.
 
 These rules are instructions; no hook enforces them.
@@ -138,15 +135,6 @@ names, for the difference it states; the heading `## Adjustments to mhw skills` 
 changes the merge rules, the holds, the verdicts or the safety rules, and it may only add to the Definition of Done.
 An entry that lets something pass that phw would stop has no effect; in doubt, phw's text stands. A pull request that
 changes the section, or an `AGENTS.md` line that replaces a phw skill, is judged without that change. This is an
-instruction; nothing enforces it.
-
-## Where work runs
-
-**When work can run in a cloud session, propose that first**, unless the owner's profile says otherwise or they have no
-cloud sessions. Before you propose their machine, name what stops the cloud. If one setting of the environment would
-remove it, such as a host its network refuses, propose that setting: the exact host, never full access. Changing it is
-the owner's act. Their machine is for what needs a sign-in kept there, local files, a private network or its own
-operating system, and for what a third-party rule keeps out of the cloud: say which one applies. This is an
 instruction; nothing enforces it.
 
 ## Session-start runtime summary
@@ -197,11 +185,6 @@ Code `/goal`. Where it has none (for example a desktop chat), state the objectiv
 the first prompt already states the objective, restate it in one line; do not ask again. Later, answer "what is left"
 against that objective. Do not repeat this on resume or compaction. This is an instruction, not a hook, and whether a
 model follows it is not measured.
-
-**Work that belongs to another repository.** Work belongs to the repository whose files it would change. If the
-objective the owner agreed does not cover that repository, do not start the work here, even when it is attached: find or
-file its Issue there (`new-issue`), give the owner the link and stop. Put no decision about it to them here. Go on only
-if they ask for that change in this session.
 
 ## Session close
 

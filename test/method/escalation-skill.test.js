@@ -66,7 +66,7 @@ test('context and consequence, the first mention, a result, a cost and a link: e
   assert.ok(ask.includes('**Context and consequence open every message**, in one or two plain lines, and assume that he has no background.'));
   assert.ok(ask.includes('**The first mention of an Issue or a pull request says what it changes and for whom**, or that no user will notice'));
   const brief = flatten(text('global/AGENTS.md'));
-  assert.ok(brief.includes('**Context and consequence first.**') && brief.includes('Its first mention also says what it changes and for whom'));
+  assert.ok(brief.includes('**Context and consequence first.**'));
   for (const rel of [...FILES.filter((f) => f !== HOME), 'global/AGENTS.md']) {
     for (const words of here) assert.ok(!flatten(text(rel)).includes(words), rel + ': ' + words);
   }

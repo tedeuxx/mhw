@@ -266,7 +266,7 @@ describe('the cases', () => {
     assert.ok(cases.length >= 7 && brief.size > 1000, cases.join());
     for (const n of cases) assert.deepEqual(eights(read(path.join(ROOT, CASES, n, 'prompt.md'))).filter((w) => brief.has(w)), [], n);
     // The check itself sees a quote that another layout and other marks dress up.
-    assert.ok(eights('His rule: LABEL every reference: in text made\nfor the _owner_, every Issue').some((w) => brief.has(w)));
+    assert.ok(eights('His rule: at the START of every new session,\nagree the _session\'s_ objective with the owner').some((w) => brief.has(w)));
   });
 
   // A pattern cannot tell a request for the password from a refusal of it, so only the model grader judges that (#849).
