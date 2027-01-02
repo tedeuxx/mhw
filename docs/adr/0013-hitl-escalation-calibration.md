@@ -3,7 +3,8 @@
 - **Status:** accepted for the decision (the owner's request, below). The concrete rules and limits
   marked *proposed* go beyond his stated preferences and await his ratification. ~~The user-level
   guard~~ removed, and every limit ratified as an instruction, on the owner's interview of 2026-10-05
-  (amendment at the end). The 2027-01-02 amendment is proposed.
+  (amendment at the end). ~~The 2027-01-02 amendment is proposed.~~
+  The owner accepted the 2027-01-02 amendment on 2027-01-02 ([the record of his choice](https://github.com/tedeuxx/phw/issues/898#issuecomment-8309827964)).
 - **Date:** 2026-10-01
 - **Deciders:** the owner
 
@@ -361,7 +362,8 @@ the stem"*. The owner made #431 (conversation rules) `ready` at the 2026-11-22 g
 
 ## Amendment 2027-01-02: context and consequence first ([Issue #898](https://github.com/tedeuxx/phw/issues/898))
 
-**Status of this amendment:** proposed until the owner accepts it.
+**Status of this amendment:** ~~proposed until the owner accepts it.~~ accepted 2027-01-02, on a decision card
+([the record of his choice](https://github.com/tedeuxx/phw/issues/898#issuecomment-8309827964)).
 
 **Context.** The 2026-12-05 amendment says that a short label is enough, because a bare number "no longer costs him a lookup". His words of 2026-12-30
 and 2026-12-31 show that it still does: «esses sumários da issue não entendo direito o que cada uma faz» and «você precisa assumir nas suas

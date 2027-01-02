@@ -2,7 +2,8 @@
 
 - **Status:** ~~proposed~~ accepted (2027-01-01; the owner's answer in the project's chat, «sim», after the first real closing,
   recorded on [#881](https://github.com/tedeuxx/phw/issues/881#issuecomment-8280918981)).
-  The 2027-01-02 amendment is proposed.
+  ~~The 2027-01-02 amendment is proposed.~~
+  The owner accepted the 2027-01-02 amendment on 2027-01-02 ([the record of his choice](https://github.com/tedeuxx/phw/issues/912#issuecomment-8309920160)).
 - **Deciders:** the owner, through his words of 2026-12-29 on [#881](https://github.com/tedeuxx/phw/issues/881) and his
   choice, on a decision card, that the change enters phw-sprint-05; written by the developer lane for #881
 - **Date:** 2026-12-29
@@ -68,7 +69,8 @@ The acceptance of 2027-01-01 covers them.
 
 ## Amendment 2027-01-02: the review also says what was delivered ([#912](https://github.com/tedeuxx/phw/issues/912))
 
-**Status of this amendment:** proposed until the owner accepts it.
+**Status of this amendment:** ~~proposed until the owner accepts it.~~ accepted 2027-01-02, on a decision card
+([the record of his choice](https://github.com/tedeuxx/phw/issues/912#issuecomment-8309920160)).
 
 **Problem.** The owner could not tell what came out of a sprint: «o resultado de cada sprint ainda é apenas uma promessa, eu não consegui verificar como
 ficou cada item ao final». The review of a project with no pages could only say `FAILED`, and what was delivered was one part of the executive report.
