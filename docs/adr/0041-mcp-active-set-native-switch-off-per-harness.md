@@ -2,7 +2,8 @@
 
 - **Status:** ~~proposed~~ accepted (2026-11-17, the owner's ratification recorded on [Issue #24](https://github.com/tedeuxx/mhw/issues/24#issuecomment-6962031588); see the amendment "2026-11-17: accepted" below). The owner took the five decisions it rests on in his interview of 2026-10-24
   ([Issue #219](https://github.com/tedeuxx/mhw/issues/219)); ~~the mechanism below, its opt-in key and its
-  limits wait for his ratification~~ the mechanism below, its opt-in key and its limits are ratified. The 2027-01-02 amendment is proposed.
+  limits wait for his ratification~~ the mechanism below, its opt-in key and its limits are ratified. ~~The 2027-01-02 amendment is proposed.~~
+  The owner accepted the 2027-01-02 amendment on 2027-01-02 ([the record of his choice](https://github.com/tedeuxx/phw/issues/946#issuecomment-8309880006)).
 - **Date:** 2026-10-24
 - **Deciders:** the owner (decisions 1 to 5); written by the implementing agent
 - **Issues:** [#219](https://github.com/tedeuxx/mhw/issues/219)
@@ -453,7 +454,8 @@ active set, `mhw check` reports its drift, and a set member that is missing is a
 
 ## Amendment 2027-01-02: a plugin server is denied by its name ([Issue #946](https://github.com/tedeuxx/phw/issues/946))
 
-**Status of this amendment:** proposed until the owner accepts it. The record's earlier decisions stay accepted.
+**Status of this amendment:** ~~proposed until the owner accepts it.~~ accepted 2027-01-02, on a decision card
+([the record of his choice](https://github.com/tedeuxx/phw/issues/946#issuecomment-8309880006)). The record's earlier decisions stay accepted.
 
 **Context.** A `serverUrl` entry blocks every server at that address, not only the plugin's. After the update of 2027-01-02 an entry
 written for a plugin's Notion server made the claude.ai Notion connector unavailable, reported as blocked by managed policy

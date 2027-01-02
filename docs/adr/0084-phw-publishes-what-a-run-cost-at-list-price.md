@@ -78,7 +78,8 @@ from a session that built.
   strikes the two bad consequences above on copying by hand and on `by_agent` being expensive to read: a saved page is not read into the context.
 - `schema_version` stays 1: every older event stays valid.
 - Bad: output by agent is still unknown, and a role declared wrongly is not noticed.
-- Evidence level: *written and tested*. Not installed, and no worklog event holds a split made by the script yet.
+- Evidence level: *written and tested*. Not installed~~, and no worklog event holds a split made by the script yet~~. One project thread's record holds a split
+  made by the script, run from the repository ([#864](https://github.com/tedeuxx/phw/issues/864#issuecomment-8301606818)).
 
 ## Links
 
