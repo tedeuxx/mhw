@@ -79,6 +79,8 @@ not change.
 - **For each sprint:** the share of its slices that followed each rule, over those that could be read; how many
   of its Issues had measured usage; and tokens and list price for each Issue, over those that recorded the figure. The numbers
   of the pull requests or Issues stand beside every figure.
+- **One row for each Issue of the sprint**, in `issues`: its number, its pull requests, its input tokens or why there is no
+  figure (`not recorded`, or `a session of several Issues`), and the rules departed from.
 - **Usage is for each Issue, not for each pull request**, so a second pull request on an Issue does not read as a saving.
   The Issues are those that the pull request cites at the start of a line, or every one it cites where none is there.
   An Issue counts once, with all its usage, in the sprint of the last pull request merged for it. One that gets a pull request in
@@ -114,3 +116,30 @@ above follow, for the last six sprints.
 - **The share of the weekly allowance is not on the page**: no record on GitHub carries it.
 - With fewer than 500 API calls left in the hour, the run leaves the page as it is, because the required review statuses use the
   same allowance.
+
+### The sprint's GitHub Project
+
+A private GitHub Project of the owner, number 1, holds one item for each Issue of the sprint in progress and of every sprint
+from 04 on ([#913](https://github.com/tedeuxx/phw/issues/913)). Its charts are made by hand on GitHub, once, and read the
+fields that the workflow `sprint-project` fills. The same rules as the page give the word for "on time", where an item is and
+the usage. **It is off until the owner stores a token**, and it runs the copy on `main`, so a change to it acts after a release.
+
+- **When it runs:** when `sprint-dashboard` ends, when a milestoned Issue is closed, reopened or moved, or by hand.
+- **What it writes:** ten fields, whose names are in Portuguese, and one status update a day. It adds items and never removes
+  or archives one. It never writes the Status field. The one thing it creates besides is the option of a new sprint in
+  "Contada na sprint". Any other missing field or option stops the run with its name.
+- **The status update is edited when what it says changes**, so its "Escrito em" is the time of the last change.
+- **Its log holds counts and field names alone**, because the Project is private.
+
+To see what it would change, without writing:
+
+```sh
+node .github/scripts/sprint-project.js plan --repo=tedeuxx/phw --time-zone=America/Sao_Paulo
+```
+
+That prints the wanted state. `write --dry-run` takes it on standard input, needs the token, and prints the counts of what differs.
+
+**The token** is a classic personal access token with the scope `project` only, stored as the secret `SPRINT_PROJECT_TOKEN` of
+the environment `sprint-project`, limited to the branch `main`. **It expires after 90 days.** The job `write` then fails and
+says that GitHub refused the token. Make a new one, replace the secret in the environment, and run the workflow by hand. The
+Project keeps its last values until then.

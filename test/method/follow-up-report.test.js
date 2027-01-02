@@ -756,6 +756,23 @@ test('by iteration: a run on two Issues counts once, and its total is not one Is
   }
 });
 
+test('by iteration: one row for each Issue, with its pull requests, its tokens or why not, and what departed', () => {
+  const w = sprints();
+  w.pulls = [at(10, '2026-11-01T12:00:00Z', 'Refs #1'), at(11, '2026-11-01T13:00:00Z', 'Refs #1'), at(12, '2026-11-01T14:00:00Z', 'Refs #3'),
+    at(13, '2026-11-01T15:00:00Z', 'Refs #4')];
+  w.threads = {
+    1: [comment(priced('a', 100, 1), '2026-11-01T12:30:00Z'), comment(priced('own', 20, 1), '2026-11-01T13:30:00Z')],
+    3: [comment(priced('b', 80, 4), '2026-11-01T14:30:00Z')],
+    2: [comment(priced('b', 90, 4), '2026-11-01T14:40:00Z')], // the run of Issue 3, posted again on another
+  };
+  const rows = sprint(doc(w, BY), 1).issues;
+  assert.deepEqual(rows.map((/** @type {any} */ r) => [r.number, r.pulls, r.tokens_input]),
+    [[1, [10, 11], 120], [3, [12], 'a session of several Issues'], [4, [13], 'not recorded']]);
+  assert.ok(rows[0].departed.includes('build-recorded') === false && rows[2].departed.includes('build-recorded'));
+  assert.ok(rows[2].departed.includes('usage-recorded'));
+  assert.deepEqual(sprint(doc(w, BY), 3).issues, []);
+});
+
 test('the milestone at an instant: a move in one second counts in either order, and a later one does not', () => {
   const T = '2026-11-02T10:00:00Z';
   const events = (/** @type {any[]} */ list) => list.map((e) => ({ event: e.event, at: Date.parse(e.created_at), label: '', title: e.milestone.title }));
