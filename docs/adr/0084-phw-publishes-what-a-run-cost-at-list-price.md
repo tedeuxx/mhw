@@ -50,7 +50,7 @@ installs phw.
 
 - Good: a thread's run shows what it consumed, and anyone can read it.
 - Good: a later read of the same session record can show that a posted number was too high.
-- ~~Bad: a model copies the numbers by hand.~~ The check holds that the sums agree, not that they are true.
+- Bad: ~~a model copies the numbers by hand.~~ The check holds that the sums agree, not that they are true.
 - Bad: the record stops at the last finished turn, so every figure from a thread is a lower bound.
 - Bad: the record is the vendor's undocumented data and can change.
 - Bad: a published figure cannot be taken back.
@@ -79,7 +79,7 @@ from a session that built.
 - `schema_version` stays 1: every older event stays valid.
 - Bad: output by agent is still unknown, and a role declared wrongly is not noticed.
 - Evidence level: *written and tested*. Not installed~~, and no worklog event holds a split made by the script yet~~. One project thread's record holds a split
-  made by the script, run from the repository ([#864](https://github.com/tedeuxx/phw/issues/864#issuecomment-8301606818)).
+  made by the script, run from the repository ([#864](https://github.com/tedeuxx/phw/issues/864#issuecomment-8301606818)). That split covers 97% of the input tokens, and it says that it is partial.
 
 ## Links
 
