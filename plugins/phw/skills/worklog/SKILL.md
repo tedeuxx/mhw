@@ -120,23 +120,12 @@ paths and `.brand`. **Copied content is detected by nothing.**
 
 ## Step 3. Post it
 
-This block writes the comment body: one line for people, made from the event's own fields, and the event collapsed under it, joined with the
-usage. An event with no `usage`, or with its own `unavailable` one, leaves `worklog-usage.json` out of the command.
+The same script writes the comment body: one line for people, made from the event's own fields, and the event collapsed under it, joined with the
+usage. An event with no `usage`, or with its own `unavailable` one, leaves `--usage` out of the command. On exit 2, post nothing.
 
 ```sh
 # worklog-body
-cat "<scratchpad>/worklog-event.json" "<scratchpad>/worklog-usage.json" | jq -rS -s '
-  def commas: tostring | [while(length > 0; .[:-3]) | .[-3:]] | reverse | join(",");
-  def plain: gsub("\\s+"; " ") | gsub("<"; "&lt;") | gsub("@"; "@\u200b");
-  (.[1] // {}) as $u
-  | .[0] + (if $u.usage then {usage: $u.usage} else {} end) + (if $u.run_id then {run_id: $u.run_id} else {} end)
-  | .evidence += ($u.evidence // [])
-  | "**" + ((.event_type | gsub("_"; " ")) + ", " + .stage | plain) + "**, by `" + (.attribution.persona | plain) + "`: " + (.handoff.state | plain | sub("\\.$"; "")) + "."
-      + (if .usage == null then "" elif .usage.usage_provenance != "native" then " Usage not measured, or recorded on another Issue: see the record."
-         else " Usage so far: " + ([(.usage.tokens_input | values | commas + " input tokens"), (.usage.tokens_output | values | commas + " output tokens"),
-           (.usage.list_price_usd_estimate | values | (if . > 0 and . < 0.01 then "under USD 0.01" else "USD " + (. * 100 | round / 100 | tostring) end) + " at list price")] | join(", ")) + "." end)
-      + "\n\n<details><summary>Record</summary>\n\n<!-- worklog-event:v1 -->\n\u0060\u0060\u0060json",
-    ., "\u0060\u0060\u0060\n\n</details>"' > "<scratchpad>/worklog-comment.md"
+node "${CLAUDE_PLUGIN_ROOT}/scripts/method/worklog-usage.mjs" --event="<scratchpad>/worklog-event.json" --usage="<scratchpad>/worklog-usage.json" --comment="<scratchpad>/worklog-comment.md"
 ```
 
 An agent whose shell is limited to a list writes no file and does not run the check below: it reads its own fields against the list in *Public only*,

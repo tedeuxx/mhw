@@ -262,6 +262,50 @@ test('the command line: the output file, the roles and the refused arguments', (
   assert.deepEqual(SCHEMA.$defs.usage.properties.main_role.enum, [...ROLES]);
 });
 
+test('the comment: written to the named file alone, and nothing is written when a part is missing', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'phw-comment-'));
+  try {
+    const at = (/** @type {string} */ name) => path.join(dir, name);
+    const call = (/** @type {string[]} */ ...argv) => {
+      let out = '', err = '';
+      return { code: main(argv, {}, { write: (s) => { out += s; }, error: (s) => { err += s; } }), out, err };
+    };
+    const event = { event_type: 'gate_verdict', stage: 'review', attribution: { persona: 'quality-assurance' }, evidence: ['x'], handoff: { state: 'read <b> by @someone.' } };
+    fs.writeFileSync(at('event.json'), JSON.stringify(event));
+    fs.writeFileSync(at('usage.json'), JSON.stringify({ run_id: null, usage: { usage_provenance: 'native', tokens_input: 1234567, tokens_output: 999, list_price_usd_estimate: 0.004 }, evidence: ['y'] }));
+    assert.deepEqual(call('--event=' + at('event.json'), '--usage=' + at('usage.json'), '--comment=' + at('c.md')), { code: 0, out: '', err: '' });
+    const text = fs.readFileSync(at('c.md'), 'utf8');
+    assert.equal(text.split('\n')[0], '**gate verdict, review**, by `quality-assurance`: read &lt;b> by @\u200bsomeone. Usage so far: 1,234,567 input tokens, 999 output tokens, under USD 0.01 at list price.');
+    const record = JSON.parse(text.split('```json\n')[1].split('\n```')[0]);
+    assert.deepEqual(record.evidence, ['x', 'y']);
+    assert.ok(!('run_id' in record), 'a null run id replaces nothing');
+
+    fs.writeFileSync(at('poor.json'), JSON.stringify({ stage: SECRET }));
+    fs.writeFileSync(at('text.json'), JSON.stringify({ ...event, evidence: SECRET }));
+    fs.writeFileSync(at('stateless.json'), JSON.stringify({ ...event, handoff: { to: null } }));
+    fs.writeFileSync(at('stageless.json'), JSON.stringify({ ...event, stage: ' ' }));
+    for (const [name, argv] of /** @type {[string, string[]][]} */ ([
+      ['no comment file', ['--event=' + at('event.json')]], ['no event', ['--usage=' + at('usage.json'), '--comment=' + at('d.md')]],
+      ['an event without its fields', ['--event=' + at('poor.json'), '--comment=' + at('d.md')]],
+      ['evidence that is one text, which would go out letter by letter', ['--event=' + at('text.json'), '--comment=' + at('d.md')]],
+      ['no state', ['--event=' + at('stateless.json'), '--comment=' + at('d.md')]], ['no stage', ['--event=' + at('stageless.json'), '--comment=' + at('d.md')]],
+      ['an event that is not there', ['--event=' + at('none.json'), '--comment=' + at('d.md')]]])) {
+      const made = call(...argv);
+      assert.equal(made.code, 2, name);
+      assert.ok(made.err && !made.err.includes(SECRET) && !fs.existsSync(at('d.md')), name);
+    }
+    for (const bad of ['none.json', 'text.json']) {
+      fs.writeFileSync(at('c.md'), text);
+      assert.equal(call('--event=' + at(bad), '--comment=' + at('c.md')).code, 2, bad);
+      assert.ok(!fs.existsSync(at('c.md')), 'the comment of an earlier event is gone: ' + bad);
+    }
+    assert.equal(call('--event=' + at('event.json'), '--comment=' + at('event.json')).code, 2);
+    assert.ok(fs.existsSync(at('event.json')), 'a file that is read is never removed');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('the skill names the script, holds no block that reads a thread, and install and the plugin carry it', () => {
   const skill = fs.readFileSync(path.join(ROOT, 'method', 'skills', 'worklog', 'SKILL.md'), 'utf8');
   assert.ok(skill.includes('node "{{method-scripts}}/worklog-usage.mjs"'));

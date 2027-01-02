@@ -94,8 +94,9 @@ function fill(t) {
  */
 function body(scratch, event, printed) {
   put(path.join(scratch, 'worklog-event.json'), JSON.stringify(event));
-  put(path.join(scratch, 'worklog-usage.json'), printed === undefined ? '' : JSON.stringify(printed));
-  const p = spawnSync(/** @type {string} */ (SH), ['-c', block('# worklog-body').split('<scratchpad>').join(scratch)], { encoding: 'utf8', env: { PATH: process.env.PATH || '', HOME: scratch } });
+  if (printed !== undefined) put(path.join(scratch, 'worklog-usage.json'), JSON.stringify(printed));
+  const command = block('# worklog-body').replace('{{method-scripts}}', path.join(ROOT, 'method', 'scripts')).split('<scratchpad>').join(scratch);
+  const p = spawnSync(/** @type {string} */ (SH), ['-c', printed === undefined ? command.replace(/ --usage="[^"]+"/, '') : command], { encoding: 'utf8', env: { PATH: process.env.PATH || '', HOME: scratch } });
   assert.equal(p.status, 0, p.stderr);
   return fs.readFileSync(path.join(scratch, 'worklog-comment.md'), 'utf8');
 }
