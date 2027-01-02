@@ -101,7 +101,8 @@ verdict that quotes a lens line is a gate round.
   Rounds are not tokens: read those next.
 
 **Then read what each Issue of the iteration used, split by agent**: add the `by_agent` rows of its worklog events over its sessions, with each
-`main_role`, one event for each session as `worklog`, *Summing*, picks it (its block prints totals only). In the workstation repository, `node method/scripts/follow-up-report.js --repo=OWNER/REPO --by-iteration` gives it in each
+`main_role`. Count each session (`run_id`) once: its measured event, the one posted last where there are several. The block in `worklog`, *Summing*, does
+not do that, and prints totals only. In the workstation repository, `node method/scripts/follow-up-report.js --repo=OWNER/REPO --by-iteration` gives it in each
 Issue's `usage_by_agent`, and the sprint's `closed_issues` counts.
 
 - **What is missing is said as missing, never as zero**: an Issue with no usage record, one with no split, and the part that no agent was given. Output is

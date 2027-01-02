@@ -91,7 +91,7 @@ test('an item is delivered only when the thing itself is there, and a link to a 
   has(p, ['closed and open, and those on the `Returned to the pool` line', 'the one that starts with the marker `closing-comment:v1`', 'the message says that the comment is missing',
     '**`product-lead` checks the evidence, in the one dispatch of this rite**: it did not build the items.',
     '**delivered**: the changed artifact, or a direct result of its use, is there and shows what the closing comment says;',
-    '**not proven**: there is neither, or it does not show that. A link to a comment or to a discussion is never the evidence.', '**not finished**: the item left the iteration, or is still open with work left, with why.']);
+    '**not proven**: there is neither, or it does not show that. A link to a comment or to a discussion is never the evidence.', '**not finished**: the item left the iteration, or is still open with work left, with why;', '**merged, to be proven in use**']);
   assert.ok(readRepo('method/skills/post-merge/SKILL.md').includes('<!-- closing-comment:v1 -->'), 'the comment that it looks for');
 });
 

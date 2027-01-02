@@ -17,7 +17,7 @@ type a milestone's name from memory.
 
 ## What it is
 
-**A sweep of the running product, for what no diff shows**: a banner off centre, a bar without its link, a line that breaks
+**A check of what was delivered, in every project, and a sweep of the running product, for what no diff shows**: a banner off centre, a bar without its link, a line that breaks
 badly on a phone.
 
 - **It is not a gate and gives no verdict.** The merges it looks at are done. Every finding is advice, the broken image
@@ -42,12 +42,12 @@ take a generator that broke for a project with no pages.
 2. **For each item gather** its closing comment (`post-merge`, the one that starts with the marker `closing-comment:v1`), the diff of its pull request, and the
    figures its use recorded. An item with no closing comment is written from its Issue and its diff, and the message says that the comment is missing.
 3. **`product-lead` checks the evidence, in the one dispatch of this rite**: it did not build the items. Give it each item with what you gathered, in the
-   dispatch of *Dispatch `product-lead`, once* where there is a sweep. For each item it returns one of three:
+   dispatch of *Dispatch `product-lead`, once* where there is a sweep. For each item it returns one of four:
    - **delivered**: the changed artifact, or a direct result of its use, is there and shows what the closing comment says;
    - **not proven**: there is neither, or it does not show that. A link to a comment or to a discussion is never the evidence. Where it cannot open
      one, such as a workflow run, the main session opens it and returns what it holds, or the item stays not proven;
-   - **not finished**: the item left the iteration, or is still open with work left, with why. One that is merged and open only for proof in use is
-     **merged, still to be proven in use**.
+   - **not finished**: the item left the iteration, or is still open with work left, with why;
+   - **merged, to be proven in use**: all of its work is merged, and it is open only for that proof.
    It may add findings, each with `file` or `do not file`: they go through *After the sweep* with the others.
 
 ### The message to the owner
@@ -62,7 +62,7 @@ owner*). Items not finished are named, with why.
 
 **It asks nothing.** A question is only for an item that does not work and whose way out is his choice, and it goes apart, by `escalation`.
 
-Nothing checks the message. His answer on whether he could follow it is recorded with the rite's result, which here counts the items: `5 delivered, 1 not proven, 1 not finished, filed none`.
+Nothing checks the message. His answer on whether he could follow it is recorded with the rite's result, which here counts the items: `5 delivered, 1 not proven, 1 not finished, 1 to be proven in use, filed none`.
 
 ## The main session: before the dispatch
 

@@ -54,7 +54,7 @@ script prints.** It reads the local logs by itself. In a claude.ai project threa
 2. A full page is too long for the context, and the harness saves it to a file and names it: give that path as a `--page`. **Do not open the file.**
 3. A short page stays in your context and goes to no file. Write only its identifiers and counts, with the `Write` tool in the session scratchpad,
    and give that file as a `--page`. Put in `modelUsage` only when the page holds the newest `result` event, from its
-   `internal_anthropic_catchall`, with that event's `created_at` beside them. Each message keeps its own event's `created_at`: one newer than the totals is
+   `internal_anthropic_catchall`, with that event's `created_at` beside it. Each message keeps its own event's `created_at`: one newer than the totals is
    not in them, and the script leaves it out. `agent` is `main` when `parent_tool_use_id` is null, or else the `subagent_type`:
 
 ```
