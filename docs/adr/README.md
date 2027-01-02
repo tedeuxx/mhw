@@ -260,6 +260,8 @@ Each is raised one at a time, when a slice reaches it.
     and the cost of input is split by agent*** ([#888](https://github.com/tedeuxx/phw/issues/888), [#864](https://github.com/tedeuxx/phw/issues/864)).
 61. **Accept the 2027-01-02 amendment of [ADR-0089](0089-the-closing-rites-file-issues-by-agreement.md), *the review also
     says what was delivered*** ([#912](https://github.com/tedeuxx/phw/issues/912)).
+62. **Accept the 2027-01-02 amendment of [ADR-0041](0041-mcp-active-set-native-switch-off-per-harness.md), *a plugin server is
+    denied by its name*** ([#946](https://github.com/tedeuxx/phw/issues/946)).
 
 ## Index
 
@@ -306,7 +308,7 @@ Each is raised one at a time, when a slice reaches it.
 | [0038](0038-chrome-devtools-mcp-at-user-scope-bounded-by-origin.md) | A `chrome-devtools` MCP server at Claude Code user scope, ~~bounded by origin~~ | accepted |
 | [0039](0039-codex-managed-daemon-version-and-headroom.md) | Review Codex daemon descriptor configuration without managing it | accepted |
 | [0040](0040-presence-conditioned-secret-renewal-through-the-browser.md) | With the owner present, the agent may create or renew a secret through his browser | accepted |
-| [0041](0041-mcp-active-set-native-switch-off-per-harness.md) | The MCP active set, turned off natively in each agent harness outside it | accepted |
+| [0041](0041-mcp-active-set-native-switch-off-per-harness.md) | The MCP active set, turned off natively in each agent harness outside it | accepted; 2027-01-02 amendment proposed |
 | [0042](0042-node-pty-vendored-for-the-paste-wrapper.md) | node-pty 1.1.0, vendored with its macOS prebuilds, is the paste wrapper's pty | accepted; superseded by 0047 |
 | [0043](0043-backlog-grooming-batch-confirmation-and-scrum-for-mhw.md) | Backlog grooming closes and rewrites the owner's Issues on one batch confirmation, and mhw runs scrum | accepted; amended 2026-12-28: the scrum sprint gets a due date (ADR-0087) |
 | [0044](0044-documentation-and-dod-baseline-with-an-add-only-override.md) | A declared documentation baseline kept current by every merge request, and an add-only test/DoD override | accepted; amended 2027-01-02: a test may compare a list of a document with the files that define it |

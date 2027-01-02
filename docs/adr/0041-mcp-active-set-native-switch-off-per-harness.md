@@ -2,7 +2,7 @@
 
 - **Status:** ~~proposed~~ accepted (2026-11-17, the owner's ratification recorded on [Issue #24](https://github.com/tedeuxx/mhw/issues/24#issuecomment-6962031588); see the amendment "2026-11-17: accepted" below). The owner took the five decisions it rests on in his interview of 2026-10-24
   ([Issue #219](https://github.com/tedeuxx/mhw/issues/219)); ~~the mechanism below, its opt-in key and its
-  limits wait for his ratification~~ the mechanism below, its opt-in key and its limits are ratified.
+  limits wait for his ratification~~ the mechanism below, its opt-in key and its limits are ratified. The 2027-01-02 amendment is proposed.
 - **Date:** 2026-10-24
 - **Deciders:** the owner (decisions 1 to 5); written by the implementing agent
 - **Issues:** [#219](https://github.com/tedeuxx/mhw/issues/219)
@@ -64,7 +64,8 @@ This adds a control and changes how each agent harness is configured, so a recor
 5. **Match a plugin server in Claude Code by its `plugin:<plugin>:<server>` label (`serverName`).**
    Rejected: the settings reference documents `serverName` as the user-assigned label and the claude.ai
    display name; a match on the plugin label is not documented. The plugin's own URL (`serverUrl`) or
-   command (`serverCommand`) is, so those are used.
+   command (`serverCommand`) is, so those are used. *(2027-01-02, proposed: a plugin server is matched by its
+   label after all; see the amendment of that date.)*
 6. **Read the connected claude.ai connectors from a local cache.** Rejected: connectors are
    account-level ([ADR-0017](0017-single-source-mcp-with-secret-indirection.md), *Remote connectors*);
    no documented local file lists them. They are declared in the overlay instead (below).
@@ -108,7 +109,7 @@ The set is the `servers` of the local definition, `active_set` opts in, and the 
 | Agent harness | Outside the set | The switch | Evidence |
 | --- | --- | --- | --- |
 | **Codex** | a `[mcp_servers.<name>]` table in `config.toml`, outside the renderer's managed block | `enabled = false` written on the table, carrying a `managed-by` comment; an `enabled = true` line is replaced and recorded. Every edit is proved with `tomllib` before writing. A server not written as its own table (an inline table under `[mcp_servers]`) is refused, exit 3, and the other agent harnesses still apply | documented (config reference: *"Disable an MCP server without removing its configuration"*); **probed**: codex-cli 0.163.0 lists the server `enabled: false` (`codex mcp list --json`, a throwaway `CODEX_HOME`, in the suite wherever `codex` is on `PATH`). Not measured: a signed-in session not starting it |
-| **Claude Code** | a server in `~/.claude.json` (user scope); a server a plugin provides, read from each installed plugin's `.mcp.json` or inline `plugin.json` (`installed_plugins.json`) and from `~/.claude/plugins/synced/*/*/.mcp.json`; a connector declared `off` | an entry appended to `deniedMcpServers` in `~/.claude/settings.json`: `serverName` for a user-scope server and for `claude.ai <Name>`; `serverUrl` (exact) or `serverCommand` for a plugin server. A plugin server whose URL or command carries `${…}`, a `*` or a credential-looking value is never copied into the settings; it is reported. **A plugin entry that would also match a server kept on** (a set member as configured or as rendered, the policy server, an exempt one: the same command, or a URL on the same host) is never written, because Claude Code refuses a matching server *wherever it's defined*; it is reported. A set member that an entry mhw did not write blocks is named (`ABSENT`). The owner's own entries are kept, and so is the key itself: an owner's `[]` stays as written, and a list mhw emptied is left as `[]`, which blocks nothing (the meaning is restored, not the absence of the key) | documented (settings reference: *"Claude Code refuses to load a matching server wherever it's defined, including plugin servers, … and the claude.ai connectors it fetches itself"*, *"Scope: Any file"*; managed MCP page: *`{ "serverName": "claude.ai Slack" }` blocks the Slack connector*). Not probed: `claude mcp` is in the owner's deny list and a headless session needs a login |
+| **Claude Code** | a server in `~/.claude.json` (user scope); a server a plugin provides, read from each installed plugin's `.mcp.json` or inline `plugin.json` (`installed_plugins.json`) and from `~/.claude/plugins/synced/*/*/.mcp.json`; a connector declared `off` | an entry appended to `deniedMcpServers` in `~/.claude/settings.json`: `serverName` for a user-scope server and for `claude.ai <Name>`; ~~`serverUrl` (exact) or `serverCommand` for a plugin server. A plugin server whose URL or command carries `${…}`, a `*` or a credential-looking value is never copied into the settings; it is reported. **A plugin entry that would also match a server kept on** (a set member as configured or as rendered, the policy server, an exempt one: the same command, or a URL on the same host) is never written, because Claude Code refuses a matching server *wherever it's defined*; it is reported.~~ `serverName: plugin:<plugin>:<server>` for a plugin server (2027-01-02, proposed). A set member that an entry mhw did not write blocks is named (`ABSENT`). The owner's own entries are kept, and so is the key itself: an owner's `[]` stays as written, and a list mhw emptied is left as `[]`, which blocks nothing (the meaning is restored, not the absence of the key) | documented (settings reference: *"Claude Code refuses to load a matching server wherever it's defined, including plugin servers, … and the claude.ai connectors it fetches itself"*, *"Scope: Any file"*; managed MCP page: *`{ "serverName": "claude.ai Slack" }` blocks the Slack connector*). Not probed: `claude mcp` is in the owner's deny list and a headless session needs a login |
 | **Kiro** IDE and CLI | a server in `~/.kiro/settings/mcp.json` | `"disabled": true` on the entry; a `"disabled": false` is recorded and restored | documented ([Kiro MCP configuration](https://kiro.dev/docs/mcp/configuration/): *"disabled — Whether the server is disabled (default: false)"*). Not probed: kiro-cli 2.34.0 refuses `mcp list` in a throwaway HOME without a login |
 | **Claude desktop app** | a server in `claude_desktop_config.json` | **none: report only.** The file has no per-server switch, and its connectors are account-level | stated limit |
 
@@ -130,8 +131,8 @@ recorded nor turned back on.
 `install.sh --check` prints one line per agent harness, tagged `(MCP active set)`, and `mhw status`
 shows them under `mcp active set`: every server on outside the set (`DRIFT`, counted as a target
 `mhw install` fixes), every set member not configured or turned off by hand on an agent harness
-(`ABSENT`), and what has no switch (`REPORT`: the desktop app, and a plugin server with no documented
-match). Names and counts only. An agent harness that is installed but was not read (Codex without
+(`ABSENT`), and what has no switch (`REPORT`: the desktop app~~, and a plugin server with no documented
+match~~; struck 2027-01-02, proposed). Names and counts only. An agent harness that is installed but was not read (Codex without
 Python 3.11+; `/usr/bin/python3` on the reference macOS is 3.9.6, measured 2026-10-24) makes the line say
 `not read for codex`, so it never reads clean.
 
@@ -159,10 +160,10 @@ install is the owner's act, from his own terminal, is an instruction, as for eve
   status names what is configured, missing or blocked, never whether a server starts or answers.~~
   *Struck 2026-10-24: built, opt-in; see the amendment below.* The default `mhw status` still never
   starts a server.
-- **A plugin server that collides with a kept server stays on.** When its command, or its URL's host,
+- ~~**A plugin server that collides with a kept server stays on.** When its command, or its URL's host,
   equals a kept server's, a deny would block both, so none is written and the server is reported. The
   host test is deliberately wider than Claude Code's own match, so it reports more than it must rather
-  than block a kept server.
+  than block a kept server.~~ *(Struck 2027-01-02, proposed: a deny by name does not reach the kept server.)*
 - **Snapshot.** The switches are computed at install. A server a synced plugin adds afterwards loads
   until the next `mhw install`; `mhw status` names it meanwhile.
 - **Connectors are declared by hand and cannot be checked.** A connector the overlay does not name is
@@ -176,9 +177,9 @@ install is the owner's act, from his own terminal, is an instruction, as for eve
   of decision 3 is reported there, not removed.
 - **Every plugin server is outside the set**, including one from a plugin the owner installed himself.
   There is no key to keep one; disabling the plugin, or a new decision, is the route.
-- **A plugin server matched by URL or command only**: one whose launch line carries `${CLAUDE_PLUGIN_ROOT}`
+- ~~**A plugin server matched by URL or command only**: one whose launch line carries `${CLAUDE_PLUGIN_ROOT}`
   or another variable is reported, not denied, because whether that variable expands before matching
-  is not documented.
+  is not documented.~~ *(Struck 2027-01-02, proposed: it is denied by name.)*
 - **Exemption by name** is a heuristic: an app that names its built-in server differently is treated as
   outside the set until the list is extended.
 - **Scope:** user scope only. A project's `.mcp.json`, a project-scoped entry in `~/.claude.json`, a
@@ -447,3 +448,45 @@ active set, `mhw check` reports its drift, and a set member that is missing is a
   `ActiveSet`)~~ `src/commands/mcp-active.js` (class `ActiveSet`), `src/commands/mcp-connect.js`,
   `src/render/mcp.js`, `test/mcp/active.test.js`, `test/mcp/connect.test.js` (since #484 and #485), `global/install.sh` (`mcp_step`), `global/install.test.sh` (section 19c),
   `global/workstation.py` (`mcp_active_lines`).
+
+## Amendment 2027-01-02: a plugin server is denied by its name ([Issue #946](https://github.com/tedeuxx/phw/issues/946))
+
+**Status of this amendment:** proposed until the owner accepts it. The record's earlier decisions stay accepted.
+
+**Context.** A `serverUrl` entry blocks every server at that address, not only the plugin's. After the update of 2027-01-02 an entry
+written for a plugin's Notion server made the claude.ai Notion connector unavailable, reported as blocked by managed policy
+([Issue #946](https://github.com/tedeuxx/phw/issues/946)). That contradicts this record: a connector the overlay does not name is
+not acted on. Option 5, the plugin label, was rejected because a match on it was not documented. The registered name is documented
+now (the MCP page), and a deny by `serverName` is documented (the managed MCP page). That the two combine is not documented; it was
+probed.
+
+**Decision.** This replaces how option 5 was rejected, not the decision to switch off natively.
+
+- **Every plugin server outside the set is denied by `serverName: plugin:<plugin>:<server>`, and never by URL or command.**
+  `<plugin>` is the `name` in `.claude-plugin/plugin.json`; without a readable one, the folder or the install key. `<server>` is the
+  server's key, a space kept.
+- **One entry for each plugin and server.** Two plugins with one URL get two entries.
+- **A connector is blocked only when the overlay declares it `off`,** by `claude.ai <Name>`.
+- **The two reports of a server left on are removed**, with the collision test: a server with a `${VAR}`, a wildcard or a
+  credential-looking value in its URL or command, and one that shares a kept server's address, are now denied by name.
+- **Migration.** The first install over an earlier record removes the URL and command entries phw recorded and writes the names, in
+  one run, and says it is a migration. An identical entry phw did not record stays. Before that install the check reports `DRIFT`.
+- **A name from a third party's file** goes into the settings as it is; in the output, a control character or a line separator in it
+  is printed as `?`.
+
+**Evidence.** *Probed* on 2027-01-02 ([the table](https://github.com/tedeuxx/phw/issues/946#issuecomment-8308016045)): Claude Code 2.1.358, macOS 26.6.2,
+signed in, minimal copies of two of the five plugins that ship the Notion URL, loaded with `--plugin-dir`, one valid run of each
+case. With a deny by name alone the plugin's server was blocked and the connector stayed connected; the name blocked only the plugin
+it named; the folder name `marketing~g2` blocked nothing. Not probed: the other three plugins, the normal loading of synced and
+installed plugins, `plugin:marketing:notion` with the connectors off, and a server started by a command or with a `${VAR}` in its
+URL. The migration and the entries are written and tested in throwaway homes; not installed on the reference machine.
+
+**Consequences and limits.**
+
+- A connector and another server at a plugin server's address are no longer blocked by phw.
+- **A plugin that renames itself or a server comes back on** until the next install; the check shows the drift. This is the
+  snapshot limit above, and a rename is now what ends a match, as a change of URL did.
+- A `serverUrl` entry the owner wrote himself for a connector declared `on` stays: phw does not remove what it did not write, and
+  cannot read a connector's URL to report it.
+- A plugin server at the same address or command as a server kept on is now denied. That the kept one still connects beside it was
+  probed for a claude.ai connector only, not for a server in `~/.claude.json`.
