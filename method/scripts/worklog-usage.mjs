@@ -373,7 +373,7 @@ function publishesCost(root) {
 }
 
 /** A number with a comma at each thousand. @param {number} n */
-const commas = (n) => String(n).replaceAll(/\B(?=(?:\d{3})+$)/g, ',');
+const commas = (n) => n.toLocaleString('en-US');
 /** Text on one line, which opens no HTML and notifies nobody. @param {unknown} v */
 const plain = (v) => String(v).replaceAll(/\s+/g, ' ').replaceAll('<', '&lt;').replaceAll('@', '@\u200b');
 
