@@ -45,7 +45,7 @@ test('each lead starts with the command rules alone', () => {
 /** @type {Record<string, { does: string[], never: string[] }>} */
 const MANDATES = {
   'product-lead': { does: ['order the eligible work and select the next item', "close a `product` Issue's description with `tech-lead`, and a `content` one alone",
-    'review what a change publishes, as the copy lens', 'check what an iteration delivered and sweep the running product when it closes', 'estimate `product` and `content` items'],
+    'review what a change publishes, as the copy lens', 'when an iteration closes, check what it delivered and sweep the running product', 'estimate `product` and `content` items'],
   never: ['write or edit copy or code', 'open an Issue', 'apply a label', 'place work in a sprint', 'merge, judge merge readiness', "take part in closing a `loop` Issue's description"] },
   'tech-lead': { does: ["close a `product` Issue's description with `product-lead`", 'hold the architecture decisions and write their records', 'say what must exist first',
     'plan how we would know it worked', 'estimate `product` items'],

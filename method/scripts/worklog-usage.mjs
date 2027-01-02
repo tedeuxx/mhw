@@ -22,7 +22,7 @@
 // The record's figures stop at its newest `result` event, so only messages up to it are split. What no agent can be
 // given (output tokens, and the input of calls that leave no message) stays out of by_agent, which is then partial.
 //
-// Exit codes: 0 printed, an `unavailable` record included; 1 the record could not be read as expected: an
+// Exit codes: 0 printed, an `unavailable` record included, or the comment written; 1 the record could not be read as expected: an
 // `unavailable` record is printed and the reason goes to stderr; 2 a usage error, or a comment that could not be
 // written, and nothing is printed.
 // No text of the conversation, no key and no value of the record is ever printed in a message.
@@ -346,6 +346,7 @@ export function parseArgs(argv) {
     else o[m[1]] = m[2];
   }
   const comment = { event: o.event, usage: o.usage, file: o.comment };
+  if (o.comment && [o.event, o.usage].some((f) => f && path.resolve(f) === path.resolve(o.comment))) throw new UsageError('--comment names a file that is read');
   if (o.event && o.comment) return { root: '', role: '', out: '', files, comment };
   if (o.event || o.usage || o.comment) throw new UsageError('a comment needs --event=FILE and --comment=FILE');
   if (!o['repo-root']) throw new UsageError('--repo-root=DIR is required');
@@ -399,11 +400,20 @@ export function commentOf(event, printed) {
     + '\n\n<details><summary>Record</summary>\n\n<!-- worklog-event:v1 -->\n```json\n' + JSON.stringify(joined, null, 2) + '\n```\n\n</details>\n';
 }
 
+/** Whether the event has the fields that the comment is made from. @param {any} e */
+const complete = (e) => Array.isArray(e.evidence)
+  && [e.event_type, e.stage, e.attribution?.persona, e.handoff?.state].every((v) => typeof v === 'string' && v.trim() !== '');
+
 /** @param {{ event: string, usage: string, file: string }} o @param {(s: string) => void} error */
 function writeComment(o, error) {
   const read = (/** @type {string} */ file) => JSON.parse(fs.readFileSync(file, 'utf8'));
   try {
-    fs.writeFileSync(o.file, commentOf(read(o.event), o.usage ? read(o.usage) : {}));
+    // First, because an earlier comment left here would pass the skill's check, and be posted on the wrong Issue.
+    fs.rmSync(o.file, { force: true });
+    const event = read(o.event);
+    const printed = o.usage ? read(o.usage) : {};
+    if (!complete(event)) throw new Error('incomplete');
+    fs.writeFileSync(o.file, commentOf(event, printed));
     return 0;
   } catch {
     error('the comment was not written: a file could not be read or written, or the event lacks a field');

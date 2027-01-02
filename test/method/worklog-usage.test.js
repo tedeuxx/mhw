@@ -281,14 +281,26 @@ test('the comment: written to the named file alone, and nothing is written when 
     assert.ok(!('run_id' in record), 'a null run id replaces nothing');
 
     fs.writeFileSync(at('poor.json'), JSON.stringify({ stage: SECRET }));
+    fs.writeFileSync(at('text.json'), JSON.stringify({ ...event, evidence: SECRET }));
+    fs.writeFileSync(at('stateless.json'), JSON.stringify({ ...event, handoff: { to: null } }));
+    fs.writeFileSync(at('stageless.json'), JSON.stringify({ ...event, stage: ' ' }));
     for (const [name, argv] of /** @type {[string, string[]][]} */ ([
       ['no comment file', ['--event=' + at('event.json')]], ['no event', ['--usage=' + at('usage.json'), '--comment=' + at('d.md')]],
       ['an event without its fields', ['--event=' + at('poor.json'), '--comment=' + at('d.md')]],
+      ['evidence that is one text, which would go out letter by letter', ['--event=' + at('text.json'), '--comment=' + at('d.md')]],
+      ['no state', ['--event=' + at('stateless.json'), '--comment=' + at('d.md')]], ['no stage', ['--event=' + at('stageless.json'), '--comment=' + at('d.md')]],
       ['an event that is not there', ['--event=' + at('none.json'), '--comment=' + at('d.md')]]])) {
       const made = call(...argv);
       assert.equal(made.code, 2, name);
       assert.ok(made.err && !made.err.includes(SECRET) && !fs.existsSync(at('d.md')), name);
     }
+    for (const bad of ['none.json', 'text.json']) {
+      fs.writeFileSync(at('c.md'), text);
+      assert.equal(call('--event=' + at(bad), '--comment=' + at('c.md')).code, 2, bad);
+      assert.ok(!fs.existsSync(at('c.md')), 'the comment of an earlier event is gone: ' + bad);
+    }
+    assert.equal(call('--event=' + at('event.json'), '--comment=' + at('event.json')).code, 2);
+    assert.ok(fs.existsSync(at('event.json')), 'a file that is read is never removed');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

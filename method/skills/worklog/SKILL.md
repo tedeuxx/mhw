@@ -117,7 +117,7 @@ paths and `.brand`. **Copied content is detected by nothing.**
 ## Step 3. Post it
 
 The same script writes the comment body: one line for people, made from the event's own fields, and the event collapsed under it, joined with the
-usage. An event with no `usage`, or with its own `unavailable` one, leaves `--usage` out of the command. Exit 2 wrote nothing.
+usage. An event with no `usage`, or with its own `unavailable` one, leaves `--usage` out of the command. Exit 2 leaves no comment file, not even an earlier one.
 
 ```sh
 # worklog-body
